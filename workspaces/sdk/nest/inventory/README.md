@@ -46,13 +46,13 @@
 
 🟥 x-nest-app x-mr-child
 
-# @leyyo/nest-vs-leyyo-sdk-nest-inventory
+# @leyyo/vs-nest-sdk-nest-inventory
 
 The NestJS inventory service of the Velo bike shop: it serves what its shared library describes, in four versions, hand-written and on nestia, and generates the nestia SDK.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-sdk-nest-inventory   # after the SDK package
-npm start -w @leyyo/nest-vs-leyyo-sdk-nest-inventory       # dist/server.v1.main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-sdk-nest-inventory   # after the SDK package
+npm start -w @leyyo/vs-nest-sdk-nest-inventory       # dist/server.v1.main.js; PORT, 7262 by default
 node dist/nestia/server.v1.main.js                         # in this folder: the nestia row
 ```
 

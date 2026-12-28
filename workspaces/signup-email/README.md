@@ -9,7 +9,7 @@ server, what the process answered and what it wrote to its log.
 
 ```sh
 SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... \
-  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/nest-vs-leyyo-signup-email
+  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/vs-nest-signup-email
 ```
 
 It needs a PostgreSQL (the container `ly-postgres` of the leyyo catalog); without
@@ -108,7 +108,7 @@ its hint `The key itself is shown.`; in 2.0.18 the logger was `leyyo.template.Te
 and the message `a template text is missing in the language of the call`):
 
 ```text
-"level":"warn","logger":"leyyo.common-i18n.Texts","message":"a text is missing in the language of the call","fields":{"root":"velo.shop.WelcomeMail","key":"footer","language":"tr","shownIn":"en","hint":"The en text is shown.","fix":"Add \"footer\" under \"velo.shop.WelcomeMail\" to src/assets/i18n/tr.json (or to the text server)."}
+"level":"warn","logger":"leyyo.common-i18n.I18n","message":"a text is missing in the language of the call","fields":{"root":"velo.shop.WelcomeMail","key":"footer","language":"tr","shownIn":"en","hint":"The en text is shown.","fix":"Add \"footer\" under \"velo.shop.WelcomeMail\" to src/assets/i18n/tr.json (or to the text server)."}
 ```
 
 Plain Leyyo has no fallback language: `{{#t}}velo.shop.WelcomeMail:footer{{/t}}` renders the key's
@@ -267,7 +267,7 @@ third is left to the retry).
 Who makes the table (nvl-t620): in `development` and `test` the start of the process
 (`SCHEMA_ON_START`; finding 11). Everywhere else,
 and a process that states no environment in Kubernetes counts as production, the deploy step
-`leyyo run core.schema` (in this repository with `-w @leyyo/nest-vs-leyyo-signup-email-leyyo`); it
+`leyyo run core.schema` (in this repository with `-w @leyyo/vs-nest-signup-email-leyyo`); it
 printed `outbox: ensured`. Without the step the process does not start since `@leyyo/outbox` 2.0.5
 (with `@leyyo/outbox-sql` 0.1.4, which asks the catalog of the database for the table): the log
 ends with `application start failed` at `error`, a `leyyo.core.DeveloperError` with the key
@@ -295,7 +295,7 @@ back until workers.start(...)` at its start when `QUEUE_LISTENERS=off` (nvl-t611
 
 | Step forgotten or wrong                                                                                                    | Leyyo                                                                                                                                                                                                                                                                                                                                                                                 | NestJS                                                                                                       |
 | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| the output type of the worker's method (`@OnJob` and `@Input`, `Promise<void>`, the form of the queue README up to 2.0.64) | the process does not start: `leyyo.core.handler.untyped-output`, "The output of WelcomeMailWorker.send is unknown; nothing would whitelist it" (seen while building; `@Output('undefined')` or `leyyo gen` fixes it, and the README has the line since `@leyyo/queue` 2.0.65)                                                                                                         | no such check                                                                                                |
+| the output type of the worker's method (`@OnJob` and `@Input`, `Promise<void>`, the form of the queue README up to 2.0.64) | the process does not start: `leyyo.core.handler.untyped-output`, "The output of WelcomeMailWorker.send is unknown; nothing would whitelist it" (seen while building; `@Output('undefined')` or `leyyo extract` fixes it, and the README has the line since `@leyyo/queue` 2.0.65)                                                                                                     | no such check                                                                                                |
 | a translation of one language                                                                                              | the English text is mailed, with a warning that names the key, the language and the file and says `shownIn: en` (nvl-t605; the key up to `@leyyo/common-i18n` 2.0.62, silent up to `@leyyo/template` 2.0.17); the same with i18n-locale                                                                                                                                               | the fallback is mailed, with a warning (nvl-t605)                                                            |
 | a language nobody translated                                                                                               | the English mail, with a warning per text, the subject included (nvl-t606; the keys up to `@leyyo/common-i18n` 2.0.62); with i18n-locale the default language, silent                                                                                                                                                                                                                 | the default language, silent (nvl-t606)                                                                      |
 | the stored language given to the call as it is, with i18n-locale                                                           | no mail: `leyyo.core.DeveloperError` (`leyyo.core.language.invalid`, "Not a language the service accepts: de"), tried four times, logged as given up, then in the failed list (nvl-t616)                                                                                                                                                                                              | `locale: 'de'` falls back to English (nvl-t606)                                                              |

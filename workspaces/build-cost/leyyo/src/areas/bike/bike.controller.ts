@@ -2,7 +2,7 @@ import { Fqn, Inject } from '@leyyo/core';
 import { HttpList } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 import type { BikeIdDto } from './bike-id.dto.ts';
 import type { BikePatchDto } from './bike-patch.dto.ts';
 import type { BikeQuery } from './bike-query.ts';

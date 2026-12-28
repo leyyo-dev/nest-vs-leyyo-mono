@@ -1,0 +1,888 @@
+{
+  "area": "Error reporting",
+  "summary": "Sends the errors of a service to an outside error tracker (Sentry, Elastic APM, Airbrake or Errbit, Exceptionless) or an error server of your own: every 5xx and developer error, others by name, masked, bounded and with the call's context. The error classes themselves are in the core, not here.",
+  "features": [
+    {
+      "group": "Which errors are reported",
+      "feature": "Every error a call is answered with 5xx is sent to the error tracker, with no code in the handlers",
+      "leyyo": "exists",
+      "leyyoNote": "`errorReports` of `@leyyo/error`, set by `ErrorReportHost.use(target)`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Which errors are reported",
+      "feature": "An error without a status counts as 500 and is reported",
+      "leyyo": "exists",
+      "leyyoNote": "`status` of `ErrorReport` (500 without one)",
+      "nest": "partial",
+      "nestNote": "`BaseExceptionFilter` answers an unknown error with 500 and logs it; it reports nothing to a tracker",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Which errors are reported",
+      "feature": "Every developer error (a mistake in the code or its setup) is reported whatever its status, also when another error wraps it",
+      "leyyo": "exists",
+      "leyyoNote": "`isDeveloperError` of the report; the cause chain is searched",
+      "nest": "absent",
+      "nestNote": "NestJS has no class for a developer error; no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Which errors are reported",
+      "feature": "The mandatory reports (5xx, developer errors) cannot be switched off by a rule or a key, so a rule never hides an outage",
+      "leyyo": "exists",
+      "leyyoNote": "no key exists for it; `ERROR_EXCLUDE` never leaves out a mandatory error",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/docs/design.md, decision 3"
+    },
+    {
+      "group": "Which errors are reported",
+      "feature": "A 4xx error is reported only when a rule names it, so callers' mistakes do not fill the tracker",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_INCLUDE`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Which errors are reported",
+      "feature": "A refusal made on purpose (an open circuit) is not counted as a fault of the service and goes only when a rule chooses it",
+      "leyyo": "exists",
+      "leyyoNote": "`isRefusal` of the error class",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Which errors are reported",
+      "feature": "A failure after the caller went away is recorded as a 4xx and goes only when a rule chooses it",
+      "leyyo": "exists",
+      "leyyoNote": "the core records it as its 4xx",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Which errors are reported",
+      "feature": "A 5xx that an error mapper answers as a 4xx is no longer mandatory; it goes only when a rule chooses it",
+      "leyyo": "exists",
+      "leyyoNote": "`pipeline.mapError` of the core",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Rules by error name",
+      "feature": "Errors are chosen for reporting by their full name (FQN), or by the class name when they have none",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_INCLUDE`, names separated by `;`",
+      "nest": "absent",
+      "nestNote": "NestJS errors have no FQN; a filter can match classes with `@Catch(A, B)` but nothing sends them on",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Rules by error name",
+      "feature": "A rule can name a whole namespace with a prefix ending in `.*`, matched over whole parts (`velo.invoice.*` does not cover `velo.invoices.X`)",
+      "leyyo": "exists",
+      "leyyoNote": "`nameMatcher` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Rules by error name",
+      "feature": "A rule `*` chooses every error",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_INCLUDE=*`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Rules by error name",
+      "feature": "Names can be left out of the chosen ones",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_EXCLUDE`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Rules by error name",
+      "feature": "The most specific rule decides: the name itself, then the longest prefix, then `*`",
+      "leyyo": "exists",
+      "leyyoNote": "`nameMatcher`; the same rule as the logger levels",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Rules by error name",
+      "feature": "On the same name an exclusion wins over an inclusion",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_EXCLUDE` against `ERROR_INCLUDE`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Rules by error name",
+      "feature": "An error no rule matches is not sent",
+      "leyyo": "exists",
+      "leyyoNote": "the default of `errorReports.isChosen`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Rules by error name",
+      "feature": "The reporting rules use the same matcher as the logger level rules, so one syntax covers both",
+      "leyyo": "exists",
+      "leyyoNote": "`nameMatcher` of `@leyyo/core`, as `LOG_LEVELS_RULES`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/docs/design.md, decision 4"
+    },
+    {
+      "group": "Rules changed while the service runs",
+      "feature": "A central application replaces the reporting rules of running pods without a restart",
+      "leyyo": "exists",
+      "leyyoNote": "`hubAreas.errorReports(errorReports)` of `@leyyo/app-hub`; channel `error-reports.rules-changed`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, The rules from the hub"
+    },
+    {
+      "group": "Rules changed while the service runs",
+      "feature": "Taking rule changes from the hub is off until a key turns it on",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_ERROR_REPORTS_CAN_SET_RULES=true`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, The rules from the hub"
+    },
+    {
+      "group": "Rules changed while the service runs",
+      "feature": "A change without lists goes back to the configured rules",
+      "leyyo": "exists",
+      "leyyoNote": "`{ version }` without `include` / `exclude`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, The rules from the hub"
+    },
+    {
+      "group": "Rules changed while the service runs",
+      "feature": "A pod asks for the current rules when it starts, so a new pod does not run on old rules",
+      "leyyo": "exists",
+      "leyyoNote": "`error-reports.rules` asked at start",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, The rules from the hub"
+    },
+    {
+      "group": "Rules changed while the service runs",
+      "feature": "A rule change is audited before it applies, with its reason",
+      "leyyo": "exists",
+      "leyyoNote": "the audit of the hub; `reason` of the change",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, The rules from the hub"
+    },
+    {
+      "group": "Rules changed while the service runs",
+      "feature": "A rule change from the hub never silences the mandatory errors",
+      "leyyo": "exists",
+      "leyyoNote": "checked in `errorReports` after the rules",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, The rules from the hub"
+    },
+    {
+      "group": "Rules changed while the service runs",
+      "feature": "The hub package and the error package do not depend on each other; the application joins them in one line",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReportRulesTarget` (`setRules(rules, change)`)",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/docs/design.md, decision 2"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "A report names the error by its FQN",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReport.name`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The params of the error are masked as a log line masks them before they leave the service",
+      "leyyo": "exists",
+      "leyyoNote": "`@Pii`, `@Secret`, the PII keys of the logger; `ErrorReport.params`",
+      "nest": "absent",
+      "nestNote": "a filter sends what the team passes; masking is the team's code or the tracker SDK's scrubbing",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The message is filled with the masked params, so a personal value in the text never leaves",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReport.message`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "Only the frame lines of the stack are sent: the first lines repeat the unmasked message and never leave",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReport.stack`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/src/error-report-target.ts, stack"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The server-only `$` params of an error are left out of the report",
+      "leyyo": "exists",
+      "leyyoNote": "`params` without the reserved `$` keys",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/src/error-report-target.ts, params"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The errors held by a multiple error go with the report, as their public form",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReport.items` of a `MultipleError`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/src/error-report-target.ts, items"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The report carries the status the call was answered with",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReport.status`",
+      "nest": "partial",
+      "nestNote": "`HttpException.getStatus()` is at hand in a filter; sending it is the team's",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The report carries the correlation id of the call",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReport.correlationId`",
+      "nest": "absent",
+      "nestNote": "NestJS has no correlation id; `nestjs-cls` can hold one the team sets",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The report carries the trace and span of the call, so the error opens next to its spans",
+      "leyyo": "exists",
+      "leyyoNote": "`traceId`, `spanId`; with `@leyyo/app-otel`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The report says what kind of call failed: HTTP, event, queue",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReport.contextKind`",
+      "nest": "partial",
+      "nestNote": "`ArgumentsHost.getType()` gives `http`, `rpc`, `ws` in a filter",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The report carries the call fields under their OpenTelemetry names (route, method, the caller where the platform names it), never personal data",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReport.attributes` from `callAttributes`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The report carries the service, its version, the pod and the environment",
+      "leyyo": "exists",
+      "leyyoNote": "`service`, `serviceVersion`, `pod`, `environment` (`DEPLOY_ENV`)",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The report carries the time it was made, in ISO 8601",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReport.at`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/src/error-report-target.ts, at"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "An error reported from another call than the one it was created in keeps the correlation id, trace and kind of its own call",
+      "leyyo": "exists",
+      "leyyoNote": "`errorOrigin` of the core",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "Such an error leaves the call fields out, so the fields of the wrong call are never attached",
+      "leyyo": "exists",
+      "leyyoNote": "`attributes` is empty for an error created elsewhere",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "An error that an error mapper changed is reported as it was thrown, with the name of the error the caller got",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReport.answeredAs`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The answered error of a mapped error is never reported a second time on its own",
+      "leyyo": "exists",
+      "leyyoNote": "`errorReports`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "What a report holds",
+      "feature": "The report says whether the error is a server error and whether it is a developer error, so a target can set a level",
+      "leyyo": "exists",
+      "leyyoNote": "`isServerError`, `isDeveloperError`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/src/error-report-target.ts"
+    },
+    {
+      "group": "Where errors are taken",
+      "feature": "An error thrown before the handler (an enricher, a 401 or 403 check, the 422 of the input pipeline) reaches the reporter",
+      "leyyo": "exists",
+      "leyyoNote": "`errorReportHook` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "a global exception filter sees errors of guards, pipes, interceptors and handlers; errors of middleware outside the Nest pipeline do not pass it; reporting is the team's",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Where errors are taken",
+      "feature": "An error of an application-wide interceptor (the 504 of a timeout) reaches the reporter in whatever order interceptors were added",
+      "leyyo": "exists",
+      "leyyoNote": "`errorReportHook`; it replaced an interceptor that saw only what ran inside it",
+      "nest": "partial",
+      "nestNote": "a filter runs after the interceptors, so it sees it; reporting is the team's",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Where errors are taken",
+      "feature": "An uncaught exception is reported before the process ends",
+      "leyyo": "exists",
+      "leyyoNote": "`handleUncaught` of the core hands it over",
+      "nest": "absent",
+      "nestNote": "exception filters see request errors only; `process.on('uncaughtException')` is the team's",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Where errors are taken",
+      "feature": "An unhandled rejection is reported before the process ends",
+      "leyyo": "exists",
+      "leyyoNote": "`handleUncaught` of the core",
+      "nest": "absent",
+      "nestNote": "as above; `process.on('unhandledRejection')` is the team's",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Where errors are taken",
+      "feature": "On a fatal error the process waits for the tracker to take the report before it ends",
+      "leyyo": "exists",
+      "leyyoNote": "`handleUncaught` waits for the target's `flush`, beside the log writer's",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Where errors are taken",
+      "feature": "A failed start of the application is reported before its shutdown hooks let the target go",
+      "leyyo": "exists",
+      "leyyoNote": "a failed `lifecycle.start`",
+      "nest": "absent",
+      "nestNote": "`abortOnError` ends the process on a failed start; nothing reports it",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Where errors are taken",
+      "feature": "Reporting adds nothing to the call pipeline: no interceptor, no filter to register",
+      "leyyo": "exists",
+      "leyyoNote": "a listener of `errorReportHook`",
+      "nest": "absent",
+      "nestNote": "the team registers a filter with `APP_FILTER` or `useGlobalFilters`",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Where errors are taken",
+      "feature": "The hook takes several listeners, so reporting does not push out the other users of errors",
+      "leyyo": "exists",
+      "leyyoNote": "`errorReportHook` (many listeners)",
+      "nest": "exists",
+      "nestNote": "several global filters can be registered; the first that matches handles the error, so a reporting filter must extend `BaseExceptionFilter` or rethrow",
+      "source": "error-mono/docs/design.md, decision 6"
+    },
+    {
+      "group": "Where errors are taken",
+      "feature": "Errors on every transport (HTTP, messages, queues) go through the same reporter",
+      "leyyo": "exists",
+      "leyyoNote": "one hook for every handler call",
+      "nest": "partial",
+      "nestNote": "a filter must branch on `host.getType()` and HTTP, RPC and WebSocket have filters of their own base classes",
+      "source": "error-mono/docs/design.md, decision 6"
+    },
+    {
+      "group": "Bounds",
+      "feature": "One error is reported once, also when an error made from it ends the call",
+      "leyyo": "exists",
+      "leyyoNote": "checked over `from` and `cast`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Bounds",
+      "feature": "A pod sends at most a set number of reports a second, so an outage does not flood the tracker or the network",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_MAX_PER_SECOND` (10)",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Bounds",
+      "feature": "Reports dropped past the limit are counted in one warning, not one line each",
+      "leyyo": "exists",
+      "leyyoNote": "the warning of `errorReports`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    },
+    {
+      "group": "Bounds",
+      "feature": "The limit per second can be switched off",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_MAX_PER_SECOND=0`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Bounds",
+      "feature": "A failure while reporting an error is logged and never breaks the call or the process",
+      "leyyo": "exists",
+      "leyyoNote": "warning `an error could not be reported`",
+      "nest": "absent",
+      "nestNote": "an error thrown inside a filter is the team's to guard",
+      "source": "error-mono/workspaces/base/src/error-reports.ts"
+    },
+    {
+      "group": "Stop and flush",
+      "feature": "At shutdown the reports left are sent once before the process ends",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnShutdown` of `ErrorReportHost`",
+      "nest": "absent",
+      "nestNote": "`OnApplicationShutdown` exists as a hook; flushing a tracker in it is the team's",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Stop and flush",
+      "feature": "The last flush has a time limit, and never takes more than nine tenths of the shutdown hook's own time",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_FLUSH_TIMEOUT_MS` (2000)",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Stop and flush",
+      "feature": "A tracker that does not answer costs the reports left, not the stop; a warning says so",
+      "leyyo": "exists",
+      "leyyoNote": "warning `error reports not flushed`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Stop and flush",
+      "feature": "With two hosts the reports are flushed once, not twice",
+      "leyyo": "exists",
+      "leyyoNote": "one flush setting for every target",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Targets",
+      "feature": "The tracker is replaceable behind one small interface, so services do not change when the tracker does",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReportTarget` (`name`, `send`, `flush`, `close`)",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Targets",
+      "feature": "An error server of your own takes the same masked reports as Sentry does",
+      "leyyo": "exists",
+      "leyyoNote": "`new ErrorReportHost().use(target)`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Targets",
+      "feature": "A target hands a report over without waiting; sending happens in the background, off the call",
+      "leyyo": "exists",
+      "leyyoNote": "`send(report): void`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/src/error-report-target.ts"
+    },
+    {
+      "group": "Targets",
+      "feature": "A host class per target plugs into the container like any other host",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReportHost`; `SentryHost`, `ElasticHost`, `AirbrakeHost`, `ExceptionlessHost` extend it",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Targets",
+      "feature": "An application installs only the driver of its tracker; the base carries no tracker SDK",
+      "leyyo": "exists",
+      "leyyoNote": "one package per driver",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/docs/design.md, decision 1"
+    },
+    {
+      "group": "Targets",
+      "feature": "A tracker SDK that instruments the process on its own is not used; the driver sends the masked report over the tracker's HTTP API",
+      "leyyo": "exists",
+      "leyyoNote": "Elastic and Airbrake drivers, through `HttpClient` of `@leyyo/http`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/docs/design.md, decision 10"
+    },
+    {
+      "group": "Targets",
+      "feature": "A request to the tracker has a signal of its own, so it is not canceled with the ended call whose error it reports",
+      "leyyo": "exists",
+      "leyyoNote": "the drivers over `@leyyo/http`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, The frames of a stack"
+    },
+    {
+      "group": "Targets",
+      "feature": "A plain `http://` tracker address off loopback is refused at start, because it carries the project key",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/sentry/README.md, Settings"
+    },
+    {
+      "group": "Targets",
+      "feature": "The refusal of a plain address can be lifted with a written reason (a self-hosted tracker)",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_<DRIVER>_INSECURE_REASON`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/sentry/README.md, Settings"
+    },
+    {
+      "group": "Targets",
+      "feature": "A tracker key is a secret of the config: it has no alias and is not printed",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_SENTRY_DSN`, `ERROR_ELASTIC_SECRET_TOKEN`, ...",
+      "nest": "partial",
+      "nestNote": "`@nestjs/config` reads the value; it has no notion of a secret",
+      "source": "error-mono/docs/design.md, decision 8"
+    },
+    {
+      "group": "Targets",
+      "feature": "The environment and release keys also take the names the tracker's own SDKs read",
+      "leyyo": "exists",
+      "leyyoNote": "aliases `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `ELASTIC_APM_SERVER_URL`, `ELASTIC_APM_ENVIRONMENT`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/docs/design.md, decision 8"
+    },
+    {
+      "group": "Targets",
+      "feature": "Without the tracker's key nothing is sent and the SDK is not loaded, so a local run needs no setup",
+      "leyyo": "exists",
+      "leyyoNote": "each driver host",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/sentry/README.md, Setup"
+    },
+    {
+      "group": "Targets",
+      "feature": "A report the tracker refuses is logged as a warning with its status and never thrown",
+      "leyyo": "exists",
+      "leyyoNote": "every driver",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/elastic/README.md, Setup"
+    },
+    {
+      "group": "Targets",
+      "feature": "A 5xx or developer error is sent at level error, a chosen other one at warning",
+      "leyyo": "exists",
+      "leyyoNote": "`level` / `severity` of each driver",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/sentry/README.md, The events"
+    },
+    {
+      "group": "Stack frames",
+      "feature": "The stack of a report is parsed into frames (function, file, line, column), innermost first, for trackers that take frames as fields",
+      "leyyo": "exists",
+      "leyyoNote": "`stackFrames.parse(report.stack)`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, The frames of a stack"
+    },
+    {
+      "group": "Stack frames",
+      "feature": "Frames of Node.js and of `node_modules` are marked as library frames",
+      "leyyo": "exists",
+      "leyyoNote": "`StackFrame.isLibrary`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, The frames of a stack"
+    },
+    {
+      "group": "Stack frames",
+      "feature": "Stack lines of another form are skipped, not failed on",
+      "leyyo": "exists",
+      "leyyoNote": "`stackFrames.parse`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/base/README.md, The frames of a stack"
+    },
+    {
+      "group": "Provider: Sentry",
+      "feature": "Provider: Sentry (the reports as Sentry events)",
+      "leyyo": "exists",
+      "leyyoNote": "`SentryHost`, `SentryTarget`, `SentryConfig` of `@leyyo/error-sentry`; tags `error.status`, `correlation_id`, `ctx.kind`, `leyyo.service`, `leyyo.pod`, `leyyo.developer_error`, `leyyo.answered_as`; contexts `trace` and `call`",
+      "nest": "unknown",
+      "nestNote": "Sentry publishes an SDK for NestJS; it is not installed in vs-nest-mono, so it was not checked",
+      "source": "error-mono/workspaces/sentry/README.md"
+    },
+    {
+      "group": "Provider: Sentry",
+      "feature": "The Sentry SDK is loaded only on the first start with a DSN",
+      "leyyo": "exists",
+      "leyyoNote": "`await import('@sentry/node')`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/sentry/README.md, Setup"
+    },
+    {
+      "group": "Provider: Sentry",
+      "feature": "The Sentry client is made without integrations and without a global init: it instruments no library and adds no process handlers, request, header, cookie or user data",
+      "leyyo": "exists",
+      "leyyoNote": "a client of its own",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/sentry/README.md, Setup"
+    },
+    {
+      "group": "Provider: Sentry",
+      "feature": "Sentry events carry the release and the environment, with defaults from the service",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_SENTRY_RELEASE` (`{serviceName}@{version}`), `ERROR_SENTRY_ENVIRONMENT` (`DEPLOY_ENV`)",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/sentry/README.md, Settings"
+    },
+    {
+      "group": "Provider: Sentry",
+      "feature": "A test gives the Sentry host a transport of its own that keeps the envelopes",
+      "leyyo": "exists",
+      "leyyoNote": "`new SentryHost().open({ ...host.optionsOf(dsn), transport })`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/sentry/README.md, Tests"
+    },
+    {
+      "group": "Provider: Elastic APM",
+      "feature": "Provider: Elastic APM (the reports as APM errors, over the intake API of the APM Server)",
+      "leyyo": "exists",
+      "leyyoNote": "`ElasticHost`, `ElasticTarget`, `ElasticConfig` of `@leyyo/error-elastic`; `POST /intake/v2/events`, NDJSON; not the `elastic-apm-node` agent",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/elastic/README.md"
+    },
+    {
+      "group": "Provider: Elastic APM",
+      "feature": "An APM error names the first frame of the service's own code as the culprit",
+      "leyyo": "exists",
+      "leyyoNote": "`culprit`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/elastic/README.md, The errors"
+    },
+    {
+      "group": "Provider: Elastic APM",
+      "feature": "The APM Server is reached with a secret token or an API key; setting both is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_ELASTIC_SECRET_TOKEN`, `ERROR_ELASTIC_API_KEY`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/elastic/README.md, Settings"
+    },
+    {
+      "group": "Provider: Elastic APM",
+      "feature": "A service name with characters Elastic does not take is made valid instead of refused by the server",
+      "leyyo": "exists",
+      "leyyoNote": "such characters become `_`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/elastic/README.md, The errors"
+    },
+    {
+      "group": "Provider: Airbrake and Errbit",
+      "feature": "Provider: Airbrake, and a self-hosted Errbit through the same API (the reports as notices)",
+      "leyyo": "exists",
+      "leyyoNote": "`AirbrakeHost`, `AirbrakeTarget`, `AirbrakeConfig` of `@leyyo/error-airbrake`; `POST /api/v3/projects/{id}/notices`; not the `@airbrake/node` notifier, which adds process handlers and asks for a remote config; `ERROR_AIRBRAKE_HOST` for Errbit",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/airbrake/README.md"
+    },
+    {
+      "group": "Provider: Airbrake and Errbit",
+      "feature": "The Airbrake project key goes in the `Authorization` header, never in the address, so it stays out of access logs",
+      "leyyo": "exists",
+      "leyyoNote": "`AirbrakeTarget`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/airbrake/README.md, Setup"
+    },
+    {
+      "group": "Provider: Airbrake and Errbit",
+      "feature": "A project key without a project id is refused at start",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_AIRBRAKE_PROJECT_ID` required with `ERROR_AIRBRAKE_PROJECT_KEY`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/airbrake/README.md, Settings"
+    },
+    {
+      "group": "Provider: Exceptionless",
+      "feature": "Provider: Exceptionless, hosted or self-hosted (the reports as error events)",
+      "leyyo": "exists",
+      "leyyoNote": "`ExceptionlessHost`, `ExceptionlessTarget`, `ExceptionlessConfig` of `@leyyo/error-exceptionless`; the plain `ExceptionlessClient`, without the Node.js plugins: no process handlers, no reading of the machine, modules or requests, no `.exceptionless` folder; `ERROR_EXCEPTIONLESS_SERVER_URL`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/exceptionless/README.md"
+    },
+    {
+      "group": "Provider: Exceptionless",
+      "feature": "Exceptionless events go in batches (50, every 10 seconds); a flush and the stop send those left at once",
+      "leyyo": "exists",
+      "leyyoNote": "the SDK's queue, flushed by the target",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/exceptionless/README.md, Setup"
+    },
+    {
+      "group": "Provider: Exceptionless",
+      "feature": "The SDK's duplicate check is switched off, so a flush sends every report instead of holding a repeated one back for 30 seconds",
+      "leyyo": "exists",
+      "leyyoNote": "`ExceptionlessTarget`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/exceptionless/README.md, Setup"
+    },
+    {
+      "group": "Provider: Exceptionless",
+      "feature": "Each request to Exceptionless has a time limit of 10 seconds, which the SDK lacks",
+      "leyyo": "exists",
+      "leyyoNote": "`ExceptionlessTarget`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/exceptionless/README.md, Setup"
+    },
+    {
+      "group": "Provider: Exceptionless",
+      "feature": "An API key too short to be real is refused at start, because the SDK would drop every event without a word",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.error.exceptionless.short-api-key` (under 10 characters)",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/exceptionless/README.md, Settings"
+    },
+    {
+      "group": "Provider: Exceptionless",
+      "feature": "No timer asks the server for the project settings; they come with the answers of the batches",
+      "leyyo": "exists",
+      "leyyoNote": "`ExceptionlessTarget`",
+      "nest": "unknown",
+      "nestNote": "not checked: no tracker SDK is installed in vs-nest-mono; the vendor's own Node.js SDK is what a team would add",
+      "source": "error-mono/workspaces/exceptionless/README.md, Setup"
+    },
+    {
+      "group": "Tests",
+      "feature": "A test plugs in a target that keeps the reports and asserts on them",
+      "leyyo": "exists",
+      "leyyoNote": "`new ErrorReportHost().use(target)`, `host.stop()`, `testResets.$testRun()`",
+      "nest": "partial",
+      "nestNote": "`Test.createTestingModule` with `overrideProvider` replaces whatever service the team's filter calls (@nestjs/testing)",
+      "source": "error-mono/workspaces/base/README.md, Tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "The HTTP drivers are tested against a fake tracker on a local HTTP server",
+      "leyyo": "exists",
+      "leyyoNote": "`vitestKit.useHttpServer` of `@leyyo/test`",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/workspaces/elastic/README.md, Tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "The drivers were run against real servers (APM Server, Errbit, Exceptionless) and read the error back masked; those tests skip without the keys",
+      "leyyo": "exists",
+      "leyyoNote": "containers `ly-apm-server`, `ly-errbit`, `ly-exceptionless` of leyyo/docker-compose",
+      "nest": "absent",
+      "nestNote": "no installed `@nestjs/*` package reports errors to a tracker; the team writes it in an exception filter (`@Catch()`, `APP_FILTER` of @nestjs/core 12)",
+      "source": "error-mono/docs/design.md, decision 13"
+    },
+    {
+      "group": "What NestJS has here and Leyyo does not",
+      "feature": "Error handling can be scoped to one controller or one route",
+      "leyyo": "absent",
+      "leyyoNote": "reporting is for the whole service; rules choose by error name, not by route",
+      "nest": "exists",
+      "nestNote": "`@UseFilters()` on a controller or a method (@nestjs/common)",
+      "source": "error-mono/workspaces/base/README.md, Which errors go"
+    }
+  ]
+}

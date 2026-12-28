@@ -1,6 +1,6 @@
 import { Fqn, Input, NotFoundError, Output } from '@leyyo/core';
 import { contract, Delete, Get, HttpApi, HttpList, Patch, Post, Throws } from '@leyyo/common-http';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 import { RentalIdDto } from './rental-id.dto.ts';
 import { RentalPatchDto } from './rental-patch.dto.ts';
 import { RentalQuery } from './rental-query.ts';

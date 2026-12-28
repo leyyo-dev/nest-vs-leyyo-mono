@@ -1,0 +1,80 @@
+{
+  "contract-code-size": {
+    "kind": "more-work",
+    "why": "The row sets Leyyo against nestia, a community package that generates the client from the server, so nothing is written for it. Leyyo's 147 lines hold a contract of one class per file (five DTOs, two error classes, the API) and a client of 6 lines; the errors are classes the client revives and the answer is checked in the client. The NestJS row of the documentation, with a hand-written client, is 158 lines.",
+    "buys": "An error of the server is the same class with its params in the client; a renamed answer field and a second error of a known status are refused instead of misread; no generation step.",
+    "protects": "The remote checks every answer against the DTO of the contract and revives an error by its class name; without them a renamed field goes on as `undefined` and a second 409 is read as out of stock (both measured on the NestJS rows).",
+    "sameWork": "147 vs 94 lines against nestia; 147 vs 158 against the documented NestJS row",
+    "sameWorkAhead": "nest",
+    "verdict": "none",
+    "verdictWhy": "Against the NestJS of the documentation Leyyo writes less (147 vs 158); nestia writes least (94) but does not carry error classes, and it needs TypeScript 7 and a CommonJS build.",
+    "source": "workspaces/contract/README.md, Part A; Where NestJS is ahead or equal; nestia on NestJS 12; nvl-t147"
+  },
+  "contract-stale-client-compile": {
+    "kind": "same",
+    "why": "Leyyo's remote extends the contract class and nestia's SDK is generated from the server's types, so the unchanged client stops with the same TypeScript errors on both. The hand-written client of the NestJS documentation shares nothing with its server and has nothing to compile against.",
+    "verdict": "equal",
+    "source": "workspaces/contract/README.md, Part B; nvl-t152, nvl-t154"
+  },
+  "contract-start-check": {
+    "kind": "same",
+    "why": "No side compares the client with the server when it starts; every desk starts next to every state of the server, and without it.",
+    "verdict": "equal",
+    "source": "workspaces/contract/README.md, Part B; nvl-t159"
+  },
+  "contract-new-error-compile": {
+    "kind": "same",
+    "why": "TypeScript has no checked exceptions: `@Throws` of Leyyo and `@TypedException` of nestia describe the route and do not type the `catch` of its caller. The row is set by the language, not by a framework.",
+    "verdict": "equal",
+    "source": "workspaces/contract/README.md, Part B; nvl-t156"
+  },
+  "contract-renamed-field-caller": {
+    "kind": "chosen",
+    "why": "Both refuse the answer with the missing field. Leyyo answers an outside caller 502 `Internal error` and keeps the field's name for the log (in `development` the answer carries it as `chain`); nestia's 500 names the field to every caller.",
+    "buys": "An internal field name of another service never reaches an outside caller (CWE-209); the developer still has it in the log and, in development, in the answer.",
+    "protects": "The detail of a failed call to another service is masked in the answer outside `development`; without it every caller can read the contract between two internal services from error answers.",
+    "decision": "workspaces/contract/README.md, Left as it is, on purpose",
+    "verdict": "none",
+    "verdictWhy": "Telling the caller more is no gain when the caller is outside: the row weighs a faster diagnosis against a leak of internal names, and in development Leyyo names the field too.",
+    "source": "workspaces/contract/README.md, nvl-t153, nvl-t1135"
+  },
+  "contract-lint": {
+    "kind": "chosen",
+    "why": "Leyyo's DTO classes are shapes: the framework reads and checks the fields and needs no instance, so its READMEs pass plain objects where a DTO class is named. `no-unsafe-class-instance-assignment`, a rule of `strictTypeChecked` only, reports each; this repository uses that preset. The `eslint.config.js` of `leyyo new` uses `recommendedTypeChecked`, where the rule is off.",
+    "buys": "No DTO instance is built per call and no mapped type is written per parameter.",
+    "protects": "The fields of the plain object are checked against the DTO on every call, on the server and in the remote, so the instance the lint rule asks for would add no safety at run time.",
+    "decision": "workspaces/contract/README.md, Left as it is, on purpose (decided 2026-12-26, nvl-1020)",
+    "verdict": "nest",
+    "source": "workspaces/contract/README.md, Where NestJS is ahead or equal; Where Leyyo is weaker than expected"
+  },
+  "contract-one-place": {
+    "kind": "design",
+    "why": "Leyyo's server and client both extend one contract class, so a path is written once and the client is 6 lines. The documented NestJS client writes the URL again in `StockClient`; nothing ties it to the controller. (nestia also has one place, plus a generation.)",
+    "verdict": "leyyo",
+    "source": "workspaces/contract/README.md, What a change touches; nvl-t147, nvl-t149"
+  },
+  "contract-error-class": {
+    "kind": "design",
+    "why": "Leyyo's remote revives an error answer into its class by name, with its params, so the client writes `instanceof`. With `HttpService` the client gets an `AxiosError` and reads the status and a body whose shape it wrote itself.",
+    "verdict": "leyyo",
+    "source": "workspaces/contract/README.md, Errors across the two services; nvl-t150, nvl-t151"
+  },
+  "contract-second-error": {
+    "kind": "design",
+    "why": "Leyyo tells errors apart by class, so a new 409 is not an `OutOfStockError` and passes through under its own name. Both NestJS rows tell them apart by status, so the second 409 is answered `sold-out` for a bike that is in stock, silently.",
+    "verdict": "leyyo",
+    "source": "workspaces/contract/README.md, Part B; nvl-t158"
+  },
+  "contract-renamed-field-silent": {
+    "kind": "design",
+    "why": "Leyyo's remote checks the answer against the contract's DTO and refuses it; the log names both fields. The hand-written client casts the JSON to its own copy of the type, so the value is missing in a 200 and nothing is logged.",
+    "verdict": "leyyo",
+    "source": "workspaces/contract/README.md, Part B; nvl-t153"
+  },
+  "contract-required-field": {
+    "kind": "design",
+    "why": "Leyyo revives the server's 422 in the desk and answers it again, with the item that names `$.branch`. In the NestJS desk the 400 is an `AxiosError`, which is no `HttpException`, so the caller gets 500 `Internal server error`.",
+    "verdict": "leyyo",
+    "source": "workspaces/contract/README.md, Part B; nvl-t155"
+  }
+}

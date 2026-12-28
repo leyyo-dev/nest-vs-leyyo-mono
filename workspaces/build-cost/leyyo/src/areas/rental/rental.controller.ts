@@ -2,7 +2,7 @@ import { Fqn, Inject } from '@leyyo/core';
 import { HttpList } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 import type { RentalIdDto } from './rental-id.dto.ts';
 import type { RentalPatchDto } from './rental-patch.dto.ts';
 import type { RentalQuery } from './rental-query.ts';

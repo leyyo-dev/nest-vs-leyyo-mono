@@ -4,7 +4,7 @@
 import { Module } from '@nestjs/common';
 import { LocksModule } from '@nestjs/locks';
 import { ScheduleModule } from '@nestjs/schedule';
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { DatabaseModule } from './database.module.ts';
 import { NightlyReportJob } from './nightly-report.job.ts';
 import { ReportService } from './report.service.ts';

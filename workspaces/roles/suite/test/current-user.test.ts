@@ -5,7 +5,7 @@
 // deep, after a timer, in an event handler and in a job nobody called.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { until, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import { call, KEY_ENV, tokens } from './tokens.ts';
 

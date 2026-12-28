@@ -50,7 +50,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-soft-delete
+# @leyyo/vs-nest-soft-delete
 
 Soft delete and restore, NestJS next to Leyyo: delete, read, list, relations, unique values, trash
 and restore on a real PostgreSQL, and what shows a deleted row when a step is forgotten.
@@ -62,7 +62,7 @@ PostgreSQL holds. Both schemas are dropped when the suite ends.
 
 ```sh
 SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... \
-  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/nest-vs-leyyo-soft-delete
+  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/vs-nest-soft-delete
 ```
 
 It needs the container `ly-postgres` of the leyyo catalog and the `SQL_POSTGRES_*` keys; without

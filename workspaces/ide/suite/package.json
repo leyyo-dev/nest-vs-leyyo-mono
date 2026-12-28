@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-ide",
-  "version": "1.0.10",
+  "name": "@leyyo/vs-nest-ide",
+  "version": "1.0.11",
   "private": true,
   "description": "The IDE experience, NestJS next to Leyyo: what the TypeScript language service finds, renames, completes and reports in the two applications",
   "keywords": [
@@ -13,13 +13,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/ide/suite"
   },
   "license": "ISC",
@@ -36,6 +36,6 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*"
+    "@leyyo/vs-nest-shared": "*"
   }
 }

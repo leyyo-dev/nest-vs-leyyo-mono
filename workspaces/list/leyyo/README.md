@@ -41,14 +41,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-list-leyyo
+# @leyyo/vs-nest-list-leyyo
 
 A list endpoint with paging, filters and sort: the Leyyo application of the topic, on the
 `node:http` server. The 25 customers of the shop are kept in memory.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-list-leyyo
-npm start -w @leyyo/nest-vs-leyyo-list-leyyo   # dist/main.js; PORT, API_DOC_IS_SERVED=true
+npm run build -w @leyyo/vs-nest-list-leyyo
+npm start -w @leyyo/vs-nest-list-leyyo   # dist/main.js; PORT, API_DOC_IS_SERVED=true
 ```
 
 | File (`src/`)                      | What                                                                           |

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework } from '@leyyo/vs-nest-shared/testing';
 import {
   get,
   jsonLinesOf,

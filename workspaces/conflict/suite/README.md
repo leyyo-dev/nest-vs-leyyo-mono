@@ -41,7 +41,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-conflict
+# @leyyo/vs-nest-conflict
 
 A unique conflict, NestJS next to Leyyo: a duplicate email on a real PostgreSQL, and what TypeORM, Prisma and @leyyo/sql answer, leak and log.
 
@@ -52,7 +52,7 @@ dropped when the suite ends.
 
 ```sh
 NVL_CONFLICT_PG_HOST=127.0.0.1 NVL_CONFLICT_PG_PORT=35432 NVL_CONFLICT_PG_USER=... \
-  NVL_CONFLICT_PG_PASSWORD=... NVL_CONFLICT_PG_DATABASE=... npm test -w @leyyo/nest-vs-leyyo-conflict
+  NVL_CONFLICT_PG_PASSWORD=... NVL_CONFLICT_PG_DATABASE=... npm test -w @leyyo/vs-nest-conflict
 ```
 
 It needs a PostgreSQL; without `NVL_CONFLICT_PG_HOST` every test is skipped. The suite hands the

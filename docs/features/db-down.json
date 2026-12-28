@@ -1,0 +1,110 @@
+[
+  {
+    "feature": "Liveness and readiness probe routes",
+    "leyyo": "exists",
+    "leyyoNote": "`import '@leyyo/app-infra'`: `/infra/live`, `/infra/ready`, `/infra/startup`",
+    "nest": "exists",
+    "nestNote": "`@nestjs/terminus`; the team writes the controller of each route",
+    "source": "workspaces/db-down/README.md, The rows"
+  },
+  {
+    "feature": "The health check of every connection registered by its driver, so none can be left out of the readiness",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/db-down/README.md, Readiness not wired, or wired half"
+  },
+  {
+    "feature": "Readiness 503 while the database is down",
+    "leyyo": "exists",
+    "leyyoNote": "`INFRA_CRITICAL_REQUIRED=true`; the default is 200 `DEGRADED`",
+    "nest": "exists",
+    "nestNote": "the default of `pingCheck`",
+    "source": "workspaces/db-down/README.md, nvl-t689, nvl-t692"
+  },
+  {
+    "feature": "A dependency that is down marks the service degraded and keeps the pod in the service",
+    "leyyo": "exists",
+    "leyyoNote": "the default for a required connection",
+    "nest": "exists",
+    "nestNote": "`.degradedOnFailure()` on the check",
+    "source": "workspaces/db-down/README.md, Left as it is, on purpose; @nestjs/terminus 12.2.1, health-check-attempt.d.ts"
+  },
+  {
+    "feature": "The process listens without its database and opens the connection at its first use",
+    "leyyo": "exists",
+    "leyyoNote": "the default",
+    "nest": "partial",
+    "nestNote": "`manualInitialization` of `@nestjs/typeorm` starts the process, but connecting later and its retries are the application's code; the Prisma recipe does it",
+    "source": "workspaces/db-down/README.md, The database down at start"
+  },
+  {
+    "feature": "No listener until the database is connected, with retries at start and settings for them",
+    "leyyo": "exists",
+    "leyyoNote": "`SQL_POSTGRES_EAGER=true`, `CONNECTIONS_START_TRIES`, `CONNECTIONS_START_MAX_WAIT_MS`",
+    "nest": "exists",
+    "nestNote": "the default of `TypeOrmModule`; `retryAttempts`, `retryDelay`",
+    "source": "workspaces/db-down/README.md, nvl-t682, nvl-t690"
+  },
+  {
+    "feature": "A connection marked optional: the start does not wait for it and it is tried again in the background",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/workspaces/core/README.md, Required and optional connections; nvl-t691; nvl-1070 note, item 19"
+  },
+  {
+    "feature": "A connection that failed is opened again in the background, so readiness recovers with no request",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the pool of TypeORM or Prisma reconnects on the next probe or statement; a `manualInitialization` data source that never connected stays down",
+    "source": "workspaces/db-down/README.md, The database comes up; nvl-t688, nvl-t686"
+  },
+  {
+    "feature": "Only an unreachable database is retried at start; a wrong password ends the start at once",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`toRetry` of `@nestjs/typeorm` decides it; unset, every error is retried",
+    "source": "workspaces/db-down/README.md, Not measured; @nestjs/typeorm 12.0.4, typeorm-options.interface.d.ts"
+  },
+  {
+    "feature": "A database that is down answers the caller 503 with an error name of its own, not a 500",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/db-down/README.md, nvl-t687, nvl-t692, nvl-t693"
+  },
+  {
+    "feature": "The probe answers without the driver's message (host, port); the error goes to the log",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/db-down/README.md, nvl-t692, nvl-t693"
+  },
+  {
+    "feature": "A time limit on each health check",
+    "leyyo": "exists",
+    "leyyoNote": "`INFRA_CHECK_TIMEOUT_MS`, `timeoutMs` of a check",
+    "nest": "exists",
+    "nestNote": "`timeout` of `pingCheck`, `.withTimeout()`",
+    "source": "workspaces/db-down/README.md, A slow database"
+  },
+  {
+    "feature": "A check of the application's own (a ping, a call)",
+    "leyyo": "exists",
+    "leyyoNote": "`health.register({ name, check })`",
+    "nest": "exists",
+    "nestNote": "`HealthIndicatorService`",
+    "source": "app-mono/workspaces/infra/README.md, Health checks; @nestjs/terminus 12.2.1"
+  },
+  {
+    "feature": "Ready-made checks for disk space, memory, an HTTP address and a microservice transport",
+    "leyyo": "absent",
+    "nest": "exists",
+    "source": "@nestjs/terminus 12.2.1, dist/health-indicator (disk, memory, http, microservice); app-mono/workspaces/infra/src"
+  },
+  {
+    "feature": "Readiness fails first on a shutdown, then the process stops after a delay",
+    "leyyo": "exists",
+    "leyyoNote": "`INFRA_DRAIN_DELAY_MS`, 5 s",
+    "nest": "exists",
+    "nestNote": "`gracefulShutdownTimeoutMs` of `TerminusModule.forRoot`; read, not run",
+    "source": "app-mono/workspaces/infra/README.md, Shutdown; workspaces/db-down/README.md, Not measured"
+  }
+]

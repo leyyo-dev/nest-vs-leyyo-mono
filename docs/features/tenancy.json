@@ -1,0 +1,71 @@
+[
+  {
+    "feature": "Tenant isolation declared once on the entity; every read gets the condition",
+    "leyyo": "exists",
+    "leyyoNote": "`isolation: ['tenant']`",
+    "nest": "package",
+    "nestNote": "`@Filter` of MikroORM with `@mikro-orm/nestjs`: reads only, and an interceptor gives it the tenant per request",
+    "source": "workspaces/tenancy/README.md, The rows; nvl-t245, nvl-t247"
+  },
+  {
+    "feature": "An insert takes the tenant of the call, whatever the body says",
+    "leyyo": "exists",
+    "leyyoNote": "the forged value is replaced without a log line",
+    "nest": "absent",
+    "source": "workspaces/tenancy/README.md, nvl-t253, nvl-t255"
+  },
+  {
+    "feature": "A call or a job without a tenant is refused with a named error",
+    "leyyo": "exists",
+    "leyyoNote": "403 `IsolationMissingError`",
+    "nest": "package",
+    "nestNote": "the MikroORM filter refuses a job that set no parameter; a request without a tenant gets an empty 200",
+    "source": "workspaces/tenancy/README.md, nvl-t256, nvl-t258, nvl-t259, nvl-t261"
+  },
+  {
+    "feature": "The tenant of a call kept in its context, with no parameter passed along",
+    "leyyo": "exists",
+    "leyyoNote": "a context field and an enricher, 17 lines",
+    "nest": "partial",
+    "nestNote": "the `AsyncLocalStorage` recipe of the documentation, written by the team (24 lines)",
+    "source": "workspaces/tenancy/README.md, What each row wrote to be safe"
+  },
+  {
+    "feature": "Work outside a request run in a named tenant",
+    "leyyo": "exists",
+    "leyyoNote": "`entityContext.runIn`",
+    "nest": "partial",
+    "nestNote": "`als.run` of the team's own store",
+    "source": "workspaces/tenancy/README.md, nvl-t256, nvl-t257"
+  },
+  {
+    "feature": "A cache key that carries the tenant",
+    "leyyo": "partial",
+    "leyyoNote": "`context: [...]` on `@Cacheable`; without it the answer crosses tenants and nothing warns",
+    "nest": "partial",
+    "nestNote": "a custom interceptor with `trackBy` (10 lines); the plain `CacheInterceptor` crosses tenants and nothing warns",
+    "source": "workspaces/tenancy/README.md, nvl-t248 to nvl-t252"
+  },
+  {
+    "feature": "A field the DTO does not declare dropped from a body, or refused",
+    "leyyo": "exists",
+    "leyyoNote": "dropped with a warning; `@Strict()` refuses",
+    "nest": "exists",
+    "nestNote": "`whitelist: true`; `forbidNonWhitelisted: true` refuses",
+    "source": "workspaces/tenancy/README.md, nvl-t253, nvl-t254"
+  },
+  {
+    "feature": "The compiler stops a tenant that may be `undefined` in a query",
+    "leyyo": "absent",
+    "nest": "package",
+    "nestNote": "MikroORM's `FilterQuery` type, where the condition is written at each query",
+    "source": "workspaces/tenancy/README.md, Left as it is, on purpose"
+  },
+  {
+    "feature": "An entity store on a SQL engine inside the process (SQLite), with no server",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "MikroORM or TypeORM on SQLite",
+    "source": "workspaces/tenancy/README.md, The rows; Where NestJS is ahead or equal"
+  }
+]

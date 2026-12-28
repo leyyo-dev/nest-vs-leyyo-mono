@@ -1,12 +1,13 @@
-import { texts } from '@leyyo/common-i18n';
+import { i18n } from '@leyyo/common-i18n';
 import { callLanguage, Input, Output, type HandlerContext } from '@leyyo/core';
 import { InjectEmail, type EmailBase } from '@leyyo/email';
 import { OnJob, QUEUE_JOB, Worker } from '@leyyo/queue';
 import { mailTemplates } from '../shop/mail-templates.ts';
 import { WelcomeMailInput } from './customer.dto.ts';
+import { FQN } from '../shop/namespace.ts';
 
 /** The texts of the mail: `velo.shop.WelcomeMail` of `src/assets/i18n`. */
-const ROOT = 'velo.shop.WelcomeMail';
+const ROOT = FQN.of('WelcomeMail');
 
 /** Sends the welcome e-mail of a job: the template in the customer's language, by SMTP. */
 @Worker()
@@ -30,7 +31,7 @@ export class WelcomeMailWorker {
     const html = await mailTemplates.render('emails/welcome', { name: data.name });
     await this._email.send({
       to: { address: data.email, name: data.name },
-      subject: texts.show(ROOT, 'subject', { params: { name: data.name } }),
+      subject: i18n.show(ROOT, 'subject', { params: { name: data.name } }),
       html,
       idempotencyKey: job.headers['event-id'] ?? job.id,
     });

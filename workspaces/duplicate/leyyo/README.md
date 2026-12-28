@@ -51,12 +51,12 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-duplicate-leyyo
+# @leyyo/vs-nest-duplicate-leyyo
 
 Two framework copies: the Leyyo application of the topic: `GET /stock/:model` on the stock package
 of another team, on the `node:http` server.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-duplicate-leyyo
-npm start -w @leyyo/nest-vs-leyyo-duplicate-leyyo   # PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-duplicate-leyyo
+npm start -w @leyyo/vs-nest-duplicate-leyyo   # PORT, 8040 by default
 ```

@@ -12,8 +12,8 @@ Kibana. Every service is built with its application's compiler settings and star
 as a process of its own, with `NODE_ENV=production`.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-logs
-LOGS_KEEP=true npm test -w @leyyo/nest-vs-leyyo-logs   # leaves the indices and the data views
+npm test -w @leyyo/vs-nest-logs
+LOGS_KEEP=true npm test -w @leyyo/vs-nest-logs   # leaves the indices and the data views
 ```
 
 It needs `ly-elasticsearch` (`SEARCH_ELASTIC_NODES`), `ly-kibana` (`KIBANA_URL`) and

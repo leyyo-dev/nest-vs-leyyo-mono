@@ -52,13 +52,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-messaging-leyyo
+# @leyyo/vs-nest-messaging-leyyo
 
 Messaging on Kafka: the Leyyo application of the topic: Leyyo on the `node:http` server, memory stores.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-messaging-leyyo
-npm start -w @leyyo/nest-vs-leyyo-messaging-leyyo   # PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-messaging-leyyo
+npm start -w @leyyo/vs-nest-messaging-leyyo   # PORT, 8040 by default
 ```
 
 The suite of the topic, `../suite`, runs it next to the other framework's application.

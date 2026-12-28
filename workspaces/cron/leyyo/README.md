@@ -48,13 +48,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-cron-leyyo
+# @leyyo/vs-nest-cron-leyyo
 
 Cron jobs: the Leyyo application of the topic: Leyyo on the `node:http` server, the scheduler's store (`SchedulerRecords` of `@leyyo/scheduler-records`) and the lock store (`LockRecords` of `@leyyo/lock-records`) on the system records in PostgreSQL.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-cron-leyyo
-npm start -w @leyyo/nest-vs-leyyo-cron-leyyo   # PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-cron-leyyo
+npm start -w @leyyo/vs-nest-cron-leyyo   # PORT, 8040 by default
 ```
 
 The suite of the topic, `../suite`, runs it next to the other framework's application.

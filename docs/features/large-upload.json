@@ -1,0 +1,122 @@
+[
+  {
+    "feature": "A multipart form with a file, held in memory",
+    "leyyo": "exists",
+    "leyyoNote": "held once",
+    "nest": "exists",
+    "nestNote": "multer's memory storage; held twice (nvl-t879)",
+    "source": "workspaces/large-upload/README.md, nvl-t871, nvl-t879"
+  },
+  {
+    "feature": "A form written to disk as it arrives, or only past a size (`spillBytes`)",
+    "leyyo": "exists",
+    "leyyoNote": "`@UploadStorage('temp')` or `{ spillBytes }`; the same handler for every storage",
+    "nest": "partial",
+    "nestNote": "`diskStorage`; no spill past a size, and the handler reads another property per storage",
+    "source": "workspaces/large-upload/README.md, What each side writes"
+  },
+  {
+    "feature": "A file past its limit refused while the client still sends",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "multer reads the whole form, then answers",
+    "source": "workspaces/large-upload/README.md, 1000 MB against a limit of 16 MiB; nvl-t874, nvl-t882"
+  },
+  {
+    "feature": "The content of a file checked against its declared type, on every storage",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/file-probe`",
+    "nest": "partial",
+    "nestNote": "`FileTypeValidator` on the memory storage only",
+    "source": "workspaces/large-upload/README.md, nvl-t878, nvl-t886"
+  },
+  {
+    "feature": "A mismatch of declared and real type as an error of its own, naming both",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "an MP4 declared as a PNG passes `FileTypeValidator`",
+    "source": "workspaces/large-upload/README.md, Findings against Leyyo, 8"
+  },
+  {
+    "feature": "Chunked, resumable uploads (tus)",
+    "leyyo": "exists",
+    "leyyoNote": "`@ChunkedUpload` of `@leyyo/file-chunked`: creation, expiration, termination",
+    "nest": "package",
+    "nestNote": "`@tus/server`, mounted by a controller that hands it `req` and `res`; outside NestJS's guards, pipes and filters. It also has creation-with-upload and a deferred length",
+    "source": "workspaces/large-upload/README.md, The rows; file-mono/workspaces/chunked/src/tus.ts"
+  },
+  {
+    "feature": "A chunk store on a folder, and one in a database",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/file-chunked-files`, `@leyyo/file-chunked-records`",
+    "nest": "package",
+    "nestNote": "`@tus/file-store`; a folder only among the packages installed here",
+    "source": "workspaces/large-upload/README.md, The rows"
+  },
+  {
+    "feature": "The finished chunked file lands in a bucket (a folder, S3) through its multipart upload",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "`@tus/file-store` keeps it in its folder; the application moves it",
+    "source": "workspaces/large-upload/README.md, Left as it is, on purpose"
+  },
+  {
+    "feature": "The route's security and an owner check on every chunk",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "written in the controller or a hook of `@tus/server`",
+    "source": "file-mono/workspaces/chunked/README.md, Routes; Options of the route (`owner`)"
+  },
+  {
+    "feature": "Rule classes for the declared name and type at the creation and for the content at the end",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "code in `onUploadCreate` and `onUploadFinish`",
+    "source": "workspaces/large-upload/README.md, What each side writes"
+  },
+  {
+    "feature": "An unfinished chunked upload expires by itself",
+    "leyyo": "exists",
+    "leyyoNote": "24 hours after its last chunk",
+    "nest": "package",
+    "nestNote": "`expirationPeriodInMilliseconds` and `cleanUpExpiredUploads` of `@tus/file-store`, off by default",
+    "source": "workspaces/large-upload/README.md, Where NestJS is ahead or equal (last paragraph); nvl-t876, nvl-t884"
+  },
+  {
+    "feature": "Every byte of an open chunk kept when the process is killed",
+    "leyyo": "partial",
+    "leyyoNote": "up to a second of the part being gathered is sent again",
+    "nest": "package",
+    "nestNote": "`@tus/file-store` writes as the bytes arrive",
+    "source": "workspaces/large-upload/README.md, Findings against Leyyo, 11"
+  },
+  {
+    "feature": "A stop (`SIGTERM`) in the middle of a chunk ends within a set time",
+    "leyyo": "exists",
+    "leyyoNote": "the drain, exit 0 after about 9 s",
+    "nest": "partial",
+    "nestNote": "waits for the open request unless `forceCloseConnections: true`",
+    "source": "workspaces/large-upload/README.md, nvl-t994, nvl-t995, nvl-t996"
+  },
+  {
+    "feature": "A virus scan of an uploaded file as a rule",
+    "leyyo": "exists",
+    "leyyoNote": "`@IsVirusFree()` with `@leyyo/scanner`",
+    "nest": "absent",
+    "source": "file-mono/workspaces/probe/README.md"
+  },
+  {
+    "feature": "Uploads straight to the bucket by a signed link, the service never sees the bytes",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/file-direct`",
+    "nest": "absent",
+    "source": "file-mono/workspaces/direct/README.md"
+  },
+  {
+    "feature": "Events of an upload: created, completed, expired",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "the hooks and events of `@tus/server`",
+    "source": "file-mono/workspaces/chunked/README.md, Events of an upload"
+  }
+]

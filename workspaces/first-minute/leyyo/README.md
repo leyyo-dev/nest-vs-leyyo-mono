@@ -58,7 +58,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-first-minute-leyyo
+# @leyyo/vs-nest-first-minute-leyyo
 
 The first minute of a serverless function: the Leyyo application of the topic. It is the
 application of `../../lazy-curve/leyyo`, twenty feature areas with a real npm package each;
@@ -66,16 +66,16 @@ nothing of it is written a second time. This workspace builds three of its entri
 `dist/` and bundles each into one file.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-first-minute-leyyo   # tsc, then commands/bundle.cjs
-npm start -w @leyyo/nest-vs-leyyo-first-minute-leyyo       # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-first-minute-leyyo   # tsc, then commands/bundle.cjs
+npm start -w @leyyo/vs-nest-first-minute-leyyo       # dist/main.js; PORT, 8040 by default
 node dist-bundle/main.mjs                                  # in this folder: the same row from one file
 ```
 
-| Entry                | Row                                                  | Routes          |
-| -------------------- | ---------------------------------------------------- | --------------- |
-| `dist/main.js`       | `@Lazy()` controllers, mounted from `leyyo.lazy.gen` | `/{area}`       |
-| `dist/units-main.js` | units, taken through `lazyEntry`                     | `/units/{area}` |
-| `dist/eager-main.js` | eager controllers                                    | `/eager/{area}` |
+| Entry                | Row                                                         | Routes          |
+| -------------------- | ----------------------------------------------------------- | --------------- |
+| `dist/main.js`       | `@Lazy()` controllers, mounted from `src/leyyo/gen/lazy.ts` | `/{area}`       |
+| `dist/units-main.js` | units, taken through `lazyEntry`                            | `/units/{area}` |
+| `dist/eager-main.js` | eager controllers                                           | `/eager/{area}` |
 
 `tsconfig.json` names the three entries of `../../lazy-curve/leyyo/src` as its `files`, and
 `tsconfig.build.json` builds them into `dist/` here, so this topic does not read or write the

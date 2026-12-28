@@ -3,7 +3,7 @@
 // of orders (also through a third service), in which language, and what travels with the call.
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopReply } from '@leyyo/vs-nest-shared/testing';
 import {
   availability,
   each,
@@ -18,8 +18,8 @@ import {
   type Finding,
 } from './rows.ts';
 
-const INVENTORY = 'nest-vs-leyyo-sdk-leyyo-inventory';
-const ORDERS = 'nest-vs-leyyo-sdk-leyyo-orders';
+const INVENTORY = 'vs-nest-sdk-leyyo-inventory';
+const ORDERS = 'vs-nest-sdk-leyyo-orders';
 
 describe('one service calls another through its SDK', () => {
   test(
@@ -47,7 +47,11 @@ describe('one service calls another through its SDK', () => {
   test('[nvl-t363] what each row writes, per package: the SDK, the service that serves it, the caller', () => {
     const sizes = {
       leyyo: {
-        sdk: sizeOf('leyyo', 'inventory-sdk', ['src/guard.ts', 'src/namespace.ts', 'src/v1']),
+        sdk: sizeOf('leyyo', 'inventory-sdk', [
+          'src/leyyo/guard.ts',
+          'src/leyyo/namespace.ts',
+          'src/v1',
+        ]),
         server: sizeOf('leyyo', 'inventory', ['src/server/v1']),
         client: sizeOf('leyyo', 'orders', ['src/client']),
         remote: sizeOf('leyyo', 'orders', ['src/client/inventory.remote.ts']),

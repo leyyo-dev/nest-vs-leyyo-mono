@@ -1,0 +1,77 @@
+[
+  {
+    "feature": "A taken unique value answers 409 with no code written for it",
+    "leyyo": "exists",
+    "leyyoNote": "`SqlDuplicateError` of `@leyyo/sql`",
+    "nest": "absent",
+    "nestNote": "500 `Internal server error` with TypeORM and with Prisma",
+    "source": "workspaces/conflict/README.md, nvl-t302, nvl-t305, nvl-t307"
+  },
+  {
+    "feature": "One place that turns an error class into the answer of every route",
+    "leyyo": "exists",
+    "leyyoNote": "`pipeline.mapError`",
+    "nest": "exists",
+    "nestNote": "an exception filter",
+    "source": "workspaces/conflict/README.md, nvl-t304, nvl-t306"
+  },
+  {
+    "feature": "The fields of the violated key handed to the code",
+    "leyyo": "exists",
+    "leyyoNote": "`error.fields` on PostgreSQL; declared with `.uniques(...)` on MySQL and SQL Server",
+    "nest": "partial",
+    "nestNote": "TypeORM: read from pg's text with a regular expression; Prisma 7: the constraint name only, mapped by a table of the team",
+    "source": "workspaces/conflict/README.md, Which key is named"
+  },
+  {
+    "feature": "A ready error for a taken field (`{ field }`)",
+    "leyyo": "absent",
+    "leyyoNote": "`FieldTakenError` is the application's, 4 lines",
+    "nest": "partial",
+    "nestNote": "`ConflictException` with a body of the team's",
+    "source": "workspaces/conflict/README.md, Findings against Leyyo, 1"
+  },
+  {
+    "feature": "Nothing of the schema (constraint, table, column) in the default answer",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/conflict/README.md, nvl-t302, nvl-t305"
+  },
+  {
+    "feature": "An unhandled database error as an ERROR line by default",
+    "leyyo": "partial",
+    "leyyoNote": "a 5xx is logged once at `error`; a conflict is a 409 and logged at `debug`",
+    "nest": "exists",
+    "nestNote": "with TypeORM the line holds the request's values",
+    "source": "workspaces/conflict/README.md, What is logged"
+  },
+  {
+    "feature": "The values of a statement masked in the log (email, phone)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "TypeORM's error prints the parameters; Prisma's carries none",
+    "source": "workspaces/conflict/README.md, nvl-t310, nvl-t311, nvl-t312"
+  },
+  {
+    "feature": "Database errors as classes with a status: unavailable 503, timeout 504, quota 429, integrity 422, deadlock 409",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the ORM's errors reach the default filter as 500",
+    "source": "sql-mono/workspaces/base/README.md, Errors"
+  },
+  {
+    "feature": "A deadlock or serialization failure run again by the framework",
+    "leyyo": "exists",
+    "leyyoNote": "`retries` of a transaction",
+    "nest": "absent",
+    "source": "sql-mono/workspaces/base/README.md"
+  },
+  {
+    "feature": "Entities and statements written by an ORM",
+    "leyyo": "partial",
+    "leyyoNote": "`@leyyo/sql` runs SQL the application writes; an ORM is another package (`@leyyo/sql-knex`, `-kysely`, orm-mono)",
+    "nest": "exists",
+    "nestNote": "`@nestjs/typeorm`; Prisma by a documented recipe",
+    "source": "workspaces/conflict/README.md, Left as it is, on purpose; sql-mono/workspaces"
+  }
+]

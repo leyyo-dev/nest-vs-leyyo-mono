@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createConnection, createServer, type Server } from 'node:net';
-import type { Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** The time limit of a scenario or of the runs a file starts first. */

@@ -41,7 +41,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-mistakes
+# @leyyo/vs-nest-mistakes
 
 Everyday mistakes, NestJS next to Leyyo: what a developer sees after ten mistakes, one at a time and five at once.
 
@@ -50,7 +50,7 @@ each entry point from its build in a process of its own on a free port, and asse
 what it printed, what it answered and what it wrote to `.TODO.md`.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-mistakes
+npm test -w @leyyo/vs-nest-mistakes
 ```
 
 It needs no container.

@@ -2,8 +2,8 @@
 // "can't resolve dependencies" questions.
 import { Controller, Get, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { PriceService, PricesModule } from '@leyyo/nest-vs-leyyo-options-prices-nest';
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { PriceService, PricesModule } from '@leyyo/vs-nest-options-prices-nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { pricesAsync } from './prices.ts';
 
 /** `GET /prices/city-e`. */

@@ -1,0 +1,84 @@
+{
+  "soak-code": {
+    "kind": "chosen",
+    "why": "The 183 lines hold the probe of the measurement, whose answer has an output DTO on Leyyo (45 lines against 21). Without the probe the shop is 137 lines against 131 with a `main.ts` of its own; of the 6 left, 4 are the package guard, which NestJS has no counterpart of, and 2 the namespace.",
+    "buys": "Every route declares its answer, so it is typed in the API document and checked; a second copy of the application's packages fails at the start; the classes have names in the document and the logs.",
+    "protects": "Each answer of the shop is cast to its DTO, so a field that is not declared never leaves; the NestJS shop returns the objects its handlers built. The guard stops a start with two copies of a package, which otherwise shows as two registries that do not see each other.",
+    "decision": "workspaces/soak/README.md, Left as it is, on purpose",
+    "sameWork": "without the probe: 137 lines in 9 files against 126 in 7, and 131 with a `main.ts` of its own in place of the shared `bootstrap`",
+    "sameWorkAhead": "equal",
+    "verdict": "equal",
+    "verdictWhy": "On the same work the shop is 137 lines against 131, and the 6 lines are the guard and the namespace, which NestJS has no counterpart of.",
+    "source": "workspaces/soak/README.md, Code counted, Where NestJS is ahead or equal"
+  },
+  "soak-geo-data": {
+    "kind": "same",
+    "why": "Neither holds geo data by default. Leyyo's rate limit by address comes with `@leyyo/caller-ip`, whose lookup is off since 2.0.20 and loads about 104 MiB of buffers only with `CALLER_IP_GEO=true`; the NestJS throttler reads `req.ip` and has no lookup.",
+    "verdict": "equal",
+    "source": "workspaces/soak/README.md, Findings against Leyyo 1, nvl-t963"
+  },
+  "soak-heap-growth": {
+    "kind": "more-work",
+    "why": "After a collection neither process holds more after 20,000 requests than after 2,000. In each request Leyyo also reads or makes a correlation id, opens a context of the call and casts the answer to its DTO, and nothing of them is left after the answer; the NestJS shop validates the input and returns plain objects.",
+    "buys": "A correlation id on every call and an answer checked against its type, with no memory kept per request.",
+    "protects": "The context and the id of a call are freed with the call; kept, they would be the classic leak of a service that tags its requests.",
+    "verdict": "equal",
+    "source": "workspaces/soak/README.md, What each side keeps per request; The facts the suite asserts, nvl-t952, nvl-t956, nvl-t959"
+  },
+  "soak-log-lines": {
+    "kind": "same",
+    "why": "In production neither default logger writes a line for a request, the 404 and the refused write included, so no log grows with the load.",
+    "verdict": "equal",
+    "source": "workspaces/soak/README.md, nvl-t954, nvl-t957, nvl-t960"
+  },
+  "soak-limit-counters": {
+    "kind": "same",
+    "why": "Both limits keep a counter per caller in memory and drop it when its window ends (Leyyo one per caller, the throttler one per caller and route); after 10,000 callers neither heap has grown past its bound.",
+    "verdict": "equal",
+    "source": "workspaces/soak/README.md, What each side keeps per request, nvl-t962, nvl-t965"
+  },
+  "soak-series-template": {
+    "kind": "same",
+    "why": "With the route template as the label, 4,000 new addresses add no series on either side. On Leyyo the label is the server's own and there is nothing to write; on NestJS, which has no metrics of its own, it is the team's interceptor on a community package (73 lines), where the address in place of the template would grow without a warning. The row scores the result, which is the same.",
+    "verdict": "equal",
+    "source": "workspaces/soak/README.md, Which row scores (nvl-1066), nvl-t961, nvl-t964, nvl-t966"
+  },
+  "soak-rss": {
+    "kind": "behind",
+    "why": "Leyyo makes more garbage per request, so V8 keeps a larger heap reserved for it: its `heapTotal` is about three times NestJS's (152 to 200 MiB against 61 to 63), while what stays alive after a collection is the same on both (a floor of 22 to 24 MiB against 26 to 28). The larger RSS is reserved heap, not kept data and not a leak. No decision sets this price, and the README does not say which part of a request makes the garbage.",
+    "protects": "In every one of these requests Leyyo opens a context of the call with its correlation id, checks the input against its DTO and casts the answer, each item of a list too, to its DTO; the NestJS shop validates the input and returns plain objects. These run in this path; how much of the reserved heap they cause is not measured.",
+    "pending": "The row's figures are of 2026-12-11 and 2026-12-12 (core 2.0.196 and 2.0.216), two different days. The run of 2026-12-24 (core 2.0.277), all rows the same night, has 215.2 against 152 MiB at the end of the hour, and a highest `heapTotal` of 162.8 against 62 MiB. All timing and soak rows are being measured again before the first npm release.",
+    "verdict": "nest",
+    "source": "workspaces/soak/README.md, Results (The heap), Against the run of 2026-12-11, All rows again 2026-12-24"
+  },
+  "soak-latency": {
+    "kind": "unknown",
+    "why": "NestJS answers a few tenths of a millisecond sooner at 250 requests a second, a load far below what either can answer, measured by a client that shares the machine. The README does not say which part of Leyyo's request takes the time; no profile of the request is in the topic.",
+    "protects": "In this path Leyyo opens a context of the call with its correlation id and casts every answer to its DTO, which the NestJS shop does not do. They run in the measured time; their share of it is not measured.",
+    "pending": "The row's figure is of 2026-12-11. The run of 2026-12-24 (core 2.0.277) has p50 0.8 against 0.7 ms and p99 2 against 1.2 ms on Express (0.5 and 1 ms on Fastify). All timing rows are being measured again.",
+    "verdict": "nest",
+    "source": "workspaces/soak/README.md, The load each row took, All rows again 2026-12-24, What the numbers do not say"
+  },
+  "soak-growth": {
+    "kind": "same",
+    "why": "The two slopes were measured on different days and states of the machine, and neither is a leak: the floor of the collected heap is flat on both. What moves the RSS in the second half hour is the heap V8 keeps reserved and the pages macOS has not taken back, not what either framework keeps. In the run of 2026-12-24, all rows the same night, Leyyo's slope is -36.39 MiB an hour, NestJS's +44.01 on Express and +6.74 on Fastify.",
+    "dominatedBy": "node",
+    "pending": "Leyyo's figure is of 2026-12-12 and NestJS's of 2026-12-11; the same-night run of 2026-12-24 gives other slopes.",
+    "verdict": "equal",
+    "verdictWhy": "Neither side keeps what it handled (the heap floor is flat on both); the slope of the RSS is the engine's and the operating system's, and it changed sign between runs. The scoreboard flatters Leyyo here.",
+    "source": "workspaces/soak/README.md, Results (Does the RSS grow?, The heap), Against the run of 2026-12-11, All rows again 2026-12-24, What the numbers do not say"
+  },
+  "soak-series-bounded": {
+    "kind": "same",
+    "why": "Both equipped rows label by the route template and add the same 15 series over the hour, the status codes first seen. Leyyo's 15 more at the start are series of its own server metrics; nothing grows with the addresses on either side.",
+    "verdict": "equal",
+    "source": "workspaces/soak/README.md, What a scrape holds, Which row scores (nvl-1066), nvl-t961, nvl-t964"
+  },
+  "soak-heap-floor": {
+    "kind": "more-work",
+    "why": "What stays alive after a collection is flat over the hour on both, about the same size. Leyyo's requests also carry a context with a correlation id and an answer cast to its DTO, and none of it stays.",
+    "buys": "The id and the checks of every call, with nothing kept per request.",
+    "verdict": "equal",
+    "source": "workspaces/soak/README.md, Results (The heap), All rows again 2026-12-24"
+  }
+}

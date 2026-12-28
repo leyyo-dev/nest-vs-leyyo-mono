@@ -3,7 +3,7 @@
 // `SQL_POSTGRES_EAGER=true` opens the connection at bootstrap (`CONNECTIONS_START_TRIES` times, 9
 // by default, over 13.5 to 27 s), `INFRA_CRITICAL_REQUIRED=true` makes its check critical; all
 // config, not code.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './about.controller.ts';
 import './bikes.controller.ts';

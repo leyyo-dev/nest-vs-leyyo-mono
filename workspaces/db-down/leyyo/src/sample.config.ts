@@ -1,5 +1,5 @@
 import { Config, Field } from '@leyyo/core';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** The scenario run the application takes part in (`SAMPLE_*`), set by the scenario suite. */
 @Config(FQN.of('SampleConfig'), { prefix: 'SAMPLE' })

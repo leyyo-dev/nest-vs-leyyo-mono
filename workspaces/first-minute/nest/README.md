@@ -56,7 +56,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-first-minute-nest
+# @leyyo/vs-nest-first-minute-nest
 
 The first minute of a serverless function: the NestJS application of the topic. It is the
 application of `../../lazy-curve/nest`, twenty feature areas with a real npm package each, on
@@ -64,8 +64,8 @@ Express; nothing of it is written a second time. This workspace builds two of it
 its own `dist/` and bundles each into one file.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-first-minute-nest   # tsc, then commands/bundle.cjs
-npm start -w @leyyo/nest-vs-leyyo-first-minute-nest       # dist/eager-main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-first-minute-nest   # tsc, then commands/bundle.cjs
+npm start -w @leyyo/vs-nest-first-minute-nest       # dist/eager-main.js; PORT, 7262 by default
 node dist-bundle/lazy-main.mjs                            # in this folder: the lazy row from one file
 ```
 

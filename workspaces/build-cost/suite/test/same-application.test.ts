@@ -1,11 +1,11 @@
 // The application of the topic: what the generator writes for each side, what each side has to
 // write by hand per feature area, that both built applications serve the same routes, what
-// `leyyo gen` writes and what each build leaves in `dist`.
+// `leyyo extract` writes and what each build leaves in `dist`.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { Framework, ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import { Copy, ending, TEST_TIMEOUT_MS } from './copies.ts';
 import { generator } from './generator.ts';
@@ -130,12 +130,12 @@ describe('the same application on both sides', () => {
       filesBelow(join(apps.folderOf(side), 'src')).filter(
         (f) =>
           f.endsWith('.ts') &&
-          !f.endsWith('.gen.ts') &&
+          !f.startsWith('leyyo/gen/') &&
           !Object.hasOwn(generator.generated(side, generator.SAMPLE_AREAS), `src/${f}`),
       );
     assert.deepEqual(fixed('leyyo'), [
+      'leyyo/namespace.ts',
       'main.ts',
-      'namespace.ts',
       'ping.controller.ts',
       'shop/app-setup.service.ts',
     ]);
@@ -143,11 +143,11 @@ describe('the same application on both sides', () => {
   });
 
   test(
-    '[nvl-t970] leyyo gen writes one file for this application, the type records, and nothing on a second run; it is no type check: a type error passes it',
+    '[nvl-t970] leyyo extract writes one file for this application, the type records, and nothing on a second run; it is no type check: a type error passes it',
     async () => {
-      const before = copy.text('leyyo', 'src/leyyo.lazy.gen.ts');
+      const before = copy.text('leyyo', 'src/leyyo/gen/lazy.ts');
       assert.equal(copy.has('leyyo', 'src/assets/leyyo/types.json'), false);
-      const first = await copy.tool('leyyo', 'leyyo', ['gen']);
+      const first = await copy.tool('leyyo', 'leyyo', ['extract']);
       assert.equal(first.code, 0);
       assert.deepEqual(first.output.match(/written {2}.*$/gm), [
         'written  workspace=. file=src/assets/leyyo/types.json',
@@ -159,18 +159,22 @@ describe('the same application on both sides', () => {
       // The handlers whose input or output the runtime has to know: five per area and the ping.
       // The record interfaces the services answer with are no longer kept (since `@leyyo/cli` of
       // 2026-12-24); the contract of each route names its DTOs.
-      assert.deepEqual(Object.keys(records.types), []);
-      assert.equal(Object.keys(records.handlers).length, 16);
+      // Those there are belong to the installed packages, merged in for the start.
+      assert.deepEqual(
+        Object.keys(records.types).filter((t) => !t.startsWith('leyyo.')),
+        [],
+      );
+      assert.equal(Object.keys(records.handlers).filter((h) => !h.startsWith('leyyo.')).length, 16);
       // No class is @Lazy(), so the lazy records stay the empty module of the scaffold.
-      assert.equal(copy.text('leyyo', 'src/leyyo.lazy.gen.ts'), before);
+      assert.equal(copy.text('leyyo', 'src/leyyo/gen/lazy.ts'), before);
       assert.doesNotMatch(before, /lazyRecords/);
 
       const text = copy.text('leyyo', 'src/assets/leyyo/types.json');
-      const second = await copy.tool('leyyo', 'leyyo', ['gen']);
+      const second = await copy.tool('leyyo', 'leyyo', ['extract']);
       assert.equal(second.code, 0);
       assert.equal(second.output, '');
       assert.equal(copy.text('leyyo', 'src/assets/leyyo/types.json'), text);
-      assert.deepEqual(await copy.tool('leyyo', 'leyyo', ['gen', '--check']), {
+      assert.deepEqual(await copy.tool('leyyo', 'leyyo', ['extract', '--check']), {
         code: 0,
         output: '',
       });
@@ -181,7 +185,7 @@ describe('the same application on both sides', () => {
         'price: input.price',
         'price: input.name',
       );
-      assert.deepEqual(await copy.tool('leyyo', 'leyyo', ['gen', '--check']), {
+      assert.deepEqual(await copy.tool('leyyo', 'leyyo', ['extract', '--check']), {
         code: 0,
         output: '',
       });

@@ -1,5 +1,5 @@
 import { Field, Fqn } from '@leyyo/core';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** How many of an article are left and where, as a caller reads it. */
 export interface Stock {

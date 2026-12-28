@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-first-endpoint",
-  "version": "1.0.7",
+  "name": "@leyyo/vs-nest-first-endpoint",
+  "version": "1.0.8",
   "private": true,
   "description": "Zero to the first endpoint, NestJS next to Leyyo: nest new and npm create @leyyo run in a temporary folder, the steps typed, the files and packages they bring, and what it takes until GET /bikes of each generator answers 200",
   "keywords": [
@@ -13,13 +13,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/first-endpoint/suite"
   },
   "license": "ISC",

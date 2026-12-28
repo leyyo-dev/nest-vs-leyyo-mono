@@ -1,0 +1,8 @@
+{
+  "cqrs-failing-handler": {
+    "kind": "same",
+    "why": "Both event buses catch the error of a handler, log it and call the other handler; the process stays up on both.",
+    "verdict": "equal",
+    "source": "workspaces/cqrs/README.md, samples-t21"
+  }
+}

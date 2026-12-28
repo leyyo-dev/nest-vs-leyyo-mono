@@ -1,0 +1,80 @@
+{
+  "decorators-define-lines": {
+    "kind": "chosen",
+    "why": "A Leyyo decorator is a definition: per decorator it writes an FQN, its targets and a `factory` line, and where needed a category or a conflict, which NestJS's `createDecorator` has no place for. The 21 NestJS lines define decorators that check nothing; the checks Leyyo's 42 lines hold are 37 more lines by hand on NestJS.",
+    "buys": "A compile error on a wrong target, a refused start that names the class and the method for a conflict or a repeat, a name for the decorator in every lookup, and a lookup by category without a list of its own.",
+    "protects": "Every use of the five decorators is checked against its definition when the class is loaded: target, once per member, conflict. Without it a decorator on the wrong member, or two that contradict, start quietly and the lookup answers a wrong list.",
+    "decision": "workspaces/decorators/README.md, Left as it is, on purpose",
+    "sameWork": "with the checks Leyyo's definitions hold (targets at compile, once per member, the conflict), 58 against 42",
+    "sameWorkAhead": "leyyo",
+    "verdict": "leyyo",
+    "verdictWhy": "On the same features (the decorators with their checks) NestJS needs 58 lines against Leyyo's 42; the 21 are the decorators without them.",
+    "source": "workspaces/decorators/README.md, Code, Where NestJS is ahead or equal, nvl-t179"
+  },
+  "decorators-conflict-plain-class": {
+    "kind": "same",
+    "why": "Both refuse to run a class whose method carries two conflicting decorators, also when the class has no class decorator. On Leyyo the definition declares the conflict (`def.conflicts`); on NestJS it is the check the team wrote inside both decorators, whose 37 lines are counted in the either-or row.",
+    "verdict": "equal",
+    "source": "workspaces/decorators/README.md, mistake 2, nvl-t174"
+  },
+  "decorators-message-class": {
+    "kind": "same",
+    "why": "Both messages name the class and the method. Leyyo's comes from the framework, with a hint, a fix and the line of the source; NestJS's is the text the team wrote in its own check.",
+    "verdict": "equal",
+    "source": "workspaces/decorators/README.md, mistakes 2 and 3, nvl-t172 to nvl-t176"
+  },
+  "decorators-alias-argument": {
+    "kind": "same",
+    "why": "On both the alias is a function without parameters, so the TypeScript compiler refuses the argument with the same error at the same place. The compiler does the work, not the frameworks.",
+    "verdict": "equal",
+    "source": "workspaces/decorators/README.md, mistake 4, nvl-t177"
+  },
+  "decorators-lookups": {
+    "kind": "same",
+    "why": "For a shop with no mistake both answer the same three lists. They read different things (NestJS the providers and controllers of its modules, Leyyo its registry), which shows only in what is outside a module and in the name of a decorator in a result.",
+    "verdict": "equal",
+    "source": "workspaces/decorators/README.md, The lookups, nvl-t165, nvl-t166"
+  },
+  "decorators-plain-class": {
+    "kind": "same",
+    "why": "Neither lists a decorated method of a plain class with no class decorator: NestJS reads only the classes of its modules, and Leyyo's `classesBy` lists a class once a class decorator linked it. A team with such classes has to know them on both sides.",
+    "verdict": "equal",
+    "source": "workspaces/decorators/README.md, The lookups, nvl-t169"
+  },
+  "decorators-wrong-target-default": {
+    "kind": "design",
+    "why": "A Leyyo definition names its targets, as a list and as a type, so a method decorator on a class is a compile error, and what is emitted anyway stops at the import with the line of the class. What NestJS's `createDecorator` returns is typed for a class and a method alike: it compiles, starts, writes its metadata where no lookup reads it, and logs nothing. One result type on the NestJS decorator (`MethodDecorator`) gives the compile error too; that is the next row.",
+    "verdict": "leyyo",
+    "source": "workspaces/decorators/README.md, mistake 1, nvl-t170, nvl-t171"
+  },
+  "decorators-wrong-target-typed": {
+    "kind": "same",
+    "why": "With the decorator typed for its target both fail at compile with TS1238: on NestJS by one result type the team adds per decorator, on Leyyo by the targets of the definition as `leyyo generate decorator` writes it.",
+    "verdict": "equal",
+    "source": "workspaces/decorators/README.md, mistake 1, nvl-t171"
+  },
+  "decorators-either-or": {
+    "kind": "design",
+    "why": "A Leyyo definition can say that it excludes another (`def.conflicts(Report)`), and the start fails naming both, the class and the method. NestJS has no place to say it: the application starts and lists the method as a report and as an export. The team can write the check inside both decorators, 37 lines for this and the repeat.",
+    "verdict": "leyyo",
+    "source": "workspaces/decorators/README.md, mistake 2, nvl-t172, nvl-t173"
+  },
+  "decorators-repeated": {
+    "kind": "design",
+    "why": "A Leyyo definition is once per member unless it says `multiple`, so a second use fails the start. On NestJS the second write of the metadata replaces the first and nothing says the other was dropped; a check has to be written inside the decorator, since one value is left afterwards.",
+    "verdict": "leyyo",
+    "source": "workspaces/decorators/README.md, mistake 3, nvl-t175, nvl-t176"
+  },
+  "decorators-alias-narrowed": {
+    "kind": "design",
+    "why": "A Leyyo alias is a definition of its own that may narrow the targets of the original (`targets: ['method']`), checked at the import. `applyDecorators` returns a decorator for every target and has no option for it; with `MethodDecorator` as the result type of the function NestJS refuses it at compile.",
+    "verdict": "leyyo",
+    "source": "workspaces/decorators/README.md, mistake 4, nvl-t178, nvl-t171"
+  },
+  "decorators-lookup-lines": {
+    "kind": "design",
+    "why": "Leyyo's lookups ask the registry, which keeps every use of a definition with its class, member and options. NestJS's walk every provider and controller and every method name of its prototype, with the guards the walk needs, and keep the list of the two back-office decorators by hand.",
+    "verdict": "leyyo",
+    "source": "workspaces/decorators/README.md, Code, nvl-t165, nvl-t166, nvl-t180"
+  }
+}

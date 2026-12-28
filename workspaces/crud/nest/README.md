@@ -48,14 +48,14 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-crud-nest
+# @leyyo/vs-nest-crud-nest
 
 A CRUD endpoint and its changes: the NestJS application of the topic: NestJS 12 on Express, the
 bike service in one folder per state and the sales desk that calls it.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-crud-nest
-npm start -w @leyyo/nest-vs-leyyo-crud-nest   # dist/server.v1.main.js; PORT
+npm run build -w @leyyo/vs-nest-crud-nest
+npm start -w @leyyo/vs-nest-crud-nest   # dist/server.v1.main.js; PORT
 node dist/server.color.main.js                # in this folder: any other state
 ```
 

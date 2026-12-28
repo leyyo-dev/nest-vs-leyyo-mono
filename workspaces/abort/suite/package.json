@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-abort",
-  "version": "1.0.7",
+  "name": "@leyyo/vs-nest-abort",
+  "version": "1.0.8",
   "private": true,
   "description": "The client leaves mid-request, NestJS next to Leyyo: whether the outgoing call and the step work of the handler stop, with a warehouse service that records what reached it",
   "keywords": [
@@ -13,13 +13,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/abort/suite"
   },
   "license": "ISC",
@@ -36,6 +36,6 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*"
+    "@leyyo/vs-nest-shared": "*"
   }
 }

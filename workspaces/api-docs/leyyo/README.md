@@ -50,13 +50,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-api-docs-leyyo
+# @leyyo/vs-nest-api-docs-leyyo
 
 API documents (two classes of one name): the Leyyo application of the topic: Leyyo on the `node:http` server with two `Address` classes (`src/billing/address.ts`, `src/shipping/address.ts`), a route and an event for each, and its OpenAPI and AsyncAPI documents; one entry point per variant.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-api-docs-leyyo
-npm start -w @leyyo/nest-vs-leyyo-api-docs-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-api-docs-leyyo
+npm start -w @leyyo/vs-nest-api-docs-leyyo   # dist/main.js; PORT, 8040 by default
 node dist/unnamed.main.js                          # in this folder: any other variant
 ```
 

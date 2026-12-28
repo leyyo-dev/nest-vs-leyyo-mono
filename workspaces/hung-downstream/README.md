@@ -14,7 +14,7 @@ seconds and the time limit is 400 ms. The measurement command runs the same appl
 a hang of 30 seconds under a steady load and writes the times, the pile and the memory.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-hung-downstream               # about 30 seconds
+npm test -w @leyyo/vs-nest-hung-downstream               # about 30 seconds
 node workspaces/hung-downstream/commands/measure.cjs           # about 30 minutes, alone on the machine
 ```
 

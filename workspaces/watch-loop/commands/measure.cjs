@@ -16,8 +16,8 @@
  *            warm-up: from the save to the first answer with the new behaviour (asked every
  *            20 ms on a new connection), and to the verdict of the type check where the loop has
  *            one. Every edit is taken back, and the loop is waited for, before the next.
- *   one-off  the commands a loop leaves to the developer, `--runs` times each: `leyyo gen`,
- *            `leyyo gen --check`, `tsc --noEmit`.
+ *   one-off  the commands a loop leaves to the developer, `--runs` times each: `leyyo extract`,
+ *            `leyyo extract --check`, `tsc --noEmit`.
  *
  * All of it twice: on the project of the scaffold with one resource, and after `--resources`
  * more resources were added by the generator of each side.
@@ -231,8 +231,8 @@ const measureOneOff = async (side, project) => {
   const commands =
     side === 'leyyo'
       ? [
-          ['`leyyo gen`, nothing to write', 'npx', ['leyyo', 'gen']],
-          ['`leyyo gen --check`', 'npx', ['leyyo', 'gen', '--check']],
+          ['`leyyo extract`, nothing to write', 'npx', ['leyyo', 'extract']],
+          ['`leyyo extract --check`', 'npx', ['leyyo', 'extract', '--check']],
           ['`tsc --noEmit`', 'npx', ['tsc', '--noEmit']],
         ]
       : [['`tsc --noEmit`', 'npx', ['tsc', '--noEmit', '--incremental', 'false']]];

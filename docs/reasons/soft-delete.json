@@ -1,0 +1,79 @@
+{
+  "soft-delete-permanent-delete": {
+    "kind": "chosen",
+    "why": "The Leyyo entity store keeps a record as a JSON document, with no foreign key in the database; `onDelete` of a relation is `keep` by default, so the bike is deleted and the rental names it `?{id}`. The NestJS row has typed columns and a real foreign key, and PostgreSQL refuses the delete (answered as an unhandled 500; the data stays whole). `onDelete` has `keep`, `mark` and `cascade`; none of them refuses the delete.",
+    "buys": "One entity model on document, SQL and other record stores; a reference to a gone record is named as gone, never a broken join.",
+    "nestProtects": "A referenced row cannot be deleted for good; the database keeps the data whole whatever the code does.",
+    "decision": "workspaces/soft-delete/README.md, Left as it is, on purpose, \"A permanent delete of a referenced record is not refused\"",
+    "verdict": "nest",
+    "source": "workspaces/soft-delete/README.md, Where NestJS is ahead or equal; Left as it is, on purpose; nvl-t634"
+  },
+  "soft-delete-start-lines": {
+    "kind": "more-work",
+    "why": "As written the Leyyo start is longer because it keeps the caller's user for `createdBy` and `updatedBy` (23 lines), which the NestJS row does not keep, and NestJS's entry calls a shared bootstrap of 5 lines.",
+    "protects": "Every record says who created and who changed it.",
+    "sameWork": "32 vs 30 on the same work",
+    "sameWorkAhead": "equal",
+    "verdict": "equal",
+    "source": "workspaces/soft-delete/README.md, What each row writes; nvl-t639"
+  },
+  "soft-delete-no-security-provider": {
+    "kind": "same",
+    "why": "Neither needs a security provider for routes that ask for none (Leyyo since `@leyyo/entity-http` 2.0.44).",
+    "verdict": "equal",
+    "source": "workspaces/soft-delete/README.md, nvl-t640"
+  },
+  "soft-delete-community": {
+    "kind": "nest-work",
+    "why": "On the bikes alone Leyyo is 69 lines and `@dataui/crud` 86, but in its lines the community package also serves a restore route and a list with the deleted rows, which Leyyo no longer has (since `@leyyo/entity` 2.0.136). In the same lines Leyyo answers 404 to a restore of nothing, frees the SKU of a deleted bike and refuses a write to a deleted record.",
+    "buys": "NestJS with `@dataui/crud`: restore and the list of deleted rows from one option.",
+    "protects": "In these lines the Leyyo repository refuses a write to a deleted record and keeps the unique index on live records only; `@dataui/crud` reads the row before a write too, and its unique constraint still counts the deleted row (500).",
+    "verdict": "none",
+    "verdictWhy": "The two rows do not serve the same routes, so 69 against 86 lines carries no verdict (prd.10.11).",
+    "source": "workspaces/soft-delete/README.md, What each row writes, \"The community row is measured on the bikes alone\"; nvl-t639"
+  },
+  "soft-delete-second-delete": {
+    "kind": "design",
+    "why": "The Leyyo repository reads the record and answers 404 for one that is deleted or missing. The NestJS service, as the Database page writes its `remove`, calls `softDelete(id)` and ignores `affected`, so it answers 200; three lines per method would read it.",
+    "verdict": "leyyo",
+    "source": "workspaces/soft-delete/README.md, Delete, read, list, restore; nvl-t628, nvl-t629"
+  },
+  "soft-delete-write-deleted": {
+    "kind": "design",
+    "why": "Every write of the Leyyo repository goes through the same \"not trashed\" check as its reads. On TypeORM the soft delete filters `find*` and the query builder's `SELECT`; `repository.update` and the query builder's `UPDATE` do not, so they change the deleted row.",
+    "protects": "A deleted record cannot be changed by a route written without a thought of deleted rows.",
+    "verdict": "leyyo",
+    "source": "workspaces/soft-delete/README.md, A step forgotten; nvl-t637"
+  },
+  "soft-delete-unique-sku": {
+    "kind": "design",
+    "why": "Leyyo makes the unique index partial on live records (`WHERE _trashId IS NULL`) by itself. TypeORM's `@Column({ unique: true })` counts the deleted row, so a new bike with its SKU is a 500 until the team writes a partial index, and a restore into a taken SKU is a 500 after it.",
+    "verdict": "leyyo",
+    "source": "workspaces/soft-delete/README.md, A unique value of a deleted bike; nvl-t630, nvl-t638"
+  },
+  "soft-delete-rental-of-deleted": {
+    "kind": "design",
+    "why": "Leyyo checks a relation against the live records at the write and answers 422. On NestJS the foreign key is satisfied by the soft-deleted row, so the rental is made.",
+    "protects": "No new record points at a deleted one.",
+    "verdict": "leyyo",
+    "source": "workspaces/soft-delete/README.md, nvl-t626"
+  },
+  "soft-delete-reads-hidden": {
+    "kind": "same",
+    "why": "Both hide deleted rows in every read of the repository: by id, the list, the count, a filter, a query builder select.",
+    "verdict": "equal",
+    "source": "workspaces/soft-delete/README.md, nvl-t622 to nvl-t624, nvl-t636"
+  },
+  "soft-delete-relation": {
+    "kind": "same",
+    "why": "Neither leaks a field of the deleted row through a relation: TypeORM answers `bike: null`, Leyyo names it `?{id}`.",
+    "verdict": "equal",
+    "source": "workspaces/soft-delete/README.md, nvl-t625"
+  },
+  "soft-delete-sql-by-hand": {
+    "kind": "same",
+    "why": "SQL written by hand goes past the repository on both, so it shows deleted rows.",
+    "verdict": "equal",
+    "source": "workspaces/soft-delete/README.md, nvl-t635"
+  }
+}

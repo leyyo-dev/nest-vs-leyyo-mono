@@ -22,7 +22,7 @@ const ALL_EDITS = ['body', 'dto', 'route', 'file', 'type-error'];
 /**
  * The rows: the watch command of each side as its scaffolder writes it, then the SWC builder the
  * NestJS documentation names, without and with its type check. `leyyo-tsx` is not a scaffold: the
- * same project restarted by Node's own watcher without `leyyo gen`, to show what the generator
+ * same project restarted by Node's own watcher without `leyyo extract`, to show what the generator
  * step costs in the loop; it runs only the edits that need no new generated record.
  *
  * `cycle` is what the command has written when its round for a save is over, `verdict` the line
@@ -32,7 +32,7 @@ const ROWS = [
   {
     id: 'leyyo',
     side: 'leyyo',
-    label: 'Leyyo: `npm run dev` (`leyyo gen --watch --run "node --import tsx src/main.ts"`)',
+    label: 'Leyyo: `npm run dev` (`leyyo extract --watch --run "node --import tsx src/main.ts"`)',
     command: ['npm', ['run', 'dev']],
     cycle: [/"message":"application started"|the command ended/],
     refuses: [],
@@ -44,7 +44,7 @@ const ROWS = [
     label:
       'Leyyo without the generator step: `DEPLOY_ENV=development node --watch --import tsx src/main.ts` (not the scaffold)',
     command: ['node', ['--watch', '--import', 'tsx', 'src/main.ts']],
-    // What `leyyo gen --run` sets for the command it runs when nothing states an environment.
+    // What `leyyo extract --run` sets for the command it runs when nothing states an environment.
     env: { DEPLOY_ENV: 'development' },
     cycle: [/"message":"application started"|Failed running/],
     refuses: [],

@@ -1,6 +1,6 @@
 import { Fqn, Input, NotFoundError, Output } from '@leyyo/core';
 import { contract, Delete, Get, HttpApi, HttpList, Patch, Post, Throws } from '@leyyo/common-http';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 import { BikeIdDto } from './bike-id.dto.ts';
 import { BikePatchDto } from './bike-patch.dto.ts';
 import { BikeQuery } from './bike-query.ts';

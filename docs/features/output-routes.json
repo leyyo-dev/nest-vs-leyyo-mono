@@ -1,0 +1,66 @@
+[
+  {
+    "feature": "A fixed path (`/bikes/featured`) wins over a parameter (`/bikes/:id`) whatever the order they are written in",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "with `routeResolutionStrategy: 'specificity'`; by default the order of the methods decides",
+    "source": "workspaces/output-routes/README.md, nvl-t1104; server-mono/workspaces/base/README.md"
+  },
+  {
+    "feature": "The same route matching on every HTTP provider (Express, Fastify, `node:http`): case, trailing `/`, specificity",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "each adapter keeps the rules of its own router",
+    "source": "server-mono/workspaces/base/README.md, routes matched by specificity; nvl-1070 note, item 24"
+  },
+  {
+    "feature": "Only the declared fields of an answer leave the service",
+    "leyyo": "exists",
+    "leyyoNote": "`@Output(type)`, on every handler",
+    "nest": "exists",
+    "nestNote": "opt-in: `StandardSchemaSerializerInterceptor` with a schema per route, or `ClassSerializerInterceptor` with `@Exclude`",
+    "source": "workspaces/output-routes/README.md, samples-t10, nvl-t1106"
+  },
+  {
+    "feature": "A handler that names no answer type is refused, so no route can send a stored record as it is by oversight",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/workspaces/core/README.md, handlers refused without `@Input` / `@Output`; workspaces/output-routes/README.md, nvl-t1106 (a route without a schema still sends what it returns)"
+  },
+  {
+    "feature": "An object that points back to itself is answered through its type without an error",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "with a schema on the route; otherwise a 500",
+    "source": "workspaces/output-routes/README.md, samples-t11, nvl-t1106"
+  },
+  {
+    "feature": "A circular answer is logged with the handler's name and a fix",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/output-routes/README.md, samples-t12"
+  },
+  {
+    "feature": "Fields the server sets (`id`, `createdAt`) marked once, ignored on input and present on output",
+    "leyyo": "exists",
+    "leyyoNote": "`@ServerSet()`",
+    "nest": "partial",
+    "nestNote": "a second DTO by `OmitType` of `@nestjs/mapped-types` for the input",
+    "source": "common-mono/docs/use-cases.md, Output is a whitelist; At parity with NestJS"
+  },
+  {
+    "feature": "Views of one DTO: a field shown only in some answers",
+    "leyyo": "exists",
+    "leyyoNote": "`@Expose(view)`, `defineView`",
+    "nest": "exists",
+    "nestNote": "groups of class-transformer",
+    "source": "common-mono/docs/use-cases.md, At parity with NestJS"
+  },
+  {
+    "feature": "The output check runs on each item of a stream and on every transport",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "interceptors run on HTTP, WebSocket and microservices, on the whole result, not on each item",
+    "source": "common-mono/docs/use-cases.md, Output is a whitelist; nvl-1070 note, item 11"
+  }
+]

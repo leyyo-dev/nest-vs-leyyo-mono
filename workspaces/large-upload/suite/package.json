@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-large-upload",
-  "version": "1.0.9",
+  "name": "@leyyo/vs-nest-large-upload",
+  "version": "1.0.10",
   "private": true,
   "description": "Large uploads, NestJS next to Leyyo: 64 MB in the suite, 500 MB and 1 GB in the measurement command; memory and disk storage, tus, limits, a cut connection, three at once, content against the declared type",
   "keywords": [
@@ -14,13 +14,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/large-upload/suite"
   },
   "license": "ISC",
@@ -37,6 +37,6 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*"
+    "@leyyo/vs-nest-shared": "*"
   }
 }

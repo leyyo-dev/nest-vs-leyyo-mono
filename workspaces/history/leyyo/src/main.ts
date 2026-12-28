@@ -2,7 +2,7 @@
 // as the reader of the bike's lifecycle events with their values, so every write of the repository
 // leaves a record event in the outbox, in its transaction; the relay hands the events to
 // `HistoryKeeper`, which keeps them. The user of a call comes from its token.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './bikes.controller.ts';
 import './history.controller.ts';

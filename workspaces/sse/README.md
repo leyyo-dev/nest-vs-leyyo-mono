@@ -9,7 +9,7 @@ is a client of the suite on `node:http` that can stop reading (the buffers of th
 fill and stay full), read again and close its connection.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-sse                 # the facts, about 40 seconds
+npm test -w @leyyo/vs-nest-sse                 # the facts, about 40 seconds
 node workspaces/sse/commands/measure.cjs             # the numbers, about 9 minutes, alone on the machine
 ```
 
@@ -184,7 +184,7 @@ Lines without blanks and comments.
 ## The numbers: `commands/measure.cjs`
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-sse-leyyo -w @leyyo/nest-vs-leyyo-sse-nest
+npm run build -w @leyyo/vs-nest-sse-leyyo -w @leyyo/vs-nest-sse-nest
 node workspaces/sse/commands/measure.cjs            # about 9 minutes; writes results/sse-<date>.json
 node workspaces/sse/commands/measure.cjs --quick    # under a minute, to see that it works
 node workspaces/sse/commands/measure.cjs --rows slow,shared --runs 3   # some rows, nothing written

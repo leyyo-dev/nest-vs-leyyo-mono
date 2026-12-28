@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import pg from 'pg';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 type Json = Record<string, unknown>;
@@ -511,7 +511,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
           'UPDATE "nvl_lost_update"."entity_bikes" SET "value" = $1::jsonb, "cas" = $2 WHERE "cas" = $3 AND "key" = $4',
         );
         const written = JSON.parse(
-          String((leyyoStatements[1]?.['params'] as unknown[])[0]),
+          String((leyyoStatements[1]['params'] as unknown[])[0]),
         ) as Record<string, unknown>;
         assert.deepEqual(
           [written['model'], written['price'], written['stock'], written['_revision']],

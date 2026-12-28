@@ -1,0 +1,21 @@
+[
+  {
+    "feature": "The folders of both copies of the framework and the command that finds them named when a second copy loads",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/duplicate/README.md, nvl-t1007; workspaces/mistakes/README.md, 10"
+  },
+  {
+    "feature": "An application that runs with two copies of the framework",
+    "leyyo": "absent",
+    "nest": "partial",
+    "nestNote": "it starts; classes of the second copy (exceptions, tokens) are not the application's, so its 404 answers 500",
+    "source": "workspaces/duplicate/README.md, nvl-t1007"
+  },
+  {
+    "feature": "An error thrown inside another team's package answers with its own status when there is one copy",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/duplicate/README.md, nvl-t1006"
+  }
+]

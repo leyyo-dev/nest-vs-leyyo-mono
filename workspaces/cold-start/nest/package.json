@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-cold-start-nest",
-  "version": "1.0.1",
+  "name": "@leyyo/vs-nest-cold-start-nest",
+  "version": "1.0.2",
   "private": true,
   "description": "Cold start: the NestJS application of the topic, at 50 and at 200 routes, on Express and on Fastify",
   "keywords": [
@@ -12,13 +12,13 @@
     "x-nest-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/cold-start/nest"
   },
   "license": "ISC",

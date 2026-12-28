@@ -1,0 +1,61 @@
+[
+  {
+    "feature": "A package configured from the environment with nothing passed to it",
+    "leyyo": "exists",
+    "leyyoNote": "the package reads its own `@Config` section",
+    "nest": "partial",
+    "nestNote": "`forRootAsync` with `ConfigService` injected, written per package in the application",
+    "source": "workspaces/options/README.md, What each answers; common-mono/docs/use-cases.md, Config sections as typed classes"
+  },
+  {
+    "feature": "One instance of a configured package however many features use it",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "when configured once in a module that exports it; `forRootAsync` in each feature builds two with no warning",
+    "source": "workspaces/options/README.md, nvl-t1128, nvl-t1009"
+  },
+  {
+    "feature": "Options passed in code, static or from an async factory",
+    "leyyo": "exists",
+    "leyyoNote": "a typed token provided with `useValue`, `useClass` or a factory",
+    "nest": "exists",
+    "nestNote": "`forRoot` and `forRootAsync`",
+    "source": "workspaces/options/README.md, A code value; @nestjs/common, ConfigurableModuleBuilder"
+  },
+  {
+    "feature": "A builder that writes `forRoot` and `forRootAsync` for a package author",
+    "leyyo": "absent",
+    "leyyoNote": "no modules: a package has nothing to build",
+    "nest": "exists",
+    "source": "@nestjs/common, ConfigurableModuleBuilder"
+  },
+  {
+    "feature": "The type of a code value checked where it is provided",
+    "leyyo": "exists",
+    "leyyoNote": "`token<T>`",
+    "nest": "exists",
+    "nestNote": "the options type of `forRoot`",
+    "source": "workspaces/options/README.md, A code value; workspaces/ide, nvl-t540"
+  },
+  {
+    "feature": "A missing code value stops the start and names the line to write",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the start stops and names the class and a builder key with a random id, not `forRoot`",
+    "source": "workspaces/options/README.md, nvl-t1143"
+  },
+  {
+    "feature": "A missing config key stops the start and names the key",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the factory of the options throws what the application wrote; `validate` of `@nestjs/config` names keys",
+    "source": "workspaces/options/README.md, nvl-t1011"
+  },
+  {
+    "feature": "Options of one package that differ per feature module",
+    "leyyo": "absent",
+    "leyyoNote": "named instances per package (`create(name)`) where a package has them; no module scope",
+    "nest": "exists",
+    "source": "@nestjs/common, dynamic modules (`register`)"
+  }
+]

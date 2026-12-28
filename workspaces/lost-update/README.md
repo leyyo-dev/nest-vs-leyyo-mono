@@ -9,7 +9,7 @@ afterwards and what went to the log.
 
 ```sh
 SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_USER=... \
-  SQL_POSTGRES_PASSWORD=... SQL_POSTGRES_DATABASE=... npm test -w @leyyo/nest-vs-leyyo-lost-update
+  SQL_POSTGRES_PASSWORD=... SQL_POSTGRES_DATABASE=... npm test -w @leyyo/vs-nest-lost-update
 ```
 
 It needs a PostgreSQL: the `SQL_POSTGRES_*` keys say where, for the suite and for both
@@ -83,7 +83,7 @@ price and saves `{ stock: 5, price: 950 }`.
 
 The bodies of the refused write (`...` of a Leyyo body is `time` and `correlation`; since
 `@leyyo/core` 2.0.165 it has no `services` for a plain HTTP caller, with 2.0.163 it had
-`"services":["nest-vs-leyyo-lost-update-leyyo"]`):
+`"services":["vs-nest-lost-update-leyyo"]`):
 
 | Row                             | Body                                                                                                                                                                                                                               | Names the current revision |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |

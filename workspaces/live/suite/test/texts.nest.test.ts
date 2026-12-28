@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { until, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import { PODS, startNestPods, TEST_TIMEOUT_MS, type Pod } from './pods.ts';
 

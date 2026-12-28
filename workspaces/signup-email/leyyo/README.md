@@ -62,7 +62,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-signup-email-leyyo
+# @leyyo/vs-nest-signup-email-leyyo
 
 An e-mail after sign-up: the Leyyo application of the topic: Leyyo on the `node:http` server, the
 queue on pg-boss (`@leyyo/queue-pgboss`), the job written with the customer into the outbox of
@@ -70,8 +70,8 @@ queue on pg-boss (`@leyyo/queue-pgboss`), the job written with the customer into
 Mustache template (`@leyyo/template-mustache`).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-signup-email-leyyo
-npm start -w @leyyo/nest-vs-leyyo-signup-email-leyyo   # PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-signup-email-leyyo
+npm start -w @leyyo/vs-nest-signup-email-leyyo   # PORT, 8040 by default
 ```
 
 It reads `SQL_POSTGRES_*`, `QUEUE_PGBOSS_SCHEMA` and `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`,
@@ -79,7 +79,7 @@ It reads `SQL_POSTGRES_*`, `QUEUE_PGBOSS_SCHEMA` and `EMAIL_SMTP_HOST`, `EMAIL_S
 `development` and `test` the start makes it, elsewhere the deploy step does:
 
 ```sh
-npx leyyo run core.schema -w @leyyo/nest-vs-leyyo-signup-email-leyyo
+npx leyyo run core.schema -w @leyyo/vs-nest-signup-email-leyyo
 ```
 
 Without the table the application does not start there (`leyyo.outbox.missing-table`, since

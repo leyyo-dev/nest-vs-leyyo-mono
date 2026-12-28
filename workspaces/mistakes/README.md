@@ -8,7 +8,7 @@ asserts what that process printed, how it ended, what it answered over HTTP and 
 `.TODO.md`.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-mistakes
+npm test -w @leyyo/vs-nest-mistakes
 ```
 
 It needs no container.
@@ -18,7 +18,7 @@ on Express, `@nestjs/config` 12.1.1, class-validator 0.15.1, class-transformer 0
 of their own Joi 18.3.2 and nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0); `@leyyo/core`
 2.0.216, `@leyyo/server` 2.0.105 on `@leyyo/server-node` 2.0.27. The suite ran again on
 2026-12-25 with `@leyyo/core` 2.0.295, `@leyyo/server` 2.0.153 and `@leyyo/cli` 2.0.170, the
-Leyyo build running `leyyo gen` first; what changed (nvl-t121, nvl-t122, nvl-t124) says so.
+Leyyo build running `leyyo extract` first; what changed (nvl-t121, nvl-t122, nvl-t124) says so.
 
 The NestJS side is written as its documentation tells: `@nestjs/config` with the `validate`
 function of the "Configuration" page, the global `ValidationPipe` (`whitelist`, `transform`), the
@@ -158,7 +158,7 @@ on line 10 of the file, in the editor too (nvl-t1098, 2026-12-25). This reposito
 lint rules on for every Leyyo application (nvl-1071); only the layout and naming rules stay off, so
 the apps keep the layout their line counts were measured on, and this one file, wrong on purpose.
 
-Since `@leyyo/cli` 2.0.178 `leyyo gen`, the first step of `npm run build`, refuses it too, with
+Since `@leyyo/cli` 2.0.178 `leyyo extract`, the first step of `npm run build`, refuses it too, with
 the decorator, the class, the file and the line (`../build-cost`, nvl-t978). So the file sits in
 `src/assets/unbuilt/wrong-target`, out of the build, as NestJS's does; the build compiles it alone
 with the `tsconfig.json` beside it, and the run above is of what that emits.
@@ -414,11 +414,11 @@ source (`private accessor _stock`, line 14, read through the source map since `@
 2.0.202; a line of `dist/` before), and the line that said `why:` on `@leyyo/core`
 2.0.160 says `hint:`. NestJS's output does not change with the machine.
 
-The build of the Leyyo application runs `leyyo gen` first, as the build of a `leyyo new` project
+The build of the Leyyo application runs `leyyo extract` first, as the build of a `leyyo new` project
 does, so `dist/assets/leyyo/types.json` is there and no entry point warns of missing records
-(nvl-t121, nvl-t122). Up to 2026-12-24 the build had no `leyyo gen`: four files of the variant
+(nvl-t121, nvl-t122). Up to 2026-12-24 the build had no `leyyo extract`: four files of the variant
 folders (`conflict/`, `dto-field/`, `many/naive/`, `many/fixed-conflict/`) each declared the
-`Review` interface, that is the shape `velo.shop.Review` four times, and `leyyo gen` ended with
+`Review` interface, that is the shape `velo.shop.Review` four times, and `leyyo extract` ended with
 `leyyo.cli.gen.open` ("3 types cannot be written"). The interface is now declared once, in
 `src/shop/review.ts`, and the four files re-export it; nothing else of a mistake changed. Without
 the records every entry point warned of them on a developer machine, in the log and in
@@ -509,7 +509,7 @@ Lines without blank lines and comments.
 - ESLint on the two projects that are kept out of the checked sources
   (`src/assets/unbuilt/`); editor diagnostics.
 - `leyyo fill` and `leyyo doctor`: only `leyyo-build manifest`, the step of the build, was run.
-- What `leyyo gen` itself says about mistakes 2 to 4 (it runs in the build and passes; its output
+- What `leyyo extract` itself says about mistakes 2 to 4 (it runs in the build and passes; its output
   is not asserted).
 - A second copy of `@nestjs/core`, or two different versions of one package: the second copy is
   `@nestjs/common` and `@leyyo/core`, the same version as the first.

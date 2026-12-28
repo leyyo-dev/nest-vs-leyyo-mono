@@ -1,0 +1,139 @@
+[
+  {
+    "feature": "A test application with its own container, its providers replaced before the start",
+    "leyyo": "exists",
+    "leyyoNote": "`testKit.app`, `vitestKit.useTestApp`",
+    "nest": "exists",
+    "nestNote": "`Test.createTestingModule`, `overrideProvider`",
+    "source": "test-mono/workspaces/base/README.md; @nestjs/testing, testing-module.builder.d.ts"
+  },
+  {
+    "feature": "A guard, a pipe, a filter, an interceptor or a whole module replaced in a test",
+    "leyyo": "partial",
+    "leyyoNote": "any class by `overrides`, and a stand-in security provider; no form per kind",
+    "nest": "exists",
+    "nestNote": "`overrideGuard`, `overridePipe`, `overrideFilter`, `overrideInterceptor`, `overrideModule`",
+    "source": "@nestjs/testing, testing-module.builder.d.ts; test-mono/workspaces/base/README.md"
+  },
+  {
+    "feature": "A mock made from a class and typed by it, no method name written",
+    "leyyo": "exists",
+    "leyyoNote": "`vitestKit.mockOf(Class)`",
+    "nest": "partial",
+    "nestNote": "`useMocker` takes a mock factory; the documented one is `jest-mock`, a package of its own",
+    "source": "workspaces/testing/README.md, The unit test"
+  },
+  {
+    "feature": "A forgotten dependency fails the test file before a test runs and names the class",
+    "leyyo": "exists",
+    "leyyoNote": "with `classes` and `strict: true`; without them the real class runs",
+    "nest": "exists",
+    "nestNote": "the default with `providers`; `useMocker` turns it into a mock",
+    "source": "workspaces/testing/README.md, nvl-t464, nvl-t467"
+  },
+  {
+    "feature": "Every dependency not given becomes a mock by itself",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`useMocker`",
+    "source": "@nestjs/testing, testing-module.builder.d.ts; test-mono/workspaces/base/README.md names no such option"
+  },
+  {
+    "feature": "A request to the application without a port",
+    "leyyo": "exists",
+    "leyyoNote": "`app().inject()`",
+    "nest": "partial",
+    "nestNote": "on the Fastify adapter (`inject`); the documented supertest on Express listens on port 0",
+    "source": "workspaces/testing/README.md, velo-t30; notes/nvl-1070, item 40"
+  },
+  {
+    "feature": "A handler called without HTTP through the same checks: token, role, validation",
+    "leyyo": "exists",
+    "leyyoNote": "`app().call(Controller, 'method', input)`, the body typed as the method returns it",
+    "nest": "absent",
+    "nestNote": "the controller's method is called as a plain method; guards and pipes do not run",
+    "source": "workspaces/testing/README.md, velo-t32"
+  },
+  {
+    "feature": "The e2e test runs what the entry point runs, with nothing repeated",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "what is registered in the module comes along; what `main.ts` adds (`useGlobalPipes`) is repeated in the test",
+    "source": "workspaces/testing/README.md, What the e2e test sets up by hand"
+  },
+  {
+    "feature": "A signed token for a test in one line, its claims from the application's set-up",
+    "leyyo": "exists",
+    "leyyoNote": "`jwtTesting.token({ roles })`",
+    "nest": "partial",
+    "nestNote": "the application's own `JwtService` signs; three lines",
+    "source": "workspaces/testing/README.md, nvl-t470"
+  },
+  {
+    "feature": "A role for the test caller without a token",
+    "leyyo": "exists",
+    "leyyoNote": "`TestSecurityProvider` with `isStandIn: true`",
+    "nest": "exists",
+    "nestNote": "`overrideGuard` with a guard that sets the user",
+    "source": "workspaces/testing/README.md, nvl-t473"
+  },
+  {
+    "feature": "Config and settings of a test given as values, never read from the environment",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`process.env` set before the module is built, or the config provider overridden",
+    "source": "test-mono/workspaces/base/README.md, testKit.app; workspaces/testing/README.md, The key"
+  },
+  {
+    "feature": "The log lines of a test application captured for assertions",
+    "leyyo": "exists",
+    "leyyoNote": "`app.logs`, on by default",
+    "nest": "partial",
+    "nestNote": "`setLogger` of the testing module takes a logger the test writes",
+    "source": "test-mono/workspaces/base/README.md, captureLogs; @nestjs/testing, testing-module.builder.d.ts"
+  },
+  {
+    "feature": "An error asserted by its class and params, also from an HTTP reply",
+    "leyyo": "exists",
+    "leyyoNote": "`testKit.assertFailure`",
+    "nest": "absent",
+    "source": "test-mono/workspaces/base/README.md, testKit; @nestjs/testing exports"
+  },
+  {
+    "feature": "One reset of every process-wide state of every package when a test application stops",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "a new testing module has new providers; state outside the container is the test's to reset",
+    "source": "test-mono/workspaces/base/README.md, Resets; @nestjs/testing exports"
+  },
+  {
+    "feature": "Model factories with states for test records",
+    "leyyo": "exists",
+    "leyyoNote": "`defineFactory`",
+    "nest": "absent",
+    "source": "test-mono/workspaces/base/README.md, Model factories; @nestjs/testing exports"
+  },
+  {
+    "feature": "A fake HTTP server, temp folders and a wait helper for tests",
+    "leyyo": "exists",
+    "leyyoNote": "`testKit.httpServer`, `tempFolder`, `until`",
+    "nest": "absent",
+    "source": "test-mono/workspaces/base/README.md, testKit; @nestjs/testing exports"
+  },
+  {
+    "feature": "The runner's config ready-made",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyoVitest.config()`, two lines, on Vitest",
+    "nest": "exists",
+    "nestNote": "Jest with ts-jest as `nest new` writes it; on Vitest the SWC recipe, 7 lines and two packages",
+    "source": "workspaces/testing/README.md, The runner, nvl-t462"
+  },
+  {
+    "feature": "A test of a microservice or a WebSocket gateway from the testing module",
+    "leyyo": "partial",
+    "leyyoNote": "`call` and `inject` cover handlers and HTTP; other areas attach their memory drivers in `setup`",
+    "nest": "exists",
+    "nestNote": "`createNestMicroservice` of the testing module",
+    "source": "@nestjs/testing, testing-module.d.ts; test-mono/workspaces/base/README.md, Databases and other areas"
+  }
+]

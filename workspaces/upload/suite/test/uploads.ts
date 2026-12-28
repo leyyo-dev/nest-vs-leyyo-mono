@@ -10,7 +10,7 @@ import {
   type Framework,
   type ShopApp,
   type ShopReply,
-} from '@leyyo/nest-vs-leyyo-shared/testing';
+} from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 export const MIB = 1024 * 1024;

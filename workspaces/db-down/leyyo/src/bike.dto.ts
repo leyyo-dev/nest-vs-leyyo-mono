@@ -1,5 +1,5 @@
 import { Field, Fqn } from '@leyyo/core';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** A bike of the shop. */
 @Fqn(FQN.of('Bike'))

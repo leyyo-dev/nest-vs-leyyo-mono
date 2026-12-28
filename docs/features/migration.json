@@ -1,0 +1,122 @@
+[
+  {
+    "feature": "Versioned migrations with a history table, each step applied once",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "TypeORM 1.1.4 CLI, which the NestJS database chapter points to",
+    "source": "workspaces/migration/README.md, The two ways"
+  },
+  {
+    "feature": "A migration generated from the difference of the model and the database",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`migration:generate`; a rename comes as a drop and an add and has to be corrected",
+    "source": "workspaces/migration/README.md, nvl-t662"
+  },
+  {
+    "feature": "A check that fails CI while the model and the schema differ",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`migration:generate --check`",
+    "source": "workspaces/migration/README.md, nvl-t676"
+  },
+  {
+    "feature": "Going back one migration",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`migration:revert` runs the `down` the team wrote",
+    "source": "workspaces/migration/README.md, nvl-t671"
+  },
+  {
+    "feature": "The pending steps listed, nothing applied",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo migrate --dry-run`",
+    "nest": "exists",
+    "nestNote": "`migration:show`",
+    "source": "workspaces/migration/README.md, nvl-t1145"
+  },
+  {
+    "feature": "A lock so that two jobs or two pods never run the same step at once",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/migration/README.md, nvl-t667, nvl-t668; nvl-1070 note, item 34"
+  },
+  {
+    "feature": "An applied migration edited later stops the run (checksum)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/migration/README.md, nvl-t672"
+  },
+  {
+    "feature": "A warning when the database has steps the running code does not know (an older image)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/migration/README.md, nvl-t675; sql-mono/workspaces/migrate/README.md, Running"
+  },
+  {
+    "feature": "Migrations run at the start of the application, by a setting",
+    "leyyo": "exists",
+    "leyyoNote": "`SQL_MIGRATE_ON_START=true`, `leyyo start --migrate`",
+    "nest": "exists",
+    "nestNote": "`migrationsRun: true`",
+    "source": "workspaces/migration/README.md, nvl-t674"
+  },
+  {
+    "feature": "Migrations run as a task or a job outside the server",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo migrate`, a task of the application with its container and config",
+    "nest": "exists",
+    "nestNote": "`typeorm migration:run` with a data source file of its own, outside dependency injection",
+    "source": "workspaces/migration/README.md, The two ways"
+  },
+  {
+    "feature": "Each step in a transaction; all pending steps together or each alone, by a setting",
+    "leyyo": "exists",
+    "leyyoNote": "each alone by default; `SQL_MIGRATE_IS_ALL_OR_NOTHING` on PostgreSQL, SQL Server and SQLite",
+    "nest": "exists",
+    "nestNote": "all together by default; `--transaction each`",
+    "source": "workspaces/migration/README.md, nvl-t670, nvl-t1146"
+  },
+  {
+    "feature": "The failing statement with its number and line, literals masked",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the statement is printed as it is, without its place in the file",
+    "source": "workspaces/migration/README.md, nvl-t669"
+  },
+  {
+    "feature": "Each applied step in the application's log with its duration",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the CLI prints every statement; at start nothing is logged unless TypeORM's `logging` is on (not measured)",
+    "source": "workspaces/migration/README.md, What is logged"
+  },
+  {
+    "feature": "Steps written in TypeScript code",
+    "leyyo": "exists",
+    "leyyoNote": "`migrations.define`; not measured",
+    "nest": "exists",
+    "nestNote": "every migration is a class",
+    "source": "migrate-mono/workspaces/base/README.md, What the engine does; workspaces/migration/README.md, The two ways"
+  },
+  {
+    "feature": "Seeds: starting data per environment, applied once, in the same history",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "sql-mono/workspaces/migrate/README.md, Seeds; TypeORM 1.1.4 CLI commands"
+  },
+  {
+    "feature": "One engine for the migrations of several connections and kinds of database, picked by `--<tech> [name]`",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "one data source file and one CLI run per database",
+    "source": "sql-mono/workspaces/migrate/README.md; migrate-mono/workspaces/base/README.md"
+  },
+  {
+    "feature": "The schema created from the entities without a migration, for development",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`synchronize: true`; on a table with rows it dropped a renamed column with its values (nvl-t678)",
+    "source": "workspaces/migration/README.md, synchronize: true"
+  }
+]

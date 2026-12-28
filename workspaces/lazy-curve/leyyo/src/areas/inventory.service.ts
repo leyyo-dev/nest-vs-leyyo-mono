@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import DataLoader from 'dataloader';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The stock of the branches, batched with DataLoader. */
 @Fqn(FQN)

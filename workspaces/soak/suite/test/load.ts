@@ -1,7 +1,7 @@
 // The request mix of the topic, sent by the suite as fast as the application answers, and what
 // the suite reads of the process meanwhile.
 import { Agent, request as httpRequest } from 'node:http';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 
 /** The kinds of request in the mix. */
 export type Kind = 'list' | 'read' | 'write' | 'unknown-bike' | 'no-route' | 'refused-write';

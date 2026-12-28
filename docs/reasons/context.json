@@ -1,0 +1,76 @@
+{
+  "context-scheduled-timeout": {
+    "kind": "chosen",
+    "why": "A Leyyo run started with `scheduler.trigger` is a run of its own: it carries the id and the language of the call since `@leyyo/scheduler` of 2026-12-16, and not the caller; who asked is kept as data (`triggeredBy`). The NestJS job is a `setTimeout` inside the call, so its closure (or the store of nestjs-cls) keeps everything, the caller too. The Scoreboard figure (\"own id, no caller, `en`\") is from before that version; today only the caller differs.",
+    "buys": "A run that starts minutes later, on its own lease, never acts with the rights of a session that may have ended.",
+    "protects": "The run goes through its own security instead of a carried caller that no check of the call verifies again; without that a job could write as a user who has signed out or lost a role.",
+    "nestProtects": "Nothing is lost between the call and its timeout: a job that needs the user reads it with no code.",
+    "decision": "workspaces/context/README.md, Left as it is, on purpose, \"A triggered run has no caller\"",
+    "verdict": "none",
+    "verdictWhy": "The id and the language are equal now; the caller is left out on purpose, for a security reason, and the run records who triggered it.",
+    "pending": "The figure was taken before `@leyyo/scheduler` of 2026-12-16 (scheduler-317), which hands the id and the language of the call to the run.",
+    "source": "workspaces/context/README.md, Left as it is, on purpose; The scheduled job on Leyyo; nvl-t736, nvl-t737, nvl-t752, nvl-t754"
+  },
+  "context-language-hops": {
+    "kind": "chosen",
+    "why": "A Leyyo service sends the language on in the baggage, and the receiving service takes a header that a client could have written only when the deployment says its callers are its own (`SERVER_IS_BAGGAGE_TRUSTED`, `PROPAGATION_TRUSTED_KINDS`). On NestJS the application writes the language into every call, event and job by hand and reads it at the other end, so it arrives; nothing checks who sent it.",
+    "buys": "Language, tenant and caller headers cannot be set by any client of an inner service.",
+    "protects": "Baggage from an untrusted hop is not taken; the same rule keeps a client from setting the tenant of a call. Without it every header of the context is whatever the last caller wrote.",
+    "decision": "workspaces/context/README.md, Left as it is, on purpose, \"The language stops at the first service unless the deployment trusts its peers\"",
+    "verdict": "none",
+    "verdictWhy": "Two settings on Leyyo against code at every hop on NestJS; the safe default costs the settings, and the row measured Leyyo without them.",
+    "source": "workspaces/context/README.md, Left as it is, on purpose; The caller and the language; nvl-t754 to nvl-t756"
+  },
+  "context-size": {
+    "kind": "more-work",
+    "why": "The two applications are the same size for the same nine hops. Within its lines the Leyyo side also checks the incoming id, answers `Content-Language` and `Vary`, writes the id and the kind of call into the context of every log line and states why its scheduler keeps runs in memory (4 lines); the NestJS lines carry the id and the language by hand.",
+    "protects": "A malformed or oversized correlation id is replaced before it reaches the logs and the next services.",
+    "verdict": "equal",
+    "verdictWhy": "Equal line counts, with the checks of the id and the language headers on the Leyyo side.",
+    "source": "workspaces/context/README.md, Code; nvl-t742, nvl-t743, nvl-t748"
+  },
+  "context-id-hops": {
+    "kind": "design",
+    "why": "The id is at every hop on both. On Leyyo the transports carry it (HTTP, gRPC, Kafka, the queue, WebSocket, GraphQL, the scheduler); on NestJS the application writes a header, a metadata entry or a message header at each hop and reads it back. The code is the row context-code.",
+    "verdict": "equal",
+    "source": "workspaces/context/README.md, The id, hop by hop; nvl-t728 to nvl-t743"
+  },
+  "context-caller-beyond": {
+    "kind": "same",
+    "why": "Neither forwards the token or signs the call between the services, so the caller stops at service A on both.",
+    "verdict": "equal",
+    "source": "workspaces/context/README.md, nvl-t752, nvl-t753"
+  },
+  "context-code": {
+    "kind": "design",
+    "why": "Leyyo's call context (`asl`) is in the core and every transport package reads and writes it, so the application writes 9 lines (the language middleware) and none for the id. NestJS has no context of its own: the documented row hands it down from `@Req()` and writes it into each outgoing call (50 lines in 3 files and 53 elsewhere); nestjs-cls takes it out of the signatures, and what leaves the service is still written by hand (137 and 49).",
+    "verdict": "leyyo",
+    "source": "workspaces/context/README.md, Code; common-mono/docs/use-cases.md, A context in every call, with typed fields"
+  },
+  "context-malformed-id": {
+    "kind": "design",
+    "why": "Leyyo checks an incoming correlation id and replaces one that is malformed with a new UUID. The NestJS middleware of the sample (13 lines of the application) and the `idGenerator` of nestjs-cls take any non-empty string, so quotes and angle brackets go into every log line and every later hop. Leyyo's price: at the default log level no line says that the caller's id was replaced.",
+    "protects": "A client cannot write text of its choice into the log lines and headers of every service behind the first.",
+    "verdict": "leyyo",
+    "source": "workspaces/context/README.md, The id the caller sent; finding 4; nvl-t748, nvl-t749"
+  },
+  "context-long-id": {
+    "kind": "design",
+    "why": "The same check: a 2000-character id is replaced on Leyyo and carried through HTTP, gRPC, Kafka, the queue and the log on NestJS.",
+    "protects": "A header of any length is not copied into every line and every message of the call.",
+    "verdict": "leyyo",
+    "source": "workspaces/context/README.md, nvl-t750, nvl-t751"
+  },
+  "context-error-body": {
+    "kind": "design",
+    "why": "Leyyo errors are classes revived across services by their name: A answers B's `SkuNotFoundError` with its status, params and the correlation id, with `@Throws` on the contract and nothing else. On NestJS the service catches the Axios error and throws an `HttpException` from it, and a filter adds the id.",
+    "verdict": "leyyo",
+    "source": "workspaces/context/README.md, The error body; nvl-t744, nvl-t745; common-mono/docs/use-cases.md, Errors revived across services by class"
+  },
+  "context-request-scope": {
+    "kind": "same",
+    "why": "Neither constructs an object per request: Leyyo reads the context from `AsyncLocalStorage`, and so do the two NestJS rows a team would write (handing the context down, nestjs-cls). The `Scope.REQUEST` row, which constructs 7 and 4, does not score: the documentation steers away from it.",
+    "verdict": "equal",
+    "source": "workspaces/context/README.md, Instances per request; nvl-t758, nvl-t759"
+  }
+}

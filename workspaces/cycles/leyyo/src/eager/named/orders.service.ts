@@ -1,5 +1,5 @@
 import { Fqn, inject, Injectable, NotFoundError } from '@leyyo/core';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 import { ORDER_ROWS, type Receipt } from '../../shop/order-data.ts';
 import { PaymentsService } from './payments.service.ts';
 

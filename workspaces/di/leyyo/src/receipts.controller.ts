@@ -2,7 +2,7 @@ import { Inject, Input, Output, token } from '@leyyo/core';
 import { Post } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 import { OrderDto } from './order.dto.ts';
 
 /** Sends the e-mails of the shop; an interface, so it exists only for the compiler. */

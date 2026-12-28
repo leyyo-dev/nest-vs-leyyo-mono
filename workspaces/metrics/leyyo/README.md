@@ -50,7 +50,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-metrics-leyyo
+# @leyyo/vs-nest-metrics-leyyo
 
 Prometheus metrics out of the box: the Leyyo application of the topic: Leyyo on the `node:http`
 server, a Kafka listener (`@leyyo/broker-kafka`), a queue worker on BullMQ (`@leyyo/queue-bullmq`),
@@ -63,8 +63,8 @@ scheduler without a store does not start outside development and test without it
 `leyyo.scheduler.memory.exception`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-metrics-leyyo
-npm start -w @leyyo/nest-vs-leyyo-metrics-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-metrics-leyyo
+npm start -w @leyyo/vs-nest-metrics-leyyo   # dist/main.js; PORT, 8040 by default
 node dist/bare.main.js                            # in this folder: the other entry point
 ```
 

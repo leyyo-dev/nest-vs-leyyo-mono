@@ -1,6 +1,6 @@
 // The entry point of `main.ts` with the job that asks to be made up for: `delivery` and
 // `misfirePolicy` on its `@Scheduler`; the setup is the same.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './recovering-report.scheduler.ts';
 import { lifecycle } from '@leyyo/core';

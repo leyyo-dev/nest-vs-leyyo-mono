@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk",
-  "version": "1.0.1",
+  "name": "@leyyo/vs-nest-sdk-nest-inventory-sdk",
+  "version": "1.0.2",
   "private": true,
   "description": "The SDK of the NestJS inventory service of the Velo bike shop: a shared library with its DTOs, exceptions and a hand-written HttpService client, and the SDK nestia generates",
   "keywords": [
@@ -12,13 +12,13 @@
     "x-nj-component",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/sdk/nest/inventory-sdk"
   },
   "license": "ISC",
@@ -29,36 +29,36 @@
   "exports": {
     ".": {
       "sdk-added": {
-        "@leyyo/nest-vs-leyyo-mono": "./src/added/index.ts",
+        "@leyyo/vs-nest-mono": "./src/added/index.ts",
         "types": "./dist/added/index.d.ts",
         "default": "./dist/added/index.js"
       },
       "sdk-renamed": {
-        "@leyyo/nest-vs-leyyo-mono": "./src/renamed/index.ts",
+        "@leyyo/vs-nest-mono": "./src/renamed/index.ts",
         "types": "./dist/renamed/index.d.ts",
         "default": "./dist/renamed/index.js"
       },
       "sdk-new-error": {
-        "@leyyo/nest-vs-leyyo-mono": "./src/new-error/index.ts",
+        "@leyyo/vs-nest-mono": "./src/new-error/index.ts",
         "types": "./dist/new-error/index.d.ts",
         "default": "./dist/new-error/index.js"
       },
-      "@leyyo/nest-vs-leyyo-mono": "./src/v1/index.ts",
+      "@leyyo/vs-nest-mono": "./src/v1/index.ts",
       "types": "./dist/v1/index.d.ts",
       "default": "./dist/v1/index.js"
     },
     "./added": {
-      "@leyyo/nest-vs-leyyo-mono": "./src/added/index.ts",
+      "@leyyo/vs-nest-mono": "./src/added/index.ts",
       "types": "./dist/added/index.d.ts",
       "default": "./dist/added/index.js"
     },
     "./renamed": {
-      "@leyyo/nest-vs-leyyo-mono": "./src/renamed/index.ts",
+      "@leyyo/vs-nest-mono": "./src/renamed/index.ts",
       "types": "./dist/renamed/index.d.ts",
       "default": "./dist/renamed/index.js"
     },
     "./new-error": {
-      "@leyyo/nest-vs-leyyo-mono": "./src/new-error/index.ts",
+      "@leyyo/vs-nest-mono": "./src/new-error/index.ts",
       "types": "./dist/new-error/index.d.ts",
       "default": "./dist/new-error/index.js"
     },

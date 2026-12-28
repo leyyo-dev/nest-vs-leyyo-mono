@@ -1,0 +1,102 @@
+{
+  "input-naive-handler": {
+    "kind": "same",
+    "why": "`role` is a declared field of the update DTO on both, and neither framework can know it is for an admin only until a rule says so.",
+    "verdict": "equal",
+    "source": "workspaces/input/README.md, The naive handler; nvl-t206"
+  },
+  "input-field-added-later": {
+    "kind": "default",
+    "why": "Leyyo's field rules are open for a field without a rule, so a field added later without `@CanUpdate` is writable by everyone, with no log. The NestJS row is CASL, the package its authorization chapter points to: an ability lists what a customer may update, so a new field is refused until allowed. One setting turns Leyyo round: `@FieldAccess({ default: 'deny' })` on the class or `SECURITY_FIELD_ACCESS_DEFAULT=deny`. The two other NestJS fixes (a check in the handler, a second DTO) fail open like Leyyo's default.",
+    "nestProtects": "With CASL a field nobody thought of is closed until somebody allows it.",
+    "verdict": "nest",
+    "verdictWhy": "A silent open write by default is a real risk; it stays NestJS ahead against CASL, and equal against NestJS's own two fixes.",
+    "source": "workspaces/input/README.md, creditCents is added later; nvl-t214, nvl-t215, nvl-t1137"
+  },
+  "input-field-added-later-deny": {
+    "kind": "default",
+    "why": "With the class set to deny, both refuse the forgotten field for the customer. Leyyo refuses the admin too until a rule names the field; CASL's `manage all` lets the admin write it.",
+    "verdict": "equal",
+    "source": "workspaces/input/README.md, nvl-t1137, nvl-t215"
+  },
+  "input-unchanged-protected-value": {
+    "kind": "same",
+    "why": "Each asks whether the field was sent, not whether it changes, so the unchanged role is 403 on all. The NestJS `if` is the application's line and could compare with the record; Leyyo's input check has no option for it.",
+    "verdict": "equal",
+    "source": "workspaces/input/README.md, A role that does not change; nvl-t209, nvl-t211, nvl-t213"
+  },
+  "input-field-outside-dto": {
+    "kind": "more-work",
+    "why": "Leyyo drops an undeclared field by default and logs a warning with the type, the key and a fix. NestJS drops it only with `whitelist: true`, and then without a word; the default pipe hands it to the handler (the row input-second-dto-default-pipe).",
+    "protects": "The dropped key is logged (never its value), so a client that sends a field the server ignores is noticed.",
+    "verdict": "equal",
+    "verdictWhy": "Equal against `whitelist: true`, with the warning on the Leyyo side; the default of NestJS is scored in its own row.",
+    "source": "workspaces/input/README.md, A field that is not in the DTO; nvl-t208"
+  },
+  "input-body-limit": {
+    "kind": "same",
+    "why": "Both enforce their body limit exactly to the byte; the defaults differ (1 MiB on Leyyo, 100 KB of Express on NestJS).",
+    "verdict": "equal",
+    "source": "workspaces/input/README.md, The default body limits; nvl-t216"
+  },
+  "input-array-defaults": {
+    "kind": "same",
+    "why": "The 4 MB body is over both default limits and is refused by its `Content-Length` before a byte is parsed; the 3 ms are Node.js reading the request head and writing the 413, so the row tells nothing about the frameworks.",
+    "verdict": "equal",
+    "dominatedBy": "node",
+    "source": "workspaces/input/README.md, Array of 1,000,000 items; nvl-t218"
+  },
+  "input-keys-defaults": {
+    "kind": "chosen",
+    "why": "The body is 0.85 MB: over NestJS's default limit of 100 KB, under Leyyo's of 1 MiB. NestJS refuses it by its `Content-Length` before a byte is read; Leyyo takes the body and refuses it at its key limit before parsing.",
+    "buys": "A body between 100 KB and 1 MiB (an order with many lines, a form with a long text) is served, where NestJS refuses it whatever it holds.",
+    "protects": "The limits on keys (1,000), items (10,000) and depth (64) bound what a body that passes the size limit can cost; NestJS with a body limit that takes this body works on it for 4 s with its event loop blocked.",
+    "nestProtects": "A body limit of 100 KB refuses most hostile bodies before a byte is read.",
+    "decision": "workspaces/input/README.md, Left as it is, on purpose, \"The default body limit is 1 MiB\"",
+    "sameWork": "with a body limit that takes it on both: 422 in 5.0 ms vs 201 in 3,995.8 ms",
+    "sameWorkAhead": "leyyo",
+    "verdict": "none",
+    "verdictWhy": "The 3.5 ms are the price of a body limit ten times larger; both refuse, and on the same limit Leyyo answers 800 times sooner.",
+    "source": "workspaces/input/README.md, Object with 100,000 keys, measured again 2026-12-27; Left as it is, on purpose; nvl-t221"
+  },
+  "input-survival": {
+    "kind": "same",
+    "why": "No process of either side stopped in any cell; NestJS catches its stack overflow and answers the next request.",
+    "verdict": "equal",
+    "source": "workspaces/input/README.md, nvl-t218 to nvl-t221"
+  },
+  "input-role-fix-size": {
+    "kind": "design",
+    "why": "Leyyo has write rules per field and caller: `@CanUpdate({ role: ['admin'] })` on the field is asked by the input pipeline before the handler. NestJS has no feature of its own for it; the nearest fix that names the field is CASL with a loop in the handler (47 lines and a package). A check in the handler is 10 lines and as good for one field.",
+    "verdict": "leyyo",
+    "source": "workspaces/input/README.md, Part A; Code; nvl-t209, nvl-t213"
+  },
+  "input-second-dto-default-pipe": {
+    "kind": "default",
+    "why": "NestJS's `new ValidationPipe()` has `whitelist: false`, so a field outside the DTO reaches the handler and the customer becomes admin through its own route; `whitelist: true`, which the documentation recommends, closes it. Leyyo drops undeclared fields by default. NestJS's default risks mass assignment; Leyyo's risks dropping a field a client meant, and logs it.",
+    "protects": "Mass assignment is closed with nothing set.",
+    "verdict": "leyyo",
+    "source": "workspaces/input/README.md, A second DTO and an admin route; nvl-t212, nvl-t208"
+  },
+  "input-array-raised-limit": {
+    "kind": "design",
+    "why": "Leyyo's input limits are on by default and refuse the array at 10,000 items; the 18 ms are reading and parsing 4 MB. NestJS has no limit on items: it takes the million tags, and `@ArrayMaxSize(50)` refuses only after the same work.",
+    "protects": "A body cannot tie up the event loop by its shape once the size limit is raised.",
+    "verdict": "leyyo",
+    "source": "workspaces/input/README.md, Array of 1,000,000 items; nvl-t218"
+  },
+  "input-keys-raised-limit": {
+    "kind": "design",
+    "why": "Leyyo refuses a body past its key limit before it is parsed (since `@leyyo/server` 2.0.148). NestJS has no limit on keys: class-transformer and class-validator work on the 100,000 keys for 4 s with the event loop blocked, and no option of the pipe refuses the body first.",
+    "protects": "One request cannot block every other request of the process for seconds.",
+    "verdict": "leyyo",
+    "source": "workspaces/input/README.md, Object with 100,000 keys; nvl-t221"
+  },
+  "input-deep-nesting": {
+    "kind": "design",
+    "why": "Leyyo stops at its depth limit (64) with a 422 that names the level. On NestJS the stack overflows while the body is turned into the DTO; the error is caught and answered as a 500 with no word about the depth.",
+    "protects": "A client's body is a client error, not a server error in the log and the alerts.",
+    "verdict": "leyyo",
+    "source": "workspaces/input/README.md, JSON nested 10,000 levels deep; nvl-t219, nvl-t220"
+  }
+}

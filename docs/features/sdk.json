@@ -1,0 +1,103 @@
+[
+  {
+    "feature": "A typed client of another service made from its published contract, with no client code",
+    "leyyo": "exists",
+    "leyyoNote": "`@Remote` on an empty class that extends the contract",
+    "nest": "package",
+    "nestNote": "`@nestia/sdk` generates it from the running service; it exports no type for the body of an error",
+    "source": "workspaces/sdk/README.md, The rows"
+  },
+  {
+    "feature": "A typed client written on the HTTP client and shipped in a shared library",
+    "leyyo": "exists",
+    "leyyoNote": "`@RemoteService` of `@leyyo/util-remote`; not measured",
+    "nest": "exists",
+    "nestNote": "a class on `HttpService` of `@nestjs/axios` and its module, written by the library's author",
+    "source": "workspaces/sdk/README.md, The rows; util-mono/workspaces/remote/README.md"
+  },
+  {
+    "feature": "An error of the called service arrives as its class, with its params and status (`instanceof` holds)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/sdk/README.md, nvl-t364; Not measured"
+  },
+  {
+    "feature": "An error passes through a service that does not catch it and reaches the next caller as itself",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/sdk/README.md, nvl-t365, nvl-t366"
+  },
+  {
+    "feature": "An error class the installed package does not know still arrives with its name, message and params",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the status and the body on the `AxiosError`; uncaught it is answered as a 500",
+    "source": "workspaces/sdk/README.md, nvl-t378"
+  },
+  {
+    "feature": "A timeout and an unreachable service as error classes of their own, answered 504 and 502",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/sdk/README.md, nvl-t369, nvl-t370"
+  },
+  {
+    "feature": "The answer of the other service checked against its type while running",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "typia with nestia checks the caller's own answer (`TypedRoute`); the documented client checks nothing",
+    "source": "workspaces/sdk/README.md, nvl-t376"
+  },
+  {
+    "feature": "A field the installed package does not declare dropped from the answer, with one warning",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/sdk/README.md, nvl-t374"
+  },
+  {
+    "feature": "A renamed field stops the compile of the caller once the new package is installed",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/sdk/README.md, nvl-t375"
+  },
+  {
+    "feature": "The correlation id sent on with every outgoing call and written in every log line",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "`nestjs-cls` keeps a value for the request; reading the header and sending it on are written by the team",
+    "source": "workspaces/sdk/README.md, nvl-t371, nvl-t372; nvl-1070 note, item 14"
+  },
+  {
+    "feature": "The language of the caller sent to the next service",
+    "leyyo": "exists",
+    "leyyoNote": "read only from callers the service trusts (`SERVER_IS_BAGGAGE_TRUSTED`)",
+    "nest": "absent",
+    "source": "workspaces/sdk/README.md, The language of the caller; nvl-t371"
+  },
+  {
+    "feature": "The time the call still has sent to the next service",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/sdk/README.md, nvl-t371; nvl-1070 note, item 28"
+  },
+  {
+    "feature": "The services an error went through listed for a trusted caller",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/sdk/README.md, nvl-t366"
+  },
+  {
+    "feature": "One client API over several HTTP libraries",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@nestjs/axios`, axios only",
+    "source": "http-mono/workspaces (axios, fetch, got, ky, node, superagent, undici); nvl-1070 note, item 23"
+  },
+  {
+    "feature": "Retries and a circuit breaker on outgoing calls",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/http`; not measured",
+    "nest": "exists",
+    "nestNote": "`@nestjs/resilience`; not measured",
+    "source": "workspaces/sdk/README.md, Not measured; nvl-1070 note, item 23"
+  }
+]

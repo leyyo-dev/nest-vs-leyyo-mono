@@ -1,0 +1,1058 @@
+{
+  "area": "Templates",
+  "summary": "One template area with four engines (Mustache, Handlebars, Liquid, Nunjucks): the same file layers, helpers, escaping, limits and errors whatever the engine, for pages, mail bodies, messages and generated files.",
+  "features": [
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "A named template file is rendered with data to a text: a page, a mail body, a message, a generated file",
+      "leyyo": "exists",
+      "leyyoNote": "`engine.render(name, data)` of `TemplateProvider`",
+      "nest": "exists",
+      "nestNote": "`@Render('index')` with a view engine for pages; `FileTemplateEngine` (@nestjs/mail 1.0.1) for mail bodies",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "Template engines are providers of one area with one API, so code does not change with the engine",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateMustache`, `TemplateHandlebars`, `TemplateLiquid`, `TemplateNunjucks`: `.create().template(...).attach()`",
+      "nest": "partial",
+      "nestNote": "one API for mails (`MailTemplateEngine`) and another for pages (`setViewEngine`); helpers, escaping and partial lookup differ per engine",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "Several engines live side by side, each under a name",
+      "leyyo": "exists",
+      "leyyoNote": "the area holds several engines, named after their technology by default",
+      "nest": "exists",
+      "nestNote": "one mail engine per module; Express takes several view engines by extension",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "The application replaces a template of an installed package by writing a file of the same name",
+      "leyyo": "exists",
+      "leyyoNote": "layers: the application's `assets/templates` over the packages' (`packageAssets.folders()`)",
+      "nest": "partial",
+      "nestNote": "`setBaseViewsDir` takes several folders for pages; packages do not ship templates into a common lookup, and `FileTemplateEngine` (@nestjs/mail 1.0.1) reads one `dir`",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "Templates are read through one asset source, so the same files render on an edge runtime without a file system",
+      "leyyo": "exists",
+      "leyyoNote": "`packageAssets.useSource(new BundledAssetSource({...}))`",
+      "nest": "absent",
+      "nestNote": "templates are read from the disk; on an edge runtime the team inlines them and writes the lookup (template-mono/docs/use-cases.md)",
+      "source": "template-mono/docs/use-cases.md, Templates from a bundle on an edge runtime"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "A template name with folders is kebab-case segments, so a name can never leave the templates folder",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.invalid-name`",
+      "nest": "partial",
+      "nestNote": "`TEMPLATE_NAME`: \"never `..`, a leading `/` or an extension\" (@nestjs/mail 1.0.1); a page view name is not checked by NestJS",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "A template that no layer has fails with an error that lists the folders searched",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.not-found` with `folders`",
+      "nest": "partial",
+      "nestNote": "`MailTemplateError` for a template that does not exist (@nestjs/mail 1.0.1); whether it lists folders is not stated",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "A template the engine cannot compile is a developer error, apart from a failure of the data",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.invalid-template` against `TemplateRenderError`",
+      "nest": "exists",
+      "nestNote": "`MailTemplateError` with line and column, never retried (@nestjs/mail 1.0.1)",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "A failure while rendering names the template and the partial",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateRenderError` with `template` and `partial`",
+      "nest": "unknown",
+      "nestNote": "unknown for `FileTemplateEngine` (@nestjs/mail 1.0.1); a view engine throws its own error",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "A template can be rendered at once, without a promise, for callers that cannot wait such as an error filter",
+      "leyyo": "exists",
+      "leyyoNote": "`renderSync(name, data)`",
+      "nest": "partial",
+      "nestNote": "Express view engines render through a callback; `FileTemplateEngine` (@nestjs/mail 1.0.1) `render` answers a promise",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "A template given as text (stored in a database) is rendered with the same helpers, escaping and partials",
+      "leyyo": "exists",
+      "leyyoNote": "`renderText(source, data)`",
+      "nest": "absent",
+      "nestNote": "`FileTemplateEngine` (@nestjs/mail 1.0.1) renders files only; a view engine library can render a string outside NestJS",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "The file extension of the templates can be changed per engine",
+      "leyyo": "exists",
+      "leyyoNote": "`.template({ extension: '.handlebars' })`",
+      "nest": "exists",
+      "nestNote": "the view engine is registered per extension; `FileTemplateEngine` (@nestjs/mail 1.0.1) is fixed to `.html` and `.txt`",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "Compiled templates are kept in memory and can be turned off to see edits",
+      "leyyo": "exists",
+      "leyyoNote": "`isCached` (default `true`)",
+      "nest": "exists",
+      "nestNote": "`cache` of `FileTemplateEngineOptions` (default `true`)",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "Every cache of an engine has a size limit with least recently used out first, so texts from a database cannot grow memory without end",
+      "leyyo": "exists",
+      "leyyoNote": "`maxCached`, `TEMPLATE_MAX_CACHED` (1000)",
+      "nest": "absent",
+      "nestNote": "the caches of `FileTemplateEngine` (@nestjs/mail 1.0.1) and of view engines have no stated limit; the global writer of `mustache` keeps every text it parsed (template-mono/docs/use-cases.md)",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "The first eviction of a cache is a warning with the engine, the cache and the limit, and each one a debug line",
+      "leyyo": "exists",
+      "leyyoNote": "cache of `TemplateProvider`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "The caches are cleared by code, so the next render reads the files again",
+      "leyyo": "exists",
+      "leyyoNote": "`engine.clear()`",
+      "nest": "unknown",
+      "nestNote": "unknown; not in the declarations of @nestjs/mail 1.0.1",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "Without the cache a partial used in a loop is still read once per render",
+      "leyyo": "exists",
+      "leyyoNote": "`isCached: false`",
+      "nest": "unknown",
+      "nestNote": "unknown",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "An engine author gets a cache with the same limit for what the engine's library parses",
+      "leyyo": "exists",
+      "leyyoNote": "`createCache(name)` of `TemplateProvider`, `TemplateCacheStore`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "Wrong options of an engine stop the setup",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.invalid-options`",
+      "nest": "unknown",
+      "nestNote": "unknown",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Template files and engines (@leyyo/template)",
+      "feature": "A team writes its own engine by extending one class",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateProvider.compile(source, name)`, `CompiledTemplate`, `TemplateSetup`",
+      "nest": "exists",
+      "nestNote": "`MailTemplateEngine` (abstract `render`); any Express view engine for pages",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Data of a template",
+      "feature": "The data of each template is typed by its name, so a renamed field is a compile error instead of an empty line in a mail",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateDataMap` (module augmentation); `render` requires the type",
+      "nest": "partial",
+      "nestNote": "a mail class types its own input (`Mailable<TData>`), but the template `context` is `object`; `res.render` takes any object",
+      "source": "template-mono/docs/use-cases.md, Template data checked when the code compiles"
+    },
+    {
+      "group": "Data of a template",
+      "feature": "A template whose name is not in the map still takes any data, so typing grows template by template",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateData`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/docs/use-cases.md, Template data checked when the code compiles"
+    },
+    {
+      "group": "Data of a template",
+      "feature": "A template reads only its data and the framework's helpers, never globals of the engine or the process",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateHelpers`",
+      "nest": "partial",
+      "nestNote": "`FileTemplateEngine` (@nestjs/mail 1.0.1) has no helpers and reads the context only; a view engine reads what it allows (EJS runs any JavaScript)",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Data of a template",
+      "feature": "Every engine writes a value the same way: text as it is, objects as JSON, nothing for null and undefined",
+      "leyyo": "exists",
+      "leyyoNote": "`templateHelpers.write(value)`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Escaping",
+      "feature": "Values are escaped as HTML by default, whatever the engine's own default is",
+      "leyyo": "exists",
+      "leyyoNote": "`escape: 'html'`",
+      "nest": "exists",
+      "nestNote": "`FileTemplateEngine` (@nestjs/mail 1.0.1) escapes `{{ }}`; the `html` tag escapes every value",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Escaping",
+      "feature": "Every engine writes the same escaped text, so a template moved between engines gives the same output",
+      "leyyo": "exists",
+      "leyyoNote": "`escapeValue(text)`: `&`, `<`, `>`, quotes, `/`, `` ` ``, `=`",
+      "nest": "absent",
+      "nestNote": "each engine has its own escaping; `FileTemplateEngine` (@nestjs/mail 1.0.1) escapes `& < > \" '` (vs-nest-mono/workspaces/signup-email/README.md: one character differs from Mustache)",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Escaping",
+      "feature": "Escaping is turned off for texts that are not HTML, as a visible decision",
+      "leyyo": "exists",
+      "leyyoNote": "`.template({ escape: 'none' })`, `TemplateEscapeItems`",
+      "nest": "exists",
+      "nestNote": "`.txt` templates insert values as they are (@nestjs/mail 1.0.1, `TemplateKind`)",
+      "source": "template-mono/workspaces/base/src/provider.ts"
+    },
+    {
+      "group": "Escaping",
+      "feature": "A value is written unescaped where the template says so",
+      "leyyo": "exists",
+      "leyyoNote": "`{{{value}}}`, `| raw`, `| safe`",
+      "nest": "exists",
+      "nestNote": "`{{{ raw }}}`; `unsafeHtml()`",
+      "source": "template-mono/workspaces/handlebars/README.md"
+    },
+    {
+      "group": "Escaping",
+      "feature": "A value placed inside a tag but outside a quoted attribute is a compile error, since escaping does not protect it there",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`FileTemplateEngine` (@nestjs/mail 1.0.1) and the `html` tag check where each value lands, also with partials in place (`HtmlScanner`, `checkPlacement`)",
+      "source": "@nestjs/mail 1.0.1, FileTemplateEngine"
+    },
+    {
+      "group": "Escaping",
+      "feature": "HTML is written in code with a tag that escapes every value",
+      "leyyo": "absent",
+      "leyyoNote": "bodies are template files",
+      "nest": "exists",
+      "nestNote": "`html` tagged template, `SafeHtml`, `unsafeHtml` (@nestjs/mail 1.0.1)",
+      "source": "@nestjs/mail 1.0.1, html.util"
+    },
+    {
+      "group": "Partials",
+      "feature": "A template includes other template files",
+      "leyyo": "exists",
+      "leyyoNote": "`{{> header}}`, `{% render %}`, `{% include %}`",
+      "nest": "exists",
+      "nestNote": "`{{> footer}}` from `partials/` (@nestjs/mail 1.0.1)",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Partials",
+      "feature": "A partial name is checked: kebab-case, never `..`, an absolute path or a backslash, and a refused name is never read",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateRenderError` with `partial`",
+      "nest": "unknown",
+      "nestNote": "unknown for partial names of `FileTemplateEngine` (@nestjs/mail 1.0.1); a view engine resolves relative paths as it likes",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Partials",
+      "feature": "A missing partial fails the rendering instead of rendering empty",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateRenderError`",
+      "nest": "unknown",
+      "nestNote": "partials are loaded before the render (@nestjs/mail 1.0.1, `CompiledTemplate.partials`); what a missing one does was not checked",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Partials",
+      "feature": "Partials come in the same layers as templates, so an application replaces a package's partial",
+      "leyyo": "exists",
+      "leyyoNote": "partial lookup of `TemplateProvider`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A text of the language files is written in the caller's language from inside the template",
+      "leyyo": "exists",
+      "leyyoNote": "`t` helper: `{{#t}}root:key{{/t}}`",
+      "nest": "package",
+      "nestNote": "the mail class translates with `I18nService` and passes strings (\"No helpers: the mail class prepares the values\", @nestjs/mail 1.0.1); nestjs-i18n has view helpers for hbs, pug and ejs",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "The placeholders of such a text are filled from the template's data and the whole text is escaped once",
+      "leyyo": "exists",
+      "leyyoNote": "`t` with params",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A translated text is never rendered as a template, so a translator cannot inject template code",
+      "leyyo": "exists",
+      "leyyoNote": "`t` helper",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A text missing in the caller's language shows the fallback language's text or the key, with one warning per key and language, so no mail goes out untranslated without a trace",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.show`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/i18n` warns for a missing key when the mail class calls `t()` (vs-nest-mono/workspaces/signup-email/README.md, nvl-t605); nothing inside the template",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A date is written in the caller's locale in one of four styles, with no format string in the template",
+      "leyyo": "exists",
+      "leyyoNote": "`date` helper: `short`, `medium`, `long`, `full`",
+      "nest": "absent",
+      "nestNote": "the mail class formats with `i18n.formatDate` and passes the string",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A date is written as how long ago or how soon, worded in the caller's language",
+      "leyyo": "exists",
+      "leyyoNote": "`ago` helper",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A number is written in the caller's locale",
+      "leyyo": "exists",
+      "leyyoNote": "`number` helper with `Intl.NumberFormatOptions`",
+      "nest": "absent",
+      "nestNote": "the mail class formats with `i18n.formatNumber` and passes the string",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "An amount is written in the currency of the data, and the language decides only how it is written",
+      "leyyo": "exists",
+      "leyyoNote": "`money` helper, ISO 4217",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "An amount without a currency code is a developer error instead of a guessed currency",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.invalid-currency`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A config value is written by section and field",
+      "leyyo": "exists",
+      "leyyoNote": "`config` helper: `velo.shop.ShopConfig:supportEmail`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A config field marked secret can never be written by a template",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.secret-config`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A config field marked personal data can never be written by a template",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.pii-config`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A config object is written as JSON with its secret and personal fields masked",
+      "leyyo": "exists",
+      "leyyoNote": "`config` helper, `redact` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A config reference that names no field is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.invalid-config`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "The correlation id, the language and the locale of the call are written from the template",
+      "leyyo": "exists",
+      "leyyoNote": "`context` helper",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "A typed context field is given to templates only when it is declared for rendering, and never one of personal data",
+      "leyyo": "exists",
+      "leyyoNote": "`render: true` of `defineAslRules`; `leyyo.template.invalid-context`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "The CSRF token is written into a form from the context, with no dependency between the two packages",
+      "leyyo": "exists",
+      "leyyoNote": "`{{#context}}leyyo.caller.Csrf.token{{/context}}`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "The name, service name, version and description of the application are written from the template",
+      "leyyo": "exists",
+      "leyyoNote": "`app` helper",
+      "nest": "partial",
+      "nestNote": "`app.setLocal('title', ...)` gives values to Express views; nothing for mails or Fastify",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "The application adds its own plain values for every template once at startup",
+      "leyyo": "exists",
+      "leyyoNote": "`templateHelpers.setApp({...})`; `leyyo.template.invalid-app`",
+      "nest": "partial",
+      "nestNote": "`app.setLocal(key, value)` on Express",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "The caller's own display name is written from the claims of the call, empty for an anonymous call",
+      "leyyo": "exists",
+      "leyyoNote": "`user` helper: `{{#user}}name{{/user}}`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "The claims that hold the caller's name are chosen once at startup",
+      "leyyo": "exists",
+      "leyyoNote": "`templateHelpers.setUserNameClaims([...])`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "Only the name of the caller can be asked, and it is never logged or put into an error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.invalid-user`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-helpers.ts"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "The names of the helpers are reserved in the view, so data never shadows a helper",
+      "leyyo": "exists",
+      "leyyoNote": "`templateHelpers.names`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Helpers every engine gives",
+      "feature": "All formatting helpers follow the full locale of the call, region included",
+      "leyyo": "exists",
+      "leyyoNote": "`callLanguage.locale` (`pt-BR`)",
+      "nest": "partial",
+      "nestNote": "the `locale` of `send()` picks the template file; values are formatted before the template",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Added helpers",
+      "feature": "A package adds a helper once and every engine gives it in its own syntax",
+      "leyyo": "exists",
+      "leyyoNote": "`templateHelpers.extend(name, (argument) => text)`, `TemplateHelper`",
+      "nest": "absent",
+      "nestNote": "helpers are registered per view engine with that engine's API; `FileTemplateEngine` (@nestjs/mail 1.0.1) has none",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Added helpers",
+      "feature": "The answer of an added helper is escaped like any value",
+      "leyyo": "exists",
+      "leyyoNote": "`templateHelpers.extend`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Added helpers",
+      "feature": "A helper name must be kebab-case or camelCase",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.invalid-helper`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Added helpers",
+      "feature": "A helper cannot take a built-in name or one already added",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.duplicate-helper`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Added helpers",
+      "feature": "No helper is added after a template has rendered, so two renders of one process never differ",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.late-helper`, `templateHelpers.hasRendered`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Rendering outside a request",
+      "feature": "A worker, a consumer or a scheduled job renders a template with no HTTP request",
+      "leyyo": "exists",
+      "leyyoNote": "`engine.render` in an `@OnJob` handler",
+      "nest": "exists",
+      "nestNote": "`mailer.render(...)` / `send(...)` with `locale`",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Rendering outside a request",
+      "feature": "A job sets the language from its data, and a language the service does not take falls back to the nearest or the default instead of failing the job",
+      "leyyo": "exists",
+      "leyyoNote": "`callLanguage.prefer(user.language)`",
+      "nest": "exists",
+      "nestNote": "an unsupported locale gets `defaultLocale` (`I18nContext.run`, @nestjs/i18n 1.0.1)",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Rendering outside a request",
+      "feature": "Code that runs in no call context is told so instead of rendering in a wrong language",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.asl.no-context`; `asl.run`",
+      "nest": "partial",
+      "nestNote": "`t()` outside a context returns the key (@nestjs/i18n 1.0.1, `translate.d.ts`)",
+      "source": "template-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Custom sources (@leyyo/template-sources)",
+      "feature": "Values of the application's own objects (the tenant's name and logo) are read in every template by key and field, with no view data repeated in each controller",
+      "leyyo": "exists",
+      "leyyoNote": "`templateSources.register('tenant', fn)`; `{{#source}}tenant:name{{/source}}`",
+      "nest": "absent",
+      "nestNote": "each controller adds the value, or a middleware writes `res.locals`",
+      "source": "template-mono/workspaces/sources/README.md"
+    },
+    {
+      "group": "Custom sources (@leyyo/template-sources)",
+      "feature": "A source is a function or an object with properties and getters",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateSource`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/sources/README.md"
+    },
+    {
+      "group": "Custom sources (@leyyo/template-sources)",
+      "feature": "A source runs in the context of the call, so it answers for the current tenant",
+      "leyyo": "exists",
+      "leyyoNote": "`asl` context",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/sources/README.md"
+    },
+    {
+      "group": "Custom sources (@leyyo/template-sources)",
+      "feature": "A source that answers a promise is refused, since rendering is synchronous",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.invalid-source`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/sources/README.md"
+    },
+    {
+      "group": "Custom sources (@leyyo/template-sources)",
+      "feature": "A field the source lacks is an empty text, and objects are written as JSON, escaped",
+      "leyyo": "exists",
+      "leyyoNote": "`source` helper",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/sources/README.md"
+    },
+    {
+      "group": "Custom sources (@leyyo/template-sources)",
+      "feature": "A source key is kebab-case and never a helper's name",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.invalid-source`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/sources/README.md"
+    },
+    {
+      "group": "Custom sources (@leyyo/template-sources)",
+      "feature": "A source is registered once and never replaced",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.duplicate-source`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/sources/README.md"
+    },
+    {
+      "group": "Custom sources (@leyyo/template-sources)",
+      "feature": "A source is registered only before the first render",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.late-source`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/sources/README.md"
+    },
+    {
+      "group": "Custom sources (@leyyo/template-sources)",
+      "feature": "A key nothing registered is an error, not an empty text",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.unknown-source`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/sources/README.md"
+    },
+    {
+      "group": "Custom sources (@leyyo/template-sources)",
+      "feature": "The package is installed only by applications that need it",
+      "leyyo": "exists",
+      "leyyoNote": "the `source` helper is added on import",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/sources/README.md"
+    },
+    {
+      "group": "Command line",
+      "feature": "A template is previewed from the command line with sample data and a language, without starting the service",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo template preview <name> --data <file.json> --lang <code> --engine <tech> --out <file>`",
+      "nest": "absent",
+      "nestNote": "`mailer.render()` gives the message in code; the team writes the script",
+      "source": "template-mono/docs/use-cases.md, Previewing a template from the command line"
+    },
+    {
+      "group": "Command line",
+      "feature": "The preview reads the sources, so no build is needed",
+      "leyyo": "exists",
+      "leyyoNote": "`templateCli`, from `src/assets`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/docs/use-cases.md, Previewing a template from the command line"
+    },
+    {
+      "group": "Command line",
+      "feature": "The preview finds the project's engine package, and asks which one when there are several",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.cli.no-engine`, `leyyo.template.cli.which-engine`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/template-cli.ts"
+    },
+    {
+      "group": "Tests",
+      "feature": "A test attaches an engine in memory with templates given in code",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateMemory` of `@leyyo/template/testing`: `.templates({ name: text })`",
+      "nest": "partial",
+      "nestNote": "`InMemoryMailTransport` keeps the sent mails with their rendered bodies; no engine in memory",
+      "source": "template-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Tests",
+      "feature": "The test engine keeps what it rendered, so a test checks the data a page got",
+      "leyyo": "exists",
+      "leyyoNote": "`rendered` of `TemplateMemory`",
+      "nest": "partial",
+      "nestNote": "`SentMail` of `InMemoryMailTransport` for mails (@nestjs/mail 1.0.1)",
+      "source": "template-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Tests",
+      "feature": "The test engine gives the same helpers and escaping as the real ones",
+      "leyyo": "exists",
+      "leyyoNote": "`{{t root:key}}`, `{{config ...}}`, `{{source ...}}`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Tests",
+      "feature": "Helper settings and sources are reset between tests",
+      "leyyo": "exists",
+      "leyyoNote": "`templateHelpers.$testReset()`, `templateSources.$testReset()`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/sources/README.md"
+    },
+    {
+      "group": "Engine: Mustache (@leyyo/template-mustache)",
+      "feature": "Provider: Mustache",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateMustache`, `.mustache` files; helpers as sections (`{{#t}}root:key{{/t}}`)",
+      "nest": "partial",
+      "nestNote": "the `mustache` library is in node_modules and can be used by hand; no NestJS wrapper",
+      "source": "template-mono/workspaces/mustache/README.md"
+    },
+    {
+      "group": "Engine: Mustache (@leyyo/template-mustache)",
+      "feature": "The Mustache engine uses a writer of its own, never the global one whose cache keeps every text it ever parsed",
+      "leyyo": "exists",
+      "leyyoNote": "`Mustache.Writer` per engine, limited by `maxCached`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/mustache/README.md"
+    },
+    {
+      "group": "Engine: Mustache (@leyyo/template-mustache)",
+      "feature": "A Mustache template cannot reach the machinery of objects: `constructor`, `prototype` and names starting with `__` are empty",
+      "leyyo": "exists",
+      "leyyoNote": "lookup of `TemplateMustache`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/docs/use-cases.md, Templates that cannot run code"
+    },
+    {
+      "group": "Engine: Handlebars (@leyyo/template-handlebars)",
+      "feature": "Provider: Handlebars",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateHandlebars`, `.hbs` files; the `hbs` templates of a NestJS project move as they are; helpers as Handlebars helpers (`{{date at \"long\"}}`)",
+      "nest": "exists",
+      "nestNote": "`hbs` as an Express view engine (documented, not installed here); `FileTemplateEngine` (@nestjs/mail 1.0.1) reads a subset of Handlebars with no helpers",
+      "source": "template-mono/workspaces/handlebars/README.md"
+    },
+    {
+      "group": "Engine: Handlebars (@leyyo/template-handlebars)",
+      "feature": "A partial whose name is computed in the template is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`{{> (whichPartial)}}` → `leyyo.template.invalid-template`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/handlebars/README.md"
+    },
+    {
+      "group": "Engine: Handlebars (@leyyo/template-handlebars)",
+      "feature": "Handlebars keeps its prototype access rules on and loses its log helper",
+      "leyyo": "exists",
+      "leyyoNote": "`{{constructor}}` is empty; `{{log}}` removed",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/handlebars/README.md"
+    },
+    {
+      "group": "Engine: Handlebars (@leyyo/template-handlebars)",
+      "feature": "Each Handlebars engine has an environment of its own, so the global one holds no helper or partial",
+      "leyyo": "exists",
+      "leyyoNote": "`Handlebars.create()`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/handlebars/README.md"
+    },
+    {
+      "group": "Engine: Handlebars (@leyyo/template-handlebars)",
+      "feature": "The engine re-exports its library, so the application never installs it and never gets a second copy",
+      "leyyo": "exists",
+      "leyyoNote": "`Handlebars`, `Liquid`, `nunjucks` re-exported",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/handlebars/README.md"
+    },
+    {
+      "group": "Engine: Liquid (@leyyo/template-liquid)",
+      "feature": "Provider: Liquid",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateLiquid`, `.liquid` files, on `liquidjs`: templates edited by people who are not developers; helpers as filters (`{{ at | date: 'long' }}`)",
+      "nest": "absent",
+      "nestNote": "no Liquid in NestJS or its packages; `liquidjs` as a view engine by hand",
+      "source": "template-mono/workspaces/liquid/README.md"
+    },
+    {
+      "group": "Engine: Liquid (@leyyo/template-liquid)",
+      "feature": "A Liquid template reads own properties of the data only",
+      "leyyo": "exists",
+      "leyyoNote": "`ownPropertyOnly`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/liquid/README.md"
+    },
+    {
+      "group": "Engine: Liquid (@leyyo/template-liquid)",
+      "feature": "Dates in Liquid are written in the caller's language, never in a format fixed in the template",
+      "leyyo": "exists",
+      "leyyoNote": "`date` replaces the `strftime` filter",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/liquid/README.md"
+    },
+    {
+      "group": "Engine: Liquid (@leyyo/template-liquid)",
+      "feature": "A render has a time limit, so a template that loops too long cannot hold every other request of the process",
+      "leyyo": "exists",
+      "leyyoNote": "`.limits({ renderMs })` (1000 ms), `TemplateLimitError` with `limit: 'time'`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/liquid/README.md"
+    },
+    {
+      "group": "Engine: Liquid (@leyyo/template-liquid)",
+      "feature": "A render has a memory limit on what it writes and makes",
+      "leyyo": "exists",
+      "leyyoNote": "`memorySize` (10,000,000), `limit: 'memory'`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/liquid/README.md"
+    },
+    {
+      "group": "Engine: Liquid (@leyyo/template-liquid)",
+      "feature": "A template or partial has a length limit",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceLength` (1,000,000), `limit: 'source'`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/liquid/README.md"
+    },
+    {
+      "group": "Engine: Liquid (@leyyo/template-liquid)",
+      "feature": "A limit can be raised but never turned off, and a wrong one stops the setup",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.liquid.invalid-limits`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/liquid/README.md"
+    },
+    {
+      "group": "Engine: Liquid (@leyyo/template-liquid)",
+      "feature": "The framework's filters refuse to run through the library's native object, where the limits do not hold",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.liquid.outside-render`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/liquid/src/template-liquid.ts"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "Provider: Nunjucks",
+      "leyyo": "exists",
+      "leyyoNote": "`TemplateNunjucks`, `.njk` files: Jinja templates with layouts, blocks and macros; helpers as filters (`{{ total | money(currency) }}`)",
+      "nest": "absent",
+      "nestNote": "Nunjucks is set up by hand as an Express view engine with a file-system loader (template-mono/docs/use-cases.md)",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "A page extends a layout and fills its blocks",
+      "leyyo": "exists",
+      "leyyoNote": "`{% extends 'layouts/page' %}`, `{% block %}` (Nunjucks only)",
+      "nest": "exists",
+      "nestNote": "`layout` of `FileTemplateEngineOptions` wraps every mail with `{{{ body }}}`",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "Layouts, includes and imports are read only through the template area, with no file-system loader and no relative names",
+      "leyyo": "exists",
+      "leyyoNote": "lookup of `TemplateNunjucks`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "A computed layout or include name is checked like a written one",
+      "leyyo": "exists",
+      "leyyoNote": "`{% extends layout %}`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "A missing include fails the render even when the template says to ignore it",
+      "leyyo": "exists",
+      "leyyoNote": "`ignore missing` → `TemplateRenderError`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "A Nunjucks template cannot reach a constructor and run code through it: only own properties are read, and prototype members are empty",
+      "leyyo": "exists",
+      "leyyoNote": "lookup of `TemplateNunjucks`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "A filter or a test is found by its own name only",
+      "leyyo": "exists",
+      "leyyoNote": "`{{ x | constructor }}` is an unknown filter",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "A name that is no identifier is refused before anything is compiled, since Nunjucks writes names into generated code",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.invalid-template` with its line",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "A syntax error names the template, the included one when the mistake is there, its line and column",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.invalid-template` with `template`, `line`, `column`",
+      "nest": "exists",
+      "nestNote": "`MailTemplateError` \"with the line and column of the first problem\" (@nestjs/mail 1.0.1, `compileTemplate`)",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "What a macro, a block or `super()` wrote is not escaped a second time",
+      "leyyo": "exists",
+      "leyyoNote": "escaping of `TemplateNunjucks`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "The package says who it is for: templates of developers and trusted people, since it has no sandbox and no loop limit",
+      "leyyo": "exists",
+      "leyyoNote": "README, \"Who writes the templates\"",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "Engine: Nunjucks (@leyyo/template-nunjucks)",
+      "feature": "The framework's filters refuse to run through the native Nunjucks environment, which has no guarded lookup",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.template.nunjucks.outside-render`",
+      "nest": "absent",
+      "nestNote": "the team writes it per view engine (template-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "template-mono/workspaces/nunjucks/README.md"
+    },
+    {
+      "group": "What the NestJS side has in this area",
+      "feature": "A template has a file per locale, the most specific first",
+      "leyyo": "absent",
+      "leyyoNote": "one template for all languages; its texts come from the `t` helper",
+      "nest": "exists",
+      "nestNote": "`name.pt-BR.html`, `name.pt.html`, `name.html` (`FileTemplateEngine` (@nestjs/mail 1.0.1))",
+      "source": "@nestjs/mail 1.0.1, FileTemplateEngine"
+    },
+    {
+      "group": "What the NestJS side has in this area",
+      "feature": "A plain-text version of a mail is rendered from a file next to the HTML one, or derived from the HTML",
+      "leyyo": "partial",
+      "leyyoNote": "a second template rendered with `escape: 'none'`; nothing derives text from HTML",
+      "nest": "exists",
+      "nestNote": "`.txt` templates; `text` derived from `html` (@nestjs/mail 1.0.1, `MailContent`)",
+      "source": "@nestjs/mail 1.0.1, MailTemplateContent"
+    },
+    {
+      "group": "What the NestJS side has in this area",
+      "feature": "A mail is a class with a typed input that returns subject and body",
+      "leyyo": "absent",
+      "leyyoNote": "a worker renders the template and hands the text to `@leyyo/email`",
+      "nest": "exists",
+      "nestNote": "`Mailable<TData>`, `mailer.send(MailClass, { data })` (@nestjs/mail 1.0.1)",
+      "source": "@nestjs/mail 1.0.1, Mailable"
+    },
+    {
+      "group": "What the NestJS side has in this area",
+      "feature": "Templates that run any JavaScript (EJS, Pug, Eta) can be used",
+      "leyyo": "absent",
+      "leyyoNote": "refused on purpose: such a template runs code",
+      "nest": "exists",
+      "nestNote": "any Express view engine; `MailTemplateEngine` \"on Handlebars, EJS or MJML\"",
+      "source": "template-mono/docs/use-cases.md, More engines"
+    },
+    {
+      "group": "What the NestJS side has in this area",
+      "feature": "A route answers a page rendered from a template",
+      "leyyo": "exists",
+      "leyyoNote": "`@Render('order-detail')` of `@leyyo/server-render`, with error pages by error name or status",
+      "nest": "exists",
+      "nestNote": "`@Render()` of `@nestjs/common` with `setViewEngine`; error pages are the team's exception filter",
+      "source": "server-mono/workspaces/render/README.md"
+    },
+    {
+      "group": "What the NestJS side has in this area",
+      "feature": "The engine can inject application services",
+      "leyyo": "exists",
+      "leyyoNote": "engines are providers; `engine` of `@Render` takes a DI token",
+      "nest": "exists",
+      "nestNote": "`templates` takes a class Nest instantiates (@nestjs/mail 1.0.1, `MailTemplateEngine`)",
+      "source": "@nestjs/mail 1.0.1, MailTemplateEngine"
+    }
+  ]
+}

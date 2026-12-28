@@ -8,7 +8,7 @@ answered and what it wrote to the database.
 
 ```sh
 SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... \
-  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/nest-vs-leyyo-history
+  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/vs-nest-history
 ```
 
 It needs a PostgreSQL: the five `SQL_POSTGRES_*` variables say where; without `SQL_POSTGRES_HOST`

@@ -1,0 +1,108 @@
+[
+  {
+    "feature": "A section as one typed class: the keys derived, the values converted (numbers, lists, maps), the rules on each field",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a schema (Joi, zod, any Standard Schema) checks and converts, `registerAs` groups; the typed object is written beside it",
+    "source": "common-mono/docs/use-cases.md, Config sections as typed classes"
+  },
+  {
+    "feature": "Every missing or wrong key in one start, no value printed",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/config/README.md, nvl-t446 to nvl-t456"
+  },
+  {
+    "feature": "A fix for each key in the message of a failed start",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/config/README.md, nvl-t446"
+  },
+  {
+    "feature": "A warning for a key of the prefix that no field reads (a typo in the deployment)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/config/README.md, nvl-t450"
+  },
+  {
+    "feature": "A secret marked on its field: masked in logs, left out of errors and reports, removed from `process.env` after the start",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the value stays out of the validation error; masking in logs is the logger's setup, and it stays in `process.env`",
+    "source": "common-mono/docs/use-cases.md, Secrets in config; workspaces/config/README.md, nvl-t456 to nvl-t458"
+  },
+  {
+    "feature": "Secrets read from a store: Vault, AWS, Azure, Google Cloud",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "an async factory in `load`, written by hand per store",
+    "source": "app-mono/workspaces/config-vault, config-aws, config-azure, config-gcp"
+  },
+  {
+    "feature": "Values of a config server at the start, and a start without it",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "an async factory in `load`, written by hand",
+    "source": "app-mono/workspaces/config-client/README.md"
+  },
+  {
+    "feature": "A change while the service runs, validated first and rolled back when a listener fails",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`ConfigService.set()` and the `changes$` stream in the process; no remote source, no check of the new value, no rollback",
+    "source": "app-mono/workspaces/config/README.md, Applying a change; @nestjs/config 12.1.2, config.service.d.ts"
+  },
+  {
+    "feature": "Fields that may never change while running (`@Sealed()`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "app-mono/workspaces/config/README.md, Who may change"
+  },
+  {
+    "feature": "A second section of the same shape under another prefix (`forkConfig`: a replica database)",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a second `registerAs` factory that parses the keys again",
+    "source": "common-mono/workspaces/core/src/config/decorators.ts, forkConfig"
+  },
+  {
+    "feature": "Other names and fallbacks of a key (`@Alias('PGHOST')`), and an old name with its end date",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "written by hand in the factory",
+    "source": "common-mono/docs/use-cases.md, Driver config: aliases, fallbacks and sections read on demand"
+  },
+  {
+    "feature": "Where each value came from (`config.report()`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, Config sections as typed classes"
+  },
+  {
+    "feature": "Tunable settings apart from deployment config (`@Settings`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, Settings next to config, and listeners of changes"
+  },
+  {
+    "feature": "Reads the `.env` file itself",
+    "leyyo": "partial",
+    "leyyoNote": "left to `node --env-file-if-exists`; a failed start names the flag",
+    "nest": "exists",
+    "source": "workspaces/config/README.md, nvl-t453, nvl-t454"
+  },
+  {
+    "feature": "A value readable while the modules are imported",
+    "leyyo": "absent",
+    "nest": "partial",
+    "nestNote": "a key of the environment, not one of the `.env` file",
+    "source": "workspaces/config/README.md, nvl-t452"
+  },
+  {
+    "feature": "Any schema library for the checks",
+    "leyyo": "partial",
+    "leyyoNote": "the rules of Leyyo's fields, own rules, and `validate` of a section",
+    "nest": "exists",
+    "source": "workspaces/config/README.md, The rows"
+  }
+]

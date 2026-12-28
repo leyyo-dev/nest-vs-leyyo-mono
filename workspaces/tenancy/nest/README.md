@@ -52,15 +52,15 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-tenancy-nest
+# @leyyo/vs-nest-tenancy-nest
 
 Multi-tenancy: the NestJS applications of the topic: two bike shops, `north` and `south`, on
 NestJS 12 with MikroORM on SQLite in memory, once with a hand-written tenant condition and once
 with a filter of MikroORM.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-tenancy-nest
-npm start -w @leyyo/nest-vs-leyyo-tenancy-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-tenancy-nest
+npm start -w @leyyo/vs-nest-tenancy-nest   # dist/main.js; PORT, 7262 by default
 node dist/filter.main.js                         # in this folder: the row with the filter
 ```
 

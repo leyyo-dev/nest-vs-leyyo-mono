@@ -44,7 +44,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-migration
+# @leyyo/vs-nest-migration
 
 A migration after a schema change, NestJS next to Leyyo: a required column, a renamed column and a
 dropped one on a table with rows.
@@ -55,7 +55,7 @@ broken step, one with an edited step; removed at the end), and run the TypeORM C
 and the applications as processes of their own.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-migration
+npm test -w @leyyo/vs-nest-migration
 ```
 
 It needs the container `ly-postgres` of the leyyo catalog and the `SQL_POSTGRES_*` keys; without

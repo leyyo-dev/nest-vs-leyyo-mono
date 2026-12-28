@@ -1,0 +1,1626 @@
+{
+  "area": "Search",
+  "summary": "One API over sixteen search engines and a memory engine: typed indexes, documents, full-text search in the shape of the list filters, facets and highlights, one set of errors, with the lifecycle, health, metrics, migrations and a shared driver test suite.",
+  "features": [
+    {
+      "group": "Setup and injection",
+      "feature": "Several named search engines live in one process, each attached under its own name",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchMeili.create(name)` / `.named(name)`; `main` without a name",
+      "nest": "partial",
+      "nestNote": "one module registration per engine for Elasticsearch (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked)); a hand-written provider per other engine",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A search engine is injected into a class by its name",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectSearch(name)` on an accessor",
+      "nest": "partial",
+      "nestNote": "a custom provider and `@Inject(token)` per connection, written by the team (@nestjs/common); no decorator for this area",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Every search engine driver is set up with the same chain: options or a config, the library's own options, attach",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(...)`, `.native(...)`, `.attach()`",
+      "nest": "absent",
+      "nestNote": "each client library is wrapped in its own provider, set up its own way (search-mono/docs/use-cases.md)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The options of a search engine can come from a typed config class read from the environment, one per driver",
+      "leyyo": "exists",
+      "leyyoNote": "`SEARCH_{DRIVER}_*`; `.configure(CONFIG_TOKEN)`",
+      "nest": "partial",
+      "nestNote": "`ConfigModule` / `registerAs` of @nestjs/config read the environment; the keys and the mapping to the client are written by the team",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A search engine with another name reads its own environment keys with no extra code",
+      "leyyo": "exists",
+      "leyyoNote": "`SEARCH_{DRIVER}_{NAME}_*`",
+      "nest": "absent",
+      "nestNote": "a second set of keys is declared and read by hand",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The config of every attached search engine is read and checked at start, opened or not; a missing or wrong key stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchHost` at bootstrap",
+      "nest": "partial",
+      "nestNote": "`validate` / `validationSchema` of `ConfigModuleOptions` (@nestjs/config 4) checks the environment at start once the team writes the schema",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The client library of a search engine stays at hand for what the base does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`native`",
+      "nest": "partial",
+      "nestNote": "`ElasticsearchService` is the Elasticsearch client itself (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked)); for other engines the team's provider holds the client",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "An application imports a search engine library from the driver's own entry and never installs or pins it itself",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-{driver}/sdk`",
+      "nest": "absent",
+      "nestNote": "the application installs each client library and keeps its version itself",
+      "source": "search-mono/workspaces/elastic/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Importing a search engine driver loads no client library; the library is loaded when the connection opens",
+      "leyyo": "exists",
+      "leyyoNote": "`await import(...)` inside the driver",
+      "nest": "absent",
+      "nestNote": "a library is loaded when its module is imported (search-mono/docs/use-cases.md)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Every search engine is closed at shutdown by the lifecycle",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchHost`",
+      "nest": "partial",
+      "nestNote": "`onApplicationShutdown` exists (@nestjs/common, with `enableShutdownHooks()`); the close is written per provider",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A call on a search engine that runs past its time limit fails with a timeout error on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs` (`SEARCH_{DRIVER}_TIMEOUT_MS`): 5 minutes by default, `0` for none; `SearchTimeoutError`",
+      "nest": "absent",
+      "nestNote": "the client's own timeout, if it has one (search-mono/docs/use-cases.md)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A time limit of a search engine that is negative, a fraction or not a number is refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.invalid-timeout`",
+      "nest": "absent",
+      "nestNote": "each client checks, or does not check, its own options",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "One API over sixteen search engines and a memory engine: indexes, documents and searches are the same calls on each",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchBase`; a driver is swapped by changing one setup line",
+      "nest": "absent",
+      "nestNote": "the Elasticsearch client and its query DSL as they are; nothing is shared between engines (use-cases search-u16)",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "An index is declared with typed fields: text, keyword, number, boolean, date, each also as an array",
+      "leyyo": "exists",
+      "leyyoNote": "`ensureIndex(index, { fields })`; `SearchFieldType`",
+      "nest": "absent",
+      "nestNote": "each engine's own mapping call, by hand",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "Declaring an index makes it when it is missing and adds new fields to an existing one",
+      "leyyo": "exists",
+      "leyyoNote": "`ensureIndex`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "A process that only reads an index another process makes declares it without touching the engine",
+      "leyyo": "exists",
+      "leyyoNote": "`define(index, spec)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "An index can be checked for and dropped with the same call on every engine",
+      "leyyo": "exists",
+      "leyyoNote": "`hasIndex`, `dropIndex`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "Using an index that was not declared in the process is a developer error, found in the first test",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.unknown-index`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "Fields of nested objects are declared with dotted names, up to four levels, and documents hold the object",
+      "leyyo": "exists",
+      "leyyoNote": "`'address.city': 'keyword'`",
+      "nest": "absent",
+      "nestNote": "each engine's own object mapping",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "A field can never be both a value and an object, and no field name holds the separator drivers use for nested fields",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.invalid-spec`; `__`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "Index names are checked to fit every engine: snake_case, 3 to 63 characters",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.invalid-index`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "Document ids are checked to fit every engine: 1 to 200 letters, digits, dash or underscore",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.invalid-id`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "An invalid index spec is refused with the reason before the engine sees it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.invalid-spec`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "Dates are ISO 8601 times outside and epoch milliseconds inside, so engines without a date type filter and sort them the same way",
+      "leyyo": "exists",
+      "leyyoNote": "converted by the base",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "On a database the application shares, a search driver names every table or collection it makes behind a prefix and never takes one it did not make",
+      "leyyo": "exists",
+      "leyyoNote": "`prefix` (`search_`), `prefixedName`; `keyPrefix` on Redis",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and fields",
+      "feature": "A table prefix that is not snake_case, or an index name too long with its prefix, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.invalid-prefix`, `leyyo.search.long-index-name`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Text settings of an index",
+      "feature": "An index or a single text field is given a language, so stems and stop words of that language apply (nine languages)",
+      "leyyo": "exists",
+      "leyyoNote": "`language` of the spec or of a field; `SearchLanguage`",
+      "nest": "absent",
+      "nestNote": "each engine's analyzer settings, by hand",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Text settings of an index",
+      "feature": "A text field is given a weight from 1 to 10, so a match there counts more",
+      "leyyo": "exists",
+      "leyyoNote": "`weight`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Text settings of an index",
+      "feature": "Synonym groups are declared with the index: a word of a group finds the others",
+      "leyyo": "exists",
+      "leyyoNote": "`synonyms: [['sofa', 'couch']]`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Text settings of an index",
+      "feature": "Typo tolerance is turned on or off per index",
+      "leyyo": "exists",
+      "leyyoNote": "`typos`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Text settings of an index",
+      "feature": "An engine that lacks a text setting refuses the index spec instead of ignoring it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.unsupported-setting`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Text settings of an index",
+      "feature": "Every engine says which text settings it has, so code can ask before it relies on one",
+      "leyyo": "exists",
+      "leyyoNote": "`languages`, `hasFieldLanguages`, `hasFieldWeights`, `hasSynonyms`, `hasTypoSettings`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Documents",
+      "feature": "Documents are written, read by id, deleted and counted with the same calls on every engine",
+      "leyyo": "exists",
+      "leyyoNote": "`upsert`, `get`, `delete`, `count`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Documents",
+      "feature": "A write is visible to searches when the call returns, on every engine, so a saved item is in the next list",
+      "leyyo": "exists",
+      "leyyoNote": "the default of `upsert` and `delete`",
+      "nest": "absent",
+      "nestNote": "each engine's wait (`refresh: 'wait_for'`, a task wait) is added by hand, often forgotten (use-cases search-u20)",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Documents",
+      "feature": "A bulk load skips the wait for visibility, so it does not pay for a refresh per batch",
+      "leyyo": "exists",
+      "leyyoNote": "`{ isWaiting: false }`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Documents",
+      "feature": "A large write is split into requests of a set size, sent one after another",
+      "leyyo": "exists",
+      "leyyoNote": "`batchSize`: 500 by default, up to 10 000",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Documents",
+      "feature": "A batch size out of range is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.invalid-write`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Documents",
+      "feature": "A document id given twice in one write, or a document that does not fit the index, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.invalid-document`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A search takes the same request as the HTTP list endpoints: free text, conditions, sorts, limit and offset",
+      "leyyo": "exists",
+      "leyyoNote": "`search(index, { query, where, orderBy, limit, offset })`",
+      "nest": "absent",
+      "nestNote": "the translation to each engine is written by hand, in a service that grows with every filter (use-cases search-u17)",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A search result gives the items, the total, and the limit and offset it really used",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchResult`: `items`, `total`, `limit`, `offset`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "The same query matches the same way on every engine: a document has every word of the query, the last word also as a prefix",
+      "leyyo": "exists",
+      "leyyoNote": "search as you type; checked by the shared suite",
+      "nest": "absent",
+      "nestNote": "each engine's defaults, tuned by hand (use-cases search-u19)",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "Without a sort the best matches come first; without a query the results are sorted by id",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "Pages are stable on every engine: the id is always the last sort key",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A query of only punctuation finds nothing without asking the engine; an empty query finds every document",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "Seventeen filter operators work the same on every engine: equality, ranges, lists, array tests, missing fields and text tests",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchFilterOp`: `eq`, `not-eq`, `gt`, `gte`, `lt`, `lte`, `between`, `in`, `not-in`, `includes`, `intersects`, `not-intersects`, `null`, `not-null`, `starts`, `contains`, `matches`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "Conditions are grouped with OR and AND, nested up to five levels",
+      "leyyo": "exists",
+      "leyyoNote": "`{ or: [...] }`, `{ and: [...] }`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "Documents without a field, or with it, are found with one operator",
+      "leyyo": "exists",
+      "leyyoNote": "`null`, `not-null`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "Keyword fields are filtered by start, by part and by a wildcard pattern; every other character of a value is escaped for the engine",
+      "leyyo": "exists",
+      "leyyoNote": "`starts`, `contains`, `matches` with `*` and `?`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A wildcard pattern longer than 100 characters is refused, so a user cannot make the engine work hard",
+      "leyyo": "exists",
+      "leyyoNote": "`SEARCH_PATTERN_MAX_LENGTH`; `SearchPatternLengthError` (422)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A pattern written as a regular expression is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchRegexRefusedError` (422)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "Patterns matched inside the process run in linear time",
+      "leyyo": "exists",
+      "leyyoNote": "`searchMatcher`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A user's condition, sort or facet is checked against the declared fields and their types before the engine sees it, with no extra call to the engine",
+      "leyyo": "exists",
+      "leyyoNote": "the base keeps the declared fields",
+      "nest": "partial",
+      "nestNote": "`class-validator` checks the shape of the DTO; whether a field may be filtered with an operator is checked by hand (use-cases search-u18)",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A user's request that does not fit the index answers 422 with the reason, never a developer error or a 500",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchRequestError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "An engine that cannot run an operator or a group refuses the search instead of ignoring the condition",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.unsupported-filter`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "Every engine says which operators and groups it runs",
+      "leyyo": "exists",
+      "leyyoNote": "`filterOps`, `hasFilterGroups`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A limit or offset out of range is corrected to the nearest allowed value and the search goes on: 1 to 250 a page, the first 1000 results",
+      "leyyo": "exists",
+      "leyyoNote": "20 by default; `offset + limit` at most 1000",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A fractional limit is rounded, and one that is no finite number becomes the default",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "Value counts of keyword and boolean fields over every match come with the result, the 100 most frequent",
+      "leyyo": "exists",
+      "leyyoNote": "`facets: ['lang', 'tags']`; `SEARCH_FACET_VALUES`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "Facets count the values of array fields, each value once per document",
+      "leyyo": "exists",
+      "leyyoNote": "`hasArrayFacets`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "An engine that counts no facets refuses the request; every engine says whether it does",
+      "leyyo": "exists",
+      "leyyoNote": "`hasFacets`; `leyyo.search.unsupported-filter`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A facet value named like a built-in object property is counted like any other",
+      "leyyo": "exists",
+      "leyyoNote": "`constructor`, `__proto__` (search-t490)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "The words of the query are marked in the text fields of the page, the same way on every engine",
+      "leyyo": "exists",
+      "leyyoNote": "`highlight: {}`; `result.highlights` per id and field",
+      "nest": "absent",
+      "nestNote": "each engine's own highlighter, with its own output",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "The marks around a highlighted word are set by the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`pre`, `post` (`<em>` by default)",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A highlighted field is cut to a number of words around its first match",
+      "leyyo": "exists",
+      "leyyoNote": "`snippetWords`",
+      "nest": "absent",
+      "nestNote": "written by hand per engine (use-cases)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "Text is HTML-escaped before it is marked, so a product name never injects markup",
+      "leyyo": "exists",
+      "leyyoNote": "`isHtmlEscaped`, on by default",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A tag in highlighted text is kept whole, so a snippet never ends inside one",
+      "leyyo": "exists",
+      "leyyoNote": "search-t419",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A search that runs out of time also stops the work on the engine, where the engine allows it",
+      "leyyo": "exists",
+      "leyyoNote": "the request is closed (Elasticsearch, OpenSearch, Solr, Meilisearch, Typesense, Azure); MongoDB and Couchbase get the time left",
+      "nest": "absent",
+      "nestNote": "the client's own timeout, if it has one (use-cases search-u21)",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Searching",
+      "feature": "A result the engine cut (failed shards, a query past its timeout) fails instead of coming back short",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "partial results pass through (use-cases search-u21)",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Text in the process",
+      "feature": "Documents kept in the process are filtered, sorted and paged by one shared matcher",
+      "leyyo": "exists",
+      "leyyoNote": "`searchMatcher`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Text in the process",
+      "feature": "Words are split and folded the same way everywhere, with the Turkish dotted and dotless i handled",
+      "leyyo": "exists",
+      "leyyoNote": "`words`, `fold` of `searchMatcher`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Text in the process",
+      "feature": "Elasticsearch and OpenSearch send the same queries, facet aggregations and mappings from one builder",
+      "leyyo": "exists",
+      "leyyoNote": "`searchQueryDsl`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "A small keyed text is kept beside the indexes and written only while it holds an expected value, for leases and locks across processes",
+      "leyyo": "exists",
+      "leyyoNote": "`getRecord`, `setRecordIf(key, expected, next)`",
+      "nest": "absent",
+      "nestNote": "a Redis lock beside the engine, by hand",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "Each engine writes a record atomically in its own way: a version, a duplicate key, a CAS or one script",
+      "leyyo": "exists",
+      "leyyoNote": "`hasRecords`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "An engine with no conditional write refuses records instead of pretending to lock",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.no-compare-and-set` (Meilisearch, Typesense, Algolia, Azure AI Search, Manticore)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "Record keys are checked: letters, digits and a few signs, at most 200 characters",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.invalid-record-key`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "A record call opens a lazy engine, fails at once on a down optional one and is measured like any other call",
+      "leyyo": "exists",
+      "leyyoNote": "`get-record`, `set-record` ops",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "A search engine opens on its first call, not at start, so a pod that never uses it never connects",
+      "leyyo": "exists",
+      "leyyoNote": "the default of every driver; `SearchHost`",
+      "nest": "absent",
+      "nestNote": "`ElasticsearchModule.register(...)` creates its client when the module is instantiated; a lazy getter is written by hand (use-cases search-u368)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "Concurrent first calls on a search engine share one open",
+      "leyyo": "exists",
+      "leyyoNote": "in the base",
+      "nest": "absent",
+      "nestNote": "a hand-written lazy getter needs its own locking (search-mono/docs/use-cases.md)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "One search engine can be made to open at start",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ eager: true })`, `SEARCH_{DRIVER}_EAGER`",
+      "nest": "partial",
+      "nestNote": "a provider factory or `onModuleInit` that connects runs at start; this is the only mode without extra code",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "One environment key decides for every search engine of the process whether it opens at start, in both directions",
+      "leyyo": "exists",
+      "leyyoNote": "`SEARCH_EAGER` (`SearchConfig`); wins over each connection",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "An eager required search engine that cannot open stops the start, so a wrong secret is found before traffic",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchHost`",
+      "nest": "partial",
+      "nestNote": "a provider factory that throws stops the bootstrap; whether the client connects there depends on the client",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "A required search engine whose first open fails gives that call the mapped error and tries to open again on the next call",
+      "leyyo": "exists",
+      "leyyoNote": "not marked down",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "Reading the client of a search engine before it opened is a developer error that says how to open it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.not-open`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "The in-memory search engine opens at start by default, since it reads no server and no secret",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchMemory`; `eager: false` leaves it for its first call",
+      "nest": "absent",
+      "nestNote": "no in-memory implementation",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "A config reference a search engine driver cannot read is a developer error that names the area and the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "A search engine attached late, inside a start hook or while the application runs, joins the lifecycle with nothing to declare: health check, first-call open, close at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchHost` takes it in as it is attached",
+      "nest": "absent",
+      "nestNote": "providers are fixed when the module graph is built; a late client is managed by hand",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "A search engine attached during the start still has its config checked, and an eager one opened, before the application counts as running",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchHost.connectLate` (the `ready` or `verify` hook)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a search engine opens",
+      "feature": "A search engine driver declares that it only makes outbound calls, so nothing inbound can be mounted on it",
+      "leyyo": "exists",
+      "leyyoNote": "`static direction = 'outbound'`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A search engine can ask for one client per request, for runtimes that forbid reusing a socket across requests",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope: 'request'` is in the options; every driver runs `process` only today, so it is refused",
+      "nest": "partial",
+      "nestNote": "a provider can be `Scope.REQUEST` (@nestjs/common); the client per request is written by hand",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A connection scope a search engine driver cannot run is refused at attach or at start, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.unsupported-scope`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "Opening at start together with a client per request is refused for a search engine",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.eager-request`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "The connection scope of a search engine is given in code only, since it follows the runtime and not the deployment",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ connectionScope })`; no config key",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A search engine can be marked optional: when it cannot open, the application starts and runs without it",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "a failing provider factory stops the bootstrap; tolerating it is written by hand",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional search engine that is down is opened again in the background until it is back",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Calls on an optional search engine that is down fail at once as unavailable instead of waiting on a dead server",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchUnavailableError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional search engine going down and coming back is logged once each, not once per call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Only an unavailable error marks an optional search engine down; refused credentials and a timeout fail that call only",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchAuthenticationError`, `SearchTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "The health check of an optional search engine says it is not required and lists the classes that inject it",
+      "leyyo": "exists",
+      "leyyoNote": "`required: false`, `usedBy`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "An application can be told when a search engine opens and closes, through a callback or a transport",
+      "leyyo": "exists",
+      "leyyoNote": "`searches.hook(...)`; channels `search.opened`, `search.closed`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The open event of a search engine tells the driver, the name, the resolved options and where each config key came from, never a secret value",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceOpened` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Secret fields of a search engine config go out in the open event only as HMAC-SHA256 digests, or are left out without a key",
+      "leyyo": "exists",
+      "leyyoNote": "`digestKey`; `omitted`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The close event of a search engine tells how long the connection was open",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceClosed`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook is attached at three levels: every data source, every search engine, or one connection",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `searches.hook`, `.hook(h)` of a setup",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A default hook can take over the events of a search engine that has hooks of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`{ override: true }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook of a search engine runs after the work and is never awaited; a failing hook is logged and dropped",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Nothing is built for search engine hooks while no hook is attached",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Only the application may attach search engine hooks, not a library",
+      "leyyo": "exists",
+      "leyyoNote": "`attachGuard`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A search engine that shares another package's connection names that connection in its open event",
+      "leyyo": "exists",
+      "leyyoNote": "`sharedWith`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every search engine gets a non-critical health check of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`search-<name>` through `healthChecks` of `@leyyo/core`; `ping()`",
+      "nest": "partial",
+      "nestNote": "`HealthIndicatorService` of @nestjs/terminus 11 for a custom indicator; the built-in ones are TypeORM, Mongoose, Sequelize, MikroORM, Prisma, HTTP, disk, memory and microservice",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "An optional search engine that has not opened yet reads healthy and idle, and the check does not open it, so readiness never waits for an unused connection",
+      "leyyo": "exists",
+      "leyyoNote": "`UP` with `{ connection: 'idle' }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "A required search engine is opened by its health check, so a server that is down reads down before the first call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every operation on a search engine is counted and timed in the base, so every driver is measured with no code of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`search_operations_total`, `search_operation_duration_seconds`; `searchMetrics`",
+      "nest": "package",
+      "nestNote": "`nestjs-prometheus` gives the registry and metric providers; each client call is wrapped by hand",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Metric labels of a search engine never hold an index name, a document id or the query text",
+      "leyyo": "exists",
+      "leyyoNote": "labels: `connection`, `op`, `result`",
+      "nest": "absent",
+      "nestNote": "label hygiene is the team's",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The search engine base depends on no health or metrics server; both plug in when the application imports the infra package",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/app-infra`; `testTool.infra()` in tests",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every search engine driver maps its library's errors to one set of error classes, so one catch works on all of them",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchUnavailableError`, `SearchTimeoutError`, `SearchQuotaError`, `SearchAuthenticationError`, `SearchQueryError`, ...",
+      "nest": "absent",
+      "nestNote": "library errors pass through; an exception filter per library is written by hand (search-mono/docs/use-cases.md)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A search engine that cannot be reached answers 503",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchUnavailableError`",
+      "nest": "absent",
+      "nestNote": "500 unless a filter maps it",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A throttled or over-quota call on a search engine answers 429",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchQuotaError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A call on a search engine that ran out of time answers 504",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Refused credentials of a search engine are a setup error (500), never a 401 shown to the end user",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Error messages of a search engine name the connection and the operation",
+      "leyyo": "exists",
+      "leyyoNote": "`{{connection}}`, `{{op}}` params",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Attaching two search engines under one name is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.duplicate-name`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "A search engine name that is not kebab-case is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.invalid-name`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Attaching a search engine without options or a config is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.missing-options`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Asking for a search engine name that was never attached is a developer error, not an undefined value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.not-found`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Asking for a search engine by a class it is not is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.wrong-class`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "A search engine that could share several attached connections with the same parameters is refused instead of picking one",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.ambiguous-share`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A search driver on a shared database connection still shares it when only one side names the default scope",
+      "leyyo": "exists",
+      "leyyoNote": "`dsr.5.5`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A search engine on a server the application already connects to shares that attached connection and falls back to its config keys",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchPostgres`, `SearchMongo`, `SearchCouchbase`, `SearchRedis` on `@leyyo/sql-postgres`, `@leyyo/document-mongodb`, `@leyyo/document-couchbase`, `@leyyo/cache-redis`",
+      "nest": "absent",
+      "nestNote": "a second client to the same server, or reaching into the ORM's connection by hand (use-cases search-u23)",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Connection settings given through the library's own options are dropped with a warning; the checked options win",
+      "leyyo": "exists",
+      "leyyoNote": "`node`, `nodes`, `auth`, `cloud` of `.native(...)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/elastic/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A plain-text connection off loopback, or a certificate check turned off, is refused unless an exception is given with its reason",
+      "leyyo": "exists",
+      "leyyoNote": "`transportPolicy` of `@leyyo/core`; `insecure: { reason }`, `SEARCH_{DRIVER}_INSECURE_REASON`; `leyyo.core.transport.refused`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/elastic/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Every transport exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/elastic/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite states the behaviour every search engine driver must have, and each driver runs it against its own server",
+      "leyyo": "exists",
+      "leyyoNote": "`searchSuite` of `@leyyo/search-testing`",
+      "nest": "absent",
+      "nestNote": "no contract between client modules; tests mock the client or start a server (search-mono/docs/use-cases.md)",
+      "source": "search-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The shared search engine suite cleans up after itself: it works on objects of its own, drops them and closes the connection",
+      "leyyo": "exists",
+      "leyyoNote": "searchSuite",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Code that uses a search engine is tested with no server and no container",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchMemory` of `@leyyo/search/testing`: the reference engine, it runs the shared suite itself",
+      "nest": "absent",
+      "nestNote": "tests mock the client or start a server (use-cases search-u24)",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The search engine test package is a dev dependency only, so a production install carries neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`npm ci --omit=dev`; fakes that need no runner stay in `/testing` of the base",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A search driver lists the suite tests it cannot pass with the reason, so differences are written down, not found in production",
+      "leyyo": "exists",
+      "leyyoNote": "`gaps`, `settleMs` of `searchSuite`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Config tests of a search driver run with environment keys set for one call",
+      "leyyo": "exists",
+      "leyyoNote": "`searchKeys.runWith({ ... }, run)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Versioned migrations of a search engine: forward only, each step once",
+      "leyyo": "exists",
+      "leyyoNote": "`searchMigrations.define({ connection, version, name, up })` of `@leyyo/search-migrate`",
+      "nest": "absent",
+      "nestNote": "no migration tool for search indexes; a script per change, run by hand or in CI (use-cases search-u26)",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The history of the search engine migrations is recorded in the store itself, written atomically",
+      "leyyo": "exists",
+      "leyyoNote": "a record `leyyo-migrate:history:<service>:<connection>`; a document of the index `leyyo_migrations` on an engine without records",
+      "nest": "absent",
+      "nestNote": "no history of what ran where (search-mono/docs/use-cases.md)",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Only one pod runs the search engine migrations at a time, under a lock judged by the clock of the lock store",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateLock` of `@leyyo/migrate` on `@leyyo/lock-records` or `@leyyo/lock-cache`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Another pod waits for the search engine migration lock up to five minutes, then fails; the lock of a dead pod is taken when its lease ends",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLockTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A search engine migration run without a lock store stops with a developer error that names what to attach",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A search engine migration history that another runner wrote in the meantime stops the run instead of going on unguarded",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLeaseLostError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of search engines run from a command of a deploy job",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run search.migrate`, `leyyo migrate search`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "One search engine can be picked for a migration run by its driver and name",
+      "leyyo": "exists",
+      "leyyoNote": "`--<tech> [name]`, repeatable",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of search engines can run at start",
+      "leyyo": "exists",
+      "leyyoNote": "`SEARCH_MIGRATE_ON_START`, `leyyo start --migrate`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Starting data of a search engine is loaded per deploy environment and recorded, so a second start skips it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run search.seed`, `SEARCH_SEED_ON_START`, `DEPLOY_ENV`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A pod that does not run the search engine migrations reads the history at start and warns when it holds a step the code lacks (an older image on a newer schema)",
+      "leyyo": "exists",
+      "leyyoNote": "`SEARCH_MIGRATE_SHOULD_CHECK`, on by default",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations and seeds of search engines can be run from code",
+      "leyyo": "exists",
+      "leyyoNote": "`searchMigrate.migrate()`, `.seed(...)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A search engine attached late in the start is migrated, then seeded, before the application counts as running; a failing step stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A search engine attached while the application runs is not migrated silently: a developer warning names it and the call that migrates it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.migrate.late.source`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of search engines are tested with no server",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchMemory` keeps its records in the process; `locks.attachMemory()`, `locks.$testReset()`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The search engine migration lock is renewed every 20 seconds of a 60 second lease, and a lock lost before a step stops the run",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLeaseLostError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "An optional search engine that is down at start is skipped with a warning and migrated, then seeded, when it is back",
+      "leyyo": "exists",
+      "leyyoNote": "`Connection.onRestore` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "One migration history per application, so two applications on one engine never skip each other's steps",
+      "leyyo": "exists",
+      "leyyoNote": "`<service>` of the history; `SEARCH_MIGRATE_SERVICE`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "An engine that cannot lock runs its migrations only from one task of a deploy job, and a start that asks for them fails",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.search.migrate.task-only`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "With migrations at start on, every attached search engine opens at start; with seeds only, an engine opens on the run's first call to it",
+      "leyyo": "exists",
+      "leyyoNote": "`SEARCH_MIGRATE_ON_START`, `SEARCH_SEED_ON_START`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The history check of search migrations can be run from code and never creates a history",
+      "leyyo": "exists",
+      "leyyoNote": "`searchMigrate.check()`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Elasticsearch",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-elastic` on `@elastic/elasticsearch` 9: `dynamic: false` mapping, bulk writes with `refresh: 'wait_for'`, nine language analyzers, records by `_seq_no`; experimental",
+      "nest": "exists",
+      "nestNote": "`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked); the client and its DSL, none of the shared API",
+      "source": "search-mono/workspaces/elastic/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: OpenSearch",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-open` on `@opensearch-project/opensearch` 3; the same queries and mappings as Elasticsearch; experimental",
+      "nest": "absent",
+      "nestNote": "a hand-written provider",
+      "source": "search-mono/workspaces/open/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Meilisearch",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-meili`: waits for its tasks; no text operators, no records; experimental",
+      "nest": "absent",
+      "nestNote": "a small community module or a hand-written provider, each with its own API (use-cases search-u16)",
+      "source": "search-mono/workspaces/meili/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Typesense",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-typesense`: no text operators, no `null` tests, no records; experimental",
+      "nest": "absent",
+      "nestNote": "a small community module or a hand-written provider (use-cases search-u16)",
+      "source": "search-mono/workspaces/typesense/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Algolia",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-algolia` on `algoliasearch` 5: no groups, no text operators, no records; built, not run on a real account yet; experimental",
+      "nest": "absent",
+      "nestNote": "a small community module or a hand-written provider (use-cases search-u16)",
+      "source": "search-mono/workspaces/algolia/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Azure AI Search",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-azure` on `@azure/search-documents` 13: no text operators, no records; built, not run on a real account yet; experimental",
+      "nest": "absent",
+      "nestNote": "a hand-written provider",
+      "source": "search-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Apache Solr",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-solr` for Solr 9 in SolrCloud mode over the HTTP API through `@leyyo/http` (no maintained Node library); commits within a second; experimental",
+      "nest": "absent",
+      "nestNote": "HTTP calls by hand",
+      "source": "search-mono/workspaces/solr/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Manticore Search",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-manticore` on `manticoresearch` 10, SQL over HTTP, typed by the package; no array facets, no records; experimental",
+      "nest": "absent",
+      "nestNote": "a hand-written provider",
+      "source": "search-mono/workspaces/manticore/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Couchbase Search",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-couchbase` on the Search service of Couchbase 7.6+, over a store of `@leyyo/document-couchbase`; no `null` tests; experimental",
+      "nest": "absent",
+      "nestNote": "a hand-written provider",
+      "source": "search-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: PostgreSQL full-text search",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-postgres` on a connection of `@leyyo/sql-postgres`, no library of its own; weights in four classes, no typo setting; experimental",
+      "nest": "absent",
+      "nestNote": "raw queries through `@nestjs/typeorm` by hand",
+      "source": "search-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: MongoDB Atlas Search",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-mongo` over a store of `@leyyo/document-mongodb` (Atlas or atlas-local with `mongot`); waits for its search index; experimental",
+      "nest": "absent",
+      "nestNote": "aggregation pipelines by hand",
+      "source": "search-mono/workspaces/mongo/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Redis Query Engine",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-redis` on a connection of `@leyyo/cache-redis` (Redis 8 or Stack); one language per index; missing fields need Redis 7.4+; experimental",
+      "nest": "absent",
+      "nestNote": "a hand-written provider",
+      "source": "search-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: FlexSearch (in the process)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-flex` on `flexsearch` 0.8: no server; three languages, no weights, no typo setting; experimental",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/flex/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Fuse.js (in the process)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-fuse` on `fuse.js` 7: no server; weights, synonyms, typos; experimental",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/fuse/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: MiniSearch (in the process)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-minisearch` on `minisearch` 7: no server; experimental",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/minisearch/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Orama (in the process)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/search-orama` on `@orama/orama` 3: no server; English stems only; experimental",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/orama/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: memory",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchMemory`: reads every document, matches each word as the start of a word; no typos, stems, weights or synonyms",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Where NestJS gives more",
+      "feature": "The whole query language of Elasticsearch, typed, as the first-class API",
+      "leyyo": "partial",
+      "leyyoNote": "not in the base; through `native` of `SearchElastic`",
+      "nest": "exists",
+      "nestNote": "`ElasticsearchService` is the client as it is: \"the full power of Elasticsearch\" (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked))",
+      "source": "search-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Where NestJS gives more",
+      "feature": "Paging past the first 1000 results of a search",
+      "leyyo": "partial",
+      "leyyoNote": "the base stops at `offset + limit` 1000; deeper only through `native`",
+      "nest": "partial",
+      "nestNote": "Elasticsearch's own scroll and `search_after` through the client (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked)); nothing for other engines",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Where NestJS gives more",
+      "feature": "Aggregations other than value counts (sums, histograms, nested buckets)",
+      "leyyo": "partial",
+      "leyyoNote": "the base has value counts only; others through `native`",
+      "nest": "partial",
+      "nestNote": "Elasticsearch's aggregations through the client (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked)); nothing for other engines",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Where NestJS gives more",
+      "feature": "Arrays of objects, geo points and vector fields in an index",
+      "leyyo": "partial",
+      "leyyoNote": "not declared in the base (no arrays of objects); through `native`",
+      "nest": "partial",
+      "nestNote": "Elasticsearch's own mappings through the client (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked))",
+      "source": "search-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Where NestJS gives more",
+      "feature": "Highlights of the words an engine matched by typo or stem",
+      "leyyo": "partial",
+      "leyyoNote": "the base marks only the words of the query and their prefix",
+      "nest": "partial",
+      "nestNote": "the engine's own highlighter through the client, per engine",
+      "source": "search-mono/workspaces/base/README.md"
+    }
+  ]
+}

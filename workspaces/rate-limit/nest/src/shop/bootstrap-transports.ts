@@ -3,7 +3,7 @@ import { Transport, type MicroserviceOptions } from '@nestjs/microservices';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { WsAdapter } from '@nestjs/platform-ws';
 import { join } from 'node:path';
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 
 /**
  * Starts a module as the hybrid application of the documentation: HTTP, GraphQL and WebSocket

@@ -50,12 +50,12 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-config-nest
+# @leyyo/vs-nest-config-nest
 
 Config: the NestJS application of the topic: NestJS 12 on Express with `@nestjs/config`, one entry point per row.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-config-nest
+npm run build -w @leyyo/vs-nest-config-nest
 SHOP_SUPPLIER_URL=https://supplier.velo.example/api SHOP_DB_PASSWORD='Foobar123!!' SHOP_SUPPLIER_KEY='Foobar123!!-key' node dist/joi.main.js   # in this folder; SHOP_PORT, 7262 by default
 ```
 

@@ -49,13 +49,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-contract-leyyo
+# @leyyo/vs-nest-contract-leyyo
 
 An HTTP API contract and its client: the Leyyo stock service and the service that calls it, both on the `node:http` server; the client sends through `@leyyo/http-fetch`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-contract-leyyo
-npm start -w @leyyo/nest-vs-leyyo-contract-leyyo   # dist/server.v1.main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-contract-leyyo
+npm start -w @leyyo/vs-nest-contract-leyyo   # dist/server.v1.main.js; PORT, 8040 by default
 PORT=7263 STOCK_REMOTE_BASE_URL=http://127.0.0.1:8040 node dist/client.main.js   # in this folder: the desk
 ```
 

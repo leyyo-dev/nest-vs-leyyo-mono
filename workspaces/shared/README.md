@@ -40,7 +40,7 @@
 🟥 x-be-component
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-shared
+# @leyyo/vs-nest-shared
 
 What the topics share, so it is written once: an internal workspace, never published.
 

@@ -1,0 +1,2346 @@
+{
+  "area": "Core",
+  "summary": "The first third of `@leyyo/core`: overriding library classes, typed decorators and stereotypes, cycles in dependency injection, names and URNs, typed handlers, the middleware model, errors and their reporting, stopping calls and streams, the call's context across services (correlation id, baggage, deadlines, traces, language) and developer errors and warnings that guide.",
+  "features": [
+    {
+      "group": "Setup and decorators",
+      "feature": "Decorators are the standard (TC39) ones: no `reflect-metadata`, no `experimentalDecorators`, and they work under esbuild and SWC without a special builder",
+      "leyyo": "exists",
+      "leyyoNote": "importing `@leyyo/core` loads the `Symbol.metadata` polyfill",
+      "nest": "partial",
+      "nestNote": "TypeScript's experimental decorators with `emitDecoratorMetadata`; SWC through the Nest CLI builder, esbuild drops the metadata (nvl-1070 note, item 5; use-cases.md, Standard decorators)",
+      "source": "common-mono/workspaces/core/README.md, introduction; Decorators typed by their targets"
+    },
+    {
+      "group": "Setup and decorators",
+      "feature": "Types are known at run time with no build step beyond the compiler",
+      "leyyo": "partial",
+      "leyyoNote": "`leyyo extract` writes `assets/leyyo/types.json`; without it a start fails outside `development` and `test`",
+      "nest": "exists",
+      "nestNote": "`emitDecoratorMetadata` of tsc writes constructor and parameter types (classes only; an interface is `Object`) (use-cases.md, Standard decorators)",
+      "source": "common-mono/workspaces/core/README.md, introduction; Decorators typed by their targets"
+    },
+    {
+      "group": "Setup and decorators",
+      "feature": "Importing the core alone gives a call context, config from files and the environment, and a log writer to stdout, with no setup code",
+      "leyyo": "exists",
+      "leyyoNote": "the import of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "`NestFactory.create` gives `ConsoleLogger`; config needs `ConfigModule.forRoot()` of @nestjs/config; a call context needs nestjs-cls (use-cases.md, A context in every call)",
+      "source": "common-mono/workspaces/core/README.md, introduction; Decorators typed by their targets"
+    },
+    {
+      "group": "Setup and decorators",
+      "feature": "A decorator put on the wrong kind of target (a method decorator on a class) does not compile, with the file and the line",
+      "leyyo": "exists",
+      "leyyoNote": "`UniversalDecorator<'method'>` of `def.decorate(...)`; TS1238, TS1240, TS1241",
+      "nest": "partial",
+      "nestNote": "the built-in decorators are typed (`ClassDecorator`, `MethodDecorator`); one made with `SetMetadata` or `applyDecorators` goes on any target (@nestjs/common .d.ts; use-cases.md, Decorators that check where they are put)",
+      "source": "common-mono/workspaces/core/README.md, introduction; Decorators typed by their targets"
+    },
+    {
+      "group": "Setup and decorators",
+      "feature": "A decorator on a wrong target that still got past the compiler is refused when the file is imported",
+      "leyyo": "exists",
+      "leyyoNote": "the registry checks `targets` of the definition",
+      "nest": "absent",
+      "nestNote": "nothing checks the target of a decorator (use-cases.md, Decorators that check where they are put)",
+      "source": "common-mono/workspaces/core/README.md, introduction; Decorators typed by their targets"
+    },
+    {
+      "group": "Setup and decorators",
+      "feature": "A custom decorator is a typed definition: its options type and the targets it allows are part of its type",
+      "leyyo": "exists",
+      "leyyoNote": "`registry.define<AuditOptions, 'class' | 'method'>({ targets, ... })`",
+      "nest": "partial",
+      "nestNote": "`Reflector.createDecorator<T>()` types the options and the read; no targets (@nestjs/core, reflector.service.d.ts)",
+      "source": "common-mono/workspaces/core/README.md, introduction; Decorators typed by their targets"
+    },
+    {
+      "group": "Setup and decorators",
+      "feature": "A custom validator or pipe is typed for the targets it lists: a field, or a class too only when the spec says so",
+      "leyyo": "exists",
+      "leyyoNote": "`defineValidator<O, 'field' | 'class'>`, `definePipe`",
+      "nest": "unknown",
+      "nestNote": "class-validator's custom decorators were not checked",
+      "source": "common-mono/workspaces/core/README.md, introduction; Decorators typed by their targets"
+    },
+    {
+      "group": "Setup and decorators",
+      "feature": "A wrapper function around a decorator is typed by the targets it allows, so a narrower decorator inside a wider one does not compile",
+      "leyyo": "exists",
+      "leyyoNote": "`UniversalDecorator<'class'>` as the return type; TS2345",
+      "nest": "absent",
+      "nestNote": "`applyDecorators` returns a decorator for every target (@nestjs/common)",
+      "source": "common-mono/workspaces/core/README.md, introduction; Decorators typed by their targets"
+    },
+    {
+      "group": "Setup and decorators",
+      "feature": "Two decorators that contradict each other on one target are an error, not silently ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.decorator.conflict`",
+      "nest": "absent",
+      "nestNote": "contradicting decorators are silently ignored (use-cases.md, Decorators that check where they are put)",
+      "source": "common-mono/workspaces/core/README.md, introduction; Decorators typed by their targets"
+    },
+    {
+      "group": "Setup and decorators",
+      "feature": "A decorator that may be used once and is written twice on one target is an error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.decorator.repeated`",
+      "nest": "absent",
+      "nestNote": "nothing checks repeats (use-cases.md, Decorators that check where they are put)",
+      "source": "common-mono/workspaces/core/README.md, introduction; Decorators typed by their targets"
+    },
+    {
+      "group": "Overriding a library class",
+      "feature": "An application replaces a class of a library with a subclass, and the container, `inject` and the registry use it wherever the library class is asked for",
+      "leyyo": "exists",
+      "leyyoNote": "`@Overrider(PriceService)` on a subclass",
+      "nest": "partial",
+      "nestNote": "a provider is given again under its token in a module (`useClass`), when the library exports it; `overrideProvider` only in @nestjs/testing (nvl-1070 note, item 17; use-cases.md, Replacing or copying a library class)",
+      "source": "common-mono/workspaces/core/README.md, Overriding a library class"
+    },
+    {
+      "group": "Overriding a library class",
+      "feature": "A library says which members an application may write again: methods, getters, setters and `accessor` fields, or every public member of a class",
+      "leyyo": "exists",
+      "leyyoNote": "`@Overridable()` on a member or the class",
+      "nest": "absent",
+      "nestNote": "a replaced provider replaces the whole class; nothing marks what may change",
+      "source": "common-mono/workspaces/core/README.md, Overriding a library class"
+    },
+    {
+      "group": "Overriding a library class",
+      "feature": "The overriding class is a subclass, so `this`, `super` and the library's own calls between its methods reach the new code",
+      "leyyo": "exists",
+      "leyyoNote": "plain `extends`; a method bound in the constructor binds the overriding one",
+      "nest": "exists",
+      "nestNote": "`useClass` with a subclass",
+      "source": "common-mono/workspaces/core/README.md, Overriding a library class"
+    },
+    {
+      "group": "Overriding a library class",
+      "feature": "A scheduler or a listener that lists the classes of its decorator sees an overridden class once, so a job is mounted and run once",
+      "leyyo": "exists",
+      "leyyoNote": "`container.classesBy(def)`",
+      "nest": "unknown",
+      "nestNote": "not checked for @nestjs/schedule with a replaced provider",
+      "source": "common-mono/workspaces/core/README.md, Overriding a library class"
+    },
+    {
+      "group": "Overriding a library class",
+      "feature": "The overriding class answers the stable name of the class it replaces, so what is stored under that name (a job's runs and pauses) is still found",
+      "leyyo": "exists",
+      "leyyoNote": "`getFqn`, `nameOf` of the overrider",
+      "nest": "absent",
+      "nestNote": "no stable name per class beyond `constructor.name` (use-cases.md, Names and roles every tool can read)",
+      "source": "common-mono/workspaces/core/README.md, Overriding a library class"
+    },
+    {
+      "group": "Overriding a library class",
+      "feature": "Lifecycle hooks of the library class run once on the overriding instance",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnShutdown` of the target",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Overriding a library class"
+    },
+    {
+      "group": "Overriding a library class",
+      "feature": "An overrider that changes no member is warned about at start",
+      "leyyo": "exists",
+      "leyyoNote": "developer warning `leyyo.core.override.empty`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Overriding a library class"
+    },
+    {
+      "group": "Overriding a library class",
+      "feature": "Plain fields and static members of a library class can be replaced too",
+      "leyyo": "partial",
+      "leyyoNote": "only methods, getters, setters and `accessor` fields can be marked; statics are not covered",
+      "nest": "exists",
+      "nestNote": "a replaced provider is a whole class of its own",
+      "source": "common-mono/workspaces/core/README.md, Overriding a library class"
+    },
+    {
+      "group": "Stereotypes",
+      "feature": "Every class and definition has a recorded role (service, config, enum, error, provider, controller...), given by its decorator, that tools and checks read",
+      "leyyo": "exists",
+      "leyyoNote": "`stereotypes.of(cls)`, `stereotypes.list('error')`",
+      "nest": "partial",
+      "nestNote": "`DiscoveryService` lists providers and controllers and reads metadata; no notion of a role (use-cases.md, Names and roles every tool can read)",
+      "source": "common-mono/workspaces/core/README.md, Stereotypes"
+    },
+    {
+      "group": "Stereotypes",
+      "feature": "A count of what the process holds by role, in one call",
+      "leyyo": "exists",
+      "leyyoNote": "`stereotypes.report()`",
+      "nest": "absent",
+      "nestNote": "the team walks `DiscoveryService` by hand",
+      "source": "common-mono/workspaces/core/README.md, Stereotypes"
+    },
+    {
+      "group": "Stereotypes",
+      "feature": "A role has two levels, a kind and a sub-kind (`dto:partial`, `provider:http-server`)",
+      "leyyo": "exists",
+      "leyyoNote": "`stereotypes.defineSub`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Stereotypes"
+    },
+    {
+      "group": "Stereotypes",
+      "feature": "A package adds its own roles, typed for the compiler",
+      "leyyo": "exists",
+      "leyyoNote": "`stereotypes.define('repository', { overrides })` and `interface StereotypeMap`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Stereotypes"
+    },
+    {
+      "group": "Stereotypes",
+      "feature": "A class with two roles that do not fit together, or a sub-kind its kind does not list, is an error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.stereotype.conflict`, `leyyo.core.stereotype.unknown-sub`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Stereotypes"
+    },
+    {
+      "group": "Stereotypes",
+      "feature": "Only loaded classes are known by role: the classes of a lazy unit join when it loads",
+      "leyyo": "exists",
+      "leyyoNote": "`stereotypes`",
+      "nest": "unknown",
+      "nestNote": "`DiscoveryService` with lazily loaded modules was not checked",
+      "source": "common-mono/workspaces/core/README.md, Stereotypes"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "Two services that use each other inject each other as accessors, read on first use after both exist, with no special marker",
+      "leyyo": "exists",
+      "leyyoNote": "`@Inject(Other) accessor other`",
+      "nest": "partial",
+      "nestNote": "constructor injection needs `forwardRef(() => X)` on both sides (use-cases.md, Dependency injection without string tokens or `forwardRef`)",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "Two files that import each other write the reference lazily",
+      "leyyo": "exists",
+      "leyyoNote": "`@Inject(lazyRef(() => PaymentsService))`, on both sides",
+      "nest": "exists",
+      "nestNote": "`forwardRef()` on both sides; under ES modules also `WrapperType<T>` (vs-nest-mono workspaces/cycles, case 1)",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "A cycle of two files that import each other without a lazy reference is reported by the framework, with the fix",
+      "leyyo": "absent",
+      "leyyoNote": "Node.js stops the import with its own `ReferenceError`; no Leyyo key, no hint",
+      "nest": "partial",
+      "nestNote": "under ES modules the same `ReferenceError`; on a CommonJS build NestJS logs `circular import` and names the parameter with a hint (vs-nest-mono workspaces/cycles, cases 1 and 3)",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "A cycle of services that take each other at construction fails the start before anything is made, with the chain, the line of the `inject()` and a fix in class names",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.di.cycle`; needs the records of `leyyo extract`",
+      "nest": "partial",
+      "nestNote": "a circular dependency is an error at the start; the message names the class and the index (nvl-1070 note, items 3 and 16)",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "The cycle check also covers services that are only made on first use, so it does not come at the first call",
+      "leyyo": "exists",
+      "leyyoNote": "the container checks the recorded `injects` before the bootstrap hooks",
+      "nest": "unknown",
+      "nestNote": "not checked for lazily loaded modules",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "A cycle that goes through a token and the factory that provides it is found too",
+      "leyyo": "exists",
+      "leyyoNote": "`inject(TOKEN)` recorded by FQN; factories and aliases followed",
+      "nest": "partial",
+      "nestNote": "a circular dependency through `useFactory` `inject` fails at the start (nvl-1070 note, item 16)",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "A build that skipped the record step warns on a developer machine and fails the start elsewhere, instead of failing at the first call; a stated reason lets it go on",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.di.records.missing`; `DI_RECORDS_MISSING_REASON`",
+      "nest": "exists",
+      "nestNote": "no records to miss: the compiler emits the metadata",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "Two classes without a stable name that share a class name are never mixed up: nothing is recorded for them and the developer is warned",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.di.records.shared`; `leyyo extract` warns to add `@Fqn`",
+      "nest": "exists",
+      "nestNote": "classes are tokens by reference; a shared name cannot clash",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "Services are found without module lists: no `imports`, `exports` or `providers` to keep in step",
+      "leyyo": "exists",
+      "leyyoNote": "`@Injectable()` and `@Inject`",
+      "nest": "absent",
+      "nestNote": "modules by design (nvl-1070 note, item 15)",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "A service can be kept private to one part of the application: other parts cannot inject it unless it is exported",
+      "leyyo": "absent",
+      "leyyoNote": "no modules; every injectable is reachable",
+      "nest": "exists",
+      "nestNote": "`exports` of `@Module()`",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "A missing provider is reported with the file and line of the class and the accessor that asked for it (developer machines only, a server records nothing)",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.di.no-provider` with `file` and `where`",
+      "nest": "partial",
+      "nestNote": "`Nest can't resolve dependencies of X (?)` names the class, the index and the module, with a hint; no line (nvl-1070 note, item 3)",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Dependency injection: services that need each other",
+      "feature": "Handler parameters can be filled by custom parameter decorators",
+      "leyyo": "absent",
+      "leyyoNote": "standard decorators have no parameter decorators; a handler takes its input and `ctx`",
+      "nest": "exists",
+      "nestNote": "`createParamDecorator` (@nestjs/common)",
+      "source": "common-mono/workspaces/core/README.md, Services that need each other"
+    },
+    {
+      "group": "Names: namespaces, URNs, patterns, project group",
+      "feature": "Every package has a name prefix for its classes, so each class has a lasting name that logs, contracts and stores use",
+      "leyyo": "exists",
+      "leyyoNote": "`defineNamespace('acme.sales')`; `FQN.of(...)`",
+      "nest": "absent",
+      "nestNote": "no stable name per class beyond `constructor.name` (use-cases.md, Names and roles every tool can read)",
+      "source": "common-mono/workspaces/core/README.md, The namespace of a package; URNs; Name patterns; The project group"
+    },
+    {
+      "group": "Names: namespaces, URNs, patterns, project group",
+      "feature": "Without a given prefix the namespace is derived from the package name",
+      "leyyo": "exists",
+      "leyyoNote": "`defineNamespace()`; `namespaceTool.derive`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The namespace of a package; URNs; Name patterns; The project group"
+    },
+    {
+      "group": "Names: namespaces, URNs, patterns, project group",
+      "feature": "A derived namespace is locked by the build: renaming the package warns at start and fails the build until the new names are confirmed, so stored names never change silently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.namespace.changed`; `namespace` of `dist/leyyo.summary.json`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The namespace of a package; URNs; Name patterns; The project group"
+    },
+    {
+      "group": "Names: namespaces, URNs, patterns, project group",
+      "feature": "The start reads a 160-byte summary of each built package, not its whole catalog (about 13 µs against 300 µs a package)",
+      "leyyo": "exists",
+      "leyyoNote": "`dist/leyyo.summary.json` of `leyyo-build manifest`; `namespaceTool.lockOf`",
+      "nest": "absent",
+      "nestNote": "nothing comparable: NestJS keeps no build catalog, so it has nothing to read either",
+      "source": "common-mono/workspaces/core/README.md, The namespace of a package; URNs; Name patterns; The project group"
+    },
+    {
+      "group": "Names: namespaces, URNs, patterns, project group",
+      "feature": "A record or a type is named across services by a URN built from its class name and its ids, with the ids percent-encoded",
+      "leyyo": "exists",
+      "leyyoNote": "`urnTool.of('velo.shop.Order', 42)` gives `velo:shop:Order:42`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The namespace of a package; URNs; Name patterns; The project group"
+    },
+    {
+      "group": "Names: namespaces, URNs, patterns, project group",
+      "feature": "A URN is taken apart again: its ids decoded, or its class found by the longest registered name",
+      "leyyo": "exists",
+      "leyyoNote": "`urnTool.partsOf`, `urnTool.parse`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The namespace of a package; URNs; Name patterns; The project group"
+    },
+    {
+      "group": "Names: namespaces, URNs, patterns, project group",
+      "feature": "One way to pick by name in every package: an exact name, a prefix over whole parts (`velo.shop.*`) or `*`, the most specific winning",
+      "leyyo": "exists",
+      "leyyoNote": "`nameMatcher.best`",
+      "nest": "absent",
+      "nestNote": "nothing shared; each package has its own",
+      "source": "common-mono/workspaces/core/README.md, The namespace of a package; URNs; Name patterns; The project group"
+    },
+    {
+      "group": "Names: namespaces, URNs, patterns, project group",
+      "feature": "Include and exclude lists of name patterns are read the same way everywhere, an exclusion winning a tie",
+      "leyyo": "exists",
+      "leyyoNote": "`nameMatcher.isChosen(name, include, exclude)`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The namespace of a package; URNs; Name patterns; The project group"
+    },
+    {
+      "group": "Names: namespaces, URNs, patterns, project group",
+      "feature": "The services of one project share a group name, so permissions are written `this:<action>` and read per group",
+      "leyyo": "exists",
+      "leyyoNote": "`systemInfo.project`; `readProject` (package.json, the monorepo name, or the build summary)",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The namespace of a package; URNs; Name patterns; The project group"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A handler whose input has no known type is refused at start, so no body reaches code unvalidated",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.handler.untyped-input` from `compileHandler`",
+      "nest": "absent",
+      "nestNote": "`ValidationPipe` is opt-in and nothing refuses a handler without a validated type (use-cases.md, Input that cannot hurt the service)",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A handler whose output has no known type is refused at start, so no field leaves that nothing whitelisted",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.handler.untyped-output`",
+      "nest": "absent",
+      "nestNote": "output is open by default (use-cases.md, Output is a whitelist)",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "The input type is read from the handler's signature when no decorator names it",
+      "leyyo": "exists",
+      "leyyoNote": "the first parameter in `types.json`, else `@Input`",
+      "nest": "exists",
+      "nestNote": "`emitDecoratorMetadata` gives the parameter's class to `ValidationPipe`",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "The output type is read from the handler's return type when no decorator names it",
+      "leyyo": "exists",
+      "leyyoNote": "the recorded return type, else `@Output`",
+      "nest": "partial",
+      "nestNote": "`ClassSerializerInterceptor` works on the returned instance, opt-in; the return type itself is not read (use-cases.md, Output is a whitelist)",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "Fields the server sets (an id, a `createdAt`) take nothing from the input, also in nested DTOs, and are kept in the answer",
+      "leyyo": "exists",
+      "leyyoNote": "`@ServerSet`, `ServerSet<T>`",
+      "nest": "partial",
+      "nestNote": "by hand: a DTO without the field and `whitelist: true`, or `@Exclude({ toClassOnly: true })`",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A handler that takes no input says so and gets `undefined`",
+      "leyyo": "exists",
+      "leyyoNote": "`@NoInput()`, or a recorded `void` input",
+      "nest": "exists",
+      "nestNote": "a handler without parameters; nothing to declare",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A handler that reads the raw request on purpose (a webhook's signature over the raw body) says so",
+      "leyyo": "exists",
+      "leyyoNote": "`@RawInput()`",
+      "nest": "partial",
+      "nestNote": "`rawBody: true` of `NestFactory.create` for the whole application, then `req.rawBody` (@nestjs/common, NestApplicationOptions)",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A handler that writes a raw answer on purpose (a proxy) says so",
+      "leyyo": "exists",
+      "leyyoNote": "`@RawOutput()`",
+      "nest": "exists",
+      "nestNote": "`@Res()` or `StreamableFile`",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "Marks that contradict each other on a handler (no input and a typed input, raw and typed) are an error at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.handler.no-input-conflict`, `leyyo.core.handler.raw-and-typed`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A handler without an output type may only return nothing: a value fails the call with 500 instead of being sent unchecked",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.handler.untyped-output` at the call",
+      "nest": "absent",
+      "nestNote": "the value is sent as it is",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "One route takes another input type per media type of the body (a JSON Patch beside a merge patch), each through the whole validation pipeline",
+      "leyyo": "exists",
+      "leyyoNote": "`@InputFor('application/json-patch+json', RecordJsonPatchDto)`; `ctx.inputMediaType`",
+      "nest": "absent",
+      "nestNote": "the handler branches on `Content-Type` and validates by hand",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A wrong media type, a repeated one or one beside a raw or absent input is an error at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.handler.invalid-input-for`, `repeated-input-for`, `input-for-conflict`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "Every type name a handler and its nested DTOs use is resolved at start; a name no module defines or that two types share fails the start, not the first call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.handler.unknown-type`, `leyyo.core.handler.ambiguous-type`",
+      "nest": "exists",
+      "nestNote": "types are class references: a missing one does not compile",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "The same type check runs for handlers compiled later and for the classes of a unit loaded after the start, before any of them serves",
+      "leyyo": "exists",
+      "leyyoNote": "a `catalog.onLoaded` listener",
+      "nest": "unknown",
+      "nestNote": "not checked for `LazyModuleLoader`",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A handler's plans and its host instance can be built at start instead of at the first call",
+      "leyyo": "exists",
+      "leyyoNote": "`plan.warm()`; `SERVER_SHOULD_WARM_UP` of the HTTP server",
+      "nest": "exists",
+      "nestNote": "providers and routes are built at bootstrap",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A transport gives a call what it knows before anything else runs and reads what the call left when it ended, without entering the context twice",
+      "leyyo": "exists",
+      "leyyoNote": "`plan.invoke(raw, prepare, after)`",
+      "nest": "unknown",
+      "nestNote": "internals of the adapters were not compared",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A failure in the transport's read after the call is logged, never thrown into the answer",
+      "leyyo": "exists",
+      "leyyoNote": "`after of the call failed` log line",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A transport can run only the security of a call before the call exists, so a WebSocket upgrade without credentials is refused with 401 instead of accepted and closed",
+      "leyyo": "exists",
+      "leyyoNote": "`plan.authorize(prepare)`",
+      "nest": "unknown",
+      "nestNote": "guards of a gateway at the upgrade were not checked",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A transport whose own schema types its data (a `.proto`, a GraphQL SDL) says so once, and its handlers need no input and output types",
+      "leyyo": "exists",
+      "leyyoNote": "`defineEndpoint({ typedBySchema: true })`",
+      "nest": "unknown",
+      "nestNote": "not checked in @nestjs/microservices",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A middleware that makes the answer itself (a file download) marks it, and its handler may return a value without an output type",
+      "leyyo": "exists",
+      "leyyoNote": "`ANSWERS_RESULT_TAG`",
+      "nest": "exists",
+      "nestNote": "nothing to mark: output types are not required",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A middleware that answers protocol steps without a body (a chunked upload) marks it; a value the handler returns is still checked",
+      "leyyo": "exists",
+      "leyyoNote": "`ANSWERS_STEPS_TAG`",
+      "nest": "exists",
+      "nestNote": "nothing to mark: output types are not required",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Handler types",
+      "feature": "A stored entity is told from a DTO by a tag, so a transport can warn of a handler that answers an entity with all its fields",
+      "leyyo": "exists",
+      "leyyoNote": "`ENTITY_TAG`; `leyyo.server.route.output.entity` of `@leyyo/server`",
+      "nest": "absent",
+      "nestNote": "nothing warns of an entity returned from a controller",
+      "source": "common-mono/workspaces/core/README.md, Handler types"
+    },
+    {
+      "group": "Checks: only `true` passes",
+      "feature": "A check (security, a quota) is a definition with the transports it applies to, its tags and the error it fails with",
+      "leyyo": "exists",
+      "leyyoNote": "`defineCheck({ fqn, contexts, tags, failure, callback })`",
+      "nest": "exists",
+      "nestNote": "a guard (`CanActivate`); it throws its own error or answers 403",
+      "source": "common-mono/workspaces/core/README.md, The answer of a check: only `true` passes"
+    },
+    {
+      "group": "Checks: only `true` passes",
+      "feature": "A check passes only with the boolean `true`: a found user, a result object or a forgotten `return` refuses the call",
+      "leyyo": "exists",
+      "leyyoNote": "`defineCheck`; behaviour since 2026-12-25",
+      "nest": "absent",
+      "nestNote": "a guard passes with any truthy value (`if (!canActivate)`, @nestjs/core router-execution-context.js)",
+      "source": "common-mono/workspaces/core/README.md, The answer of a check: only `true` passes"
+    },
+    {
+      "group": "Checks: only `true` passes",
+      "feature": "A check that answered something else than a boolean is logged once with its name and the kind of the answer, never the value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.check.answer`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The answer of a check: only `true` passes"
+    },
+    {
+      "group": "Checks: only `true` passes",
+      "feature": "The other hooks that open something follow the same rule: a permission, a field guard and a config validation pass with `true` only, so a forgotten `await` never opens",
+      "leyyo": "exists",
+      "leyyoNote": "`permissionCheck`, the field guard, `validate` of a config",
+      "nest": "unknown",
+      "nestNote": "not checked per hook",
+      "source": "common-mono/workspaces/core/README.md, The answer of a check: only `true` passes"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "Middleware adds up over three levels: the application, the class and the handler",
+      "leyyo": "exists",
+      "leyyoNote": "`pipeline.use`, a decorator on the class, a decorator on the method",
+      "nest": "exists",
+      "nestNote": "global, controller and method enhancers (`APP_GUARD`, `@UseGuards`, `@UseInterceptors`)",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "One middleware model (enricher, check, interceptor) on every transport, also jobs and cron runs",
+      "leyyo": "exists",
+      "leyyoNote": "`defineCheck`, `defineInterceptor`, enrichers",
+      "nest": "partial",
+      "nestNote": "guards, pipes and interceptors on HTTP, WebSocket, microservices and GraphQL; not on @nestjs/schedule jobs or @nestjs/bullmq processors (nvl-1070 note, item 20)",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "A route leaves out a middleware of the levels above it and may set its own value instead",
+      "leyyo": "exists",
+      "leyyoNote": "`@Skip(RateLimit)`",
+      "nest": "partial",
+      "nestNote": "each guard or interceptor reads its own skip metadata by hand; nothing general",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "Which middleware a route runs is decided once, when its chain is planned, never per call",
+      "leyyo": "exists",
+      "leyyoNote": "the plan of `compileHandler`",
+      "nest": "unknown",
+      "nestNote": "not measured",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "Security middleware cannot be skipped; only an explicit open mark opens a route",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.middleware.skip-security`",
+      "nest": "absent",
+      "nestNote": "nothing stops a skip of a guard",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "An open route is named with one decorator that drops the rules asking for a caller",
+      "leyyo": "exists",
+      "leyyoNote": "`@Public` (a decorator tagged `opens-security`)",
+      "nest": "partial",
+      "nestNote": "a custom `@Public()` and a global guard that reads it (use-cases.md, The whole app closed once)",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "Opening a route for users never drops a rule that checks the sender itself (a request signature, a webhook signature)",
+      "leyyo": "exists",
+      "leyyoNote": "the tag `secures-itself`; `@Signed`, `@VerifyWebhook` stay under `@Public()`",
+      "nest": "partial",
+      "nestNote": "guards are independent: a signature guard stays unless its own code reads the public mark; the team writes both",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "A middleware callback knows where its use was put (application, class or method, and the target), so a counter keys by it",
+      "leyyo": "exists",
+      "leyyoNote": "`MiddlewareUse` as the last argument",
+      "nest": "partial",
+      "nestNote": "`ExecutionContext.getClass()` and `getHandler()`; not the level of the use",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "A use cannot count wider than the level it was put on",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.middleware.per-too-wide`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "A middleware can say that only its nearest use runs, so a route's time limit replaces the application's instead of adding a second timer",
+      "leyyo": "exists",
+      "leyyoNote": "`scope: 'nearest'`; `@Timeout`",
+      "nest": "partial",
+      "nestNote": "by hand with `Reflector.getAllAndOverride`; `@Timeout` of @nestjs/resilience takes the method's, then the class's, then the default",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "With nearest-wins a subclass's use replaces its parent's",
+      "leyyo": "exists",
+      "leyyoNote": "`inherit: 'override'`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "Security always adds up over the levels, whatever the scope setting",
+      "leyyo": "exists",
+      "leyyoNote": "only `@Public` drops it",
+      "nest": "exists",
+      "nestNote": "every guard of every level runs",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "Middleware for every call is given once for the whole application",
+      "leyyo": "exists",
+      "leyyoNote": "`pipeline.use(registry.get(Timeout), 5_000)`",
+      "nest": "exists",
+      "nestNote": "`APP_GUARD`, `APP_INTERCEPTOR`, `useGlobal*`",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "A middleware whose options belong to one route (a redirect, a download, a signed link) is refused at startup when given to the whole application",
+      "leyyo": "exists",
+      "leyyoNote": "`ROUTE_ONLY_TAG`; `leyyo.core.middleware.route-only`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "An interceptor can wrap the whole call, so it also sees the errors of checks and of input validation",
+      "leyyo": "exists",
+      "leyyoNote": "`defineInterceptor({ wraps: 'call' })`",
+      "nest": "partial",
+      "nestNote": "interceptors run after guards; a guard's error is seen only by an exception filter (use-cases.md, One middleware model on every transport)",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Middleware: levels, skipping, nearest",
+      "feature": "A reachable route with no security and no open mark is warned about at start",
+      "leyyo": "exists",
+      "leyyoNote": "developer warning `leyyo.core.security.none`",
+      "nest": "absent",
+      "nestNote": "guards are opt-in, nothing warns (nvl-1070 note, item 4)",
+      "source": "common-mono/workspaces/core/README.md, Leaving middleware out: `@Skip`; The nearest use wins; Middleware for the whole application"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "Every error keeps the ids of the call it was created in (kind, correlation id, trace and span id), so an error written later is not filed under the wrong call",
+      "leyyo": "exists",
+      "leyyoNote": "`errorOrigin.find(error)`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "The error holds only ids, never its request, and the origin is in no answer or JSON",
+      "leyyo": "exists",
+      "leyyoNote": "`errorOrigin`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "A log line writes the origin of an error only when the line belongs to another call or to none",
+      "leyyo": "exists",
+      "leyyoNote": "`error.origin` on the line",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "A wrapped error keeps the origin of the error it wraps, and each item of a multiple error its own",
+      "leyyo": "exists",
+      "leyyoNote": "`BaseError.from`, `MultipleError`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "Errors of a class and its subclasses are turned into the error the call answers with; the nearest class wins",
+      "leyyo": "exists",
+      "leyyoNote": "`pipeline.mapError(ErrorClass, (error, ctx) => answer)`",
+      "nest": "exists",
+      "nestNote": "exception filters, `@Catch(ErrorClass)`",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "Error mapping can be set for one controller or one route only",
+      "leyyo": "absent",
+      "leyyoNote": "`pipeline.mapError` is for the whole application",
+      "nest": "exists",
+      "nestNote": "`@UseFilters()` on a controller or a method",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "A mapper that throws does not lose the error: the original is kept and the failure logged",
+      "leyyo": "exists",
+      "leyyoNote": "`pipeline.mapError`",
+      "nest": "unknown",
+      "nestNote": "a throwing filter was not checked",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "The mapper sees every error of a call: a failed check, input validation, the handler, the completion of a transaction, an item of a stream",
+      "leyyo": "exists",
+      "leyyoNote": "`pipeline.mapError`",
+      "nest": "partial",
+      "nestNote": "filters see errors of guards, pipes, interceptors and the handler; items of a stream were not checked",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "An error goes by one name (its class's full name) in the answer, the log line, the metrics and the trace span",
+      "leyyo": "exists",
+      "leyyoNote": "`kindTool.getPublicName`",
+      "nest": "absent",
+      "nestNote": "the class name in the log, a status text in the answer; no stable name (use-cases.md, Names and roles every tool can read)",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "A type error says why the value failed in its sentence (`got array (more than 50 items)`), not only in a param",
+      "leyyo": "exists",
+      "leyyoNote": "`TypeMismatchError`; text `TypeMismatchError#reason`",
+      "nest": "exists",
+      "nestNote": "class-validator's messages name the broken constraint",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "A call that ends with a 5xx is logged once at `error` with the stack",
+      "leyyo": "exists",
+      "leyyoNote": "`handler failed`",
+      "nest": "partial",
+      "nestNote": "an unknown error is logged by the default filter; an `HttpException` of 500 or 503 is not logged (vs-nest-mono workspaces/trace, row 84)",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "A refusal the service makes on purpose (an open circuit) is logged at `warn` without a stack",
+      "leyyo": "exists",
+      "leyyoNote": "`@ErrorDef({ isRefusal: true })`; `handler refused the call`",
+      "nest": "absent",
+      "nestNote": "the team's own filter",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "An error made in great numbers (a field that does not fit) can skip capturing stack frames, which is most of what making an error costs",
+      "leyyo": "exists",
+      "leyyoNote": "`@ErrorDef({ hasFrames: false })`",
+      "nest": "absent",
+      "nestNote": "`HttpException` extends `Error` and always captures",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "Params that tell the inside of the service (a connection, a table, a constraint) are readable by the catching code and the log, but no caller gets them",
+      "leyyo": "exists",
+      "leyyoNote": "`@ErrorDef({ internalParams: [...] })`",
+      "nest": "absent",
+      "nestNote": "params and hiding are the team's own exception filter (use-cases.md, Errors as classes with params)",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "An error carries params only the log shows (the address an outgoing call went to, its duration)",
+      "leyyo": "exists",
+      "leyyoNote": "`$internal` of the params; `toPublicJSON` leaves it out",
+      "nest": "absent",
+      "nestNote": "the team's own filter",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "A placeholder of a log-only param is filled in the log and dropped cleanly from every text a caller gets",
+      "leyyo": "exists",
+      "leyyoNote": "`GET {{url}} did not answer` becomes `GET did not answer`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "Every call ends with one line carrying its duration, at a level that follows how slow it was (debug when quick)",
+      "leyyo": "exists",
+      "leyyoNote": "`handler finished`",
+      "nest": "package",
+      "nestNote": "nestjs-pino writes `request completed` for HTTP at one level; nothing built in",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "A call refused by a client error (404, 422) writes nothing at `info` on the defaults; the error is at `debug`",
+      "leyyo": "exists",
+      "leyyoNote": "since 2026-12-23",
+      "nest": "exists",
+      "nestNote": "an `HttpException` is not logged by default (vs-nest-mono workspaces/trace)",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "An error asks its answer to carry headers (`WWW-Authenticate`, `Retry-After`), kept beside the error so they are never logged or put in the body",
+      "leyyo": "exists",
+      "leyyoNote": "`errorHeaders.set(error, headers)`, `errorHeaders.of(error)`",
+      "nest": "absent",
+      "nestNote": "`HttpException` takes `cause` and `description` only; headers are set in a filter (@nestjs/common, http.exception.d.ts)",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "The headers of an error merge with those of its causes, the error's own winning",
+      "leyyo": "exists",
+      "leyyoNote": "`errorHeaders.of`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "A hidden server error still tells the caller its kind by name: internal, unavailable (try again) or gateway timeout, each without params",
+      "leyyo": "exists",
+      "leyyoNote": "`HIDDEN_ERROR_NAMES`",
+      "nest": "partial",
+      "nestNote": "an unknown error answers `Internal server error`; a thrown 503 or 504 exception is shown as written (nvl-1070 note, item 22)",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "A hook reply to a central application is shaped like an HTTP answer: a 4xx or a shown 5xx in the call's language, anything else bare",
+      "leyyo": "exists",
+      "leyyoNote": "`@ErrorDef({ isShown: true })`",
+      "nest": "absent",
+      "nestNote": "no hub",
+      "source": "common-mono/workspaces/core/README.md, The call an error was created in; Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "One error class has several texts, picked by a variant the error names",
+      "leyyo": "exists",
+      "leyyoNote": "`$variant`; text key `<name>#<variant>`",
+      "nest": "absent",
+      "nestNote": "the application's own mapping",
+      "source": "common-mono/workspaces/core/README.md, Mapping errors"
+    },
+    {
+      "group": "Errors: origin, mapping, logging, headers",
+      "feature": "An error revived from another service, which came without its log-only params, has every placeholder without a value dropped from its localized text",
+      "leyyo": "exists",
+      "leyyoNote": "`localizeError` (common-t2115)",
+      "nest": "absent",
+      "nestNote": "nothing carries an error between services (use-cases.md, Errors revived across services by class)",
+      "source": "common-mono/workspaces/core/README.md, Params only the log shows"
+    },
+    {
+      "group": "Errors: reporting to trackers",
+      "feature": "Error trackers listen at one place and get every error that ends a call, wherever it was thrown",
+      "leyyo": "exists",
+      "leyyoNote": "`errorReportHook.listen({ name, report, flush })`",
+      "nest": "absent",
+      "nestNote": "a global exception filter by hand, or a tracker's own NestJS integration",
+      "source": "common-mono/workspaces/core/README.md, Reporting errors: `errorReportHook`"
+    },
+    {
+      "group": "Errors: reporting to trackers",
+      "feature": "Fatal errors are reported too: an uncaught exception, an unhandled rejection, a failed start; the exit waits for the trackers to flush",
+      "leyyo": "exists",
+      "leyyoNote": "`handleUncaught`; `flush` of a listener",
+      "nest": "unknown",
+      "nestNote": "not checked; `abortOnError` only covers the bootstrap",
+      "source": "common-mono/workspaces/core/README.md, Reporting errors: `errorReportHook`"
+    },
+    {
+      "group": "Errors: reporting to trackers",
+      "feature": "A report carries both the error that was thrown and the one the call answered with, the status, the context and the handler, inside the call's trace span",
+      "leyyo": "exists",
+      "leyyoNote": "`error`, `answered`, `status`, `target` of the event",
+      "nest": "absent",
+      "nestNote": "a filter sees the thrown error only",
+      "source": "common-mono/workspaces/core/README.md, Reporting errors: `errorReportHook`"
+    },
+    {
+      "group": "Errors: reporting to trackers",
+      "feature": "A tracker that throws is logged once and swallowed: reporting never fails a call or the exit",
+      "leyyo": "exists",
+      "leyyoNote": "`an error reporter failed`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Reporting errors: `errorReportHook`"
+    },
+    {
+      "group": "Stopping a call",
+      "feature": "Every handler has an abort signal that fires when its time limit answered, when the reader of its stream left, or when the client closed the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.signal`",
+      "nest": "partial",
+      "nestNote": "`@Signal()` of @nestjs/resilience aborts on its `@Timeout`; `@SseSignal()` for `@Sse()` handlers; a client that left a plain route is a parameter decorator by hand (vs-nest-mono workspaces/abort)",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Stopping a call",
+      "feature": "A handler that returns the stream of an outgoing call has it canceled when the client leaves, with nothing written",
+      "leyyo": "partial",
+      "leyyoNote": "handlers await; the awaited outgoing call takes the call's signal instead (`callSignal`)",
+      "nest": "exists",
+      "nestNote": "NestJS unsubscribes from a returned observable, and `HttpService` cancels (vs-nest-mono workspaces/abort)",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Stopping a call",
+      "feature": "The reason of the abort is the error that ended the call",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.signal.reason` is a `BaseError`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Stopping a call",
+      "feature": "After an early answer, the call's own instances (a transaction) are released only once the handler has ended, at most a second later with a warning, so a handler that goes on never uses a released one",
+      "leyyo": "exists",
+      "leyyoNote": "`fail` and `release` of call-scoped instances",
+      "nest": "unknown",
+      "nestNote": "request-scoped providers after a timeout were not checked",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Stopping a call",
+      "feature": "A call canceled because its caller left is recorded as that leaving (a 4xx), so metrics and traces never count it as a fault of the service",
+      "leyyo": "exists",
+      "leyyoNote": "`recordedAs` on the debug line; `leyyo.http.ClientGoneError`",
+      "nest": "absent",
+      "nestNote": "nothing records an outcome per call (use-cases.md, Time limits on every call)",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Stopping a call",
+      "feature": "A time limit per call answers 504 and aborts the handler's signal",
+      "leyyo": "exists",
+      "leyyoNote": "`@Timeout(ms)`",
+      "nest": "exists",
+      "nestNote": "`@Timeout()` with `@Signal()` of @nestjs/resilience 1.0.0, 504 on HTTP; the documented rxjs interceptor answers 408 and has no signal (nvl-1070 note, item 29; vs-nest-mono workspaces/abort)",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "A lifecycle hook gets its stage, its time limit and a signal that aborts when it runs past the limit",
+      "leyyo": "exists",
+      "leyyoNote": "`HookCall` (`stage`, `signal`, `timeoutMs`)",
+      "nest": "absent",
+      "nestNote": "hooks have no time limits (use-cases.md, A lifecycle with draining, ordered hooks and time limits)",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "A hook reached after the deadline of its stage is not called at all and is reported as skipped",
+      "leyyo": "exists",
+      "leyyoNote": "`LifecycleTimeoutError` with `isSkipped`",
+      "nest": "absent",
+      "nestNote": "no deadline, no report",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "A shutdown hook can tell a normal stop from the rollback of a failed start",
+      "leyyo": "exists",
+      "leyyoNote": "`isStartupComplete()` of the hook call",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "The rollback of a failed start runs only the shutdown stage, never the drain",
+      "leyyo": "exists",
+      "leyyoNote": "the lifecycle",
+      "nest": "absent",
+      "nestNote": "no drain stage",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "A reader opened at start (a consumer) takes work only after every start hook finished, so a start that fails later never handled a message",
+      "leyyo": "exists",
+      "leyyoNote": "`activationOutcome` of the hook call",
+      "nest": "absent",
+      "nestNote": "a consumer starts where its module initializes",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "A connection opened on first use has a time limit for its open (30 s): the waiting callers get an unavailable error and the driver's open is aborted",
+      "leyyo": "exists",
+      "leyyoNote": "`CONNECTIONS_OPEN_TIMEOUT_MS`; `ServiceUnavailableError` (`open-timeout`)",
+      "nest": "absent",
+      "nestNote": "deferring a connection is code each provider writes (use-cases.md, Connections that open on their first use)",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "No second open starts while the first has not settled, so a server that hangs is not opened again and again",
+      "leyyo": "exists",
+      "leyyoNote": "`connections.start`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "A client that finishes opening after its host stopped is closed, and a restarted host opens anew",
+      "leyyo": "exists",
+      "leyyoNote": "`closeLate`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "An optional connection holds the start no longer than 10 s: it then counts as down, the application goes on, and it is up as soon as a later try succeeds",
+      "leyyo": "exists",
+      "leyyoNote": "`CONNECTIONS_PROBE_TIMEOUT_MS`",
+      "nest": "absent",
+      "nestNote": "`retryAttempts` of @nestjs/typeorm holds the start, then fails it (nvl-1070 note, item 19)",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "A required connection is tried several times at start with growing, jittered waits (9 tries, up to 4 s apart, 13.5 to 27 s in all), so a database that comes up late does not fail the start",
+      "leyyo": "exists",
+      "leyyoNote": "`CONNECTIONS_START_TRIES`, `CONNECTIONS_START_MAX_WAIT_MS`",
+      "nest": "partial",
+      "nestNote": "`retryAttempts` and `retryDelay` of @nestjs/typeorm: a fixed wait, no jitter, per ORM module; other clients by hand (@nestjs/typeorm, typeorm-options.interface.d.ts)",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "Only an unavailable server is tried again: refused credentials or a setup mistake fail the start at once",
+      "leyyo": "exists",
+      "leyyoNote": "`ServiceUnavailableError` and its subclasses only",
+      "nest": "partial",
+      "nestNote": "`toRetry(err)` of @nestjs/typeorm, written by the team; every error is retried without it",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Lifecycle hooks and connections at start",
+      "feature": "Each failed try is logged, and a start that fails names the connection's last error as its cause, not the hook's time limit",
+      "leyyo": "exists",
+      "leyyoNote": "the waits extend `hookTimeoutMs`",
+      "nest": "unknown",
+      "nestNote": "the wording of @nestjs/typeorm's retries was not checked",
+      "source": "common-mono/workspaces/core/README.md, Stopping a call"
+    },
+    {
+      "group": "Streams",
+      "feature": "A handler that returns an async iterable answers with a stream on any transport: a gRPC server stream, a GraphQL subscription, server-sent events",
+      "leyyo": "exists",
+      "leyyoNote": "`async *feed()` with `@Output(OrderDto)`",
+      "nest": "partial",
+      "nestNote": "`@Sse()` and gRPC streams take an rxjs `Observable`; async generators were not checked (nvl-1070 note, item 26)",
+      "source": "common-mono/workspaces/core/README.md, Streams"
+    },
+    {
+      "group": "Streams",
+      "feature": "Each item of a stream goes through the output whitelist like a body",
+      "leyyo": "exists",
+      "leyyoNote": "`@Output` is the type of an item",
+      "nest": "unknown",
+      "nestNote": "`ClassSerializerInterceptor` on stream items was not checked",
+      "source": "common-mono/workspaces/core/README.md, Streams"
+    },
+    {
+      "group": "Streams",
+      "feature": "Every step of a stream runs in the call's context, so the generator reads the context as usual",
+      "leyyo": "exists",
+      "leyyoNote": "the handler's `asl` context",
+      "nest": "unknown",
+      "nestNote": "not checked with nestjs-cls",
+      "source": "common-mono/workspaces/core/README.md, Streams"
+    },
+    {
+      "group": "Streams",
+      "feature": "A streamed call ends with its stream: its outcome, its failure line and its duration come when the last item is read or an item fails",
+      "leyyo": "exists",
+      "leyyoNote": "`callHandler.isOk` at the end of the stream",
+      "nest": "absent",
+      "nestNote": "nothing records an outcome per call",
+      "source": "common-mono/workspaces/core/README.md, Streams"
+    },
+    {
+      "group": "Streams",
+      "feature": "A reader that stops early is not a success: the source is stopped first, the call's instances get a failure (no commit) and are released",
+      "leyyo": "exists",
+      "leyyoNote": "`StreamStoppedError`; `fail` instead of `complete`",
+      "nest": "partial",
+      "nestNote": "the observable is unsubscribed when the client is gone (vs-nest-mono workspaces/abort); request-scoped clean-up by hand",
+      "source": "common-mono/workspaces/core/README.md, Streams"
+    },
+    {
+      "group": "Streams",
+      "feature": "A source that ignores the abort is given one second, then a warning is logged and the call ends anyway, so clean-up never waits for it",
+      "leyyo": "exists",
+      "leyyoNote": "the `warn` line of the stream",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Streams"
+    },
+    {
+      "group": "Streams",
+      "feature": "A handler takes a stream as input (a gRPC client or bidi stream), and each item is checked and converted when the handler reads it",
+      "leyyo": "exists",
+      "leyyoNote": "`compileHandler(cls, member, { streamInput: true })`; `@Input` is the type of an item",
+      "nest": "unknown",
+      "nestNote": "validation of the items of `@GrpcStreamMethod` was not checked",
+      "source": "common-mono/workspaces/core/README.md, Streams"
+    },
+    {
+      "group": "Streams",
+      "feature": "An item of an input stream that fails ends the stream with the same validation error (422) a single input would get",
+      "leyyo": "exists",
+      "leyyoNote": "`ValidationError` thrown where the handler reads",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Streams"
+    },
+    {
+      "group": "Streams",
+      "feature": "A stream given to a handler that does not take one, or a plain value to one that does, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.handler.not-a-stream`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Streams"
+    },
+    {
+      "group": "What a call knows about itself",
+      "feature": "Every call writes its handler name and, at the end, whether it succeeded, its error type and status into its context, under OpenTelemetry's names, so logs, metrics and traces use the same words",
+      "leyyo": "exists",
+      "leyyoNote": "`callHandler` (`name`, `isOk`, `errorType`, `errorStatus`)",
+      "nest": "package",
+      "nestNote": "nestjs-cls holds what the team writes into it; no standard set, untyped keys (use-cases.md, A context in every call)",
+      "source": "common-mono/workspaces/core/README.md, What a call knows about itself"
+    },
+    {
+      "group": "What a call knows about itself",
+      "feature": "A call names where it came from in one text for every kind: the route pattern, the GraphQL field, the event, the gRPC method, the queue, the cron job",
+      "leyyo": "exists",
+      "leyyoNote": "`callHandler.source`",
+      "nest": "absent",
+      "nestNote": "per transport by hand (`ExecutionContext`)",
+      "source": "common-mono/workspaces/core/README.md, What a call knows about itself"
+    },
+    {
+      "group": "What a call knows about itself",
+      "feature": "The start and stop of the application run in a context of their own that names the stage",
+      "leyyo": "exists",
+      "leyyoNote": "`appCall.stage` (`bootstrap`, `running`, `draining`...)",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, What a call knows about itself"
+    },
+    {
+      "group": "What a call knows about itself",
+      "feature": "A message from a broker, a queue or an IoT driver carries the same context fields whatever the driver: system, destination, group, message id, attempt",
+      "leyyo": "exists",
+      "leyyoNote": "`messaging`",
+      "nest": "absent",
+      "nestNote": "nothing shared",
+      "source": "common-mono/workspaces/core/README.md, What a call knows about itself"
+    },
+    {
+      "group": "What a call knows about itself",
+      "feature": "A command line run has its own context fields: command, option names, interactive or not, exit code",
+      "leyyo": "exists",
+      "leyyoNote": "`cliCall`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, What a call knows about itself"
+    },
+    {
+      "group": "What a call knows about itself",
+      "feature": "None of the values that describe this process's call is sent on to remote calls",
+      "leyyo": "exists",
+      "leyyoNote": "rule sets without `propagate`",
+      "nest": "exists",
+      "nestNote": "nothing is propagated unless written by hand",
+      "source": "common-mono/workspaces/core/README.md, What a call knows about itself"
+    },
+    {
+      "group": "What a call knows about itself",
+      "feature": "A nested unit of work (a WebSocket message, a GraphQL resolver, a bulk sub-request) starts with its parent's values and writes its own over them",
+      "leyyo": "exists",
+      "leyyoNote": "`asl.fork`",
+      "nest": "package",
+      "nestNote": "`ifNested: 'inherit'` of nestjs-cls (cls.options.d.ts)",
+      "source": "common-mono/workspaces/core/README.md, What a call knows about itself"
+    },
+    {
+      "group": "What a call knows about itself",
+      "feature": "Several context fields are written at once, and none is written when one of them fails its rules",
+      "leyyo": "exists",
+      "leyyoNote": "`messaging.setAll({...})`",
+      "nest": "absent",
+      "nestNote": "nestjs-cls sets keys one by one, unchecked",
+      "source": "common-mono/workspaces/core/README.md, What a call knows about itself"
+    },
+    {
+      "group": "What a call knows about itself",
+      "feature": "Big objects of a transport (the request, the message) stay out of the context and are still read with the same call",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.setLocal(HTTP_REQUEST, request)`; `ctx.get`, `ctx.find`",
+      "nest": "exists",
+      "nestNote": "`ExecutionContext.switchToHttp().getRequest()`",
+      "source": "common-mono/workspaces/core/README.md, What a call knows about itself"
+    },
+    {
+      "group": "What a call knows about itself",
+      "feature": "Middleware that reads credentials or the caller's headers reads one transport-neutral request, so it works on HTTP and on each WebSocket message alike",
+      "leyyo": "exists",
+      "leyyoNote": "`CALL_REQUEST` (`CallRequest`: headers, query, address)",
+      "nest": "partial",
+      "nestNote": "a guard tells transports apart with `switchToHttp()` / `switchToWs()` (use-cases.md, One middleware model on every transport)",
+      "source": "common-mono/workspaces/core/README.md, What a call knows about itself"
+    },
+    {
+      "group": "What a call knows about itself",
+      "feature": "The caller's address comes in two forms: one no header can change, for everything that trusts an address, and the reported one for logs only",
+      "leyyo": "exists",
+      "leyyoNote": "`peer` and `ip` of `CallRequest`",
+      "nest": "unknown",
+      "nestNote": "the adapters' `req.ip` and trust-proxy settings were not checked",
+      "source": "common-mono/workspaces/core/README.md, What a call knows about itself"
+    },
+    {
+      "group": "Across services: correlation id",
+      "feature": "Transports read the correlation id of a call and write it to outgoing calls; services never do it by hand",
+      "leyyo": "exists",
+      "leyyoNote": "`correlation.fromHeaders` / `toHeaders`; header `Correlation-Id`",
+      "nest": "package",
+      "nestNote": "nestjs-cls (`generateId`, `idGenerator`) or nestjs-pino (`genReqId`) read it; copying it into outgoing calls is by hand (use-cases.md, Context across services)",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: correlation id",
+      "feature": "The correlation header is renamed or turned off by config",
+      "leyyo": "exists",
+      "leyyoNote": "`CorrelationConfig`",
+      "nest": "package",
+      "nestNote": "`idGenerator` of nestjs-cls reads any header the team names",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: correlation id",
+      "feature": "The correlation id also travels in the headers of brokers and pub/sub",
+      "leyyo": "exists",
+      "leyyoNote": "`correlation.fromEvent` / `toEvent` (`correlation-id`)",
+      "nest": "absent",
+      "nestNote": "by hand per client",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: correlation id",
+      "feature": "A malformed incoming correlation id (2,000 characters, markup, spaces) is replaced by a new one, so a caller cannot inject text into logs",
+      "leyyo": "exists",
+      "leyyoNote": "1 to 128 characters of letters, digits and `_ . : -`",
+      "nest": "absent",
+      "nestNote": "taken as it is by nestjs-cls and tuned nestjs-pino; no id on the defaults (vs-nest-mono workspaces/trace, row 81)",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: correlation id",
+      "feature": "A replaced id leaves one debug line with the header, its length and its escaped start, so a search for the caller's id still finds the call",
+      "leyyo": "exists",
+      "leyyoNote": "logger `leyyo.core.Correlation`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "Context fields marked for it travel to the next service in the W3C `baggage` header, on HTTP and events alike",
+      "leyyo": "exists",
+      "leyyoNote": "`propagate: true` of a rule; `propagation.toHeaders`",
+      "nest": "absent",
+      "nestNote": "W3C baggage is written by hand (use-cases.md, Context across services)",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "Incoming baggage is read through the type rules of each field; unknown entries are skipped",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation.fromHeaders`",
+      "nest": "absent",
+      "nestNote": "by hand",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "A package can make a field only at the moment a call leaves",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation.onOutbound(callback)`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "Whom baggage is taken from is decided in one place: nothing is trusted by default",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation.fromInbound(headers, { trusted })`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "A network is trusted per transport or per kind of call by config",
+      "leyyo": "exists",
+      "leyyoNote": "`SERVER_IS_BAGGAGE_TRUSTED`; `PROPAGATION_TRUSTED_KINDS` (`event;grpc`)",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "Baggage from an untrusted network is held and read only once the caller proves to be a service with a machine token; a user's token never unlocks it",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation.trustCaller()`, called by `@Authenticate` of `@leyyo/security`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "The caller's trace context is always read, also when its baggage is not trusted",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation.fromInbound`",
+      "nest": "package",
+      "nestNote": "OpenTelemetry's instrumentation reads `traceparent`",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "A trusted kind no call has, and a job whose baggage is held while events are trusted, are warned about",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.propagation.unknown.kind`, `leyyo.core.propagation.job.untrusted`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "An error answer lists the services the error went through only for a caller inside the platform; an outside caller gets the correlation id",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation.isFromPlatform`; `services`, `ERRORS_SERVICES_MAX`",
+      "nest": "absent",
+      "nestNote": "nothing carries an error between services (use-cases.md, Errors revived across services by class)",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "Every propagated field must be bounded in length or items; an unbounded one fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`maxLength`, `maxItems`; `leyyo.core.propagation.unbounded`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "A value past its limits is refused when set and skipped when it comes in the baggage",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.asl.over-limit`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "The worst-case size of all propagated fields is counted in header bytes at start and must fit a budget (4096 bytes, at most 8192), also for units loaded later",
+      "leyyo": "exists",
+      "leyyoNote": "`PROPAGATION_MAX_BYTES`; `leyyo.core.propagation.over-budget`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "The byte cost of each propagated field can be listed",
+      "leyyo": "exists",
+      "leyyoNote": "`baggageBudget.sizes()`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "An entry that would take the whole header past 8192 bytes is left out with a warning instead of breaking the call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.propagation.header.full`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "Values from the baggage are suggestions: a value the service sets itself wins, and an inbound value is carried on to the next hop until then",
+      "leyyo": "exists",
+      "leyyoNote": "the inbound layer of the context",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "A field such as the tenant or the caller's identity can be set once per call: a later set throws, so code further down cannot switch the call to another tenant",
+      "leyyo": "exists",
+      "leyyoNote": "`setOnce`; `leyyo.core.asl.set-once`",
+      "nest": "absent",
+      "nestNote": "nestjs-cls keys can be overwritten",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "A value suggested by the baggage never freezes a set-once field: the service's own first set (the authentication) replaces it",
+      "leyyo": "exists",
+      "leyyoNote": "`setOnce` with the inbound layer",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "A field gets its own check of inbound values",
+      "leyyo": "exists",
+      "leyyoNote": "`aslInboundFilter(ruleSet.tokens.field, fn)`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "Personal data can never be marked to travel between services",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.asl.propagate-pii` from `defineAslRules`",
+      "nest": "absent",
+      "nestNote": "which values may leave is the team's own rule (use-cases.md, A context in every call)",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "A context field marked secret is masked everywhere, also where a log mapping asks for the clear value, and is refused for propagation, rendering or trace attributes",
+      "leyyo": "exists",
+      "leyyoNote": "`secret`; `leyyo.core.asl.secret-leaves`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: baggage",
+      "feature": "A field with no small set of values (a user id) is marked so, and nothing uses it as a dimension of a cache key",
+      "leyyo": "exists",
+      "leyyoNote": "`isUnbounded`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: deadlines and signals",
+      "feature": "The time a caller still waits travels with the call, and the deadline of a call only gets shorter down the chain",
+      "leyyo": "partial",
+      "leyyoNote": "`callDeadline.fromInbound` / `toHeaders`; header `Request-Timeout`; carried by the HTTP server and client only, not yet by gRPC, WebSocket or brokers",
+      "nest": "absent",
+      "nestNote": "no deadline is passed on (nvl-1070 note, item 28)",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: deadlines and signals",
+      "feature": "Code reads the time left of its call, and a signal aborts with a 504 error when the deadline passes",
+      "leyyo": "exists",
+      "leyyoNote": "`callDeadline.remainingMs`, `callDeadline.signal`, `CallDeadlineError`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: deadlines and signals",
+      "feature": "An outgoing call sends the smallest of the time left, its own timeout and a value already there",
+      "leyyo": "exists",
+      "leyyoNote": "`callDeadline.toHeaders(headers, limitMs)`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: deadlines and signals",
+      "feature": "A message or a job carries a deadline as a time, set by its publisher, so a message past it is not run late",
+      "leyyo": "partial",
+      "leyyoNote": "`callDeadline.toMessage` / `fromMessage`; header `Deadline`; no transport offers it as a publish option yet",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: deadlines and signals",
+      "feature": "A time that is no date fails at the publish",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.call-deadline.invalid-time`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Across services: deadlines and signals",
+      "feature": "The call's abort signal is readable anywhere the call runs, and an outgoing call given no signal takes it, so work for a caller that left is canceled without passing the signal by hand",
+      "leyyo": "exists",
+      "leyyoNote": "`callSignal.signal`; the client of `@leyyo/http`",
+      "nest": "partial",
+      "nestNote": "only a handler that returns the client's observable is canceled; an awaited call goes on (vs-nest-mono workspaces/abort)",
+      "source": "common-mono/workspaces/core/README.md, Across services"
+    },
+    {
+      "group": "Header aliases",
+      "feature": "The framework's request headers carry no `X-` prefix, and the `X-` forms are still read",
+      "leyyo": "exists",
+      "leyyoNote": "`headerAliases` (`Correlation-Id`, `Idempotency-Key`, `Api-Key`, `Csrf-Token`...)",
+      "nest": "absent",
+      "nestNote": "header names are the team's own",
+      "source": "common-mono/workspaces/core/README.md, Header aliases"
+    },
+    {
+      "group": "Header aliases",
+      "feature": "A header that a provider in front of the service names differently is renamed in one line",
+      "leyyo": "exists",
+      "leyyoNote": "`headerAliases.rename('X-Acme-Tenant-Id', 'Tenant-Id')`",
+      "nest": "absent",
+      "nestNote": "a middleware by hand",
+      "source": "common-mono/workspaces/core/README.md, Header aliases"
+    },
+    {
+      "group": "Header aliases",
+      "feature": "A package registers its own header names for the same handling",
+      "leyyo": "exists",
+      "leyyoNote": "`headerAliases.own('Tenant-Id')`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Header aliases"
+    },
+    {
+      "group": "Header aliases",
+      "feature": "Incoming headers are renamed once per request, so middleware and handlers see only the plain names; the plain name wins when both came",
+      "leyyo": "exists",
+      "leyyoNote": "`headerAliases.normalize`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Header aliases"
+    },
+    {
+      "group": "Header aliases",
+      "feature": "The header that names the caller has no alias, so a gateway that strips it cannot be bypassed with an `X-` form",
+      "leyyo": "exists",
+      "leyyoNote": "`Caller`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Header aliases"
+    },
+    {
+      "group": "Traces",
+      "feature": "Every handler call gets a span when a tracing package is plugged in; without one nothing is loaded",
+      "leyyo": "exists",
+      "leyyoNote": "`tracing`; `@leyyo/app-otel` plugs the tracer",
+      "nest": "package",
+      "nestNote": "nestjs-otel or the OpenTelemetry SDK's instrumentations (use-cases.md, Context across services)",
+      "source": "common-mono/workspaces/core/README.md, Traces"
+    },
+    {
+      "group": "Traces",
+      "feature": "The call's span is started after the caller's trace context is read and is active while the handler runs, so library spans are its children",
+      "leyyo": "exists",
+      "leyyoNote": "`compileHandler`",
+      "nest": "package",
+      "nestNote": "OpenTelemetry's HTTP instrumentation",
+      "source": "common-mono/workspaces/core/README.md, Traces"
+    },
+    {
+      "group": "Traces",
+      "feature": "Span attributes come from the call's context fields that name an OpenTelemetry attribute",
+      "leyyo": "exists",
+      "leyyoNote": "`attribute: 'http.route'` of a rule",
+      "nest": "absent",
+      "nestNote": "attributes are set by the instrumentation or by hand",
+      "source": "common-mono/workspaces/core/README.md, Traces"
+    },
+    {
+      "group": "Traces",
+      "feature": "Personal data can never be made a span attribute",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.asl.attribute-pii`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Traces"
+    },
+    {
+      "group": "Traces",
+      "feature": "Log lines and spans use the same names for the same values, read from one place",
+      "leyyo": "exists",
+      "leyyoNote": "`callAttributes`",
+      "nest": "absent",
+      "nestNote": "the tracer's attribute names differ from the log's (use-cases.md, Context across services)",
+      "source": "common-mono/workspaces/core/README.md, Traces"
+    },
+    {
+      "group": "Traces",
+      "feature": "A log schema cannot map a value that already has an attribute name under a second name",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.log.attribute-mapped`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Traces"
+    },
+    {
+      "group": "Traces",
+      "feature": "A log mapping gets personal data masked, and may ask for one value clear (an opaque user id kept filterable) while the same value stays masked elsewhere on the line",
+      "leyyo": "exists",
+      "leyyoNote": "`read(key, { isClear: true })` of `mapContext`",
+      "nest": "absent",
+      "nestNote": "redaction by path in pino, written by the team (vs-nest-mono workspaces/trace)",
+      "source": "common-mono/workspaces/core/README.md, Traces"
+    },
+    {
+      "group": "Traces",
+      "feature": "Log lines written in a span carry its trace id and span id",
+      "leyyo": "exists",
+      "leyyoNote": "the line's context",
+      "nest": "unknown",
+      "nestNote": "OpenTelemetry's logger instrumentations were not checked",
+      "source": "common-mono/workspaces/core/README.md, Traces"
+    },
+    {
+      "group": "Traces",
+      "feature": "A transport that runs work without a compiled handler starts and ends the span itself",
+      "leyyo": "exists",
+      "leyyoNote": "`tracing.start(name)`, `tracing.end(span, error)`",
+      "nest": "package",
+      "nestNote": "the OpenTelemetry API",
+      "source": "common-mono/workspaces/core/README.md, Traces"
+    },
+    {
+      "group": "Traces",
+      "feature": "The trace id of incoming headers can be read before a call exists, and a tracer that throws on them is logged once, not thrown",
+      "leyyo": "exists",
+      "leyyoNote": "`tracing.idsOf(headers)`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Traces"
+    },
+    {
+      "group": "The language of a call",
+      "feature": "The language of the running call is in its context, on every transport, with a default",
+      "leyyo": "exists",
+      "leyyoNote": "`callLanguage.value`, `callLanguage.locale`, `callLanguage.setDefault('tr')`",
+      "nest": "package",
+      "nestNote": "`I18nContext.current()` of nestjs-i18n; resolvers for HTTP, GraphQL over WebSocket and gRPC (use-cases.md, The call's language on every transport)",
+      "source": "common-mono/workspaces/core/README.md, The language of a call"
+    },
+    {
+      "group": "The language of a call",
+      "feature": "The language travels to the next service with the call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.Call.language` and `locale` in the baggage",
+      "nest": "absent",
+      "nestNote": "by hand",
+      "source": "common-mono/workspaces/core/README.md, The language of a call"
+    },
+    {
+      "group": "The language of a call",
+      "feature": "A language tag set by code is checked: one the policy refuses is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`languagePolicy.accept`; `leyyo.core.language.invalid`",
+      "nest": "unknown",
+      "nestNote": "not checked in nestjs-i18n",
+      "source": "common-mono/workspaces/core/README.md, The language of a call"
+    },
+    {
+      "group": "The language of a call",
+      "feature": "A language that comes as data (a stored preference in a job) never throws: the nearest accepted one is taken, else the call keeps its language",
+      "leyyo": "exists",
+      "leyyoNote": "`callLanguage.prefer(tag)`",
+      "nest": "unknown",
+      "nestNote": "not checked in nestjs-i18n",
+      "source": "common-mono/workspaces/core/README.md, The language of a call"
+    },
+    {
+      "group": "The language of a call",
+      "feature": "A caller's `Accept-Language` is negotiated by quality, then by order",
+      "leyyo": "exists",
+      "leyyoNote": "`languagePolicy.negotiate(acceptLanguage)`",
+      "nest": "package",
+      "nestNote": "`AcceptLanguageResolver` of nestjs-i18n",
+      "source": "common-mono/workspaces/core/README.md, The language of a call"
+    },
+    {
+      "group": "The language of a call",
+      "feature": "A caller asking for a language the application has no texts for gets the default language, with matching formats and `Content-Language`",
+      "leyyo": "exists",
+      "leyyoNote": "`languagePolicy.limitDefault`, set by `@leyyo/common-i18n`",
+      "nest": "package",
+      "nestNote": "`fallbackLanguage` of nestjs-i18n",
+      "source": "common-mono/workspaces/core/README.md, The language of a call"
+    },
+    {
+      "group": "The language of a call",
+      "feature": "A locale package replaces the language policy once, and calls then carry full tags (`pt-BR`, `zh-Hant`); a second policy is an error",
+      "leyyo": "exists",
+      "leyyoNote": "`languagePolicy.use(policy)`; `leyyo.core.language-policy.repeated`",
+      "nest": "package",
+      "nestNote": "`fallbacks` of nestjs-i18n maps regional tags (i18n-options.interface.d.ts)",
+      "source": "common-mono/workspaces/core/README.md, The language of a call"
+    },
+    {
+      "group": "The language of a call",
+      "feature": "An error's message is answered in the caller's language, found by the error's class name in the text files",
+      "leyyo": "exists",
+      "leyyoNote": "`errorI18n.localize(error)`; `assets/i18n/{language}.json`",
+      "nest": "partial",
+      "nestNote": "nestjs-i18n translates keys the code asks for; mapping an error to its text is the application's (use-cases.md, The call's language on every transport)",
+      "source": "common-mono/workspaces/core/README.md, The language of a call"
+    },
+    {
+      "group": "The language of a call",
+      "feature": "The source of translated error texts can be the application's own",
+      "leyyo": "exists",
+      "leyyoNote": "`errorI18n.use(source)`; `ErrorI18nSource`",
+      "nest": "absent",
+      "nestNote": "nothing to plug into",
+      "source": "common-mono/workspaces/core/README.md, The language of a call"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "A mistake of the developer is an error with four parts: what happened, where in the application's code, why (the rule) and how to fix it",
+      "leyyo": "exists",
+      "leyyoNote": "`DeveloperError` with `where`, `hint`, `fix`",
+      "nest": "partial",
+      "nestNote": "only a few DI and module errors list `Potential solutions` (use-cases.md, Developer errors that guide; nvl-1070 note, item 3)",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "The place named is the line of the application's own code, found in the stack outside the framework and `node_modules`",
+      "leyyo": "exists",
+      "leyyoNote": "`where`",
+      "nest": "absent",
+      "nestNote": "a stack into the framework's internals",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "The text log prints the parts as a block under the error; the JSON log keeps them as fields",
+      "leyyo": "exists",
+      "leyyoNote": "`where:`, `hint:`, `fix:`, `docs:` lines",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "The guidance never holds values that may be personal data or secrets: only keys, field paths and type names",
+      "leyyo": "exists",
+      "leyyoNote": "`hint`, `fix`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "Each framework error key has its own documentation page, and the error and the log carry its address",
+      "leyyo": "exists",
+      "leyyoNote": "`address`; `DeveloperError.addressOf(key)`; `https://leyyo.dev/e-<key>/`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "An answer that contains itself is reported with the path of the cycle, instead of failing deep down as a type mismatch",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.handler.circular-output` with `path` and `target`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "A handler's answer that does not match its output type is a developer error naming the field",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.handler.invalid-output`",
+      "nest": "absent",
+      "nestNote": "output is not checked against a type",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "An answer typed as a plain object still leaves out the fields that never leave (excluded, secret, hidden by a view) of every DTO inside it, also in lists and in what `toJSON` answers",
+      "leyyo": "exists",
+      "leyyoNote": "`@Exclude`, `@Secret`; since 2026-12-25",
+      "nest": "partial",
+      "nestNote": "`ClassSerializerInterceptor` when it is set, for class instances (use-cases.md, Output is a whitelist)",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "A type made from a DTO (pick, omit, partial, intersection) keeps the decorators of the properties it has, so a field's access rule is not lost",
+      "leyyo": "exists",
+      "leyyoNote": "`PickType`, `OmitType`, `PartialType`, `RequiredType`, `MergePatchType`, `IntersectionType`",
+      "nest": "exists",
+      "nestNote": "@nestjs/mapped-types keeps validation and transformation metadata (use-cases.md, At parity with NestJS)",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "An interface that extends a DTO class takes the validators and pipes written on the class's properties",
+      "leyyo": "exists",
+      "leyyoNote": "the record of the interface in `types.json`",
+      "nest": "absent",
+      "nestNote": "interfaces are erased at run time",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "A type made from an entity class is not a second entity: class-level decorators are not copied",
+      "leyyo": "exists",
+      "leyyoNote": "`inherit: 'none'`; class decorators left out",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "The place of a mistake in a decorator is the line of the class, not of the helper code a compiler adds",
+      "leyyo": "exists",
+      "leyyoNote": "frames of `__esDecorate`, `__decorateElement` are skipped",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "Without source maps turned on in Node.js, the place is still mapped to the `.ts` line from the map file beside the compiled file, read only on the way to an error",
+      "leyyo": "exists",
+      "leyyoNote": "`where`",
+      "nest": "absent",
+      "nestNote": "needs `--enable-source-maps` or `source-map-support`",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "A mistake on a member names its class too, read from the stack",
+      "leyyo": "exists",
+      "leyyoNote": "`OrderDto.total` in `leyyo.core.decorator.conflict`, `repeated`, `leyyo.core.dto.no-type`; the member alone under esbuild",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "The text log shows the causes of an error, nearest first, and a developer error among them keeps its guidance",
+      "leyyo": "exists",
+      "leyyoNote": "`caused by:` lines",
+      "nest": "partial",
+      "nestNote": "`ConsoleLogger` prints the chain of `cause` (vs-nest-mono workspaces/trace); no guidance",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "The JSON log carries the causes of an error as a list",
+      "leyyo": "exists",
+      "leyyoNote": "`causes` of the error",
+      "nest": "exists",
+      "nestNote": "nested `cause` with `json: true` of `ConsoleLogger` (vs-nest-mono workspaces/trace)",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "An error already written in full is written short the next time, with who wrote it first and how often",
+      "leyyo": "exists",
+      "leyyoNote": "`alreadyLogged: { logger, count }`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "At most ten causes are written; the rest are counted",
+      "leyyo": "exists",
+      "leyyoNote": "`[+3 more]`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "Every line of an error block is escaped on its own, so a message cannot forge a log line",
+      "leyyo": "exists",
+      "leyyoNote": "the text log",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "On a developer machine every developer error and warning is also written to a to-do file in the project, once per mistake, with the fix; the file is cleared at each start and a server writes nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`.TODO.md`; `developerTodos`; `IS_LOCAL=true`",
+      "nest": "absent",
+      "nestNote": "the developer searches the logs (use-cases.md, Problems only a developer can fix)",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "A start whose config cannot load writes its error to the to-do file too",
+      "leyyo": "exists",
+      "leyyoNote": "`ConfigLoadError` in `.TODO.md`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Developer errors that guide",
+      "feature": "Only developer errors carry a key; every other error is told apart by its class",
+      "leyyo": "exists",
+      "leyyoNote": "`error.code` of a `DeveloperError`",
+      "nest": "partial",
+      "nestNote": "errors are classes (`HttpException` subclasses); no keys for developer mistakes",
+      "source": "common-mono/workspaces/core/README.md, Developer errors that guide"
+    },
+    {
+      "group": "Errors of Node.js and libraries",
+      "feature": "The own fields of a wrapped library error (connection strings, queries, headers, tokens) are kept out of logs and answers",
+      "leyyo": "exists",
+      "leyyoNote": "`BaseError.from(e)` moves them into `sensitive`",
+      "nest": "absent",
+      "nestNote": "the logger inspects the error with all its fields (vs-nest-mono workspaces/trace)",
+      "source": "common-mono/workspaces/core/README.md, A wrapped error that is not a Leyyo error"
+    },
+    {
+      "group": "Errors of Node.js and libraries",
+      "feature": "The fields that only say what failed (`code`, `errno`, `syscall`, `address`, `port`, `hostname`) are still logged; paths are not",
+      "leyyo": "exists",
+      "leyyoNote": "`fields` of the `causes` entry",
+      "nest": "partial",
+      "nestNote": "all fields are logged on the defaults; nestjs-pino logs the message only (vs-nest-mono workspaces/trace, row 72)",
+      "source": "common-mono/workspaces/core/README.md, A wrapped error that is not a Leyyo error"
+    },
+    {
+      "group": "Errors of Node.js and libraries",
+      "feature": "Those fields are masked like any other field of the line when they look like personal data",
+      "leyyo": "exists",
+      "leyyoNote": "the masking of the log",
+      "nest": "absent",
+      "nestNote": "nothing on the defaults",
+      "source": "common-mono/workspaces/core/README.md, A wrapped error that is not a Leyyo error"
+    },
+    {
+      "group": "Errors of Node.js and libraries",
+      "feature": "A cause raised inside Node.js itself keeps its first three internal frames, so the place it failed shows",
+      "leyyo": "exists",
+      "leyyoNote": "the `Caused by` section of the stack",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, A wrapped error that is not a Leyyo error"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A mistake that does not stop the code is a warning with the same parts (where, hint, fix, docs), logged once per key, place and message",
+      "leyyo": "exists",
+      "leyyoNote": "`DeveloperWarning`; `developerWarnings.warn(key, message, { hint, fix }, target)`",
+      "nest": "absent",
+      "nestNote": "startup warnings are plain log lines (use-cases.md, Developer warnings that can be silenced on purpose)",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "Warning keys and error keys have different forms (dots against dashes), enforced, so the two are never mixed up",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.warning.invalid-key`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A settings file that names a class no settings class has is warned about",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.settings.unmatched`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "An environment key with the prefix of a config section that matches no field (a typo) is warned about, but not a key of a driver the process does not load",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.unmatched`",
+      "nest": "partial",
+      "nestNote": "a Joi `validationSchema` can refuse unknown variables of the whole environment, not by section (@nestjs/config, ConfigModuleOptions)",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A config key and its alias that both have a value and differ are warned about",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.alias.differs`",
+      "nest": "absent",
+      "nestNote": "no aliases",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A messaging target used outside its policy is warned about",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.messaging.policy.outside`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "An installed types package of another major version than its user expects is warned about",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.types.major.differs`",
+      "nest": "absent",
+      "nestNote": "npm's peer warnings only",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A class marked lazy that was loaded at start anyway is warned about",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.lazy.loaded.at.start`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A lazy class whose code differs from its generated record is warned about when it loads",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.lazy.stale.record`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A class meant for a worker thread that is defined on the main thread, and a DTO that crosses to a side that has not loaded its class, are warned about",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.isolated.loaded.in.main`, `leyyo.core.isolated.dto.unknown`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "The use of a deprecated class or member is warned about at the use, not at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.deprecated.used`",
+      "nest": "absent",
+      "nestNote": "nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "Runtime states (a connection down, a probe timed out) stay plain warnings, apart from developer mistakes",
+      "leyyo": "exists",
+      "leyyoNote": "plain `warn` lines",
+      "nest": "exists",
+      "nestNote": "plain log lines",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A warning that does not apply on purpose is silenced on the class or method it is about, with a required reason, and is then logged at debug with it",
+      "leyyo": "exists",
+      "leyyoNote": "`@Suppress(key, reason)`",
+      "nest": "absent",
+      "nestNote": "raising the log level of the logger hides its other warnings too (use-cases.md, Developer warnings that can be silenced on purpose)",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A suppression on a class covers its members, and a subclass inherits it",
+      "leyyo": "exists",
+      "leyyoNote": "`@Suppress` on the class",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A suppression with an empty reason, a key that is no warning key, or the same key twice fails when the class is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.suppress.no-reason`, `invalid-key`, `repeated`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "The suppression is read from decorator metadata, so it works from built code and in bundles",
+      "leyyo": "exists",
+      "leyyoNote": "`@Suppress`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A warning that names no class is silenced in the settings, key by key with a reason, and a change applies while running",
+      "leyyo": "exists",
+      "leyyoNote": "`suppress` of `leyyo.core.WarningSettings`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "The settings are loaded before any warning of the start is logged, so start warnings can be silenced too",
+      "leyyo": "exists",
+      "leyyoNote": "the lifecycle",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "A bad key or an empty reason in the settings list fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`ConfigLoadError`",
+      "nest": "absent",
+      "nestNote": "nothing",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "Developer warnings",
+      "feature": "The size of a class (public methods of a service, endpoints of a controller) is checked in the editor and in CI, not at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo/max-methods`, `leyyo/max-endpoints` of `@leyyo/cli-eslint`",
+      "nest": "unknown",
+      "nestNote": "no lint rules of NestJS's own were checked",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "A hub that never takes unsigned commands in production",
+      "feature": "A service that listens to commands of a central application (log levels, watched errors, config values) refuses to start in production without a key to check them",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.hub.signature.required` from `hub.start()`",
+      "nest": "absent",
+      "nestNote": "no hub; a team that builds one decides by itself (use-cases.md, A production hub never takes unsigned commands)",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "A hub that never takes unsigned commands in production",
+      "feature": "A process that did not state its environment counts as production, so a forgotten key stops it too",
+      "leyyo": "exists",
+      "leyyoNote": "`hubSigning.isKeyRequired`; `DEPLOY_ENV`, else `NODE_ENV`",
+      "nest": "absent",
+      "nestNote": "no hub",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "A hub that never takes unsigned commands in production",
+      "feature": "A local run neither stops nor warns; staging, test and development warn once",
+      "leyyo": "exists",
+      "leyyoNote": "`IS_LOCAL=true`; `leyyo.core.hub.signature.none`",
+      "nest": "absent",
+      "nestNote": "no hub",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "A hub that never takes unsigned commands in production",
+      "feature": "A command that still reaches a process without a key in production is refused as unsigned",
+      "leyyo": "exists",
+      "leyyoNote": "`hubSigning.openCommand`",
+      "nest": "absent",
+      "nestNote": "no hub",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    },
+    {
+      "group": "A hub that never takes unsigned commands in production",
+      "feature": "A shared (HMAC) key passes with a warning; an Ed25519 key pair is the recommended setup",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.hub.signature.shared`; `HUB_SIGNING_KEY`, `HUB_VERIFY_KEY`",
+      "nest": "absent",
+      "nestNote": "no hub",
+      "source": "common-mono/workspaces/core/README.md, Developer warnings"
+    }
+  ]
+}

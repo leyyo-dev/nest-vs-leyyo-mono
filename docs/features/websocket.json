@@ -1,0 +1,121 @@
+[
+  {
+    "feature": "Message handlers on the HTTP port, on ws and on Socket.IO, with validation and security per message",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/platform-ws`, `@nestjs/platform-socket.io`",
+    "source": "websocket-mono/docs/use-cases.md, At parity with NestJS"
+  },
+  {
+    "feature": "A client without credentials refused at the upgrade with 401",
+    "leyyo": "exists",
+    "leyyoNote": "a security middleware on `@OnConnect`, for a client that sets headers or sends its cookie",
+    "nest": "exists",
+    "nestNote": "`verifyClient` in the gateway options of the ws adapter",
+    "source": "websocket-mono/workspaces/base/README.md, Credentials on the upgrade (websocket-167); workspaces/websocket/README.md, nvl-t1096"
+  },
+  {
+    "feature": "Authentication by the first message, so a browser sends no token in the URL",
+    "leyyo": "exists",
+    "leyyoNote": "the reserved `auth` message, `@OnAuthenticate`",
+    "nest": "absent",
+    "nestNote": "written by hand in the gateway",
+    "source": "websocket-mono/docs/use-cases.md, Authentication after the upgrade, never in the URL; workspaces/websocket/README.md"
+  },
+  {
+    "feature": "A connection that never authenticates gets no broadcast and is closed at a deadline",
+    "leyyo": "exists",
+    "leyyoNote": "`isAuthRequired`, `authTimeoutMs` (10 s)",
+    "nest": "absent",
+    "nestNote": "with `@UseGuards` on the gateway alone it stays connected and receives the broadcast; guards run for messages, not for the connection",
+    "source": "workspaces/websocket/README.md, samples-t14"
+  },
+  {
+    "feature": "A connection closed when its token expires, and a new token sent on the open connection",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "websocket-mono/docs/use-cases.md, Connections that close when the token expires"
+  },
+  {
+    "feature": "A message handler with no security named at the start and closed in production",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "guards are opt-in, nothing warns",
+    "source": "websocket-mono/workspaces/base/README.md, Handlers without security; ~/.claude/orgs/leyyo/notes/nvl-1070-nestjs-none-2026-12-26.md, 4"
+  },
+  {
+    "feature": "Rooms on plain ws as on Socket.IO, the same handlers on both",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "rooms and acknowledgements on Socket.IO only; the message shape differs per adapter",
+    "source": "websocket-mono/docs/use-cases.md, The same handlers on ws and on Socket.IO"
+  },
+  {
+    "feature": "Rooms and broadcasts across pods",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/websocket-pubsub`",
+    "nest": "partial",
+    "nestNote": "on Socket.IO with `@socket.io/redis-adapter`; by hand on plain ws",
+    "source": "websocket-mono/docs/use-cases.md, Rooms and broadcasts across pods"
+  },
+  {
+    "feature": "A feed to many clients with no listener left behind when a client goes",
+    "leyyo": "exists",
+    "leyyoNote": "a room, one listener of the process",
+    "nest": "exists",
+    "nestNote": "an `Observable` returned from the handler, unsubscribed at the close",
+    "source": "workspaces/websocket/README.md, nvl-t997, nvl-t998"
+  },
+  {
+    "feature": "An answer of a handler as a stream of messages (`Observable`)",
+    "leyyo": "absent",
+    "leyyoNote": "a handler answers once; a feed is sent to a room",
+    "nest": "exists",
+    "source": "workspaces/websocket/README.md, nvl-t997, nvl-t998"
+  },
+  {
+    "feature": "Limits per connection: handlers in flight, buffered bytes, message rate, connections per peer",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the payload size as an option of the library",
+    "source": "websocket-mono/docs/use-cases.md, Limits a slow or noisy client cannot break"
+  },
+  {
+    "feature": "Browsers from another origin refused by default",
+    "leyyo": "exists",
+    "leyyoNote": "`allowedOrigins`",
+    "nest": "partial",
+    "nestNote": "the `cors` option on Socket.IO; code in `handleConnection` on plain ws",
+    "source": "websocket-mono/docs/use-cases.md, Limits a slow or noisy client cannot break; common-mono/docs/use-cases.md, A WebSocket opened from another site with the user's cookies"
+  },
+  {
+    "feature": "A shutdown that waits for running handlers and closes the sockets with a close frame",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`enableShutdownHooks` closes the server; running handlers are not awaited",
+    "source": "websocket-mono/docs/use-cases.md, Shutdown that drains sockets"
+  },
+  {
+    "feature": "A message contract shared with the front end, and its AsyncAPI document",
+    "leyyo": "exists",
+    "leyyoNote": "`@WsApi`, `@leyyo/doc-asyncapi`",
+    "nest": "package",
+    "nestNote": "`nestjs-asyncapi` documents events from decorators written next to each one; no shared contract, and it does not install on NestJS 12 (workspaces/api-docs)",
+    "source": "websocket-mono/docs/use-cases.md, A message contract shared with the front ends; The catalog of live events"
+  },
+  {
+    "feature": "The HTTP routes called through the open socket",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/websocket-live`",
+    "nest": "absent",
+    "nestNote": "a `@SubscribeMessage` handler written beside each route",
+    "source": "websocket-mono/docs/use-cases.md, Calling the routes through the socket"
+  },
+  {
+    "feature": "Changed records told to the screens that show them, with a catch-up after a reconnect",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/websocket-live`",
+    "nest": "absent",
+    "source": "websocket-mono/docs/use-cases.md, Records that changed, told to the screens that show them; Catching up after a reconnect"
+  }
+]

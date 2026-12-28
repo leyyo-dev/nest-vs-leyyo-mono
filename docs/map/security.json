@@ -1,0 +1,2687 @@
+{
+  "area": "Security",
+  "summary": "Authentication schemes (JWT, API key, Basic, Passport sign-in), route rules on permissions, roles, groups, claims and token properties, record policies, record filters and field access in both directions, all answered by one provider and checked at start.",
+  "features": [
+    {
+      "group": "Security provider",
+      "feature": "Security is set up once for the whole application, at start",
+      "leyyo": "exists",
+      "leyyoNote": "`JwtSecurityProvider.create().jwt(...).security(...).attach()`",
+      "nest": "exists",
+      "nestNote": "`AuthenticationModule.forRoot(...)` and `AuthorizationModule.forRoot()`, each with a global guard (@nestjs/authentication 1.1.0, @nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Security provider",
+      "feature": "One object answers every security rule (grants, permissions, roles, groups, facets, record subjects), so a product ships its IAM as one class",
+      "leyyo": "exists",
+      "leyyoNote": "`SecurityProvider`: one method per decorator that needs code",
+      "nest": "partial",
+      "nestNote": "a provider class per credential and a policy class per topic; no single contract a product implements (security-mono/docs/use-cases.md, One security provider)",
+      "source": "security-mono/workspaces/base/README.md, Security provider"
+    },
+    {
+      "group": "Security provider",
+      "feature": "A service without JWTs attaches a plain provider with only the schemes it names",
+      "leyyo": "exists",
+      "leyyoNote": "`PlainSecurityProvider`",
+      "nest": "exists",
+      "nestNote": "any `AuthenticationProvider` alone, e.g. `ApiKeyProvider` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Security provider"
+    },
+    {
+      "group": "Security provider",
+      "feature": "An application changes one answer by extending the provider and overriding one method",
+      "leyyo": "exists",
+      "leyyoNote": "`class AcmeSecurityProvider extends JwtSecurityProvider`; setup by extending `JwtSecuritySetup`",
+      "nest": "exists",
+      "nestNote": "subclasses of `JwtBearerProvider`, `SessionCookieProvider`, `AuthenticationGuard` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Security provider"
+    },
+    {
+      "group": "Security provider",
+      "feature": "The start fails when a security decorator is used and no provider is attached",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.provider.none`",
+      "nest": "partial",
+      "nestNote": "startup fails for a `@Can()` that names a missing policy or ability; a `@Can()` no guard enforces is only logged as an error (@nestjs/authorization 1.0.0, `PolicyRegistry`)",
+      "source": "security-mono/workspaces/base/README.md, Security provider"
+    },
+    {
+      "group": "Security provider",
+      "feature": "The start fails when a decorator is used whose answer the provider does not give",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.provider.missing-hook` for `loadPermissions`, `loadSubject`, `recordSubject`, `verifyBinding`",
+      "nest": "exists",
+      "nestNote": "`MissingPolicyError` at startup; an unknown ability does not compile (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Security provider"
+    },
+    {
+      "group": "Security provider",
+      "feature": "Nobody can replace the code behind a security decorator from the side: the provider is the only way in",
+      "leyyo": "exists",
+      "leyyoNote": "callbacks are fixed, `setCallback` is refused (`leyyo.core.middleware.callback-set`)",
+      "nest": "absent",
+      "nestNote": "any module can register another guard or override one; nothing checks it (security-mono/docs/use-cases.md, One security provider)",
+      "source": "security-mono/docs/design.md, Fixed callbacks"
+    },
+    {
+      "group": "Security provider",
+      "feature": "A second provider attached by mistake is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.provider.already-defined`",
+      "nest": "partial",
+      "nestNote": "a credential provider registered twice, or two at the same `order`, throws; guards themselves can be bound many times (@nestjs/authentication 1.1.0, `AuthenticationRegistry`)",
+      "source": "security-mono/workspaces/base/README.md, Testing secured routes"
+    },
+    {
+      "group": "Security provider",
+      "feature": "A service with no security layer and no security decorator gets one warning at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.security.none` of `@leyyo/core`",
+      "nest": "unknown",
+      "source": "security-mono/docs/design.md, Start checks"
+    },
+    {
+      "group": "Security provider",
+      "feature": "The application adds its own values to the call when the grants are loaded (for example the roles of a tenant)",
+      "leyyo": "exists",
+      "leyyoNote": "`permissionLoad.setApply`, `permissionLoad.defaultApply`; once, before the lock",
+      "nest": "exists",
+      "nestNote": "`validate()` of the provider returns the user object the application shapes; typed by `AuthenticationTypes` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Security provider"
+    },
+    {
+      "group": "Security provider",
+      "feature": "The way the policy subject is written into the call can be replaced the same way",
+      "leyyo": "exists",
+      "leyyoNote": "`subjectLoad.setApply`, `subjectLoad.defaultApply`, `SUBJECT`",
+      "nest": "exists",
+      "nestNote": "the user object of `validate()` is what policies get (@nestjs/authentication 1.1.0, @nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Security provider"
+    },
+    {
+      "group": "Security provider",
+      "feature": "The grants an IAM answers are written as three lists of the call; a list the IAM leaves out is written empty, never left missing",
+      "leyyo": "exists",
+      "leyyoNote": "`@LoadPermissions`, `loadPermissions(ctx)`: `{ permissions, roles, groups }` or `false` (403)",
+      "nest": "partial",
+      "nestNote": "`validate()` loads the user once per call; where roles and permissions live on it is the team's code (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Security provider"
+    },
+    {
+      "group": "Security provider",
+      "feature": "Field rules and endpoint rules ask the same provider methods, so the two never disagree about a role or a permission",
+      "leyyo": "exists",
+      "leyyoNote": "`hasRole`, `hasGroup`, `hasPermission` and their `deny*`",
+      "nest": "absent",
+      "nestNote": "answers are hidden by class-transformer groups, routes by guards or policies: two mechanisms (security-mono/docs/use-cases.md, Field access in both directions)",
+      "source": "security-mono/workspaces/base/README.md, Security provider"
+    },
+    {
+      "group": "Security provider",
+      "feature": "A deny answer follows its has answer by default, so a product overrides one method to change both",
+      "leyyo": "exists",
+      "leyyoNote": "`denyPermission` asks `hasPermission`; the same for roles and groups",
+      "nest": "absent",
+      "nestNote": "no deny rules in the official packages",
+      "source": "security-mono/docs/design.md, One method per decorator"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "A route names the schemes it accepts and takes the one credential the call carries among them",
+      "leyyo": "exists",
+      "leyyoNote": "`@Authenticate('jwt', 'api-key')`",
+      "nest": "exists",
+      "nestNote": "`@Authenticate({ providers: [...] })` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "A route that names no scheme uses the default schemes of the application",
+      "leyyo": "exists",
+      "leyyoNote": "bare `@Authenticate()`; `.security({ defaultSchemes })`, `jwt` by default",
+      "nest": "exists",
+      "nestNote": "every registered provider, in ascending `order` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "A call without a credential answers 401 and names the check that refused it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.UnauthorizedError`, `params.middleware`",
+      "nest": "exists",
+      "nestNote": "401 with `errorCode: missing_credentials` (@nestjs/authentication 1.1.0; vs-nest-mono/workspaces/roles/README.md, nvl-t1120)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "A call that carries credentials of two schemes is refused instead of one being picked silently",
+      "leyyo": "exists",
+      "leyyoNote": "`MultipleCredentialsError` (400)",
+      "nest": "absent",
+      "nestNote": "the first provider that returns a user wins (@nestjs/authentication 1.1.0, `RegisterProviderOptions.order`)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "An invalid credential fails the call with its own error and never falls through to the next scheme",
+      "leyyo": "exists",
+      "leyyoNote": "security-t101",
+      "nest": "exists",
+      "nestNote": "a provider that throws `AuthenticationError` ends the chain with 401 (@nestjs/authentication 1.1.0); with `@nestjs/passport` `AuthGuard([...])` it falls through (security-mono/docs/use-cases.md, Several schemes)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "The code of a call can read which scheme authenticated it",
+      "leyyo": "exists",
+      "leyyoNote": "`AUTH_SCHEME`",
+      "nest": "partial",
+      "nestNote": "told from the shape of `@CurrentSession()` (`method: 'api-key'`, claims, a session record) (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "Every 401 tells the client how to sign in: `WWW-Authenticate` with the challenge of each scheme the route tried",
+      "leyyo": "exists",
+      "leyyoNote": "`challenge()` of a scheme; comma-joined in order",
+      "nest": "exists",
+      "nestNote": "`challenge()` of each provider, `Bearer realm=\"api\"` (@nestjs/authentication 1.1.0; vs-nest-mono/workspaces/roles/README.md, nvl-t1120)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "The 401 of an expired token says so in the challenge itself (`error=\"invalid_token\"`, RFC 6750)",
+      "leyyo": "absent",
+      "leyyoNote": "the error class says it (`TokenExpiredError`); the challenge is a bare `Bearer`",
+      "nest": "exists",
+      "nestNote": "`error=\"invalid_token\", error_description=\"token expired\"` (@nestjs/authentication 1.1.0; vs-nest-mono/workspaces/roles/README.md, nvl-t1122)",
+      "source": "vs-nest-mono/workspaces/roles/README.md, Results: the row of the official packages"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "The challenge header is set beside the error, so it never shows in the body or the logs",
+      "leyyo": "exists",
+      "leyyoNote": "`errorHeaders` of `@leyyo/core`; security-t231",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "Each scheme describes itself for the API documents, so the OpenAPI security schemes and the security of each operation are written without a line of code",
+      "leyyo": "exists",
+      "leyyoNote": "`document()` of a scheme, `securityDocs` of `@leyyo/core`, `@leyyo/doc-openapi`",
+      "nest": "partial",
+      "nestNote": "`@ApiBearerAuth()`, `@ApiSecurity()`, `@ApiOAuth2()` of `@nestjs/swagger` written by hand on each controller, and the scheme added to the document builder",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes, API documents"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "An application writes its own scheme as a small object",
+      "leyyo": "exists",
+      "leyyoNote": "`{ extract, verify, challenge?, document? }` in `.security({ schemes })`",
+      "nest": "exists",
+      "nestNote": "an `AuthenticationProvider` subclass, or any object with `authenticate()` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "A scheme name given twice is refused at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.auth.scheme-set`",
+      "nest": "exists",
+      "nestNote": "`registerProvider` throws for a provider registered twice (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "A route that names a scheme nobody provides fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.auth.unknown-scheme`",
+      "nest": "exists",
+      "nestNote": "providers are named by class, so a wrong one does not compile (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "Secrets are compared in constant time with a ready helper, so the answer time does not tell how many characters matched",
+      "leyyo": "exists",
+      "leyyoNote": "`secretMatcher.equals`, `equalsHash`, `hash` (SHA-256)",
+      "nest": "partial",
+      "nestNote": "`ApiKeyProvider` and `PasswordHasher.verify` compare in constant time inside; no helper for the application's own secrets (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "The same scheme reads its credential on every transport from one place",
+      "leyyo": "exists",
+      "leyyoNote": "`CALL_REQUEST` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "`header()` of a provider reads HTTP, GraphQL and the WebSocket handshake; `undefined` over RPC (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "A WebSocket connection is verified again for each message, so a token that expired or was revoked stops working while the connection is open",
+      "leyyo": "exists",
+      "leyyoNote": "the upgrade request of `@leyyo/websocket`",
+      "nest": "exists",
+      "nestNote": "`WsAuthenticator`; the global guard authenticates every message again (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "A gRPC call is authenticated by the same scheme, from its metadata",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/grpc`",
+      "nest": "partial",
+      "nestNote": "the guard runs on message handlers; the provider reads the transport context itself, `header()` gives nothing there (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "A broker message is authenticated by the same scheme, from its headers",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/broker`",
+      "nest": "partial",
+      "nestNote": "as for gRPC; in a hybrid application only with `inheritAppConfig: true` (@nestjs/authentication 1.1.0, `AuthenticationGuard`)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "A queue job carries the token of its caller and is verified when it is handled, so a job without a valid token fails like a refused call",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/queue` 2.0.59 or later",
+      "nest": "absent",
+      "nestNote": "guards do not run on `@nestjs/bullmq` processors (nvl-1070 note, row 20)",
+      "source": "security-mono/workspaces/base/README.md, Authentication schemes"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "The security checks run on the tools of an MCP server too",
+      "leyyo": "exists",
+      "leyyoNote": "context `mcp` of `@leyyo/llm-mcp`",
+      "nest": "exists",
+      "nestNote": "MCP tool calls of `@nestjs/mcp` (@nestjs/authentication 1.1.0, @nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Authentication schemes",
+      "feature": "The security checks run on MQTT messages",
+      "leyyo": "exists",
+      "leyyoNote": "context `mqtt`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Public routes",
+      "feature": "A route is opened with one decorator that drops the authentication of the application and the class",
+      "leyyo": "exists",
+      "leyyoNote": "`@Public()`",
+      "nest": "exists",
+      "nestNote": "`@Public()` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Public routes",
+      "feature": "`@Public` on a method never drops a rule written on that method",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "a `@Can()` on the method still applies, to a guest (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Public routes",
+      "feature": "A rule that verifies the sender by a signature (a webhook) needs no user and still runs on a public route, so a forged call answers 401",
+      "leyyo": "exists",
+      "leyyoNote": "tag `secures-itself`; `@VerifyWebhook`, `@PaymentWebhook`, `@SmsReports`",
+      "nest": "unknown",
+      "nestNote": "`@nestjs/webhooks` is installed; how it meets `@Public()` was not checked",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Public routes",
+      "feature": "Skipping a self-securing rule on one route is refused at start, so a webhook is never left open by a skip",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.middleware.skip-security`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Public routes",
+      "feature": "On a public route the field rules still see a caller who sends a credential: staff see the staff field with no token required",
+      "leyyo": "exists",
+      "leyyoNote": "`ReadCaller`, added to the pipeline at start",
+      "nest": "partial",
+      "nestNote": "`@Authenticate({ optional: true })` reads the user; `@Public()` runs no provider (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Public routes",
+      "feature": "A stale or broken token on a public route does not lock the visitor out: the call goes on without a caller",
+      "leyyo": "exists",
+      "leyyoNote": "`ReadCaller` never refuses; a `debug` line",
+      "nest": "partial",
+      "nestNote": "`@Public()` ignores it without reading; `optional: true` answers 401 for a bad credential, on purpose (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/docs/design.md, The caller of a public call"
+    },
+    {
+      "group": "Public routes",
+      "feature": "A route that takes anonymous callers but answers 401 for a bad credential, so the client knows to refresh",
+      "leyyo": "partial",
+      "leyyoNote": "`ReadCaller` reads without refusing; no per-route \"optional, but verify\"",
+      "nest": "exists",
+      "nestNote": "`@Authenticate({ optional: true })` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/interfaces/authenticate-options.interface.d.ts"
+    },
+    {
+      "group": "Public routes",
+      "feature": "A public page still answers when the IAM is down: the signed-in visitor is read without grants and a warning is logged",
+      "leyyo": "exists",
+      "leyyoNote": "`ReadCaller`; a `warn` line",
+      "nest": "absent",
+      "source": "security-mono/docs/design.md, The caller of a public call"
+    },
+    {
+      "group": "Public routes",
+      "feature": "A credential is never verified twice on one HTTP call",
+      "leyyo": "exists",
+      "leyyoNote": "`ReadCaller` runs after `@Authenticate` and does nothing then",
+      "nest": "exists",
+      "nestNote": "the result is cached on the request, the GraphQL operation or the message (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/docs/design.md, The caller of a public call"
+    },
+    {
+      "group": "Public routes",
+      "feature": "A route added later with no rule at all is denied, and listed at start",
+      "leyyo": "partial",
+      "leyyoNote": "with rules for the application every signed-in user gets in; with rules per controller `@leyyo/server` warns at start and answers 500 in production (vs-nest-mono/workspaces/roles/README.md, nvl-t407, nvl-t408)",
+      "nest": "exists",
+      "nestNote": "`AuthorizationGuard` denies a handler without `@Can()`, `@Can.Anyone()` or `@Public()`; with guards per controller a new controller is open (@nestjs/authorization 1.0.0; vs-nest-mono/workspaces/roles/README.md, nvl-t1083, nvl-t1111)",
+      "source": "vs-nest-mono/workspaces/roles/README.md, Results: the row of the official packages"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "A route asks for a permission as an action on the resource of its class",
+      "leyyo": "exists",
+      "leyyoNote": "`@Resource('voucher')` with `@HasPermission('confirm')`",
+      "nest": "partial",
+      "nestNote": "`@Can(Policy, 'confirm')`: one ability per check; permission names and scopes are the team's (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "A route refuses the callers who hold a permission",
+      "leyyo": "exists",
+      "leyyoNote": "`@DenyPermission`",
+      "nest": "absent",
+      "nestNote": "written inside an ability",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "A route asks for one of several roles",
+      "leyyo": "exists",
+      "leyyoNote": "`@HasRole(...)`",
+      "nest": "partial",
+      "nestNote": "no role decorator in the official packages: an ability that reads the user's roles, or the `@Roles` and `RolesGuard` recipe of the documentation (vs-nest-mono/workspaces/roles/README.md, The rows)",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "A route refuses the callers who hold a role (a banned user)",
+      "leyyo": "exists",
+      "leyyoNote": "`@DenyRole(...)`",
+      "nest": "absent",
+      "nestNote": "written inside an ability or a guard",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "A route asks for one of several user groups",
+      "leyyo": "exists",
+      "leyyoNote": "`@HasGroup(...)`",
+      "nest": "partial",
+      "nestNote": "as for roles: an ability or a guard of the team",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "A route refuses the members of a group",
+      "leyyo": "exists",
+      "leyyoNote": "`@DenyGroup(...)`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "A rule on the class and another on the method are both asked",
+      "leyyo": "exists",
+      "leyyoNote": "nvl-t412",
+      "nest": "exists",
+      "nestNote": "class and method `@Can()` all apply (@nestjs/authorization 1.0.0); the documented `RolesGuard` takes only the method's (vs-nest-mono/workspaces/roles/README.md, nvl-t412)",
+      "source": "vs-nest-mono/workspaces/roles/README.md, Results: the routes"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "A misspelt role or group name does not compile once the application declares its names",
+      "leyyo": "exists",
+      "leyyoNote": "`SecurityNames` by declaration merging; `RoleName`, `GroupName`; TS2345",
+      "nest": "exists",
+      "nestNote": "ability names of `@Can()` are typed from the policy class (@nestjs/authorization 1.0.0; vs-nest-mono/workspaces/roles/README.md, nvl-t1110)",
+      "source": "security-mono/workspaces/base/README.md, Security provider"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "Rule names are checked by the compiler without any declaration, and at start too",
+      "leyyo": "partial",
+      "leyyoNote": "only after `SecurityNames` is declared; without it `@HasRole('admn')` starts and refuses everyone; permission names are not typed",
+      "nest": "exists",
+      "nestNote": "`@Can(ShopPolicy, 'viewSalse')` does not compile, and startup checks every `@Can()` (@nestjs/authorization 1.0.0; vs-nest-mono/workspaces/roles/README.md, nvl-t1110)",
+      "source": "vs-nest-mono/workspaces/roles/README.md, Results: the row of the official packages"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "Permission names have one form with scopes: every service, the services of a project group, one entity",
+      "leyyo": "exists",
+      "leyyoNote": "`<scope>:<action>`; `glo:`",
+      "nest": "absent",
+      "nestNote": "permission names are strings each team invents (security-mono/docs/use-cases.md, Permissions that read the same)",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "The code of a shared library asks for a permission of \"this project group\" and reads the same in every service of the group",
+      "leyyo": "exists",
+      "leyyoNote": "`@HasPermission('this:set-immutable')`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "The project group of a service is found from its package or its monorepo, also in the running image",
+      "leyyo": "exists",
+      "leyyoNote": "`systemInfo.project`; `\"leyyo\": { \"project\" }`, `dist/leyyo.summary.json`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "A `this:` permission in a service without a project group fails at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.permission.no-project`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "Code asks for the full name of a permission",
+      "leyyo": "exists",
+      "leyyoNote": "`permissionEvaluation.resolve('this:sync')`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "A product decides permissions by its own evaluator, reading what it needs from the call",
+      "leyyo": "exists",
+      "leyyoNote": "override `hasPermission(action, resource, scope)`",
+      "nest": "exists",
+      "nestNote": "policy abilities are code with injected services (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "Code inside a service asks whether the caller holds a permission",
+      "leyyo": "exists",
+      "leyyoNote": "`permissionCheck.has(action, resource)` of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "`AuthorizationService.can()` and `authorize()` (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Facets"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "The start fails when a permission, role or group rule has no authentication in front of it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.auth.no-authentication`, naming the route",
+      "nest": "partial",
+      "nestNote": "startup fails when the authentication guard would run after the authorization guard; a public route with an ability starts and answers 401 to everyone; the quick start with a `RolesGuard` answers 500 (@nestjs/authorization 1.0.0; vs-nest-mono/workspaces/roles/README.md, nvl-t1083, nvl-t1088)",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "The same check covers the security rules of every other package, by a tag",
+      "leyyo": "exists",
+      "leyyoNote": "middleware tagged `security`; the `fix` of the error names both ways out",
+      "nest": "absent",
+      "source": "security-mono/docs/design.md, Rules that secure their route by themselves"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "The start fails when such a rule has nothing in its chain that loads the grants: a has rule would refuse everyone, a deny rule let everyone through",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.auth.no-grants`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "A deny rule that still meets grants never loaded fails the call loudly instead of reading \"no roles\" and letting a banned caller in",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.auth.grants-not-loaded` (500)",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Permissions, roles and groups",
+      "feature": "User groups come from the IAM by default and from a claim of the token only when the application says so",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_GROUPS_CLAIM`, `groupsFromToken()`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Facets"
+    },
+    {
+      "group": "Claims",
+      "feature": "A route asks for one of several values of any claim of the credential",
+      "leyyo": "exists",
+      "leyyoNote": "`@AllowClaim('tier', 'gold', 'platinum')`",
+      "nest": "absent",
+      "nestNote": "a guard or an ability per claim (security-mono/docs/use-cases.md, Rules on any claim)",
+      "source": "security-mono/workspaces/base/README.md, Claims"
+    },
+    {
+      "group": "Claims",
+      "feature": "A route refuses the callers whose claim has a value",
+      "leyyo": "exists",
+      "leyyoNote": "`@DenyClaim('env', 'sandbox')`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Claims"
+    },
+    {
+      "group": "Claims",
+      "feature": "A route asks that a claim is there",
+      "leyyo": "exists",
+      "leyyoNote": "`@RequireClaim('employee_no')`",
+      "nest": "partial",
+      "nestNote": "`required` of the verifier, for every route of the provider (@nestjs/authentication 1.1.0, `ClaimRules`)",
+      "source": "security-mono/workspaces/base/README.md, Claims"
+    },
+    {
+      "group": "Claims",
+      "feature": "A route checks a claim with a function",
+      "leyyo": "exists",
+      "leyyoNote": "`@CheckClaim('age', (v) => ...)`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Claims"
+    },
+    {
+      "group": "Claims",
+      "feature": "A claim that is a list matches when one element does; values are compared strictly",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Claims"
+    },
+    {
+      "group": "Claims",
+      "feature": "A namespaced claim (`https://acme.example/tier`) is read by its whole name first, then as a path into nested claims, the longest name first",
+      "leyyo": "exists",
+      "leyyoNote": "security-t301, security-t318",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Claims"
+    },
+    {
+      "group": "Claims",
+      "feature": "A method cancels the claim rule of its class for one claim",
+      "leyyo": "exists",
+      "leyyoNote": "`@SkipClaim('tier')`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Claims"
+    },
+    {
+      "group": "Claims",
+      "feature": "The error of a claim rule names the claim and never its value",
+      "leyyo": "exists",
+      "leyyoNote": "`ClaimRequiredError`, `ClaimDeniedError` (403)",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Claims"
+    },
+    {
+      "group": "Claims",
+      "feature": "Code reads the text values of a claim the way the checks do",
+      "leyyo": "exists",
+      "leyyoNote": "`claimTexts.of(value)`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Claims"
+    },
+    {
+      "group": "Claims",
+      "feature": "A route asks for one of the accepted issuers",
+      "leyyo": "exists",
+      "leyyoNote": "`@CheckIssuer(...)` (401)",
+      "nest": "partial",
+      "nestNote": "`issuer` of the verifier, for every route of the provider (@nestjs/authentication 1.1.0, `ClaimRules`)",
+      "source": "security-mono/workspaces/base/src/security.ts, CheckIssuer"
+    },
+    {
+      "group": "Claims",
+      "feature": "A route asks for one of the accepted audiences",
+      "leyyo": "exists",
+      "leyyoNote": "`@CheckAudience(...)` (401)",
+      "nest": "partial",
+      "nestNote": "`audience` of the verifier, for every route of the provider (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/src/security.ts, CheckAudience"
+    },
+    {
+      "group": "Claims",
+      "feature": "A route asks for an OAuth2 scope (`scope` or `scp`)",
+      "leyyo": "exists",
+      "leyyoNote": "`@RequireScope(...)` (403); stacked ones must all pass",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/src/security.ts, RequireScope"
+    },
+    {
+      "group": "Grants in the token",
+      "feature": "The roles, permissions and groups an identity provider puts into its tokens are read into one neutral shape, per issuer",
+      "leyyo": "exists",
+      "leyyoNote": "`claimsMappers`, `.security({ claimsMappers })`, `IssuerGrants`",
+      "nest": "absent",
+      "nestNote": "the team's own code in `validate()` (security-mono/docs/use-cases.md, Passport strategies and claims mappers)",
+      "source": "security-mono/workspaces/base/README.md, Grants in the token"
+    },
+    {
+      "group": "Grants in the token",
+      "feature": "Token claims never become grants on their own: the provider hands them over only when it trusts them",
+      "leyyo": "exists",
+      "leyyoNote": "`tokenGrants.of(ctx)` in `loadPermissions`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Grants in the token"
+    },
+    {
+      "group": "Grants in the token",
+      "feature": "Mapper: Keycloak (realm roles, client roles as `<client>:<role>`, groups, the permissions of a requesting party token)",
+      "leyyo": "exists",
+      "leyyoNote": "`claimsMappers.keycloak({ clients, ownClient, clientRolesAs, hasRealmRoles, groupsClaim })`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Grants in the token"
+    },
+    {
+      "group": "Grants in the token",
+      "feature": "The roles of two Keycloak clients never mix: each carries its client name, the own client keeps bare names",
+      "leyyo": "exists",
+      "leyyoNote": "`ownClient`",
+      "nest": "absent",
+      "source": "security-mono/docs/design.md, Federated sign-in and the grants of a token"
+    },
+    {
+      "group": "Grants in the token",
+      "feature": "Mapper: Auth0 (RBAC permissions, namespaced roles and groups claims)",
+      "leyyo": "exists",
+      "leyyoNote": "`claimsMappers.auth0({ rolesClaim, groupsClaim })`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Grants in the token"
+    },
+    {
+      "group": "Grants in the token",
+      "feature": "Mapper: Entra ID (app roles, groups)",
+      "leyyo": "exists",
+      "leyyoNote": "`claimsMappers.entra()`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Grants in the token"
+    },
+    {
+      "group": "Grants in the token",
+      "feature": "Mapper: any claims named by path",
+      "leyyo": "exists",
+      "leyyoNote": "`claimsMappers.paths({ permissions, roles, groups })`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Grants in the token"
+    },
+    {
+      "group": "Grants in the token",
+      "feature": "An Entra ID token with too many groups (the overage claim) is an error, never a caller without groups, so a deny rule on a group cannot let its members through",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.claims.groups-overage`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Grants in the token"
+    },
+    {
+      "group": "Grants in the token",
+      "feature": "A provider that knows its identity provider picks the mapper in code",
+      "leyyo": "exists",
+      "leyyoNote": "override `claimsMapper(issuer)`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Grants in the token"
+    },
+    {
+      "group": "Grants in the token",
+      "feature": "The grants of a token are read once per set of claims and again for a renewed token",
+      "leyyo": "exists",
+      "leyyoNote": "`tokenGrants.of(ctx)`; `undefined` without claims, `iss` or a mapper",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Grants in the token"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A route asks that the token names this service as its audience",
+      "leyyo": "exists",
+      "leyyoNote": "`@AllowOwnAudience()`, `SECURITY_RESOURCE_ID`; `AudienceNotAllowedError`",
+      "nest": "partial",
+      "nestNote": "`audience` of the verifier, for every route (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A route accepts only the listed client applications",
+      "leyyo": "exists",
+      "leyyoNote": "`@AllowClient('web', 'mobile')` (`azp`, else `client_id`); `ClientNotAllowedError`",
+      "nest": "absent",
+      "nestNote": "a hand-written guard (security-mono/docs/use-cases.md, Token checks of modern OAuth)",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A route refuses machine tokens",
+      "leyyo": "exists",
+      "leyyoNote": "`@DenyM2m()`; `MachineTokenDeniedError`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A route is for services only: a user token is refused whatever it is granted",
+      "leyyo": "exists",
+      "leyyoNote": "`@RequireM2m()`; `UserTokenDeniedError`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A calling service passes the permission, role and group rules of a route, since it has no user rights",
+      "leyyo": "exists",
+      "leyyoNote": "`@AllowM2m()`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A route refuses tokens that act for somebody else (RFC 8693)",
+      "leyyo": "exists",
+      "leyyoNote": "`@DenyDelegation()`; `DelegationDeniedError`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A route asks for a minimum sign-in strength, by an ordered list of levels",
+      "leyyo": "exists",
+      "leyyoNote": "`@RequireAcr('medium')`, `SECURITY_ACR_LEVELS`; `AuthLevelTooLowError`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A route asks for a sign-in method such as a second factor (RFC 8176)",
+      "leyyo": "exists",
+      "leyyoNote": "`@RequireAmr('mfa', 'hwk')`; `AuthMethodRequiredError`",
+      "nest": "partial",
+      "nestNote": "`@Authenticate({ mfa: true })`: `amr` with `mfa`, `otp` or `hwk`, or a session that completed MFA; no other methods (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A route asks that the user signed in recently",
+      "leyyo": "exists",
+      "leyyoNote": "`@MaxAuthAge(300)` (`auth_time`); `AuthTooOldError`",
+      "nest": "partial",
+      "nestNote": "`maxAge` of the verifier by `iat`, for every route (@nestjs/authentication 1.1.0, `ClaimRules`)",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A route asks for a token bound to its holder (DPoP or mTLS) and checks the proof",
+      "leyyo": "exists",
+      "leyyoNote": "`@RequireBoundToken()`, `verifyBinding(ctx, cnf)`; `TokenNotBoundError`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A bound-token rule without a verifier fails the start: a `cnf` claim alone proves nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.provider.missing-hook`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A route asks for rich authorization details of a type (RFC 9396)",
+      "leyyo": "exists",
+      "leyyoNote": "`@RequireAuthorizationDetails('payment_initiation')`; `AuthorizationDetailsRequiredError`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "A method cancels families of token checks of its class",
+      "leyyo": "exists",
+      "leyyoNote": "`@SkipTokenCheck('audience', 'acr')`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "Each token check has its own error class, so a client tells \"sign in again with MFA\" from \"not your route\"",
+      "leyyo": "exists",
+      "leyyoNote": "ten 403 error classes",
+      "nest": "partial",
+      "nestNote": "`errorCode` of an `AuthenticationError` (`mfa_required`, `email_unverified`) (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "What a machine token is has one definition, and a token without `sub` is not one unless the application says so",
+      "leyyo": "exists",
+      "leyyoNote": "`isMachine(claims)`: `sub` equal to `azp` / `client_id`; `SECURITY_IS_SUBLESS_MACHINE` off",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "An ACR level the configuration does not have never passes: it is an error at start or on the call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.token.unknown-acr`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "Decorators that contradict each other on one route are refused at start, with both names",
+      "leyyo": "exists",
+      "leyyoNote": "`@AllowM2m` against `@RequireAcr`, `@RequireAmr`, `@MaxAuthAge`; `@RequireM2m` against `@DenyM2m` and the same three",
+      "nest": "absent",
+      "nestNote": "nothing checks combinations of guards and metadata (security-mono/docs/use-cases.md, Conflicting decorators fail at start)",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "The propagated context (W3C `baggage`) of a call is taken only from a verified machine token, never from a user",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation.trustCaller` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "nothing reads or judges `baggage` (security-mono/docs/use-cases.md, The context of a call made for a user)",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "Services that call for a user with an exchanged token are named, and only their calls bring the baggage",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_TRUSTED_ACTORS`; the `sub` of the outermost `act`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Token checks"
+    },
+    {
+      "group": "Token checks of modern OAuth",
+      "feature": "Such a call stays the user's: the machine rules still see a user, and nested actors decide nothing",
+      "leyyo": "exists",
+      "leyyoNote": "security-t312, security-t313",
+      "nest": "absent",
+      "source": "security-mono/docs/design.md, The baggage of an exchanged user token"
+    },
+    {
+      "group": "Gates",
+      "feature": "A named condition of the call (work hours, a recent MFA) is written once and put on routes by name",
+      "leyyo": "exists",
+      "leyyoNote": "`@GateHandler('work-hours')`, `gates.register`; `@Gate('work-hours', 'mfa-recent')`",
+      "nest": "exists",
+      "nestNote": "an ability of a policy: `@Can(OfficePolicy, 'workHours')` (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Gates"
+    },
+    {
+      "group": "Gates",
+      "feature": "A closed gate answers 403 and names the first closed one",
+      "leyyo": "exists",
+      "leyyoNote": "`GateClosedError`",
+      "nest": "partial",
+      "nestNote": "403 `Forbidden`; the policy and ability are in `AuthorizationError` and the denial event, for logs only (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Gates"
+    },
+    {
+      "group": "Gates",
+      "feature": "A grant stored as data can carry gates, so the IAM says \"only in work hours\" without code in the data",
+      "leyyo": "exists",
+      "leyyoNote": "`gates.passes(names, scope, action, resource)`; `gates()` of the provider",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Gates"
+    },
+    {
+      "group": "Gates",
+      "feature": "A gate name nobody registered fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.gate.unknown`",
+      "nest": "exists",
+      "nestNote": "an unknown ability does not compile and fails startup (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Gates"
+    },
+    {
+      "group": "Gates",
+      "feature": "A gate given by the provider and by the application too is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.gate.gate-set`",
+      "nest": "absent",
+      "source": "security-mono/docs/design.md, Start checks"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A policy class holds the rules for one kind of record: may this caller do this action on this record",
+      "leyyo": "exists",
+      "leyyoNote": "`@Policy(Order)` with `@Allow(...)` and `@Deny(...)` methods",
+      "nest": "exists",
+      "nestNote": "`@Policy()` classes whose methods are abilities (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "Allow and deny are separate rules: a matching deny always wins, one allow is enough, no match is denied",
+      "leyyo": "exists",
+      "leyyoNote": "`@Allow`, `@Deny`",
+      "nest": "partial",
+      "nestNote": "one boolean per ability; a `before()` hook can decide first (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/src/policy.ts, Policy"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A hook of a policy decides before every ability (an admin passes all but one)",
+      "leyyo": "partial",
+      "leyyoNote": "an `@Allow` rule that lists the actions; no hook before all rules",
+      "nest": "exists",
+      "nestNote": "`PolicyBefore`, `before(user, ability)` (@nestjs/authorization 1.0.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authorization/dist/interfaces/policy-before.interface.d.ts"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A policy is injectable, so its rules use services",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "(@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/src/policy.ts, Policy"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "The policy of a record is found from its class, also for subclasses without one of their own",
+      "leyyo": "exists",
+      "leyyoNote": "`policy.policyOf(cls)`",
+      "nest": "absent",
+      "nestNote": "the caller always names the policy (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/src/policy.ts, Policy"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "What a policy knows about the caller is typed by the application and built once per call",
+      "leyyo": "exists",
+      "leyyoNote": "`PolicySubject` by declaration merging; `@LoadSubject`, `loadSubject(ctx)`",
+      "nest": "exists",
+      "nestNote": "the user of `validate()`, typed by `AuthenticationTypes` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/src/policy.ts, PolicySubject"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "Code asks a policy inside a service: a yes or no, or a 403",
+      "leyyo": "exists",
+      "leyyoNote": "`policy.can(action, record)`, `policy.authorize(action, record)`; `PolicyDeniedError`",
+      "nest": "exists",
+      "nestNote": "`AuthorizationService.can()`, `authorize()`, typed from the ability's signature (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/src/policy.ts, PolicyView"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "Code filters a list of records to the ones the caller may act on",
+      "leyyo": "exists",
+      "leyyoNote": "`policy.filter(action, records)`",
+      "nest": "absent",
+      "nestNote": "a loop over `can()`",
+      "source": "security-mono/workspaces/base/src/policy.ts, PolicyView"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A policy is asked for plain rows of a query too, not only class instances",
+      "leyyo": "exists",
+      "leyyoNote": "`policy.for(Order).can('read', row)`",
+      "nest": "exists",
+      "nestNote": "the subject can be any shape (@nestjs/authorization 1.0.0, `AuthorizationService`)",
+      "source": "security-mono/workspaces/base/src/policy.ts, PolicyEngine"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "One decorator checks whatever a read handler returns against the policy of its record class",
+      "leyyo": "exists",
+      "leyyoNote": "`@Authorize('read')`",
+      "nest": "absent",
+      "nestNote": "`@Can()` runs before the handler with identifiers; record checks are calls of `AuthorizationService` in each service (@nestjs/authorization 1.0.0, `Can`)",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A returned list is filtered to the records the caller may see, or refused as a whole",
+      "leyyo": "exists",
+      "leyyoNote": "`list: 'filter'` (default) or `'deny'`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "The record class of plain objects is named when the output type does not say it",
+      "leyyo": "exists",
+      "leyyoNote": "`@Authorize('read', { record: Order })`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "The check after the handler is refused at start on a route that writes, where the write would commit before the 403",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.policy.authorize-write`; HTTP `GET` and GraphQL query, field, subscription only",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "An answer in a wrapper the check cannot read (`{ data: [...] }`) is refused instead of being checked as one record",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.policy.unknown-wrapper`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "The records inside the fields of a record are checked too, at any depth (a `parent`, an `owner`, `children`)",
+      "leyyo": "exists",
+      "leyyoNote": "security-t347",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A denied record inside a list, a `Set`, a `Map` or a record of records is dropped",
+      "leyyo": "exists",
+      "leyyoNote": "security-t348",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A denied record in a single field drops the nearest list entry above it, so one hidden owner does not refuse a whole list",
+      "leyyo": "exists",
+      "leyyoNote": "security-t367, security-t368",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A denied record in a single field of a single answer is a 403",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A record in a field that the output type, a field rule or a view leaves out is not checked, since it does not leave",
+      "leyyo": "exists",
+      "leyyoNote": "security-t351",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A nested record is judged by the policy of its own class, for the same caller and action",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A type made from a record class (`Partial`, `Pick`, `Omit`, `PickType`) is decided by the policy of that class",
+      "leyyo": "exists",
+      "leyyoNote": "security-t361; `mapped-bases.ts`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A rule that reads a field the returned type left out denies the record instead of deciding on `undefined`",
+      "leyyo": "exists",
+      "leyyoNote": "security-t362; the `$hint` names the field",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "An interface or inferred type that extends a record class is decided by the policies of its parents",
+      "leyyo": "exists",
+      "leyyoNote": "read from `types.json`; security-t373, security-t374",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A field type nothing defines fails the answer, since it could be a record with a policy",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.policy.unknown-type` (500)",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A record of the answer without any policy fails the call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.policy.missing`",
+      "nest": "exists",
+      "nestNote": "`MissingPolicyError`, already at startup for `@Can()` (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A union in the output type is checked for every member",
+      "leyyo": "exists",
+      "leyyoNote": "security-t365",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "The objects of the handler are never changed: what holds a dropped record goes out as a copy of the same class",
+      "leyyo": "exists",
+      "leyyoNote": "security-t349",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "Each record of an answer is asked once, though a hundred rows share it",
+      "leyyo": "exists",
+      "leyyoNote": "by identity; security-t352",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "The rules of an answer run together, at most 256 at a time, so a rule can batch its reads and one answer cannot flood a store",
+      "leyyo": "exists",
+      "leyyoNote": "security-t366",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A denial tells the operator the field and the ways out, and the caller nothing about a record it may not know of",
+      "leyyo": "exists",
+      "leyyoNote": "`$field`, `$hint`, `$fix`; the log tagged `security`",
+      "nest": "partial",
+      "nestNote": "responses never name the policy; the denial event names policy, ability, user and arguments (@nestjs/authorization 1.0.0, `AuthorizationDeniedEvent`)",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "The handler vouches for a field, which then goes out unchecked",
+      "leyyo": "exists",
+      "leyyoNote": "`@Authorize('read', { others: ['owner'] })`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "An answer nested deeper than 64 levels is refused",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "The records of a `Set`, the values of a `Map` and the records of a stream are checked one by one",
+      "leyyo": "exists",
+      "leyyoNote": "security-t315 to security-t317",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A plain object under a key the class does not name is still found as a record when it has the fields of one",
+      "leyyo": "exists",
+      "leyyoNote": "security-t323, security-t343",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "An object that only shares a field name with the record passes (`owner: { id, name }`)",
+      "leyyo": "exists",
+      "leyyoNote": "security-t326",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "Values such as a `Date`, a decimal or an id object pass by what of them can leave (`toJSON`)",
+      "leyyo": "exists",
+      "leyyoNote": "security-t339 to security-t341",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A stream whose reader leaves before the first record is destroyed",
+      "leyyo": "exists",
+      "leyyoNote": "security-t324",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A filtered page answers without `total`, which would count records the caller may not see, and says `more` instead",
+      "leyyo": "exists",
+      "leyyoNote": "`{ items, pagination }`; security-t82, security-t83",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A GraphQL query is checked with every relation its resolver loaded, also one the client did not select",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Policies"
+    },
+    {
+      "group": "Policies on records",
+      "feature": "A policy is replaced in a test by the usual override",
+      "leyyo": "partial",
+      "nest": "exists",
+      "nestNote": "`overrideProvider(OrderPolicy)` replaces what checks run against (@nestjs/authorization 1.0.0, `PolicyRegistry`)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authorization/dist/services/policy-registry.service.d.ts",
+      "leyyoNote": "policy instances come from the container; a test helper for it is not in this repository"
+    },
+    {
+      "group": "Interface DTOs",
+      "feature": "Field rules are given to a DTO written as an interface or a type alias",
+      "leyyo": "exists",
+      "leyyoNote": "`defineShape<OrderDto>('velo.OrderDto', { cost: [CanView(...)] })`",
+      "nest": "absent",
+      "nestNote": "class-transformer needs a class with decorators",
+      "source": "security-mono/workspaces/base/README.md, Interface DTOs"
+    },
+    {
+      "group": "Interface DTOs",
+      "feature": "A policy is written for an interface DTO, by its name",
+      "leyyo": "exists",
+      "leyyoNote": "`@Policy('velo.OrderDto')`; `policy.for<OrderDto>('velo.OrderDto')`",
+      "nest": "exists",
+      "nestNote": "a policy takes any shape; nothing ties it to a type (@nestjs/authorization 1.0.0)",
+      "source": "security-mono/workspaces/base/README.md, Interface DTOs"
+    },
+    {
+      "group": "Interface DTOs",
+      "feature": "A plain object a handler returns is checked as the record its output type names, also in a list, an optional or a generic page",
+      "leyyo": "exists",
+      "leyyoNote": "`@Output('velo.Page<velo.OrderDto>')`, or the signature in `types.json`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Interface DTOs"
+    },
+    {
+      "group": "Interface DTOs",
+      "feature": "A policy that names a type nobody has fails the start, naming the policy",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.policy.unknown-record`; `policy.verify`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Interface DTOs"
+    },
+    {
+      "group": "Field access",
+      "feature": "A field is left out of every answer for callers who may not see it, without an error",
+      "leyyo": "exists",
+      "leyyoNote": "`@CanView({ permission, role, group })`",
+      "nest": "partial",
+      "nestNote": "`@Expose({ groups })` of class-transformer with `ClassSerializerInterceptor`; the groups of a call are set by hand per handler, not from the caller's grants (security-mono/docs/use-cases.md, Field access in both directions)",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "A field is hidden from the callers who hold a role, a group or a permission",
+      "leyyo": "exists",
+      "leyyoNote": "`@DenyView(...)`",
+      "nest": "partial",
+      "nestNote": "`@Exclude()` hides for everyone; per caller only through groups (security-mono/docs/use-cases.md, Field access in both directions)",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Field access",
+      "feature": "Who may give a field its first value",
+      "leyyo": "exists",
+      "leyyoNote": "`@CanSet(...)`",
+      "nest": "absent",
+      "nestNote": "writes are checked by hand (security-mono/docs/use-cases.md, Field access in both directions)",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Field access",
+      "feature": "Who may change a value a field already has",
+      "leyyo": "exists",
+      "leyyoNote": "`@CanUpdate(...)`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Field access",
+      "feature": "Who may empty a field",
+      "leyyo": "exists",
+      "leyyoNote": "`@CanClear(...)`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Field access",
+      "feature": "Who may never set a field",
+      "leyyo": "exists",
+      "leyyoNote": "`@DenySet(...)`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Field access",
+      "feature": "Who may never change a field",
+      "leyyo": "exists",
+      "leyyoNote": "`@DenyUpdate(...)`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Field access",
+      "feature": "Who may never empty a field",
+      "leyyo": "exists",
+      "leyyoNote": "`@DenyClear(...)`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Field access",
+      "feature": "A field rule matches by permission, role or group; any value of a rule is enough, stacked allow rules must all match, a deny wins",
+      "leyyo": "exists",
+      "leyyoNote": "`FieldAccessRule`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/src/field-access.ts, FieldAccessRule"
+    },
+    {
+      "group": "Field access",
+      "feature": "A write of a field the caller may not write is refused with a 403 that names the fields",
+      "leyyo": "exists",
+      "leyyoNote": "`fieldGuard.authorizeWrite(cls, previous, input)`; `FieldAccessDeniedError`",
+      "nest": "package",
+      "nestNote": "`permittedFieldsOf` of `@casl/ability/extra` lists the fields; applying it to a write is the team's code (security-mono/docs/use-cases.md, Field access in both directions)",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "The entity repositories check every write of a caller against the field rules on their own",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/entity` calls `fieldGuard`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "Only a caller's call is checked: jobs and events of other services write as the system",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "A hand-written handler is covered too: its input is checked before it runs, a `POST` as a create, a `PUT` or `PATCH` as a change",
+      "leyyo": "exists",
+      "leyyoNote": "`fieldGuard.authorizeInput`; common-1726",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "A `null` in a change counts as clearing the field, and only where the type of the field takes `null`",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "What a write does to a field is worked out from the record: set, update, clear, or nothing when the value stays the same (deep equal)",
+      "leyyo": "exists",
+      "leyyoNote": "`fieldAccess.operationOf`, `check`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/src/field-access.ts, FieldAccessEngine"
+    },
+    {
+      "group": "Field access",
+      "feature": "The write check goes into nested DTOs: one, a list of them, a record of them",
+      "leyyo": "exists",
+      "leyyoNote": "`Address`, `Address[]`, `Record<string, Address>`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "A denied nested field is named by its path in the error",
+      "leyyo": "exists",
+      "leyyoNote": "`desk.pay`, `team.1.pay`, `byCity.izmir.pay`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "The field rules see the whole call, so a provider that decides by claims or an IAM snapshot decides a field as it decides a route",
+      "leyyo": "exists",
+      "leyyoNote": "security-t206",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "Answers made for another viewer (an export, a mail to a colleague) are judged by that viewer's grants alone",
+      "leyyo": "exists",
+      "leyyoNote": "`fieldGuard.viewerOf`; security-220",
+      "nest": "partial",
+      "nestNote": "`instanceToPlain(value, { groups })` with the groups of that viewer, by hand",
+      "source": "security-mono/docs/design.md, One method per decorator"
+    },
+    {
+      "group": "Field access",
+      "feature": "A class denies every field that has no allow rule, so a field added later is hidden and refused until a rule opens it",
+      "leyyo": "exists",
+      "leyyoNote": "`@FieldAccess({ default: 'deny' })`; nvl-1017",
+      "nest": "partial",
+      "nestNote": "`strategy: 'excludeAll'` of class-transformer hides unexposed fields in answers; nothing for writes",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "Deny is made the default of every class of the application, and one class is opened again",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_FIELD_ACCESS_DEFAULT=deny`; `@FieldAccess({ default: 'open' })`",
+      "nest": "partial",
+      "nestNote": "`ClassSerializerInterceptor` options for the application; answers only",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "Under deny, the key of a record and the id read from the path of the route stay open, so a `PATCH /customers/:id` still works",
+      "leyyo": "exists",
+      "leyyoNote": "`@Key`, `@Path`; security-t384, security-t385",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "A type made from a class (`PickType`, `Partial`, an interface that extends it) keeps the field rules of the fields it has",
+      "leyyo": "exists",
+      "leyyoNote": "security-t379, security-t381",
+      "nest": "partial",
+      "nestNote": "`PickType` and the others of `@nestjs/mapped-types` copy the class-transformer metadata (`inheritTransformationMetadata`); a TypeScript `Partial<T>` has none",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "The permissions of such a type are asked on the resource of the class that wrote the rules",
+      "leyyo": "exists",
+      "leyyoNote": "security-t380",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "In an intersection of two classes each field follows the class it comes from",
+      "leyyo": "exists",
+      "leyyoNote": "security-t382, security-t383",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Field access",
+      "feature": "A deny field rule that meets grants never loaded hides the field and refuses its write, and warns once without a personal id",
+      "leyyo": "exists",
+      "leyyoNote": "security-t208",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Permissions"
+    },
+    {
+      "group": "Field access",
+      "feature": "The field rules hold in an application without a security provider too: a caller without grants gets the ruled fields left out",
+      "leyyo": "exists",
+      "leyyoNote": "security-t303",
+      "nest": "exists",
+      "nestNote": "class-transformer needs no guard",
+      "source": "security-mono/workspaces/base/README.md, Facets"
+    },
+    {
+      "group": "Field access",
+      "feature": "The operations of the field rules are a registered list with texts",
+      "leyyo": "exists",
+      "leyyoNote": "`FieldOperationItems`: `view`, `set`, `update`, `clear`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Decorators"
+    },
+    {
+      "group": "Field access",
+      "feature": "Code reads the rules of a class and asks them itself",
+      "leyyo": "exists",
+      "leyyoNote": "`fieldAccess.rulesOf`, `canView`, `viewerOf`, `check`, `checkInput`, `authorize`",
+      "nest": "partial",
+      "nestNote": "`instanceToPlain` with groups for answers; nothing for writes",
+      "source": "security-mono/workspaces/base/src/field-access.ts, FieldAccessEngine"
+    },
+    {
+      "group": "Facets",
+      "feature": "The access to a field is decided by data of the IAM, not by a rule in code",
+      "leyyo": "exists",
+      "leyyoNote": "`@Facet('salary')`; `facet({ facet, operation, cls, resource, scope })` of the provider",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Facets"
+    },
+    {
+      "group": "Facets",
+      "feature": "A facet nobody answers is closed, and a deny rule of the field still wins over it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Facets"
+    },
+    {
+      "group": "Record markers",
+      "feature": "A field is marked as the owner of the record, who is never denied",
+      "leyyo": "exists",
+      "leyyoNote": "`@Owner()`",
+      "nest": "absent",
+      "nestNote": "modelled by each team (security-mono/docs/use-cases.md, Record rules as query filters)",
+      "source": "security-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Record markers",
+      "feature": "A field is marked as the parent record",
+      "leyyo": "exists",
+      "leyyoNote": "`@Parent()`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Record markers",
+      "feature": "A field is marked as the classification, compared with the clearance of the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`@Classification()`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Record markers",
+      "feature": "A field is marked as a business boundary (a location, a department)",
+      "leyyo": "exists",
+      "leyyoNote": "`@Boundary('location')`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Record markers",
+      "feature": "A class says which records it may be the parent of",
+      "leyyo": "exists",
+      "leyyoNote": "`@ContainsRecord(Task)`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Record markers",
+      "feature": "Code reads the marked fields of a class, with those of its parent classes",
+      "leyyo": "exists",
+      "leyyoNote": "`recordMarking.of(Project)`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Record markers",
+      "feature": "The same marker on two fields is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.record.marker-twice`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Record markers",
+      "feature": "The store guards the marked fields on a caller's writes: changing one needs a permission, an insert takes the caller as owner, a parent must be visible",
+      "leyyo": "partial",
+      "leyyoNote": "applied by `@leyyo/entity`, not by this repository; permission `set-marker`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Record rules",
+      "feature": "A list or report reads only the records the caller may act on, filtered in the query so the paging and the total stay right",
+      "leyyo": "exists",
+      "leyyoNote": "`@AuthorizeQuery('see')`; applied by `@leyyo/security-entity`",
+      "nest": "package",
+      "nestNote": "`accessibleBy` of `@casl/prisma` and `@casl/mongoose`, for those ORMs; not installed here (security-mono/docs/use-cases.md, Record rules as query filters)",
+      "source": "security-mono/workspaces/base/README.md, Record rules"
+    },
+    {
+      "group": "Record rules",
+      "feature": "A read or write of one record the caller may not see answers \"not found\", for update, replace, trash, recover and remove",
+      "leyyo": "exists",
+      "leyyoNote": "`@AuthorizeRecord('update')` (404)",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record rules"
+    },
+    {
+      "group": "Record rules",
+      "feature": "A record is not stored where its writer could not see it (outside the caller's boundaries or classifications)",
+      "leyyo": "exists",
+      "leyyoNote": "403",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record rules"
+    },
+    {
+      "group": "Record rules",
+      "feature": "The conditions of a caller are built as neutral terms a store turns into its query",
+      "leyyo": "exists",
+      "leyyoNote": "`recordAccess.conditions(action, cls)`; `RecordCondition`",
+      "nest": "package",
+      "nestNote": "`rulesToQuery` of `@casl/ability/extra`",
+      "source": "security-mono/workspaces/base/README.md, Record rules"
+    },
+    {
+      "group": "Record rules",
+      "feature": "The provider answers who the caller is for records: everything, nothing, or a subject with tokens, parents, classifications and boundaries",
+      "leyyo": "exists",
+      "leyyoNote": "`recordSubject({ action, cls, markers })`: `'all'`, `'none'` or a `RecordSubject`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record rules"
+    },
+    {
+      "group": "Record rules",
+      "feature": "Every record carries access lists: tokens that may act on it and tokens that never may",
+      "leyyo": "exists",
+      "leyyoNote": "`_auth.allowTokens`, `_auth.denyTokens`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record rules"
+    },
+    {
+      "group": "Record rules",
+      "feature": "A record inherits the allow of chosen parents and always the deny of every parent above it",
+      "leyyo": "exists",
+      "leyyoNote": "`_auth.inheritLineage`, `_auth.lineage`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record rules"
+    },
+    {
+      "group": "Record rules",
+      "feature": "Boundaries are matched as any of the caller's terms, each term on all its models",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record rules"
+    },
+    {
+      "group": "Record rules",
+      "feature": "A class without markers is filtered too, by the access lists",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record rules"
+    },
+    {
+      "group": "Record rules",
+      "feature": "Where a record keeps its access lists is a setting",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordAccessConfig`, `SECURITY_RECORD_ALLOW_TOKENS`, `_DENY_TOKENS`, `_INHERIT_LINEAGE`, `_LINEAGE`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record rules"
+    },
+    {
+      "group": "Record rules",
+      "feature": "A record rule fails the start when no store package applies it, or the provider does not answer who the caller is",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.record.no-applier`, `leyyo.security.provider.missing-hook`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Record rules"
+    },
+    {
+      "group": "Testing",
+      "feature": "Secured routes are tested without a JWT: a test scheme reads the identity of a call from a header",
+      "leyyo": "exists",
+      "leyyoNote": "`TestSecurityProvider` of `@leyyo/security/testing`; `Authorization: Test <credential>`, `TestSecurityProvider.header(identity)`",
+      "nest": "partial",
+      "nestNote": "`overrideGuard` and `overrideProvider` of `@nestjs/testing`, `registerProvider(fake, { replace: true })`; the fake is the team's (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/base/README.md, Testing secured routes"
+    },
+    {
+      "group": "Testing",
+      "feature": "A default identity is given for the calls of a test that carry none",
+      "leyyo": "exists",
+      "leyyoNote": "`.test({ identity })`",
+      "nest": "partial",
+      "nestNote": "the same fake, written by the team",
+      "source": "security-mono/workspaces/base/README.md, Testing secured routes"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test identity carries its claims, permissions, roles, groups and policy subject",
+      "leyyo": "exists",
+      "leyyoNote": "`sub`, `claims`, `permissions`, `roles`, `groups`, `subject`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Testing secured routes"
+    },
+    {
+      "group": "Testing",
+      "feature": "The provider that lets a call be anyone refuses to attach outside tests, development and a developer machine",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.test-provider-outside-tests`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/base/README.md, Testing secured routes"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test replaces the provider the application attaches itself, without changing the application",
+      "leyyo": "exists",
+      "leyyoNote": "`isStandIn: true`; `Provider.isStandIn` of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "`overrideGuard`, `overrideProvider` of `@nestjs/testing` (nvl-1070 note, row 40)",
+      "source": "security-mono/workspaces/base/README.md, Testing secured routes"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test makes a token the running application accepts, in one line",
+      "leyyo": "exists",
+      "leyyoNote": "`jwtTesting.token(claims, { expiresIn, issuer, audience })` of `@leyyo/security-jwt/testing`",
+      "nest": "exists",
+      "nestNote": "`TokenService.issue()` or `JwtSigner` with the module's key; `now` clocks for tests (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Tokens in tests"
+    },
+    {
+      "group": "Testing",
+      "feature": "The token maker runs only in tests and development, and says why when the provider verifies against a key set",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security-jwt.testing.outside-tests`, `.no-provider`, `.no-secret`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/jwt/README.md, Tokens in tests"
+    },
+    {
+      "group": "Testing",
+      "feature": "A store written for the framework's sign-in features is checked by a ready contract test suite",
+      "leyyo": "absent",
+      "leyyoNote": "no such stores in this repository",
+      "nest": "exists",
+      "nestNote": "`authenticationStoreContract` of `@nestjs/authentication 1.1.0/testing`",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/testing/index.d.ts"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A class that runs each call in its own worker thread never gets the provider, its keys or its IAM",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy() @Isolated()` of `@leyyo/core`; common-1683",
+      "nest": "unknown",
+      "nestNote": "no handler isolation in worker threads was found in the installed packages; not checked further",
+      "source": "security-mono/workspaces/base/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The caller of an isolated route is authenticated on the main thread; a refused caller never starts a worker",
+      "leyyo": "exists",
+      "leyyoNote": "tags `authenticates`, `loads-grants`; server-t458",
+      "nest": "unknown",
+      "nestNote": "no handler isolation in worker threads was found in the installed packages; not checked further",
+      "source": "security-mono/workspaces/base/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "Only what the caller proved crosses into the worker, never the token",
+      "leyyo": "exists",
+      "leyyoNote": "`AUTH_SCHEME`, `AUTH_CLAIMS`, `PERMISSIONS`, `ROLES`, `GROUPS`, the caller ids; security-t226",
+      "nest": "unknown",
+      "nestNote": "no handler isolation in worker threads was found in the installed packages; not checked further",
+      "source": "security-mono/workspaces/base/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "In the worker the rules answer from the carried caller, through a stand-in of the provider",
+      "leyyo": "exists",
+      "leyyoNote": "`CarriedSecurityProvider` (internal)",
+      "nest": "unknown",
+      "nestNote": "no handler isolation in worker threads was found in the installed packages; not checked further",
+      "source": "security-mono/workspaces/base/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "An answer the main thread's provider overrides is refused in the worker instead of being answered by a default that could let a deny pass",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.isolated.answer-on-main`; security-t227",
+      "nest": "unknown",
+      "nestNote": "no handler isolation in worker threads was found in the installed packages; not checked further",
+      "source": "security-mono/workspaces/base/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "What needs the provider itself fails closed in a worker",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.isolated.main-thread-only`, `leyyo.security.isolated.grants-not-carried`",
+      "nest": "unknown",
+      "nestNote": "no handler isolation in worker threads was found in the installed packages; not checked further",
+      "source": "security-mono/workspaces/base/README.md, Isolated workers"
+    },
+    {
+      "group": "Classes loaded after the start",
+      "feature": "Every start check runs again over a class that is loaded lazily, before any of it is created or called",
+      "leyyo": "exists",
+      "leyyoNote": "`catalog.onLoaded` of `@leyyo/core`; nine checks, each with its key",
+      "nest": "unknown",
+      "nestNote": "`PolicyRegistry` checks every `@Can()` at startup (@nestjs/authorization 1.0.0); whether a module loaded lazily is checked was not verified",
+      "source": "security-mono/workspaces/base/README.md, Classes loaded after the start"
+    },
+    {
+      "group": "Classes loaded after the start",
+      "feature": "A late class that fails a check never serves: its load fails, is logged with the key of the check, and the next use checks again",
+      "leyyo": "exists",
+      "leyyoNote": "security-t214, security-t216",
+      "nest": "unknown",
+      "nestNote": "`PolicyRegistry` checks every `@Can()` at startup (@nestjs/authorization 1.0.0); whether a module loaded lazily is checked was not verified",
+      "source": "security-mono/workspaces/base/README.md, Classes loaded after the start"
+    },
+    {
+      "group": "Classes loaded after the start",
+      "feature": "Tests load every lazy class before the start, so such a class is found as an eager one",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_LAZY=off`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/base/README.md, Classes loaded after the start"
+    },
+    {
+      "group": "JWT",
+      "feature": "The JWT of a caller is verified by a ready scheme",
+      "leyyo": "exists",
+      "leyyoNote": "`JwtSecurityProvider` of `@leyyo/security-jwt`, on jose (re-exported as `jose`)",
+      "nest": "exists",
+      "nestNote": "`JwtBearerProvider`, `JwtVerifier`, no third-party dependency (@nestjs/authentication 1.1.0); `JwtService.verifyAsync` of `@nestjs/jwt` 12",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The signature is checked by a key of the configured key set, picked by `kid`; key addresses inside the token (`jku`, `x5u`, `x5c`) are never followed",
+      "leyyo": "exists",
+      "leyyoNote": "always on",
+      "nest": "exists",
+      "nestNote": "keys come only from the configured `jwks` or `key` (@nestjs/authentication 1.1.0, `JwksClient.getKey`)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "`alg: none` is never accepted",
+      "leyyo": "exists",
+      "leyyoNote": "always on",
+      "nest": "exists",
+      "nestNote": "(@nestjs/authentication 1.1.0, `JwtVerifierOptions.algorithms`; vs-nest-mono/workspaces/roles/README.md, nvl-t1081)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "A token without `exp` is refused",
+      "leyyo": "exists",
+      "leyyoNote": "always on",
+      "nest": "exists",
+      "nestNote": "`exp` is required by default (@nestjs/authentication 1.1.0, `ClaimRules.required`)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The `typ` header is checked by default (`at+jwt`, RFC 9068), so an ID token is not taken as an access token",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_TYPES`",
+      "nest": "partial",
+      "nestNote": "`type` of the verifier; not checked by default (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "A token with an unknown `crit` header is refused",
+      "leyyo": "exists",
+      "leyyoNote": "always on",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "A small clock difference is allowed for `exp`, `nbf` and `iat`",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_CLOCK_TOLERANCE_SECONDS`, 5 by default",
+      "nest": "exists",
+      "nestNote": "`clockTolerance`, 0 by default (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "The accepted issuers and audiences must be named outside a local run, so a token made for another service is never taken",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_ISSUERS`, `SECURITY_JWT_AUDIENCES`; `ConfigValueError`",
+      "nest": "partial",
+      "nestNote": "required with a key set or a public key, optional with a shared secret; `JwtModule.register({ secret })` of `@nestjs/jwt` checks neither (@nestjs/authentication 1.1.0, `JwtVerifierOptions`; vs-nest-mono/workspaces/roles/README.md, nvl-t406)",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "A shared secret shorter than 32 bytes is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_SECRET`; `ConfigValueError`",
+      "nest": "exists",
+      "nestNote": "refused unless `allowShortSecret`, which warns (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "An algorithm that does not fit the key is refused: an HMAC with a key set, an asymmetric one with a secret",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_ALGORITHMS`; security-t238",
+      "nest": "exists",
+      "nestNote": "\"HS algorithms never with a JWKS\" (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "The accepted algorithms default to what the kind of key allows",
+      "leyyo": "exists",
+      "leyyoNote": "asymmetric for a key set, `HS*` for a secret",
+      "nest": "exists",
+      "nestNote": "(@nestjs/authentication 1.1.0, `JwtVerifierOptions.algorithms`)",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "Only listed client applications are accepted, for the whole service",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_ALLOWED_CLIENTS` (`azp` / `client_id`)",
+      "nest": "absent",
+      "nestNote": "checked in `validate()`",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "No key configured is a developer error with the fix in the log, not a 401",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.jwt.no-key`, on the first verification",
+      "nest": "exists",
+      "nestNote": "a `TypeError` in the constructor of the verifier, at startup (@nestjs/authentication 1.1.0, `JwtVerifier`)",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "A static public key (PEM or key object) verifies tokens without a key set address",
+      "leyyo": "absent",
+      "leyyoNote": "the key is a key set address or an HS256 secret",
+      "nest": "exists",
+      "nestNote": "`key` of `JwtVerifierOptions`; `publicKey` of `@nestjs/jwt` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/interfaces/jwt-options.interface.d.ts"
+    },
+    {
+      "group": "JWT",
+      "feature": "The key is chosen per token by a function of the application",
+      "leyyo": "partial",
+      "leyyoNote": "by `kid` from one key set only",
+      "nest": "exists",
+      "nestNote": "`secretOrKeyProvider` of `@nestjs/jwt` 12",
+      "source": "vs-nest-mono/node_modules/@nestjs/jwt/README.md, Secret / Encryption Key options"
+    },
+    {
+      "group": "JWT",
+      "feature": "The key set address must be `https://` off loopback, in every environment, with no \"insecure\" switch",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.jwt.insecure-jwks-url`; security-t225",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The key set is fetched through the HTTP client of the framework, with no token, correlation id or baggage on the request",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClient` of `@leyyo/http`; security-t144",
+      "nest": "partial",
+      "nestNote": "the platform `fetch`, or one passed as `fetch` (@nestjs/authentication 1.1.0, `JwksClientOptions`)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The key set is kept and fetched again after a set age",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_JWKS_CACHE_MAX_AGE_MS`, 10 minutes",
+      "nest": "exists",
+      "nestNote": "`cacheTtl`, 10 minutes (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "A token with an unknown `kid` fetches the set at once (a key rotation), at most every 30 seconds, so random `kid`s cannot flood the identity provider",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`cooldown`, 30 seconds (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "While the identity provider is down the last good key set is still used, for a bounded time",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_JWKS_STALE_MAX_AGE_MS`, 1 hour",
+      "nest": "partial",
+      "nestNote": "a failed refresh keeps serving the previous keys; no limit is stated (@nestjs/authentication 1.1.0, `JwksClient`)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "Failed fetches of the key set back off (1 second doubling to 60) with jitter, so the pods do not all fetch again at once",
+      "leyyo": "exists",
+      "leyyoNote": "±20 %",
+      "nest": "partial",
+      "nestNote": "retried at most once per `cooldown`; no growing back-off, no jitter (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "Only one fetch of the key set runs at a time",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "concurrent refreshes share one request (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The fetch of the key set has a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_JWKS_TIMEOUT_MS`, 5 seconds",
+      "nest": "exists",
+      "nestNote": "`timeout`, 5 seconds (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "While the last good set is usable, a verification waits at most 500 ms for a refresh, so a hanging identity provider does not hang every call",
+      "leyyo": "exists",
+      "leyyoNote": "security-t304",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "A token whose `kid` is unknown waits for a fetch that is already under way, since it may bring the key",
+      "leyyo": "exists",
+      "leyyoNote": "security-t320",
+      "nest": "exists",
+      "nestNote": "shared in-flight refresh (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "A key set that cannot be fetched is an outage (503), never the fault of the token, so clients do not drop valid tokens",
+      "leyyo": "exists",
+      "leyyoNote": "`KeySetUnavailableError`; security-t158, security-t161",
+      "nest": "exists",
+      "nestNote": "a plain `Error`, so a 500, never a 401 (@nestjs/authentication 1.1.0, `JwksClient`)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "A token with a new `kid` during such an outage answers 503 too, so the client tries again instead of signing in anew",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The address and the status of the failed key set reach the log of the operator and no client",
+      "leyyo": "exists",
+      "leyyoNote": "params of `KeySetUnavailableError`; security-202",
+      "nest": "unknown",
+      "source": "security-mono/docs/design.md, The params of KeySetUnavailableError"
+    },
+    {
+      "group": "JWT",
+      "feature": "An expired token and an invalid one fail with different errors, so a front end knows when to refresh",
+      "leyyo": "exists",
+      "leyyoNote": "`TokenExpiredError`, `TokenInvalidError` (401)",
+      "nest": "exists",
+      "nestNote": "`JwtError`; 401 `token expired` (@nestjs/authentication 1.1.0; vs-nest-mono/workspaces/roles/README.md, nvl-t1122)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "Ended sessions and revoked or used tokens are refused through two hooks",
+      "leyyo": "exists",
+      "leyyoNote": "`isSessionRevoked(sid)`, `isTokenRevoked(jti)`; `TokenRevokedError` (401)",
+      "nest": "exists",
+      "nestNote": "`validate()` returns `null` to reject; sessions and refresh-token families have `revoke()` and `revokeAll()` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The token is read only from the header, never from the query string, and no setting turns that on",
+      "leyyo": "exists",
+      "leyyoNote": "security-t147",
+      "nest": "exists",
+      "nestNote": "the `Authorization` header, and `handshake.auth.token` of socket.io (@nestjs/authentication 1.1.0, `JwtBearerProvider`); `ExtractJwt.fromUrlQueryParameter` exists with passport-jwt (security-mono/docs/use-cases.md, JWT defaults that cannot be weakened)",
+      "source": "security-mono/workspaces/jwt/README.md, Only from the header"
+    },
+    {
+      "group": "JWT",
+      "feature": "A browser WebSocket client authenticates with its first message, never with a token in the URL",
+      "leyyo": "exists",
+      "leyyoNote": "`{ type: 'auth', data: { authorization } }` of `@leyyo/websocket`; security-t152",
+      "nest": "partial",
+      "nestNote": "`WsAuthenticator` on the handshake; socket.io `handshake.auth.token`; cookies for a plain `ws` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Only from the header"
+    },
+    {
+      "group": "JWT",
+      "feature": "The header and its scheme word are settings",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_HEADER`, `SECURITY_JWT_SCHEME`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "One switch refuses every call that needs authentication",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT=off`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "The claims of the verified token are readable anywhere in the call",
+      "leyyo": "exists",
+      "leyyoNote": "`AUTH_CLAIMS`",
+      "nest": "exists",
+      "nestNote": "`@CurrentSession()`, `AuthenticationContext.session` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The user id of the caller is readable anywhere in the call, without passing the request down",
+      "leyyo": "exists",
+      "leyyoNote": "`caller.userId` of `@leyyo/caller` (`sub`)",
+      "nest": "exists",
+      "nestNote": "`AuthenticationContext.user`, `@CurrentUser()` (@nestjs/authentication 1.1.0; vs-nest-mono/workspaces/roles/README.md, nvl-t1086)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The token itself is kept as a secret of the call, to pass it on",
+      "leyyo": "exists",
+      "leyyoNote": "`AUTH_TOKEN`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The client application, the session and the acting party of the token are fields of the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`caller.clientId` (`azp`), `caller.sessionId` (`sid`), `caller.actorId` (`act.sub`)",
+      "nest": "partial",
+      "nestNote": "in the claims of `@CurrentSession()`; no named fields (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The user id is treated as personal data and masked in logs",
+      "leyyo": "exists",
+      "leyyoNote": "`caller.userId`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "A renewed token on an open connection never keeps the session, actor, user, client or groups of the token before it",
+      "leyyo": "exists",
+      "leyyoNote": "every verified token writes all fields; security-t219",
+      "nest": "exists",
+      "nestNote": "each message is authenticated on its own; a refused message forgets the user of the connection (@nestjs/authentication 1.1.0, `AuthenticationGuard`)",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "The shared secret is masked and removed from the environment after it is read",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_SECRET` as a secret of `@leyyo/core` config",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "Settings come from the environment and from code, and code wins",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_JWT_*`; `.jwt({ ... })`; `settings.current`",
+      "nest": "partial",
+      "nestNote": "options of `forRoot()` / `forRootAsync()`; the environment is read by the application (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "A token is verified outside a call too",
+      "leyyo": "exists",
+      "leyyoNote": "`provider.get(JwtSecurityProvider).verify(token)`",
+      "nest": "exists",
+      "nestNote": "`JwtVerifier.verify(token)` (@nestjs/authentication 1.1.0); `JwtService.verifyAsync`",
+      "source": "security-mono/workspaces/jwt/README.md, Settings"
+    },
+    {
+      "group": "JWT",
+      "feature": "A token is read without verifying it",
+      "leyyo": "exists",
+      "leyyoNote": "`jose.decodeJwt` of the re-exported jose",
+      "nest": "exists",
+      "nestNote": "`JwtService.decode` of `@nestjs/jwt` 12",
+      "source": "security-mono/workspaces/jwt/README.md, Setup"
+    },
+    {
+      "group": "JWT",
+      "feature": "Access tokens are signed for clients, with issuer, audience, lifetime, key id and algorithm",
+      "leyyo": "partial",
+      "leyyoNote": "only `jwtTesting.token` for tests; an application signs with the re-exported jose",
+      "nest": "exists",
+      "nestNote": "`TokenService.issue()`, `JwtSigner` (@nestjs/authentication 1.1.0); `JwtService.sign` with `signOptions` of `@nestjs/jwt` 12",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/interfaces/jwt-options.interface.d.ts"
+    },
+    {
+      "group": "JWT",
+      "feature": "Refresh tokens are issued, rotated on each use, and a reused one revokes its whole family",
+      "leyyo": "absent",
+      "leyyoNote": "issuing tokens is left to the identity provider",
+      "nest": "exists",
+      "nestNote": "`TokenService.refresh()`, `RefreshTokenStore`, the reuse event (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/jwt/token.service.d.ts"
+    },
+    {
+      "group": "API keys",
+      "feature": "A partner or machine authenticates with a key in a header, checked by a verifier of the application",
+      "leyyo": "exists",
+      "leyyoNote": "`apiKeyAuth.scheme(verify)` of `@leyyo/security-api-key`; `Api-Key`",
+      "nest": "exists",
+      "nestNote": "`ApiKeyProvider`, `findKey(id)`; `Authorization: Bearer <prefix>_<id>_<secret>` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/api-key/README.md, Setup"
+    },
+    {
+      "group": "API keys",
+      "feature": "A known key gives the call a client, a user when it has one, and claims every other rule can read",
+      "leyyo": "exists",
+      "leyyoNote": "`AUTH_CLAIMS`, `caller.clientId`, `caller.userId`",
+      "nest": "exists",
+      "nestNote": "the user of the key and `ApiKeySession.keyId` (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/api-key/README.md, Setup"
+    },
+    {
+      "group": "API keys",
+      "feature": "An unknown, revoked or expired key answers 401, and the key is never kept or logged",
+      "leyyo": "exists",
+      "leyyoNote": "`CredentialsInvalidError`; security-t228",
+      "nest": "exists",
+      "nestNote": "the provider checks the hash and `expiresAt` itself (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/api-key/README.md, Setup"
+    },
+    {
+      "group": "API keys",
+      "feature": "Keys are kept hashed and looked up by the hash",
+      "leyyo": "exists",
+      "leyyoNote": "`secretMatcher.hash(key)`",
+      "nest": "exists",
+      "nestNote": "`generate()` returns `id` and `hash`; SHA-256, compared in constant time with the same work for an unknown id (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/api-key/README.md, Setup"
+    },
+    {
+      "group": "API keys",
+      "feature": "New keys are generated by the framework, with a prefix that secret scanners find",
+      "leyyo": "absent",
+      "leyyoNote": "the application makes its keys",
+      "nest": "exists",
+      "nestNote": "`ApiKeyProvider.generate()`, `prefix` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/providers/api-key.provider.d.ts"
+    },
+    {
+      "group": "API keys",
+      "feature": "The header the key is read from is a setting",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_API_KEY_HEADER`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/api-key/README.md, Settings"
+    },
+    {
+      "group": "API keys",
+      "feature": "A partner that cannot set headers sends the key in the query; off by default, and warned about at start when turned on",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_API_KEY_QUERY`",
+      "nest": "absent",
+      "nestNote": "no query source (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/api-key/README.md, Settings"
+    },
+    {
+      "group": "API keys",
+      "feature": "Some routes read their key elsewhere: a named scheme with a list of sources (header, query, cookie), the first that holds one winning",
+      "leyyo": "exists",
+      "leyyoNote": "`apiKeyAuth.scheme(verify, { from: [...] })`; `ApiKeySource`",
+      "nest": "absent",
+      "nestNote": "a provider class of the team",
+      "source": "security-mono/workspaces/api-key/README.md, A key read elsewhere on some routes"
+    },
+    {
+      "group": "API keys",
+      "feature": "A key source without a name or of an unknown part fails",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.api-key.wrong-source`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/api-key/README.md, A key read elsewhere on some routes"
+    },
+    {
+      "group": "API keys",
+      "feature": "One switch turns the scheme off",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_API_KEY=off`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/api-key/README.md, Settings"
+    },
+    {
+      "group": "API keys",
+      "feature": "An API key never counts as a second factor",
+      "leyyo": "partial",
+      "leyyoNote": "no rule of its own; `@RequireAmr` refuses it since it has no `amr`",
+      "nest": "exists",
+      "nestNote": "`@Authenticate({ mfa: true })` refuses a key (@nestjs/authentication 1.1.0, `ApiKeyProvider`)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/providers/api-key.provider.d.ts"
+    },
+    {
+      "group": "Basic authentication",
+      "feature": "A tool or internal endpoint authenticates with a user and a password, checked by a verifier of the application",
+      "leyyo": "exists",
+      "leyyoNote": "`basicAuth.scheme(verify)` of `@leyyo/security-basic`",
+      "nest": "package",
+      "nestNote": "passport-http through `@nestjs/passport`, a community strategy (security-mono/docs/use-cases.md, Basic and API keys); no Basic provider in @nestjs/authentication 1.1.0",
+      "source": "security-mono/workspaces/basic/README.md, Setup"
+    },
+    {
+      "group": "Basic authentication",
+      "feature": "A 401 asks with `Basic` and a realm a browser shows; the realm is a setting, quoted and escaped",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_BASIC_REALM`; RFC 7617",
+      "nest": "package",
+      "nestNote": "passport-http has a `realm` option; `AuthGuard` does not write the challenge (security-mono/docs/use-cases.md, A 401 tells the client how to sign in)",
+      "source": "security-mono/workspaces/basic/README.md, Setup"
+    },
+    {
+      "group": "Basic authentication",
+      "feature": "A wrong or malformed credential answers 401, and the password is never kept or logged",
+      "leyyo": "exists",
+      "leyyoNote": "`CredentialsInvalidError`; security-t229",
+      "nest": "package",
+      "nestNote": "passport-http through `@nestjs/passport`, a community strategy (security-mono/docs/use-cases.md, Basic and API keys); no Basic provider in @nestjs/authentication 1.1.0",
+      "source": "security-mono/workspaces/basic/README.md, Setup"
+    },
+    {
+      "group": "Basic authentication",
+      "feature": "Credentials that came over plain HTTP are refused before they are checked, so a wrong client learns at once",
+      "leyyo": "exists",
+      "leyyoNote": "`PlainTextCredentialsError` (403); security-t254",
+      "nest": "absent",
+      "source": "security-mono/workspaces/basic/README.md, Only over TLS"
+    },
+    {
+      "group": "Basic authentication",
+      "feature": "Whether a call came over TLS is known behind an ingress too, from a trusted proxy only",
+      "leyyo": "exists",
+      "leyyoNote": "`requestTls` of `@leyyo/core`; `CALLER_IP_TRUSTED_PROXIES`",
+      "nest": "absent",
+      "source": "security-mono/workspaces/basic/README.md, Only over TLS"
+    },
+    {
+      "group": "Basic authentication",
+      "feature": "A developer machine only gets a warning, and a deploy on a trusted network states its reason to allow it",
+      "leyyo": "exists",
+      "leyyoNote": "`IS_LOCAL`; `SECURITY_BASIC_PLAIN_TEXT_REASON`; security-t255",
+      "nest": "absent",
+      "source": "security-mono/workspaces/basic/README.md, Only over TLS"
+    },
+    {
+      "group": "Basic authentication",
+      "feature": "The header is a setting (`Proxy-Authorization`), and one switch turns the scheme off",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_BASIC_HEADER`, `SECURITY_BASIC`; `basicAuth.settings.configure`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/basic/README.md, Settings"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "Any Passport strategy (OAuth 2.0, OpenID Connect) signs users in, used by name",
+      "leyyo": "exists",
+      "leyyoNote": "`passportSignIn.use('acme', strategy)` of `@leyyo/security-passport`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/passport` runs the Passport strategies (security-mono/docs/use-cases.md, Passport strategies and claims mappers); not installed in the comparison repository",
+      "source": "security-mono/workspaces/passport/README.md, Setup"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "The strategies run on every server provider, not only Express and Fastify",
+      "leyyo": "exists",
+      "leyyoNote": "an Express-like request made from the call; `PassportRequest`",
+      "nest": "partial",
+      "nestNote": "Express or Fastify only (security-mono/docs/use-cases.md, Passport strategies and claims mappers)",
+      "source": "security-mono/workspaces/passport/README.md, Setup"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "No session middleware and no shared session store are needed between the start and the callback: the state travels in one encrypted cookie",
+      "leyyo": "exists",
+      "leyyoNote": "A256GCM; `SECURITY_PASSPORT_SECRET`",
+      "nest": "partial",
+      "nestNote": "with `@nestjs/passport`, `express-session` and a shared store (security-mono/docs/use-cases.md, Passport strategies and claims mappers); the OIDC client of @nestjs/authentication 1.1.0 keeps its transaction in a cookie and an `OidcStateStore`",
+      "source": "security-mono/workspaces/passport/README.md, Setup"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "The state cookie is `HttpOnly`, `Secure` and `SameSite=Lax`; `none` for a `form_post` callback",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_PASSPORT_COOKIE_NAME`, `_PATH`, `_SAME_SITE`",
+      "nest": "partial",
+      "nestNote": "`__Host-oidc_tx`, `secure` by default, always `Lax` (@nestjs/authentication 1.1.0, `OidcOptions.cookie`)",
+      "source": "security-mono/workspaces/passport/README.md, Settings"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "A started sign-in expires",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_PASSPORT_STATE_MAX_AGE_SECONDS`, 10 minutes",
+      "nest": "exists",
+      "nestNote": "`transactionTtl`, 10 minutes (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/passport/README.md, Settings"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "A forged or replayed callback is refused, and the cookie is deleted once used",
+      "leyyo": "exists",
+      "leyyoNote": "a cookie that does not decrypt or expired is no state",
+      "nest": "exists",
+      "nestNote": "`state`, `nonce` and a PKCE verifier per transaction (@nestjs/authentication 1.1.0, `OidcTransaction`)",
+      "source": "security-mono/workspaces/passport/README.md, Settings"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "One step of a sign-in has a time limit; past it the answer is 502, the fault of the provider and not of the user",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_PASSPORT_TIMEOUT_MS`, 30 seconds; `SignInUnavailableError`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/passport/README.md, Settings"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "A refusal of the identity provider and a cancelled sign-in are a 401 of their own",
+      "leyyo": "exists",
+      "leyyoNote": "`SignInFailedError`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/passport/README.md, Setup"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "The redirect to the identity provider is answered with `Cache-Control: no-store`",
+      "leyyo": "exists",
+      "leyyoNote": "`SignInResult` `redirect`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/passport/README.md, Setup"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "The identity that signed in is handed to the application, which opens its own session or token",
+      "leyyo": "exists",
+      "leyyoNote": "`FEDERATED_IDENTITY`; `{ strategy, user, info }`",
+      "nest": "exists",
+      "nestNote": "`OidcAccountResolver` maps the identity to a user; the module opens the session (@nestjs/authentication 1.1.0)",
+      "source": "security-mono/workspaces/passport/README.md, Setup"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "Mistakes of the setup have their own errors: a name twice, a name that is not kebab-case, an unknown strategy, a call outside HTTP",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.security.passport.*` (five keys)",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/passport/README.md, Developer errors"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "A cookie secret shorter than 32 bytes is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`ConfigValueError`",
+      "nest": "unknown",
+      "source": "security-mono/workspaces/passport/README.md, Settings"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "A Passport strategy authenticates every request through a guard (passport-jwt, passport-local, passport-http-bearer)",
+      "leyyo": "partial",
+      "leyyoNote": "strategies run in the sign-in routes; a request scheme is written as `{ extract, verify }`",
+      "nest": "exists",
+      "nestNote": "`AuthGuard(name)` and `PassportStrategy` of `@nestjs/passport` (security-mono/docs/use-cases.md, Several schemes); not installed in the comparison repository",
+      "source": "security-mono/docs/use-cases.md, Passport strategies and claims mappers"
+    },
+    {
+      "group": "Federated sign-in",
+      "feature": "An OpenID Connect client of its own: discovery, PKCE, nonce, ID token check, presets for Google, Microsoft and GitHub, linking a provider to a signed-in user",
+      "leyyo": "partial",
+      "leyyoNote": "through Passport strategies; no client of its own, no presets",
+      "nest": "exists",
+      "nestNote": "`OidcService`, `google()`, `microsoft()`, `github()`, `OidcStartOptions.link` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/oidc/oidc.presets.d.ts"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "Passwords are hashed and checked, with the same answer time for an unknown user",
+      "leyyo": "absent",
+      "leyyoNote": "the README points to a password hash library",
+      "nest": "exists",
+      "nestNote": "`PasswordHasher` (scrypt, `needsRehash`) (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/services/password-hasher.service.d.ts"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "Server-side sessions in a cookie, with idle and absolute lifetimes, rotation, and a list of devices to revoke",
+      "leyyo": "absent",
+      "leyyoNote": "sign-in belongs to the identity provider or the product; not in the framework",
+      "nest": "exists",
+      "nestNote": "`SessionCookieProvider`, `SessionService`, `SessionOptions` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/interfaces/session.interface.d.ts"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "A cookie session is not taken on a cross-origin unsafe request (a CSRF defence)",
+      "leyyo": "absent",
+      "leyyoNote": "sign-in belongs to the identity provider or the product; not in the framework",
+      "nest": "exists",
+      "nestNote": "`session.trustedOrigins` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/session/session-cookie.provider.d.ts"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "A TOTP second factor with recovery codes, a lockout after failed codes, and secrets encrypted at rest",
+      "leyyo": "absent",
+      "leyyoNote": "sign-in belongs to the identity provider or the product; not in the framework",
+      "nest": "exists",
+      "nestNote": "`MfaService`, `MfaOptions` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/interfaces/mfa-options.interface.d.ts"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "Sign-in by a magic link or an emailed code",
+      "leyyo": "absent",
+      "leyyoNote": "sign-in belongs to the identity provider or the product; not in the framework",
+      "nest": "exists",
+      "nestNote": "`MagicLinkService`, `MagicLinkHandler` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/README.md, Description"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "Sign-in with passkeys (WebAuthn)",
+      "leyyo": "absent",
+      "leyyoNote": "sign-in belongs to the identity provider or the product; not in the framework",
+      "nest": "exists",
+      "nestNote": "`PasskeyService` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/README.md, Description"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "Email verification, and a route option that asks for a verified address",
+      "leyyo": "absent",
+      "leyyoNote": "sign-in belongs to the identity provider or the product; not in the framework",
+      "nest": "exists",
+      "nestNote": "`EmailVerificationService`; `@Authenticate({ verifiedEmail: true })` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/README.md, Description"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "Password reset by link or code",
+      "leyyo": "absent",
+      "leyyoNote": "sign-in belongs to the identity provider or the product; not in the framework",
+      "nest": "exists",
+      "nestNote": "`PasswordResetService`, `PasswordResetHandler` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/README.md, Description"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "A sign-in that ends in a browser continues in a client that keeps tokens (a handoff)",
+      "leyyo": "absent",
+      "leyyoNote": "sign-in belongs to the identity provider or the product; not in the framework",
+      "nest": "exists",
+      "nestNote": "`HandoffService` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/README.md, Description"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "Production refuses to start on in-memory stores of sessions and tokens unless told to",
+      "leyyo": "absent",
+      "leyyoNote": "no such stores",
+      "nest": "exists",
+      "nestNote": "`allowInMemoryStorage`, `AuthenticationStorage.registerSource()` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/interfaces/authentication-module-options.interface.d.ts"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "Sign-ins, sign-outs, failed second factors and reused refresh tokens are published as events",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`AuthenticationEvents` (@nestjs/authentication 1.1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/dist/index.d.ts"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "Every denial of a rule is published as an event, for an audit log or metrics, also on a diagnostics channel",
+      "leyyo": "partial",
+      "leyyoNote": "log lines tagged `security` for denied records and fields; no event stream; a 401 or 403 of a route logs nothing (vs-nest-mono/workspaces/roles/README.md, nvl-t413)",
+      "nest": "exists",
+      "nestNote": "`AuthorizationEvents.events$`, `nestjs:authorization:denied` (@nestjs/authorization 1.0.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/authorization/dist/events/authorization-events.service.d.ts"
+    },
+    {
+      "group": "Sign-in features NestJS ships",
+      "feature": "Rules are data with conditions that can be sent to a front end (the same rules hide a button)",
+      "leyyo": "absent",
+      "leyyoNote": "rules are code; facets and gates of a product decide by data on the server",
+      "nest": "package",
+      "nestNote": "`@casl/ability` 7: `AbilityBuilder`, conditions in MongoDB style, `packRules`; the documentation names it for authorization",
+      "source": "vs-nest-mono/node_modules/@casl/ability/README.md"
+    }
+  ]
+}

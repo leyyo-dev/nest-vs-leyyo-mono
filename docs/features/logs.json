@@ -1,0 +1,119 @@
+[
+  {
+    "feature": "JSON log lines an index takes as they are",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`ConsoleLogger({ json: true })`, the fields as the argument after the message",
+    "source": "workspaces/logs/README.md, nvl-t783, nvl-t1094"
+  },
+  {
+    "feature": "Lines in Elastic Common Schema, with the index template of their fields",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/log-ecs`, `buildTemplate()`",
+    "nest": "package",
+    "nestNote": "nestjs-pino with `@elastic/ecs-pino-format`; the request stays `req.*`, the trace `trace_id`; no template",
+    "source": "workspaces/logs/README.md, What the rows show; The template of `@leyyo/log-ecs`"
+  },
+  {
+    "feature": "The correlation id on every line of a call, carried over HTTP and the broker",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "nestjs-pino's `genReqId` for the lines inside an HTTP request; passed on and logged by hand elsewhere (12 lines here)",
+    "source": "workspaces/logs/README.md, One request across two services"
+  },
+  {
+    "feature": "Trace and span ids on the line",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/app-otel`",
+    "nest": "package",
+    "nestNote": "OpenTelemetry's pino instrumentation with nestjs-pino; none on NestJS's own logger",
+    "source": "workspaces/logs/README.md, nvl-t786, nvl-t1094"
+  },
+  {
+    "feature": "The route template, method and path as fields of the line",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "through nestjs-pino the path as called and the method; no template",
+    "source": "workspaces/logs/README.md, nvl-t787"
+  },
+  {
+    "feature": "The status of every request as a filterable field",
+    "leyyo": "partial",
+    "leyyoNote": "the access line (`SERVER_SHOULD_LOG_ACCESS`, on in development only) has it as an application value, a text under ECS; no line for a 201 or a 422 by default",
+    "nest": "package",
+    "nestNote": "pino-http through nestjs-pino: `http.response.status_code`",
+    "source": "workspaces/logs/README.md, nvl-t788, nvl-t791; server-mono/docs/design.md"
+  },
+  {
+    "feature": "The cause chain of an error as fields of its own",
+    "leyyo": "partial",
+    "leyyoNote": "one JSON text, `ctx.causes`, and the stack with `Caused by`",
+    "nest": "exists",
+    "nestNote": "`error.cause.*` of the JSON logger",
+    "source": "workspaces/logs/README.md, nvl-t790"
+  },
+  {
+    "feature": "The user of the call on every line, clear only where the mapping asks",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "`customProps` of nestjs-pino, on the last line of a request",
+    "source": "workspaces/logs/README.md, nvl-t793"
+  },
+  {
+    "feature": "Personal data masked by the field's declaration (`@Pii`, `@Secret`), not by paths",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`redact` paths of `ConsoleLogger`; a value logged under another name is clear",
+    "source": "common-mono/docs/use-cases.md, Logs that mask personal data everywhere; workspaces/logs/README.md, nvl-t795"
+  },
+  {
+    "feature": "E-mail addresses, phone numbers and tokens masked by their shape under any key",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, Logs that mask personal data everywhere; workspaces/conflict/README.md, nvl-t312"
+  },
+  {
+    "feature": "Lines of a broker listener and a cron run with their own fields (topic, group, offset; run id, outcome)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "what the handler writes",
+    "source": "workspaces/logs/README.md, nvl-t796, nvl-t797"
+  },
+  {
+    "feature": "Service name, version and environment on every line",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "`service.name` through `ecsFormat`; NestJS's own logger writes the pid",
+    "source": "workspaces/logs/README.md, nvl-t794"
+  },
+  {
+    "feature": "The application's own values as fields of the index, one per key",
+    "leyyo": "partial",
+    "leyyoNote": "one JSON text unless mapped by name (`to.field`, `to.label`), by decision",
+    "nest": "exists",
+    "source": "workspaces/logs/README.md, Left as it is, on purpose"
+  },
+  {
+    "feature": "A line for a request the client got wrong (4xx)",
+    "leyyo": "partial",
+    "leyyoNote": "at `debug`, or the access line; nothing at `info`",
+    "nest": "package",
+    "nestNote": "pino-http's `request errored`; NestJS's own logger writes none",
+    "source": "workspaces/logs/README.md, nvl-t791"
+  },
+  {
+    "feature": "Levels per logger name, changed while the service runs",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/log-levels`",
+    "nest": "partial",
+    "nestNote": "`logLevels` for the whole logger",
+    "source": "log-mono/workspaces/levels/README.md; node_modules/@nestjs/common/services/console-logger.service.d.ts"
+  },
+  {
+    "feature": "Writers as packages: stdout, console (edge runtimes), pino, OTLP",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a custom `LoggerService`; the writers are community packages",
+    "source": "log-mono/workspaces"
+  }
+]

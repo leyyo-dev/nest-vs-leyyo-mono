@@ -1,0 +1,97 @@
+{
+  "types-generic-page-validation": {
+    "kind": "same",
+    "why": "Both check every item of the page against its type and name the bad item by its path. Leyyo reads the type argument of `HttpList<Bike>` at runtime; NestJS gets the same from a mixin factory with `@ValidateNested({ each: true })` and `@Type`, one named class per item type. Leyyo also writes a `warn` line for a dropped key.",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, nvl-t186, nvl-t188"
+  },
+  "types-openapi-per-item": {
+    "kind": "same",
+    "why": "Both documents have one schema per item type with typed items: Leyyo names the schema by its type arguments, NestJS by the named class written per item type (the cost of that class is the row types-page-one-class).",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, The OpenAPI documents, nvl-t191, nvl-t192"
+  },
+  "types-coercion": {
+    "kind": "same",
+    "why": "Both read a JSON body strictly: a text where a boolean or an integer is declared is refused, not cast.",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, nvl-t200"
+  },
+  "types-trailing-space": {
+    "kind": "default",
+    "why": "Both take the name. Leyyo's `PlainText` type trims a text; class-validator leaves it as sent. On NestJS the same takes a `@Transform` on the field (or `.trim()` in a zod schema); on Leyyo a type that does not trim.",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, nvl-t197, nvl-t1124"
+  },
+  "types-page-one-class": {
+    "kind": "design",
+    "why": "Leyyo keeps the type argument of a generic class at runtime and ships the list answer `HttpList<T>`, so a use is one decorator. TypeScript erases `T` for NestJS, so its documentation writes a factory and one named class per item type (39 lines in 2 files here).",
+    "verdict": "leyyo",
+    "source": "workspaces/types/README.md, Where Leyyo is ahead; Code; nvl-t191, nvl-t193"
+  },
+  "types-answer-cut": {
+    "kind": "design",
+    "why": "Leyyo casts every answer to its declared type, per item, and logs the keys it dropped. On the documented class row NestJS sends what the handler returns; the cut needs `ClassSerializerInterceptor`, `excludeExtraneousValues` and `@Expose()` on every field. NestJS's Standard Schema row (zod) cuts the answer to its schema too.",
+    "protects": "A stored `passwordHash` or `costCents` that the handler returns by mistake does not leave the service.",
+    "verdict": "leyyo",
+    "source": "workspaces/types/README.md, nvl-t189, nvl-t190"
+  },
+  "types-one-declaration": {
+    "kind": "same",
+    "why": "On both a field is declared once and gives the check, the cut of the answer and the OpenAPI schema: Leyyo from a `@Field` or the interface, NestJS 12 from a zod schema on the parameter. NestJS's class row writes the limits twice (class-validator and `@ApiProperty`).",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, The zod row; nvl-t192, nvl-t1124, nvl-t1127"
+  },
+  "types-interface-dto": {
+    "kind": "same",
+    "why": "Both refuse the five bad values, each named, and drop the undeclared `isAdmin`: Leyyo from the interface (7 lines, no decorator, through the record of `leyyo extract`), NestJS from a class with class-validator decorators (19 lines). The statuses differ, 422 and 400.",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, Which row scores (nvl-1066); nvl-t197, nvl-t198"
+  },
+  "types-interface-as-rule": {
+    "kind": "same",
+    "why": "Two ways to the same end. Leyyo writes the TypeScript interface and derives the rule, which takes the build step `leyyo extract` and a generated file that is committed. NestJS writes a zod schema and derives the type, with no generated file. Each has one source for type and rule.",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, The zod row; The generation step of Leyyo; nvl-t202, nvl-t1124"
+  },
+  "types-typia-items": {
+    "kind": "same",
+    "why": "Both refuse the bad item at its path. The NestJS side is typia with nestia, a community package, not NestJS itself.",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, Results: the generic page; Results: an interface as the DTO"
+  },
+  "types-typia-cut": {
+    "kind": "same",
+    "why": "Both cut the answer to the declared fields of each item. The NestJS side is typia with nestia, a community package, not NestJS itself.",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, Results: the generic page; Results: an interface as the DTO"
+  },
+  "types-typia-interface": {
+    "kind": "same",
+    "why": "Both validate the interface as it is written: Leyyo through the record of `leyyo extract`, typia through a compiler transform. The NestJS side is typia with nestia, a community package, not NestJS itself.",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, Results: the generic page; Results: an interface as the DTO"
+  },
+  "types-typia-document": {
+    "kind": "same",
+    "why": "Both documents have one schema per item type, with the limits from the type. The NestJS side is typia with nestia, a community package, not NestJS itself.",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, Results: the generic page; Results: an interface as the DTO"
+  },
+  "types-zod-listing": {
+    "kind": "same",
+    "why": "On the listing both validate and trim as declared, drop `isAdmin`, cut the answer and document the body with formats and limits. Leyyo needs a generated file for the interface; the zod row needs none.",
+    "verdict": "equal",
+    "source": "workspaces/types/README.md, The zod row, nvl-t1124 to nvl-t1127"
+  },
+  "types-zod-null": {
+    "kind": "chosen",
+    "why": "Leyyo reads `null` for an optional field as the field left out, so the handler's default applies, and logs nothing. The zod schema of the NestJS row refuses it with 400. NestJS's class row answers 201 with `null`.",
+    "buys": "A client that sends `null` for \"not set\", as many do, is not refused, and the log gets no line per such request.",
+    "nestProtects": "The 400 of the zod row tells the client that its `null` was not taken; on Leyyo the client is not told.",
+    "decision": "common-mono/workspaces/core/README.md, the paragraph on a `null` for an optional declared field (decided with common-1751)",
+    "verdict": "none",
+    "verdictWhy": "A lenient and a strict reading of `null`, each chosen; neither fails, and the README calls the 400 the clearer answer.",
+    "source": "workspaces/types/README.md, Where Leyyo is weaker than expected; nvl-t201, nvl-t1126"
+  }
+}

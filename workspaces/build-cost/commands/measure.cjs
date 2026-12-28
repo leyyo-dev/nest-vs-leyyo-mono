@@ -1,5 +1,5 @@
 'use strict';
-// Times the builds of the topic: `leyyo gen` + tsc against `nest build` on tsc and on SWC (with
+// Times the builds of the topic: `leyyo extract` + tsc against `nest build` on tsc and on SWC (with
 // and without its type check), for the same application at two sizes, one command at a time.
 //
 //   node workspaces/build-cost/commands/measure.cjs            # 20 and 200 areas, 7 runs per row
@@ -117,7 +117,7 @@ function rowsOf(leyyo, nest) {
       id: 'leyyo-build-cold',
       group: 'Cold build',
       side: 'Leyyo',
-      label: '`npm run build`: `leyyo gen`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`',
+      label: '`npm run build`: `leyyo extract`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`',
       prepare: () => rm(leyyo, 'dist'),
       run: () => time(leyyo, 'npm', ['run', 'build']),
     },
@@ -243,26 +243,26 @@ function rowsOf(leyyo, nest) {
       id: 'leyyo-gen-check',
       group: 'Type check only',
       side: 'Leyyo',
-      label: '`leyyo gen --check`, the first step of `npm run check` of `leyyo new`',
-      prepare: () => must(leyyo, bin('leyyo'), ['gen']),
-      run: () => time(leyyo, bin('leyyo'), ['gen', '--check']),
+      label: '`leyyo extract --check`, the first step of `npm run check` of `leyyo new`',
+      prepare: () => must(leyyo, bin('leyyo'), ['extract']),
+      run: () => time(leyyo, bin('leyyo'), ['extract', '--check']),
     },
-    // --- leyyo gen alone
+    // --- leyyo extract alone
     {
       id: 'leyyo-gen-cold',
-      group: '`leyyo gen` alone',
+      group: '`leyyo extract` alone',
       side: 'Leyyo',
-      label: '`leyyo gen`, its type records deleted before',
+      label: '`leyyo extract`, its type records deleted before',
       prepare: () => rm(leyyo, 'src/assets/leyyo'),
-      run: () => time(leyyo, bin('leyyo'), ['gen']),
+      run: () => time(leyyo, bin('leyyo'), ['extract']),
     },
     {
       id: 'leyyo-gen-again',
-      group: '`leyyo gen` alone',
+      group: '`leyyo extract` alone',
       side: 'Leyyo',
-      label: '`leyyo gen` again, nothing changed',
-      prepare: () => must(leyyo, bin('leyyo'), ['gen']),
-      run: () => time(leyyo, bin('leyyo'), ['gen']),
+      label: '`leyyo extract` again, nothing changed',
+      prepare: () => must(leyyo, bin('leyyo'), ['extract']),
+      run: () => time(leyyo, bin('leyyo'), ['extract']),
     },
     // --- the other steps of the Leyyo build
     {
@@ -329,7 +329,10 @@ function outputs(leyyo, nest) {
   return found;
 }
 
-/** The files `leyyo gen` writes, with what is in them. */
+/** How many records are the application's own; those of the installed packages are merged in. */
+const own = (records) => Object.keys(records ?? {}).filter((k) => !k.startsWith('leyyo.')).length;
+
+/** The files `leyyo extract` writes, with what is in them. */
 function genFiles(leyyo) {
   const files = [];
   const records = path.join(leyyo, 'src/assets/leyyo/types.json');
@@ -338,13 +341,14 @@ function genFiles(leyyo) {
     files.push({
       file: 'src/assets/leyyo/types.json',
       bytes: fs.statSync(records).size,
-      holds: `${String(Object.keys(json.types ?? {}).length)} types, ${String(Object.keys(json.handlers ?? {}).length)} handler signatures`,
+      holds: `${String(own(json.types))} types, ${String(own(json.handlers))} handler signatures`,
     });
   }
-  for (const name of fs.readdirSync(path.join(leyyo, 'src')).filter((f) => f.endsWith('.gen.ts'))) {
-    const text = fs.readFileSync(path.join(leyyo, 'src', name), 'utf8');
+  const gen = path.join(leyyo, 'src/leyyo/gen');
+  for (const name of fs.existsSync(gen) ? fs.readdirSync(gen) : []) {
+    const text = fs.readFileSync(path.join(gen, name), 'utf8');
     files.push({
-      file: `src/${name}`,
+      file: `src/leyyo/gen/${name}`,
       bytes: text.length,
       holds: `${String((text.match(/lazyRecords\.register/g) ?? []).length)} records of @Lazy() classes`,
     });
@@ -449,7 +453,7 @@ function outputTable(results, out) {
 }
 
 function genTable(results, out) {
-  out.push('### What `leyyo gen` writes', '');
+  out.push('### What `leyyo extract` writes', '');
   out.push('| Areas | File | Size | Holds |');
   out.push('| --- | --- | --- | --- |');
   for (const r of results) {

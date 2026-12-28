@@ -1,5 +1,5 @@
 // The SDK of the inventory service as its callers install it: the contract, its DTOs and its errors.
-import '../guard.ts';
+import '../leyyo/guard.ts';
 
 export { InventoryApi } from './inventory.api.ts';
 export { OutOfStockError } from './out-of-stock.error.ts';

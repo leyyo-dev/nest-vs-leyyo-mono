@@ -1,0 +1,38 @@
+{
+  "footprint-first-answer": {
+    "kind": "design",
+    "why": "Leyyo's core ships as a few bundled ES modules (its import went from 63 ms to 25 ms) and the application loads 1,235 files of 31 packages against 4,396 files of 99. The two applications are as their generators make them: `nest new` also wires `@nestjs/observe` and its instrument into the application, and `leyyo new` wires nothing like it.",
+    "verdict": "none",
+    "verdictWhy": "The NestJS application also loads the `@nestjs/observe` instrument that `nest new` adds; the README has no figure without it, so the 58 ms are not on the same work.",
+    "pending": "All timing rows are being measured again.",
+    "source": "workspaces/footprint/README.md, Method and Results (2026-12-27); workspaces/first-endpoint/README.md, Wired to a hosted service"
+  },
+  "footprint-packages-prod": {
+    "kind": "design",
+    "why": "Leyyo's runtime packages bundle most of what they need and depend on few others; a NestJS application brings Express and its tree, and `nest new` adds `@nestjs/observe`. The README does not say how many of the 99 come from each.",
+    "verdict": "leyyo",
+    "source": "workspaces/footprint/README.md, Results (2026-12-27), Method step 1"
+  },
+  "footprint-size-prod": {
+    "kind": "design",
+    "why": "Fewer packages, each bundled. Leyyo's figure holds 0.9 MB of source maps of the core, shipped so that the `where` of an error is a line of the source; NestJS ships none. The same day, one core version earlier (2.0.317), the two were equal: 11.2 against 11.3 MB.",
+    "verdict": "leyyo",
+    "source": "workspaces/footprint/README.md, Results (2026-12-27)"
+  },
+  "footprint-size-all": {
+    "kind": "chosen",
+    "why": "Leyyo's build tooling is the difference: `@leyyo/build` and `@leyyo/cli-runner` bring `@leyyo/cli-manifest` and ts-morph (12.5 MB), and esbuild (10.4 MB) and tsx come for the bundle and `npm run dev`. NestJS has no extraction step and needs none of them. Nothing of it is installed in production.",
+    "buys": "The extraction of the types and the manifest of the application (types readable at runtime, checks at build time), a one-file bundle and the dev loop.",
+    "decision": "~/.claude/orgs/leyyo/base/product.md, prd.10.7 (the extraction step and the manifest are the price of the design)",
+    "verdict": "none",
+    "verdictWhy": "The 22 MB are dev tooling that pays for the extraction and the manifest, which NestJS does not have; the runtime install, the same work, is the other row.",
+    "source": "workspaces/footprint/README.md, Results (2026-12-27), With the dev tooling Leyyo is 22 MB larger",
+    "protects": "`leyyo extract` reads every type and decorator at build time and stops the build on a wrong one (a union that cannot be told apart, a decorator in the wrong place); without the tooling these would be found at the start or in production."
+  },
+  "footprint-memory": {
+    "kind": "same",
+    "why": "Both hold about the same memory at the first answer; the figure moved by more than the gap between runs (116 vs 118, 130 vs 116, 95 vs 99 MB).",
+    "verdict": "equal",
+    "source": "workspaces/footprint/README.md, Memory"
+  }
+}

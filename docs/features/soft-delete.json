@@ -1,0 +1,110 @@
+[
+  {
+    "feature": "A delete that hides the record instead of removing it",
+    "leyyo": "exists",
+    "leyyoNote": "an entity has it unless `softDelete: false`",
+    "nest": "exists",
+    "nestNote": "`@DeleteDateColumn` and `softDelete` of TypeORM through `@nestjs/typeorm`",
+    "source": "workspaces/soft-delete/README.md, nvl-t622"
+  },
+  {
+    "feature": "Reads, lists, counts and filters hide deleted records",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/soft-delete/README.md, nvl-t622 to nvl-t624, nvl-t636"
+  },
+  {
+    "feature": "Restoring a deleted record",
+    "leyyo": "absent",
+    "leyyoNote": "gone since `@leyyo/entity` 2.0.136; a product attaches it through the entity hooks",
+    "nest": "exists",
+    "nestNote": "`restore` of TypeORM; the route is the application's",
+    "source": "workspaces/soft-delete/README.md, On the versions of 2026-12-24; Left as it is, on purpose"
+  },
+  {
+    "feature": "Listing the deleted records",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`find({ withDeleted: true })`",
+    "source": "workspaces/soft-delete/README.md, nvl-t632"
+  },
+  {
+    "feature": "Deleted records removed for good after a retention time",
+    "leyyo": "exists",
+    "leyyoNote": "5 minutes by default; `EntityWorker` or `@leyyo/entity-trash`",
+    "nest": "absent",
+    "nestNote": "a cron job of the application",
+    "source": "workspaces/soft-delete/README.md, Not measured, \"The purge of old trash\"; entity-mono/workspaces/trash/README.md"
+  },
+  {
+    "feature": "A write to a deleted record is refused",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "`update` and the query builder's `UPDATE` change the deleted row",
+    "source": "workspaces/soft-delete/README.md, nvl-t637"
+  },
+  {
+    "feature": "A unique value of a deleted record is free again",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a partial unique index written by hand; a restore into a taken value is then a 500",
+    "source": "workspaces/soft-delete/README.md, nvl-t630, nvl-t638"
+  },
+  {
+    "feature": "A new relation to a deleted record is refused",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/soft-delete/README.md, nvl-t626"
+  },
+  {
+    "feature": "A second delete and a delete of a missing id answer 404",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`affected` of the result, read by hand",
+    "source": "workspaces/soft-delete/README.md, nvl-t628, nvl-t629"
+  },
+  {
+    "feature": "A relation does not leak a deleted record",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/soft-delete/README.md, nvl-t625"
+  },
+  {
+    "feature": "A permanent delete of a referenced record is refused",
+    "leyyo": "absent",
+    "leyyoNote": "`onDelete` is `keep`, `mark` or `cascade`; none refuses",
+    "nest": "exists",
+    "nestNote": "the foreign key of the database",
+    "source": "workspaces/soft-delete/README.md, nvl-t634"
+  },
+  {
+    "feature": "Deleting a record marks or deletes the records that refer to it",
+    "leyyo": "exists",
+    "leyyoNote": "`onDelete: 'mark'` or `'cascade'`; not run",
+    "nest": "exists",
+    "nestNote": "`cascade: ['soft-remove', 'recover']` with `softRemove(entity)`; not run",
+    "source": "workspaces/soft-delete/README.md, Not measured"
+  },
+  {
+    "feature": "Typed columns and SQL joins on the entity",
+    "leyyo": "absent",
+    "leyyoNote": "the entity store keeps a JSON document per record; `@leyyo/orm-typeorm` gives TypeORM as it is",
+    "nest": "exists",
+    "source": "workspaces/soft-delete/README.md, Where NestJS is ahead or equal, \"typed columns\""
+  },
+  {
+    "feature": "The time of the delete independent of the machine's time zone",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@DeleteDateColumn({ type: 'timestamptz' })`; the default column reads back shifted",
+    "source": "workspaces/soft-delete/README.md, nvl-t633"
+  },
+  {
+    "feature": "Events for a deleted and a removed record",
+    "leyyo": "exists",
+    "leyyoNote": "written to the outbox with the write",
+    "nest": "partial",
+    "nestNote": "TypeORM subscribers, which fire for `softRemove(entity)`, not for `softDelete(id)`",
+    "source": "workspaces/soft-delete/README.md, Not measured, \"The lifecycle events\""
+  }
+]

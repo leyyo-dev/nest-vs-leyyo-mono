@@ -49,15 +49,15 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-db-down-nest
+# @leyyo/vs-nest-db-down-nest
 
 The database down: the NestJS application of the topic: NestJS 12 on Express, the bikes on
 PostgreSQL through `@nestjs/typeorm` as the "Database" page sets it up, the probes of
 `@nestjs/terminus` as the "Health checks" page writes them; Prisma is a row of its own.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-db-down-nest   # runs `prisma generate` first
-npm start -w @leyyo/nest-vs-leyyo-db-down-nest       # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-db-down-nest   # runs `prisma generate` first
+npm start -w @leyyo/vs-nest-db-down-nest       # dist/main.js; PORT, 7262 by default
 node dist/prisma.main.js                             # in this folder: another entry point
 ```
 

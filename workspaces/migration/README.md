@@ -10,7 +10,7 @@ own; the suite asserts what the processes printed, how they ended and what the t
 
 ```sh
 SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... SQL_POSTGRES_USER=... \
-  SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/nest-vs-leyyo-migration
+  SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/vs-nest-migration
 ```
 
 It needs the container `ly-postgres` of the leyyo catalog and the `SQL_POSTGRES_*` keys; without
@@ -65,7 +65,7 @@ nothing about migrations; a team on one of those ORMs uses the ORM's own tool.
 
 In the monorepo of this repository `leyyo migrate` typed in the application's own folder stops
 with `leyyo.cli.start.which-app` (`Several applications; pick one with -w: leyyo, nest, suite,
-leyyo, ...`) and needs `-w @leyyo/nest-vs-leyyo-migration-leyyo` (nvl-t679); in a repository with
+leyyo, ...`) and needs `-w @leyyo/vs-nest-migration-leyyo` (nvl-t679); in a repository with
 one application it needs no flag.
 
 ## Two at once, a failure halfway, going back
@@ -189,7 +189,7 @@ database main could not run the statement (transaction)` and the cause, and the 
    `leyyo.cli.start.which-app`: `Several applications; pick one with -w: leyyo, nest, suite,
 leyyo, nest, suite, ...`. Up to `@leyyo/cli` 2.0.166 its fix read `Name one with -w: leyyo run
 -w leyyo.`, a short name that many workspaces of this repository share; since 2.0.167 it names
-   a full package name (`leyyo run -w @leyyo/nest-vs-leyyo-validation-leyyo.`), the first of the
+   a full package name (`leyyo run -w @leyyo/vs-nest-validation-leyyo.`), the first of the
    list, not the application of the folder it was typed in.
 4. **Fixed in the README of `@leyyo/sql-migrate` 2.0.18: it says that the application imports
    the package** ("The tasks and the start switches exist once the application imports the

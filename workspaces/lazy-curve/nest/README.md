@@ -56,7 +56,7 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-lazy-curve-nest
+# @leyyo/vs-nest-lazy-curve-nest
 
 Where lazy loading pays: the NestJS applications of the topic, NestJS 12 on Express, all on the
 same twenty area services (`src/areas`).
@@ -71,11 +71,11 @@ same twenty area services (`src/areas`).
   `LazyModuleLoader` (`src/jobs-lazy`).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-lazy-curve-nest
-npm start -w @leyyo/nest-vs-leyyo-lazy-curve-nest                  # eager modules; PORT, 7262 by default
-npm run start:lazy -w @leyyo/nest-vs-leyyo-lazy-curve-nest         # LazyModuleLoader
-npm run start:jobs -w @leyyo/nest-vs-leyyo-lazy-curve-nest         # @Cron, eager
-npm run start:jobs-lazy -w @leyyo/nest-vs-leyyo-lazy-curve-nest    # @Cron with LazyModuleLoader
+npm run build -w @leyyo/vs-nest-lazy-curve-nest
+npm start -w @leyyo/vs-nest-lazy-curve-nest                  # eager modules; PORT, 7262 by default
+npm run start:lazy -w @leyyo/vs-nest-lazy-curve-nest         # LazyModuleLoader
+npm run start:jobs -w @leyyo/vs-nest-lazy-curve-nest         # @Cron, eager
+npm run start:jobs-lazy -w @leyyo/vs-nest-lazy-curve-nest    # @Cron with LazyModuleLoader
 ```
 
 The jobs set `waitForCompletion: true`, so `fireOnTick` waits for a run. Under a parent with an IPC

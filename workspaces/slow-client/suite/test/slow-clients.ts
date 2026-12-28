@@ -3,7 +3,7 @@
 // Every connection goes to 127.0.0.1, to an application the suite started itself.
 import { request } from 'node:http';
 import { createConnection, type Socket } from 'node:net';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 
 /**
  * How a client is slow:

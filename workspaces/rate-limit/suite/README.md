@@ -41,7 +41,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-rate-limit
+# @leyyo/vs-nest-rate-limit
 
 Rate limit, NestJS next to Leyyo: the same limit on HTTP, GraphQL, WebSocket and gRPC.
 
@@ -51,7 +51,7 @@ transports (`test/clients.ts`: `fetch`, the `ws` library, `@grpc/grpc-js` with t
 side) and assert what each call got.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-rate-limit
+npm test -w @leyyo/vs-nest-rate-limit
 ```
 
 It needs no container. `test/window.test.ts` waits for two windows of ten seconds.

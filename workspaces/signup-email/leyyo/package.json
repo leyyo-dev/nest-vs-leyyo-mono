@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-signup-email-leyyo",
-  "version": "1.0.10",
+  "name": "@leyyo/vs-nest-signup-email-leyyo",
+  "version": "1.0.11",
   "private": true,
   "description": "An e-mail after sign-up: the Leyyo application of the topic",
   "keywords": [
@@ -14,13 +14,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/signup-email/leyyo"
   },
   "license": "ISC",
@@ -32,31 +32,31 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "leyyo gen && rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
+    "build": "leyyo build",
     "clean": "rimraf dist",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/common-http": "^2.0.65",
-    "@leyyo/common-i18n": "^2.0.55",
-    "@leyyo/core": "^2.0.160",
-    "@leyyo/email": "^0.1.37",
-    "@leyyo/email-smtp": "^0.1.19",
-    "@leyyo/i18n-locale": "^2.0.18",
-    "@leyyo/outbox": "^2.0.2",
-    "@leyyo/outbox-sql": "^0.1.1",
-    "@leyyo/queue": "^2.0.70",
-    "@leyyo/queue-pgboss": "^2.0.41",
-    "@leyyo/security": "^2.0.31",
-    "@leyyo/server": "^2.0.112",
-    "@leyyo/server-node": "^2.0.22",
-    "@leyyo/sql": "^2.0.24",
-    "@leyyo/sql-postgres": "^2.0.30",
-    "@leyyo/template": "^2.0.17",
-    "@leyyo/template-mustache": "^2.0.14"
+    "@leyyo/common-http": "^2.0.103",
+    "@leyyo/common-i18n": "^2.0.69",
+    "@leyyo/core": "^2.0.323",
+    "@leyyo/email": "^0.1.39",
+    "@leyyo/email-smtp": "^0.1.25",
+    "@leyyo/i18n-locale": "^2.0.23",
+    "@leyyo/outbox": "^2.0.19",
+    "@leyyo/outbox-sql": "^0.1.15",
+    "@leyyo/queue": "^2.0.103",
+    "@leyyo/queue-pgboss": "^2.0.60",
+    "@leyyo/security": "^2.0.64",
+    "@leyyo/server": "^2.0.172",
+    "@leyyo/server-node": "^2.0.49",
+    "@leyyo/sql": "^2.0.63",
+    "@leyyo/sql-postgres": "^2.0.45",
+    "@leyyo/template": "^2.0.26",
+    "@leyyo/template-mustache": "^2.0.17"
   },
   "devDependencies": {
-    "@leyyo/cli-runner": "^2.0.104"
+    "@leyyo/cli-runner": "^2.0.120"
   }
 }

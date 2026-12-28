@@ -12,8 +12,9 @@ import { kafkaCall } from '@leyyo/broker-kafka';
 import { EventLog } from './event-log.ts';
 import { OrderPlacedDto, RepairBookedDto, ShelfCountedDto } from './shop-events.dto.ts';
 import { ORDER_PLACED, REPAIR_BOOKED, SHELF_COUNTED } from './topics.ts';
+import { FQN } from './leyyo/namespace.ts';
 
-const log = logger.named('velo.shop.StockListener');
+const log = logger.named(FQN.of('StockListener'));
 
 /** Takes the bikes of a placed order off the shelf. */
 @Listener({ purpose: 'stock', fromBeginning: true })

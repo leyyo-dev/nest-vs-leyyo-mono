@@ -1,0 +1,71 @@
+[
+  {
+    "feature": "SIGTERM handled with nothing written",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`app.enableShutdownHooks()`, one line",
+    "source": "workspaces/shutdown/README.md; suite/test/shutdown.test.ts"
+  },
+  {
+    "feature": "Running requests finish, new connections are refused",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/shutdown/README.md, samples-t19"
+  },
+  {
+    "feature": "`Connection: close` on answers while draining, so idle connections do not hold the process",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the process waits for the keep-alive timeout",
+    "source": "workspaces/shutdown/README.md, samples-t19"
+  },
+  {
+    "feature": "A draining stage of its own: no new work, running work finishes, then the resources close",
+    "leyyo": "exists",
+    "leyyoNote": "`@OnDrain`, then `@OnShutdown`",
+    "nest": "partial",
+    "nestNote": "`beforeApplicationShutdown` and `onApplicationShutdown`; no stage that jobs, consumers and the server share",
+    "source": "common-mono/docs/use-cases.md, A lifecycle with draining, ordered hooks and time limits"
+  },
+  {
+    "feature": "Shutdown hooks in reverse dependency order",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "in module order",
+    "source": "common-mono/docs/use-cases.md, A lifecycle with draining; nvl-1070 note, item 18"
+  },
+  {
+    "feature": "A time limit per hook and for the whole stop; a stuck hook is named, the others still run",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "no time limit, no report",
+    "source": "common-mono/docs/use-cases.md, A lifecycle with draining; nvl-1070 note, item 18"
+  },
+  {
+    "feature": "A delay before the stop so the load balancer sees the failed readiness first",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/terminus`",
+    "source": "app-mono/workspaces/infra/README.md, Shutdown (`INFRA_DRAIN_DELAY_MS`); @nestjs/terminus terminus-options (`gracefulShutdownTimeoutMs`)"
+  },
+  {
+    "feature": "A forced exit when the stop takes too long, and exit code 1 when a hook failed",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "not found in `@nestjs/core` or `@nestjs/terminus`; the platform kills the pod",
+    "source": "app-mono/workspaces/infra/README.md, Shutdown (`INFRA_FORCE_EXIT_AFTER_MS`)"
+  },
+  {
+    "feature": "A package says how long its drain needs, and a need above the limit is warned about at the start",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "app-mono/workspaces/infra/README.md, Shutdown (`shutdown.need`)"
+  },
+  {
+    "feature": "Work deferred after an answer is finished before the exit",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "not found; not run",
+    "source": "common-mono/docs/use-cases.md, Work after the answer, on Node.js and at the edge"
+  }
+]

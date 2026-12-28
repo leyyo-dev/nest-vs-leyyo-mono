@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-rules-nest",
-  "version": "1.0.1",
+  "name": "@leyyo/vs-nest-rules-nest",
+  "version": "1.0.2",
   "private": true,
   "description": "Rules (parametric bases): the NestJS application of the topic",
   "keywords": [
@@ -13,13 +13,13 @@
     "x-nest-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/rules/nest"
   },
   "license": "ISC",
@@ -38,7 +38,7 @@
   },
   "dependencies": {
     "@dataui/crud": "^5.3.4",
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@nestjs/common": "^12.7.6",
     "@nestjs/core": "^12.7.6",
     "@nestjs/mapped-types": "^12.0.1",

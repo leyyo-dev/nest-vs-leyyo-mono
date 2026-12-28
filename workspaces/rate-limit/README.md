@@ -8,7 +8,7 @@ settings and started from `dist/` as a real process; the suite is the caller and
 call 6 gets (nvl-24).
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-rate-limit
+npm test -w @leyyo/vs-nest-rate-limit
 ```
 
 It needs no container: both sides count in the memory of the process.
@@ -87,7 +87,7 @@ as the reason phrase; NestJS's reads `429 Too Many Requests`):
   "status": 429,
   "time": 1796314638445,
   "correlation": "8d488ef6-ccc8-4f4e-bfeb-5dc50b303e04",
-  "services": ["nest-vs-leyyo-rate-limit-leyyo"]
+  "services": ["vs-nest-rate-limit-leyyo"]
 }
 ```
 
@@ -95,7 +95,7 @@ Leyyo, GraphQL (HTTP 429) and WebSocket:
 
 ```json
 {"errors":[{"message":"Too Many Requests","extensions":{"name":"leyyo.core.TooManyRequestsError","status":429,"params":{"retryAfterSeconds":10},"correlation":"e117d543-dbfd-4909-bac9-698d8e2e97e3"}}]}
-{"type":"error","replyTo":"6","data":{"name":"leyyo.core.TooManyRequestsError","message":"Too Many Requests","params":{"retryAfterSeconds":10},"status":429,"time":1796314788010,"correlation":"6f469927-ca1f-4095-9a32-55401786599c","services":["nest-vs-leyyo-rate-limit-leyyo"]}}
+{"type":"error","replyTo":"6","data":{"name":"leyyo.core.TooManyRequestsError","message":"Too Many Requests","params":{"retryAfterSeconds":10},"status":429,"time":1796314788010,"correlation":"6f469927-ca1f-4095-9a32-55401786599c","services":["vs-nest-rate-limit-leyyo"]}}
 ```
 
 NestJS, GraphQL (HTTP 200; the answer of this run also carries the stack trace) and WebSocket:

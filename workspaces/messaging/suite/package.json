@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-messaging",
-  "version": "1.0.3",
+  "name": "@leyyo/vs-nest-messaging",
+  "version": "1.0.4",
   "private": true,
   "description": "Messaging on Kafka, NestJS next to Leyyo: A22, A23 and A24: event payloads checked, the call context in consumers, retries and dead letters; and a failing message on one partition next to good ones on another (nvl-822)",
   "keywords": [
@@ -14,13 +14,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/messaging/suite"
   },
   "license": "ISC",
@@ -37,7 +37,7 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "kafkajs": "^2.2.4"
   }
 }

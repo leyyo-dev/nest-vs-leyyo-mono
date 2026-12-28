@@ -1,5 +1,5 @@
 // The stock service with nestjs-pino as its logger, writing Elastic Common Schema.
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { Module } from '@nestjs/common';
 import { Logger, LoggerErrorInterceptor, LoggerModule } from 'nestjs-pino';
 import { pinoParamsOf } from './pino/pino-params.ts';

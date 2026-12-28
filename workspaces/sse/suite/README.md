@@ -33,7 +33,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-sse
+# @leyyo/vs-nest-sse
 
 Server-sent events with a slow reader, NestJS next to Leyyo: the suite builds both applications,
 starts them as processes with `--expose-gc`, reads their event streams with a client that can
@@ -42,7 +42,7 @@ server did: whether the producer waited, what the process held, when the reader 
 what a reader that left leaves behind.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-sse
+npm test -w @leyyo/vs-nest-sse
 ```
 
 Test ids nvl-t935 to nvl-t950, nvl-t989 (the push route of the Leyyo application with

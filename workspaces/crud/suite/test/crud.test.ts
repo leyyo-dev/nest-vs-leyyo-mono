@@ -4,7 +4,7 @@
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
-import type { ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopReply } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import {
   at,
@@ -41,7 +41,7 @@ describe('a CRUD endpoint from zero', () => {
     async () => {
       const leyyoSeed = {
         'package.json': '{"name":"bike-shop","version":"1.0.0","private":true,"type":"module"}',
-        'src/namespace.ts':
+        'src/leyyo/namespace.ts':
           "import { defineNamespace } from '@leyyo/core';\n\nexport const FQN = defineNamespace('velo.shop');\n",
       };
       const leyyoCommand = [
@@ -74,7 +74,7 @@ describe('a CRUD endpoint from zero', () => {
       ]);
       assert.deepEqual(leyyo.files, [
         // The type records, written by the command itself since `@leyyo/cli` 2.0.111.
-        'src/assets/leyyo/types.json 30',
+        'src/assets/leyyo/types.json 31',
         'src/bike.api.ts 58',
         'src/bike.controller.ts 35',
         'src/bike.dto.ts 12',
@@ -87,7 +87,7 @@ describe('a CRUD endpoint from zero', () => {
         'test/bike.dto.test.ts 9',
         'test/bike.remote.test.ts 9',
       ]);
-      assert.equal(leyyo.lines, 199);
+      assert.equal(leyyo.lines, 200);
       // The update is a PATCH of a partial DTO since `@leyyo/cli` 2.0.185, as on NestJS; a PUT
       // with the full body before.
       const api = leyyo.texts['src/bike.api.ts'] ?? '';
@@ -109,7 +109,7 @@ describe('a CRUD endpoint from zero', () => {
         noEntry.files,
         leyyo.files.filter((file) => !file.startsWith('src/main.ts')),
       );
-      assert.equal(noEntry.lines, 196);
+      assert.equal(noEntry.lines, 197);
       assert.doesNotMatch(noEntry.output, /changed {2}file=/);
       assert.match(
         noEntry.output,

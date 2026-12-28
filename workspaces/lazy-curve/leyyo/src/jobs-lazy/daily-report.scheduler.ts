@@ -1,7 +1,7 @@
 import { container, Fqn } from '@leyyo/core';
 import { BaseScheduler, Scheduler } from '@leyyo/scheduler';
 import { ReportsService } from '../areas/reports.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /**
  * Every day at 02:00: the report of the day. A lazy job (`scheduler.lazy`, `units.ts`): this file, its service

@@ -1,0 +1,84 @@
+{
+  "lost-update-no-code": {
+    "kind": "same",
+    "why": "A statement that sets every column and `repository.save` of the whole record both write what the client had, compared with nothing; neither reads an `If-Match`. Both answer 200 twice and the first change is gone.",
+    "verdict": "equal",
+    "source": "workspaces/lost-update/README.md, Two clients save the whole record; nvl-t702, nvl-t713"
+  },
+  "lost-update-patch-fields": {
+    "kind": "same",
+    "dominatedBy": "database",
+    "why": "Each side sends an `UPDATE` of the given columns only, and PostgreSQL keeps the others. TypeORM writes that statement; the Leyyo repository of statements builds it by hand (10 lines). The Leyyo entity row keeps both fields too, by writing its whole record under a revision check.",
+    "verdict": "equal",
+    "source": "workspaces/lost-update/README.md, Each client sends only what it changed; nvl-t709, nvl-t1140"
+  },
+  "lost-update-check-by-hand": {
+    "kind": "same",
+    "why": "Both write the same statement with the version in its `WHERE` and answer 409 with the current version when no row matched; one of 20 wins on both.",
+    "verdict": "equal",
+    "source": "workspaces/lost-update/README.md, nvl-t708, nvl-t717; Code counted"
+  },
+  "lost-update-row-lock": {
+    "kind": "same",
+    "dominatedBy": "database",
+    "why": "The result is PostgreSQL's: a row lock (`FOR UPDATE`, `pessimistic_write`) or one atomic statement (`stock = stock - 1`, `decrement`) queues the 20 sales. Each side writes about the same for it (`@Transactional()` and the clause; `transaction` and the lock option).",
+    "verdict": "equal",
+    "source": "workspaces/lost-update/README.md, 20 sales of one bike at once; nvl-t714, nvl-t715"
+  },
+  "lost-update-locked-row": {
+    "kind": "same",
+    "dominatedBy": "database",
+    "why": "A write to a row another transaction locks waits as long as PostgreSQL lets it, and fails at the statement timeout, one setting on each side. What the caller then gets differs: Leyyo answers 504 with a named error, NestJS its default 500; the row does not score that.",
+    "verdict": "equal",
+    "source": "workspaces/lost-update/README.md, The row is locked by another transaction; nvl-t720, nvl-t721"
+  },
+  "lost-update-unconditional-six": {
+    "kind": "more-work",
+    "why": "All six land on both. TypeORM sends one `UPDATE` of the column and the row lock queues them. The Leyyo entity reads the record, builds it and writes it only where its revision is still the one read, and tries again (up to 5 more times) when another write came between.",
+    "buys": "Every accepted write has a revision of its own and none overwrites a record it did not see.",
+    "protects": "The entity is one stored record: the write is compared with the revision it read, so a `PATCH` cannot write back fields another writer changed in between.",
+    "verdict": "equal",
+    "source": "workspaces/lost-update/README.md, 20 writers of one bike at once; nvl-t719, nvl-t1140"
+  },
+  "lost-update-unconditional-many": {
+    "kind": "chosen",
+    "why": "TypeORM's `update` compares nothing: every write is queued by the row lock and the last one wins. A Leyyo entity write is always checked against the revision it read, also when the client named none; past its 6 tries it is answered 409 instead of written. How many are refused depends on the machine: none of 20 when quiet, 85 to 89 of 100 when busy. The 409 says \"changed since it was read\" to a caller that read nothing, and does not say the tries ran out.",
+    "buys": "A writer that was not written is told so; no write lands on a record it did not see.",
+    "protects": "The whole record is written under a revision check; without it two `PATCH`es of different fields would overwrite each other, since the record is one value in the store. TypeORM needs no such check for a column `UPDATE`.",
+    "decision": "workspaces/lost-update/README.md, Left as it is, on purpose (decided 2026-12-26, nvl-1048)",
+    "verdict": "nest",
+    "source": "workspaces/lost-update/README.md, 20 writers of one bike at once; Findings against Leyyo, 4; nvl-t719"
+  },
+  "lost-update-entity-start": {
+    "kind": "same",
+    "why": "Both applications start with their entity and no security set up; the Leyyo entity routes of the sample are `@Public()`.",
+    "verdict": "equal",
+    "source": "workspaces/lost-update/README.md, Code counted; Findings against Leyyo, 6"
+  },
+  "lost-update-version-column": {
+    "kind": "design",
+    "why": "The Leyyo entity routes answer an `ETag` with the revision and compare `If-Match` or `?revision` in the write's own transaction, with no code. TypeORM's `@VersionColumn` moves a counter on and compares it with nothing, in `save` and in `update()`. The Leyyo check is asked per request by default: a write that names no revision is unconditional unless `requireRevision` is set (428).",
+    "verdict": "leyyo",
+    "source": "workspaces/lost-update/README.md, Two clients save the whole record; nvl-t703, nvl-t704, nvl-t706, nvl-t707"
+  },
+  "lost-update-optimistic-lock": {
+    "kind": "design",
+    "why": "Leyyo compares the revision in the `WHERE` of the write, so one of 20 writers wins and the others get 409. TypeORM's optimistic lock compares the version when the row is read and `save` then writes without it: writers at once all pass, and the mismatch is an error that is no HTTP exception, so the caller gets 500.",
+    "verdict": "leyyo",
+    "source": "workspaces/lost-update/README.md, nvl-t705, nvl-t717, nvl-t718"
+  },
+  "lost-update-deleted-put": {
+    "kind": "design",
+    "why": "The Leyyo entity route updates only a record that exists and answers 404. `repository.save` inserts when no row has the id, so the deleted bike comes back under a new id with a 200. (Leyyo's hand-written statement route of the sample answers 204 and writes nothing; the client is not told there either.)",
+    "verdict": "leyyo",
+    "source": "workspaces/lost-update/README.md, A delete; nvl-t712; Findings against Leyyo, 9"
+  },
+  "lost-update-stale-delete": {
+    "kind": "design",
+    "why": "The Leyyo entity routes compare `If-Match` or `?revision` on a `DELETE` like on a write. The NestJS row of the documentation deletes with no check; the check written by hand answers 409 on both sides.",
+    "verdict": "leyyo",
+    "sameWork": "with the check written by hand: 409 on both",
+    "sameWorkAhead": "equal",
+    "source": "workspaces/lost-update/README.md, A delete; nvl-t710, nvl-t711"
+  }
+}

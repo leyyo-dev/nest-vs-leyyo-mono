@@ -1,0 +1,98 @@
+[
+  {
+    "feature": "The correlation id, the caller and the language readable anywhere in a call, without passing the request",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "nestjs-cls, which the async-local-storage recipe names; set up per transport, the fields are untyped keys",
+    "source": "workspaces/context/README.md, The rows; common-mono/docs/use-cases.md, A context in every call"
+  },
+  {
+    "feature": "The same context on HTTP, gRPC, broker messages, queue jobs, scheduled runs, WebSocket, GraphQL and commands",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "nestjs-cls with an interceptor or `@UseCls()` and an id reader per transport",
+    "source": "workspaces/context/README.md, The id, hop by hop"
+  },
+  {
+    "feature": "The correlation id carried to the next service by the transport",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "a header, a metadata entry or a message header written by hand at each call",
+    "source": "workspaces/context/README.md, The id, hop by hop"
+  },
+  {
+    "feature": "An incoming correlation id checked and replaced when malformed or too long",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/context/README.md, nvl-t748 to nvl-t751"
+  },
+  {
+    "feature": "The id and the kind of call in every log line",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "nestjs-pino or nestjs-cls with a logger set up for it; the built-in logger writes none",
+    "source": "workspaces/context/README.md, The log lines; workspaces/trace"
+  },
+  {
+    "feature": "The id in an error body, and the error of another service answered by its class",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "an exception filter and a mapping of the client error, by hand",
+    "source": "workspaces/context/README.md, The error body"
+  },
+  {
+    "feature": "Typed context fields with rules: set once, personal data, propagate, the OpenTelemetry attribute name",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, A context in every call, with typed fields (`defineAslRules`)"
+  },
+  {
+    "feature": "Context fields sent on as W3C baggage, with `traceparent`",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "written by hand, or the OpenTelemetry SDK",
+    "source": "common-mono/docs/use-cases.md, Context across services: correlation, baggage and traces"
+  },
+  {
+    "feature": "Incoming baggage taken only from callers the deployment trusts",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/context/README.md, Left as it is, on purpose; nvl-t754, nvl-t755"
+  },
+  {
+    "feature": "The language of the call from `Accept-Language`, with `Content-Language` and `Vary` on the answer",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/caller-language`",
+    "nest": "partial",
+    "nestNote": "`@nestjs/i18n` resolves the language; the sample reads the header by hand and sets neither answer header",
+    "source": "workspaces/context/README.md, nvl-t742, nvl-t743; common-mono/docs/use-cases.md, The call's language on every transport"
+  },
+  {
+    "feature": "A job started by a call keeps the id and the language of the call",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/context/README.md, The scheduled job on Leyyo; nvl-t736, nvl-t737"
+  },
+  {
+    "feature": "A job started by a call keeps the caller",
+    "leyyo": "absent",
+    "leyyoNote": "left out on purpose; `triggeredBy` records who asked",
+    "nest": "exists",
+    "nestNote": "the closure of the timeout",
+    "source": "workspaces/context/README.md, Left as it is, on purpose; nvl-t752, nvl-t753"
+  },
+  {
+    "feature": "A value of the current request injected into a provider (`REQUEST` scope)",
+    "leyyo": "absent",
+    "leyyoNote": "a singleton reads the call from `asl`",
+    "nest": "exists",
+    "nestNote": "the documentation advises the singleton scope; the scope rebuilds every class that injects it",
+    "source": "workspaces/context/README.md, Instances per request; nvl-t758"
+  },
+  {
+    "feature": "A scheduler that keeps its runs in memory refuses production without a stated reason",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/context/README.md, finding 7; Left as it is, on purpose"
+  }
+]

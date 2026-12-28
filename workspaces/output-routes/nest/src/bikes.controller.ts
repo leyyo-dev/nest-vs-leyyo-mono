@@ -1,5 +1,5 @@
 import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
-import type { BikeRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { BikeRecord } from '@leyyo/vs-nest-shared';
 import { ShopStore } from './shop-store.ts';
 
 /** The bikes of the web shop. */

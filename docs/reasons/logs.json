@@ -1,0 +1,74 @@
+{
+  "logs-status-field": {
+    "kind": "behind",
+    "why": "Leyyo's log line has no field for the status: a failure carries it inside the text `ctx.fields`, and a 201 or a 422 leaves no line. Its access line (`SERVER_SHOULD_LOG_ACCESS`) is off outside development and writes the status as an application value, so it lands in that text too. On the NestJS side pino-http with `@elastic/ecs-pino-format` (community packages) writes `http.response.status_code` on a line of every request; NestJS's own JSON logger has no status either.",
+    "verdict": "nest",
+    "source": "workspaces/logs/README.md, What the rows show (Leyyo has no status field); Findings on Leyyo; server-mono/workspaces/base/src/server/access-log.ts"
+  },
+  "logs-user": {
+    "kind": "more-work",
+    "why": "Both have the user as a clear keyword. On the pino row it is on the last line of a request, the one pino-http writes; on Leyyo it is on every line of the request, and the same value anywhere else on a line stays masked unless the mapping asks for it clear.",
+    "buys": "A filter by one customer finds every line of the request, and the id is not written clear by accident elsewhere.",
+    "verdict": "equal",
+    "verdictWhy": "The filter works on both; Leyyo puts the user on more lines.",
+    "source": "workspaces/logs/README.md, What the rows show (The user); nvl-t793"
+  },
+  "logs-causes": {
+    "kind": "chosen",
+    "why": "NestJS's JSON logger nests the causes of an error with their own properties, each a field of the index (`error.cause.code`). Leyyo writes the causes, like every value without a mapping, as one JSON text (`ctx.causes`): found by a text search, not by a term filter or an aggregation.",
+    "buys": "A shared index that keeps its shape: what a team filters on is mapped once, by name.",
+    "protects": "Written as fields, every key of every service's objects becomes a field of the shared index: a key that is a number in one service and a text in another makes Elasticsearch refuse the lines of the second, and the fields grow toward the limit of 1000 per index.",
+    "decision": "workspaces/logs/README.md, Left as it is, on purpose (decided 2026-12-26, nvl-1051)",
+    "verdict": "none",
+    "verdictWhy": "A term filter by the cause's code against an index that cannot be broken by a new key; each side pays for what it chose.",
+    "source": "workspaces/logs/README.md, Where NestJS is ahead or equal (The cause chain); nvl-t784, nvl-t790"
+  },
+  "logs-trace-id": {
+    "kind": "same",
+    "why": "On both one trace id from OpenTelemetry is on the lines of the request in both services, over HTTP and Kafka. The names differ: ECS's `trace.id` on Leyyo, the pino instrumentation's `trace_id` on the NestJS row.",
+    "verdict": "equal",
+    "source": "workspaces/logs/README.md, nvl-t786, nvl-t800"
+  },
+  "logs-keywords": {
+    "kind": "same",
+    "why": "Both write the error class and the logger name as keywords of the index.",
+    "verdict": "equal",
+    "source": "workspaces/logs/README.md, nvl-t789, nvl-t792"
+  },
+  "logs-service-name": {
+    "kind": "same",
+    "why": "Both write `service.name` on every line: Leyyo by itself (with the version and the environment), the NestJS row through `ecsFormat({ serviceName })` of a community package.",
+    "verdict": "equal",
+    "source": "workspaces/logs/README.md, nvl-t794"
+  },
+  "logs-statuses-token": {
+    "kind": "same",
+    "why": "The caller gets the same statuses and the same 422 body on both, and neither forwards the customer's token to the second service.",
+    "verdict": "equal",
+    "source": "workspaces/logs/README.md, nvl-t782, nvl-t800"
+  },
+  "logs-json-lines-indexed": {
+    "kind": "same",
+    "why": "Called as its documentation shows (the message first, the fields next), NestJS's JSON logger writes lines Elasticsearch takes, as Leyyo's does. Leyyo's lines also carry `@timestamp`, the trace and the service, which that logger does not write.",
+    "verdict": "equal",
+    "source": "workspaces/logs/README.md, The JSON logger called as documented; nvl-t783, nvl-t1094"
+  },
+  "logs-correlation-id": {
+    "kind": "design",
+    "why": "Leyyo keeps the id in the context of the call and carries it over HTTP and Kafka itself, so every line of the call has it with no code. On NestJS the application reads the header, passes it on and names it in each log call (12 lines), so only the lines it wrote have it.",
+    "verdict": "leyyo",
+    "source": "workspaces/logs/README.md, One request across two services; nvl-t784, nvl-t1095"
+  },
+  "logs-route-template": {
+    "kind": "design",
+    "why": "Leyyo writes the call's fields under their OpenTelemetry names, `http.route` among them. NestJS's JSON logger writes nothing of the request, and nestjs-pino writes the path as it was called.",
+    "verdict": "leyyo",
+    "source": "workspaces/logs/README.md, nvl-t787"
+  },
+  "logs-listener-lines": {
+    "kind": "design",
+    "why": "A Kafka message and a cron run are calls with a context on Leyyo, so their lines carry the topic, group, partition, offset and handler, or the run's id and outcome. On NestJS these lines have what the handler wrote.",
+    "verdict": "leyyo",
+    "source": "workspaces/logs/README.md, What the rows show (Kafka and cron lines); nvl-t796, nvl-t797"
+  }
+}

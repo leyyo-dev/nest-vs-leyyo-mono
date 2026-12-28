@@ -42,7 +42,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-cqrs
+# @leyyo/vs-nest-cqrs
 
 In-process events, NestJS next to Leyyo: A26: an event handler that throws.
 
@@ -50,7 +50,7 @@ The scenarios of the topic: they build `../leyyo` and `../nest` (and the shared 
 each from its build in a process of its own on a free port, and send both the same requests.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-cqrs
+npm test -w @leyyo/vs-nest-cqrs
 ```
 
 It needs no container.

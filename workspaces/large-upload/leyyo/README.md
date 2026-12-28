@@ -62,15 +62,15 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-large-upload-leyyo
+# @leyyo/vs-nest-large-upload-leyyo
 
 Large uploads: the Leyyo application of the topic: Leyyo on the `node:http` server, a ride video
 read from a multipart form by an `@Upload()` field, or taken in chunks by `@ChunkedUpload` of
 `@leyyo/file-chunked` (the tus protocol 1.0) into a bucket that is a folder (`@leyyo/bucket-fs`).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-large-upload-leyyo
-npm start -w @leyyo/nest-vs-leyyo-large-upload-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-large-upload-leyyo
+npm start -w @leyyo/vs-nest-large-upload-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                                | Where the file is while the request runs                                                  |

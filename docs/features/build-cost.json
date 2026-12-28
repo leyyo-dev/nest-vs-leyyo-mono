@@ -1,0 +1,105 @@
+[
+  {
+    "feature": "One build command of the scaffold, with the type check in it",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo build`",
+    "nest": "exists",
+    "nestNote": "`nest build` on tsc; on SWC the type check is the flag `--type-check`",
+    "source": "workspaces/build-cost/README.md, The builds"
+  },
+  {
+    "feature": "A fast builder that compiles without a type check (SWC)",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`nest build --builder swc`",
+    "source": "workspaces/build-cost/README.md, The builds; cli-mono/workspaces/build/README.md (the build compiles with the TypeScript of the project)"
+  },
+  {
+    "feature": "A builder that bundles the application into one file",
+    "leyyo": "partial",
+    "leyyoNote": "no bundler of its own; `leyyo-build assets` prepares the folder of an esbuild bundle",
+    "nest": "exists",
+    "nestNote": "the webpack and rspack builders of `nest build`",
+    "source": "cli-mono/workspaces/build/README.md, Next to a bundle; @nestjs/cli 12.1.0, commands/build.command.js"
+  },
+  {
+    "feature": "The build reads the input and output of each handler, and the running service checks an answer against it",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "a handler that returns a string for a number answers 201 with it",
+    "source": "workspaces/build-cost/README.md, What each build checks; nvl-t974, nvl-t975"
+  },
+  {
+    "feature": "A decorator on the wrong target stops the build with its file and line",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "on tsc and on SWC with `--type-check`; SWC alone builds it",
+    "source": "workspaces/build-cost/README.md, nvl-t978, nvl-t979"
+  },
+  {
+    "feature": "A misspelt type or validator name stops the build and offers the name meant",
+    "leyyo": "partial",
+    "leyyoNote": "a name within two edits of a known one; any other is refused at the start, before the server listens",
+    "nest": "exists",
+    "nestNote": "on tsc and on SWC with `--type-check`; SWC alone builds it",
+    "source": "workspaces/build-cost/README.md, nvl-t980"
+  },
+  {
+    "feature": "A failed build leaves the last good output, never a broken one",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "SWC with `--type-check` leaves none; `nest build` on tsc leaves a `dist` that starts and answers the wrong value",
+    "source": "workspaces/build-cost/README.md, What silently breaks if a step is forgotten; nvl-t974, nvl-t975, nvl-t977"
+  },
+  {
+    "feature": "A build with no generated file to keep in step with the sources",
+    "leyyo": "absent",
+    "leyyoNote": "`leyyo extract` writes the type records and the lazy records, which are committed; `--check` fails on old ones",
+    "nest": "exists",
+    "source": "workspaces/build-cost/README.md, What silently breaks if a step is forgotten; nvl-t981"
+  },
+  {
+    "feature": "A rebuild that reuses the work of the build before",
+    "leyyo": "partial",
+    "leyyoNote": "by hand: `tsc --incremental` without the clean step; the extraction and the manifest run in full",
+    "nest": "partial",
+    "nestNote": "by hand: `deleteOutDir: false`, so the incremental cache of `nest new` is read",
+    "source": "workspaces/build-cost/README.md, A second build; nvl-t972, nvl-t973"
+  },
+  {
+    "feature": "Declaration files (`.d.ts`) from the build of the scaffold",
+    "leyyo": "absent",
+    "leyyoNote": "the build of an application emits JavaScript and source maps",
+    "nest": "exists",
+    "source": "workspaces/build-cost/README.md, The builds; The output"
+  },
+  {
+    "feature": "A CI mode of the build that fails on generated files that are out of date",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo build --check`, `leyyo extract --check`",
+    "nest": "exists",
+    "nestNote": "nothing is generated, so nothing to check",
+    "source": "cli-mono/workspaces/build/README.md; workspaces/build-cost/README.md, nvl-t970"
+  },
+  {
+    "feature": "A document of the package for coding agents, written by the build (`llms.md`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "cli-mono/workspaces/build/README.md, llms.md; workspaces/build-cost/README.md, The output (nvl-t971)"
+  },
+  {
+    "feature": "A list of the production dependencies as CycloneDX (SBOM), from the build tool",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo-build sbom`",
+    "nest": "absent",
+    "source": "cli-mono/workspaces/build/README.md, The SBOM a package ships; @nestjs/cli 12.1.0 (no such command)"
+  },
+  {
+    "feature": "Building every project of a monorepo with one command",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo build -w <workspace>`",
+    "nest": "exists",
+    "nestNote": "`nest build --all`",
+    "source": "cli-mono/workspaces/runner/README.md; workspaces/build-cost/README.md, Not measured"
+  }
+]

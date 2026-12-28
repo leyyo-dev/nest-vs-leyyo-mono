@@ -16,15 +16,15 @@ its loading visible. The packages are the same real npm packages on every side, 
 `GET /ping` answers on every side without touching an area. Part of todo nvl-9 of
 leyyo/common-mono; the results table is also in the README of the repository.
 
-| Row                          | Where                          | How the areas load                                                                                                                                                                                                                                                                                                   |
-| ---------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Leyyo, eager controllers     | `leyyo/`, `dist/eager-main.js` | the five controllers (`src/eager/`) are imported at start, each injecting its service, as a team writes it without lazy loading; served under `/eager/...`                                                                                                                                                           |
-| Leyyo, `@Lazy()` controllers | `leyyo/`, `dist/main.js`       | each controller (`src/records/`) is marked `@Lazy()` and injects its service; `leyyo gen` writes its routes into `src/leyyo.lazy.gen.ts`, which `main.ts` imports first; the server mounts the routes from there and imports the controller's file (with its service and package) on its first request (common-1475) |
-| Leyyo, units (`lazyEntry`)   | `leyyo/`, `dist/units-main.js` | the controllers are imported at start; each service is the entry of a unit (`defineUnit`), and the controller takes it through `lazyEntry<ReportsService>('velo.shop.ReportsService')` (common-1462), whose `get()` loads the unit on its first call; served under `/units/...`                                      |
-| NestJS, eager modules        | `nest/`, `dist/eager-main.js`  | one module per area (controller and service), imported by the application module, as the documentation sets up feature modules                                                                                                                                                                                       |
-| NestJS, `LazyModuleLoader`   | `nest/`, `dist/lazy-main.js`   | a lazily loaded module cannot register controllers, so the controllers sit in the application module and load their area's module with `LazyModuleLoader`, as the documentation shows                                                                                                                                |
+| Row                          | Where                          | How the areas load                                                                                                                                                                                                                                                                                                       |
+| ---------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Leyyo, eager controllers     | `leyyo/`, `dist/eager-main.js` | the five controllers (`src/eager/`) are imported at start, each injecting its service, as a team writes it without lazy loading; served under `/eager/...`                                                                                                                                                               |
+| Leyyo, `@Lazy()` controllers | `leyyo/`, `dist/main.js`       | each controller (`src/records/`) is marked `@Lazy()` and injects its service; `leyyo extract` writes its routes into `src/leyyo/gen/lazy.ts`, which `main.ts` imports first; the server mounts the routes from there and imports the controller's file (with its service and package) on its first request (common-1475) |
+| Leyyo, units (`lazyEntry`)   | `leyyo/`, `dist/units-main.js` | the controllers are imported at start; each service is the entry of a unit (`defineUnit`), and the controller takes it through `lazyEntry<ReportsService>('velo.shop.ReportsService')` (common-1462), whose `get()` loads the unit on its first call; served under `/units/...`                                          |
+| NestJS, eager modules        | `nest/`, `dist/eager-main.js`  | one module per area (controller and service), imported by the application module, as the documentation sets up feature modules                                                                                                                                                                                           |
+| NestJS, `LazyModuleLoader`   | `nest/`, `dist/lazy-main.js`   | a lazily loaded module cannot register controllers, so the controllers sit in the application module and load their area's module with `LazyModuleLoader`, as the documentation shows                                                                                                                                    |
 
-The three Leyyo rows are one package. `leyyo gen` reads a package as one application, so a lazy
+The three Leyyo rows are one package. `leyyo extract` reads a package as one application, so a lazy
 controller and another controller on the same route are reported as a conflict
 (`GET /reports is served by both ...`) and fail the generation, although the rows never run in
 one process; the eager and the unit rows are therefore served under `/eager` and `/units`. A
@@ -42,7 +42,7 @@ node workspaces/lazy/commands/lazy.cjs --no-build   # measure the builds as they
 node workspaces/lazy/commands/lazy.cjs --no-bundle  # leave the bundled rows out
 node workspaces/lazy/commands/lazy.cjs --no-build --timing-only --suffix quiet  # the timings alone
 node workspaces/lazy/commands/busy-quiet.cjs        # the timings of two saved runs side by side
-npm test -w @leyyo/nest-vs-leyyo-lazy               # nvl-t10 to nvl-t12, nvl-t79, nvl-t80
+npm test -w @leyyo/vs-nest-lazy               # nvl-t10 to nvl-t12, nvl-t79, nvl-t80
 ```
 
 It prints the tables and writes every run to `results/lazy-<date>.json` (kept in the repository:
@@ -54,7 +54,7 @@ refuses another major) and the root `npm install`.
 ## Method
 
 1. **Built output.** Each application is built with its own `npm run build` (`tsc`; Leyyo runs
-   `leyyo gen` first and adds its manifest) and started as `node dist/....js`; no tsx.
+   `leyyo extract` first and adds its manifest) and started as `node dist/....js`; no tsx.
 2. **One module system.** What `nest new` 12.x generates: ES modules (`"type": "module"`,
    `module: nodenext`, `nest new` of `@nestjs/cli` 12.0.15 checked on 2026-11-27). Both sides use
    it. `nest new` also adds the `@nestjs/observe` instrument to `main.ts`; it is left out here, as
@@ -183,13 +183,13 @@ Bundled:
 ### The code
 
 Counted without blank lines and comments: the five controllers and their units or modules; the
-entry files and NestJS's application module are not counted, nor `src/leyyo.lazy.gen.ts`, written
-by `leyyo gen`.
+entry files and NestJS's application module are not counted, nor `src/leyyo/gen/lazy.ts`, written
+by `leyyo extract`.
 
 | Row                          | Files | Lines | Of them for the lazy loading                                                                                                              |
 | ---------------------------- | ----- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Leyyo, eager controllers     | 5     | 90    | none                                                                                                                                      |
-| Leyyo, `@Lazy()` controllers | 5     | 95    | 5: one `@Lazy()` per controller; `main.ts` imports `./leyyo.lazy.gen.ts` instead of the controllers                                       |
+| Leyyo, `@Lazy()` controllers | 5     | 95    | 5: one `@Lazy()` per controller; `main.ts` imports `./src/leyyo/gen/lazy.ts` instead of the controllers                                   |
 | Leyyo, units (`lazyEntry`)   | 10    | 115   | 5 units of 5 lines, a `lazyEntry` handle and a one-line handler per controller                                                            |
 | NestJS, eager modules        | 5     | 60    | none                                                                                                                                      |
 | NestJS, `LazyModuleLoader`   | 10    | 85    | 5 modules of 4 lines, a `LazyModuleLoader` injected and a four-line load per controller; the controllers move into the application module |
@@ -236,7 +236,7 @@ no unit, no handle, no FQN string; NestJS's lazy row adds a module per area, the
 paths and the `load` per handler, and must keep the controllers in the eager application module.
 In total lines Leyyo is still longer (95 against 85, +12%), for the same reason as before: each
 Leyyo controller has more imports and decorators (`@Fqn`, `@Public`, `@NoInput`, `@Output`) than a
-NestJS one; eager against eager the gap is larger (90 against 60). Leyyo needs `leyyo gen` in its
+NestJS one; eager against eager the gap is larger (90 against 60). Leyyo needs `leyyo extract` in its
 build and its generated file in the repository.
 
 ### Against 2026-11-27

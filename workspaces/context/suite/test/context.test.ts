@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { Kafka, logLevel, type Admin } from 'kafkajs';
 import pg from 'pg';
-import { runName } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName } from '@leyyo/vs-nest-shared/testing';
 import {
   constructionsOf,
   fixturesOf,
@@ -37,7 +37,7 @@ interface Shown {
 const BROKERS = process.env['BROKER_KAFKA_BROKERS'];
 const HOST = process.env['SQL_POSTGRES_HOST'];
 /** The group of the Leyyo listener; the application does not choose its name. */
-const LEYYO_GROUP = 'nest-vs-leyyo-context-leyyo.orders';
+const LEYYO_GROUP = 'vs-nest-context-leyyo.orders';
 const MALFORMED = 'nvl "722" <b>';
 const LONG = 'x'.repeat(2000);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -466,10 +466,7 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
       const trustedBody = trustedReply.body as Record<string, unknown>;
       assert.equal(trustedBody['name'], 'velo.shop.SkuNotFoundError');
       assert.equal(trustedBody['correlation'], 'nvl-ghost-trusted');
-      assert.deepEqual(trustedBody['services'], [
-        'nest-vs-leyyo-context-leyyo',
-        'nest-vs-leyyo-context-leyyo',
-      ]);
+      assert.deepEqual(trustedBody['services'], ['vs-nest-context-leyyo', 'vs-nest-context-leyyo']);
     });
 
     test('[nvl-t745] NestJS: the error body has the id where an exception filter adds it and the service maps the error of the call', () => {

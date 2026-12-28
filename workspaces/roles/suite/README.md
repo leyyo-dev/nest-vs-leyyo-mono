@@ -42,7 +42,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-roles
+# @leyyo/vs-nest-roles
 
 Roles and the current user, NestJS next to Leyyo: a route by role, a new route with no decorator,
 a role on a public route, and the user read deep in a service, after a timer, in an event handler
@@ -53,7 +53,7 @@ the entry points from their builds, each in a process of its own on a free port,
 with a key made for the run, and assert what each application answered, logged and constructed.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-roles
+npm test -w @leyyo/vs-nest-roles
 ```
 
 It needs no container.

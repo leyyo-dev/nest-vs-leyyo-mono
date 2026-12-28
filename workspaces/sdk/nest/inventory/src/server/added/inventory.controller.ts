@@ -5,7 +5,7 @@ import {
   SkuNotFoundException,
   type Reservation,
   type Stock,
-} from '@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk/added';
+} from '@leyyo/vs-nest-sdk-nest-inventory-sdk/added';
 import { StockService } from '../../stock/stock.service.ts';
 
 /** The inventory service of the bike shop, after the stock answer gained `warehouse`. */

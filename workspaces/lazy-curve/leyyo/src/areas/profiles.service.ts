@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import { instanceToPlain, plainToInstance } from 'class-transformer';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** A rider as the profile area keeps it. */
 class Rider {

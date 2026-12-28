@@ -9,7 +9,7 @@ compiler settings and started from `dist/` as a real process. The warehouse is a
 the request and records whether that happened and whether the work was finished.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-abort
+npm test -w @leyyo/vs-nest-abort
 ```
 
 It needs no container.

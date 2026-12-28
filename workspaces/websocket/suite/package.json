@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-websocket",
-  "version": "1.0.4",
+  "name": "@leyyo/vs-nest-websocket",
+  "version": "1.0.5",
   "private": true,
   "description": "WebSocket, NestJS next to Leyyo: A21: authentication on connect; A29: the listeners a closed client leaves behind",
   "keywords": [
@@ -13,13 +13,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/websocket/suite"
   },
   "license": "ISC",
@@ -36,7 +36,7 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@types/ws": "^8.18.2",
     "ws": "^8.23.0"
   }

@@ -13,8 +13,8 @@ compiler settings and started from `dist/` as a process of its own; the suite as
 process answered, what it logged and whether it went on answering.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-input
-NVL_INPUT_RESULTS=1 npm test -w @leyyo/nest-vs-leyyo-input   # also writes results/input-{date}.json
+npm test -w @leyyo/vs-nest-input
+NVL_INPUT_RESULTS=1 npm test -w @leyyo/vs-nest-input   # also writes results/input-{date}.json
 ```
 
 Who is sooner, beyond the spread, is asserted only with `NVL_INPUT_RESULTS` set: that run is the

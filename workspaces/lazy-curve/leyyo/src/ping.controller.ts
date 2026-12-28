@@ -2,7 +2,7 @@ import { Fqn, NoInput, Output, ServiceUnavailableError } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller, httpServer } from '@leyyo/server';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /**
  * `GET /ping`: the first answer of a start, touching no feature area. It answers 503 while the

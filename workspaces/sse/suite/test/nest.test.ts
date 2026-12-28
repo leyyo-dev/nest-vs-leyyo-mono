@@ -2,7 +2,7 @@
 // documentation writes it): what the server does for a reader that keeps up, stops reading,
 // leaves, and for many readers; on Express, and the same rows on the Fastify adapter.
 import { strict as assert } from 'node:assert';
-import { runName, until, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName, until, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import {
   burst,

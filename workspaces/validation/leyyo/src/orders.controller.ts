@@ -2,7 +2,7 @@ import { Inject, Input, Output } from '@leyyo/core';
 import { Post } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import type { OrderRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { OrderRecord } from '@leyyo/vs-nest-shared';
 import { NewOrderDto, OrderDto } from './order.dto.ts';
 import { ShopStore } from './shop-store.ts';
 

@@ -1,0 +1,64 @@
+{
+  "list-result": {
+    "kind": "same",
+    "why": "Both rows find the same customers and refuse the same fields, operators, values and sorts. Leyyo's checks are inside `httpListFilter`; on NestJS the team wrote them (the size is the row list-code).",
+    "verdict": "equal",
+    "source": "workspaces/list/README.md, The filter and the sort; nvl-t387 to nvl-t394"
+  },
+  "list-refused-field-message": {
+    "kind": "same",
+    "why": "Both name the allowed fields in the refusal: Leyyo from the field map of the list, NestJS from the `@IsIn` list of class-validator.",
+    "verdict": "equal",
+    "source": "workspaces/list/README.md; nvl-t388"
+  },
+  "list-document": {
+    "kind": "same",
+    "why": "Both documents say `limit` and `offset` are optional with minimum, maximum and default. Leyyo reads them from `PageQuery`; NestJS writes each fact twice, as a validator and in `@ApiPropertyOptional`, and nothing compares the two. Leyyo's document does not say that `limit=101` is corrected to 100 and not refused.",
+    "verdict": "equal",
+    "source": "workspaces/list/README.md, The documents; nvl-t398, nvl-t399"
+  },
+  "list-filter-document": {
+    "kind": "design",
+    "why": "Both list names, operators and directions as enums. Leyyo's come from the one declaration the route also checks (`httpListFilter.requestOf`) with an example the route takes; NestJS passes the same constants to `@IsIn` and `@ApiProperty({ enum })` by hand, has no example and says the optional body is required.",
+    "verdict": "leyyo",
+    "source": "workspaces/list/README.md, The OpenAPI document next to the route; nvl-t399, nvl-t400"
+  },
+  "list-error-form": {
+    "kind": "same",
+    "why": "Each side answers every refusal of a filter in one form: Leyyo a 422 with one item per refusal at its path, NestJS a 400 with a list of messages. The status is each framework's own for a failed validation.",
+    "verdict": "equal",
+    "source": "workspaces/list/README.md; nvl-t391"
+  },
+  "list-filter-in-database": {
+    "kind": "same",
+    "why": "Both run the filter, the sort and the count in the database from one declaration: Leyyo from `@Filterable` and `@Sortable` on the entity (`@leyyo/entity`), NestJS through the community package `nestjs-paginate` and its config; NestJS itself has no list helper. The two were not run on the same database.",
+    "verdict": "equal",
+    "source": "workspaces/list/README.md, A list of an entity and Not measured; nvl-t1134"
+  },
+  "list-code": {
+    "kind": "design",
+    "why": "Leyyo ships the list as a helper (`PageQuery`, `HttpFilterRequest`, `httpListFilter`, `HttpList`), so the sample writes the answer DTOs, the allowed fields and the route. NestJS has no list helper: the query DTO, the filter DTOs, the filter, sort and page service, the check of operator and values per type and the envelope of the document are written by hand (118 lines of them only filter, sort, page and check). Both rows give the same operators; Leyyo's also takes OR groups and caps the filter.",
+    "verdict": "leyyo",
+    "source": "workspaces/list/README.md, Code; nvl-t401"
+  },
+  "list-silent-filter": {
+    "kind": "default",
+    "why": "The figure sets Leyyo against the community package `nestjs-paginate` with its defaults, which drops a filter it does not allow and answers the whole list. Its option `throwOnInvalidFilter: true` answers 400 (a sort that is not allowed still falls back). The NestJS row a team writes by hand refuses the filter with 400, as Leyyo does with 422.",
+    "verdict": "equal",
+    "verdictWhy": "On NestJS as a team writes it the filter is refused the same; the silent answer is the default of a community package, which one option changes.",
+    "source": "workspaces/list/README.md, A field that is not allowed; nvl-t388, nvl-t389, nvl-t393"
+  },
+  "list-or-groups": {
+    "kind": "design",
+    "why": "`HttpFilterRequest` takes a group of conditions joined with OR, in the route and in the document, without a line in the sample. The hand-written NestJS DTO and service have conditions only; an OR there is more lines nobody wrote.",
+    "verdict": "leyyo",
+    "source": "workspaces/list/README.md, The documents; nvl-t400"
+  },
+  "list-filter-cap": {
+    "kind": "design",
+    "why": "`HttpFilterRequest` allows at most 100 conditions, 10 orders and 1000 values per condition, refuses more with a 422 and says so in the document (`maxItems`). The hand-written NestJS row has no cap: 1500 conditions run, and only the 100 kB body limit of Express stops 20 000.",
+    "protects": "One call cannot make the server evaluate thousands of conditions over the list.",
+    "verdict": "leyyo",
+    "source": "workspaces/list/README.md, The filter and the sort; nvl-t397, nvl-t400"
+  }
+}

@@ -11,7 +11,7 @@ tsserver answers into a copy of the application, builds the copy with the applic
 settings, starts it from its own `dist/` as a process and sends the request.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-ide
+npm test -w @leyyo/vs-nest-ide
 ```
 
 It needs no container.
@@ -155,7 +155,7 @@ served, no OpenAPI document either):
 "message":"application start failed"
 "code":"leyyo.core.handler.unknown-type"
 "message":"BikesController.reserve names a type no loaded module defines: \"velo.shop.Extra\" in the field ReserveBike.extras"
-"fix":"Import the module that defines velo.shop.Extra as a value (import { X } from '...', not import type) where BikesController.reserve is defined, or correct the FQN in the field ReserveBike.extras to the one the type has now (a renamed class or namespace); when the name comes from types.json, run leyyo gen again."
+"fix":"Import the module that defines velo.shop.Extra as a value (import { X } from '...', not import type) where BikesController.reserve is defined, or correct the FQN in the field ReserveBike.extras to the one the type has now (a renamed class or namespace); when the name comes from types.json, run leyyo extract again."
 ```
 
 The error names the handler, the field and the stale FQN; it does not name the class's new FQN
@@ -167,7 +167,7 @@ two edits away. `AddOn` shares nothing with `Extra`, so the error is the one abo
 
 ```
 "near":["velo.shop.BikeExtra"]
-"fix":"… when the name comes from types.json, run leyyo gen again. Near names registered now: velo.shop.BikeExtra."
+"fix":"… when the name comes from types.json, run leyyo extract again. Near names registered now: velo.shop.BikeExtra."
 ```
 
 Until the start made this check the application started, the first request

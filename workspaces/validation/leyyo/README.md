@@ -49,13 +49,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-validation-leyyo
+# @leyyo/vs-nest-validation-leyyo
 
 Input validation: the Leyyo application of the topic: Leyyo on the `node:http` server, memory stores.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-validation-leyyo
-npm start -w @leyyo/nest-vs-leyyo-validation-leyyo   # PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-validation-leyyo
+npm start -w @leyyo/vs-nest-validation-leyyo   # PORT, 8040 by default
 ```
 
 The suite of the topic, `../suite`, runs it next to the other framework's application.

@@ -1,0 +1,3601 @@
+{
+  "area": "Files",
+  "summary": "file-mono gives an application the port to its file service, upload validators and a content probe, resumable chunked uploads (tus 1.0) with stores on a folder or the service's database, direct uploads to a bucket by signed link, streamed downloads with ranges and entity tags, zip archives and CSV/XLSX exports, and shared test suites for chunk stores. Form uploads and static files are in server-mono.",
+  "features": [
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "One port to the company's own file service: its SDK extends a class, the application attaches it, and uploads, downloads and entities call it",
+      "leyyo": "exists",
+      "leyyoNote": "`FileHook`, `FileHookSetup`, `.attach()` of `@leyyo/file`",
+      "nest": "absent",
+      "nestNote": "no file port in NestJS: the controller and the services call the file service's SDK by hand (file-mono/docs/use-cases.md, \"A file a record keeps\")",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "The framework keeps no file records of its own: where a file lives, who may read it, its links and its expiry stay with the file service",
+      "leyyo": "exists",
+      "leyyoNote": "by design of `@leyyo/file`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/docs/design.md, What is the service's, not Leyyo's"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Many files are looked up in one call, and a file the service lacks is left out instead of failing the read",
+      "leyyo": "exists",
+      "leyyoNote": "`lookups(ids)`, `lookup(id)`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "A stream is saved as a new file that nobody owns yet, with its name, media type, size and a rule id only the service interprets",
+      "leyyo": "exists",
+      "leyyoNote": "`save(content, input)`: `name`, `mimeType`, `sizeBytes`, `ruleId`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "A save with the same idempotency key answers the same file, so a retry never makes a second file",
+      "leyyo": "exists",
+      "leyyoNote": "`idempotencyKey` of `FileSaveInput`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "A save may tell the service where the bytes already are (a bucket and a key), so the bytes are not sent twice",
+      "leyyo": "exists",
+      "leyyoNote": "`location` of `FileSaveInput` (`FileLocation`)",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "A record claims the files it keeps, named by its URN and id",
+      "leyyo": "exists",
+      "leyyoNote": "`claim({ owner, files })`, `FileOwner`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "A record lets files go; without a list it lets go of every file it owns",
+      "leyyo": "exists",
+      "leyyoNote": "`release({ owner, files? })`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Files are deleted by their ids through the port",
+      "leyyo": "exists",
+      "leyyoNote": "`delete(ids)`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Claim, release and delete are idempotent by contract, so a call that comes again does no harm",
+      "leyyo": "exists",
+      "leyyoNote": "contract of `FileHook`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Optional: the state of a file (`newly`, `claimed`), its version and its owners can be read",
+      "leyyo": "exists",
+      "leyyoNote": "`info(id)`, `exists(id)`, `hasInfo`; `FileState`, `FileStateItems`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Optional: the bytes of a file, or a byte range of it, are read through the service for downloads",
+      "leyyo": "exists",
+      "leyyoNote": "`content(id, range?)`, `hasContent`, `FileRange`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Optional: new bytes are put under the same id at the version that was read, so two writers do not overwrite each other",
+      "leyyo": "exists",
+      "leyyoNote": "`replace(id, content, { version })`, `hasReplace`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "A capability flag is true only when the hook overrides the method, so a flag can never lie about what the SDK can do",
+      "leyyo": "exists",
+      "leyyoNote": "`hasInfo`, `hasContent`, `hasReplace`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/docs/design.md, The port"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Calling an optional capability the hook lacks is a developer error that names it, not a silent no-op",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.hook.unsupported`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Hooks live in a pool by name with `main` as the default, so a service can talk to several file services",
+      "leyyo": "exists",
+      "leyyoNote": "`fileHooks.get/find/list`, `FILE_HOOK_DEFAULT_NAME`",
+      "nest": "partial",
+      "nestNote": "named providers of Nest DI can hold several SDK clients; no pool made for files",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Hook names are kebab-case and unique; a second hook of a name is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`FileHookSetup`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "A setup that the developer forgot to attach is attached at bootstrap",
+      "leyyo": "exists",
+      "leyyoNote": "`FileHookHost`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Every hook is opened at bootstrap and closed at shutdown by the lifecycle",
+      "leyyo": "exists",
+      "leyyoNote": "`FileHookHost`, `open()`, `close()`",
+      "nest": "partial",
+      "nestNote": "`OnModuleInit` and `OnApplicationShutdown` exist for a provider of the team's own; nothing for files",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "A hook attached during the start that cannot open stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`FileHookHost` (at verify)",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "A hook attached while the application runs is opened at once; its failure is logged and never thrown into the code that attached it",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/core` 2.0.269 or later",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Code can wait for a hook that was attached a moment ago to be open",
+      "leyyo": "exists",
+      "leyyoNote": "`await fileHooks.opened()`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "Only the application may attach a hook; a library that tries is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`attachGuard` in `FileHookSetup`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/docs/design.md, The wiring"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "The pool is found by other packages without a dependency on the file package, so an application without files installs nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`FILE_HOOKS_KEY` on `globalThis`",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/docs/design.md, The wiring"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "An error class for a file the service does not have (404)",
+      "leyyo": "exists",
+      "leyyoNote": "`FileNotFoundError`",
+      "nest": "partial",
+      "nestNote": "`NotFoundException` of `@nestjs/common`; no class per kind",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "File hook: the port to a file service",
+      "feature": "An error class for a replace at a stale version (409)",
+      "leyyo": "exists",
+      "leyyoNote": "`FileVersionConflictError`",
+      "nest": "partial",
+      "nestNote": "`ConflictException` of `@nestjs/common`; no class per kind",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Media types and file names",
+      "feature": "One table maps media types to extensions and back, shared by every file package",
+      "leyyo": "exists",
+      "leyyoNote": "`mediaTypes.extensionOf`, `mediaTypes.typeOf`",
+      "nest": "package",
+      "nestNote": "`mime-types` (a dependency of Express, installed); not a NestJS API",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Media types and file names",
+      "feature": "The framework knows which types are safe to show in the browser: only raster images and PDF, never SVG or HTML",
+      "leyyo": "exists",
+      "leyyoNote": "`mediaTypes.isInlineSafe`",
+      "nest": "absent",
+      "nestNote": "the choice between `inline` and `attachment` is each team's code (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Media types and file names",
+      "feature": "A download name is the first name given (the decorator's, the handler's, the stored one), cleaned",
+      "leyyo": "exists",
+      "leyyoNote": "`fileNames.of(sources)`, `FileNameSources`",
+      "nest": "absent",
+      "nestNote": "the file name and its cleaning are each team's code (use-cases.md)",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Media types and file names",
+      "feature": "A file with no usable name gets `{service}-{yyyyMMdd-HHmmss}.{ext}` in UTC, never `download` or `unknown`",
+      "leyyo": "exists",
+      "leyyoNote": "`fileNames.of`; the service name from the package name",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Media types and file names",
+      "feature": "Cleaning a name drops path parts, so `../../etc/passwd` becomes `passwd`",
+      "leyyo": "exists",
+      "leyyoNote": "`fileNames.clean`",
+      "nest": "partial",
+      "nestNote": "multer hands over the last segment of an uploaded name (`preservePath` false); nothing for download names (vs-nest-mono/workspaces/upload/README.md)",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Media types and file names",
+      "feature": "Cleaning a name drops control characters and the bidirectional marks that make `fdp.exe` look like `exe.pdf`",
+      "leyyo": "exists",
+      "leyyoNote": "`fileNames.clean`",
+      "nest": "absent",
+      "nestNote": "written by hand (use-cases.md)",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Media types and file names",
+      "feature": "Cleaning a name drops leading dots, so no hidden file is made on the client",
+      "leyyo": "exists",
+      "leyyoNote": "`fileNames.clean`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Media types and file names",
+      "feature": "A name is cut at 200 characters and keeps its extension",
+      "leyyo": "exists",
+      "leyyoNote": "`DOWNLOAD_NAME_MAX_LENGTH`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Media types and file names",
+      "feature": "The extension of the media type is added when the name has none or an unknown one",
+      "leyyo": "exists",
+      "leyyoNote": "`fileNames.of`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Media types and file names",
+      "feature": "An extension that belongs to another type is replaced (`report.pdf` sent as PNG is `report.png`), so a name never lies about the bytes",
+      "leyyo": "exists",
+      "leyyoNote": "`fileNames.of`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Media types and file names",
+      "feature": "A name is made unique in a list (`a.png`, `a (2).png`)",
+      "leyyo": "exists",
+      "leyyoNote": "`fileNames.unique(name, taken)`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Types for front ends",
+      "feature": "A types-only package gives the file shapes to Node.js and front ends alike, with no runtime code",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/file-types`",
+      "nest": "absent",
+      "nestNote": "a DTO package of the team's own; `Express.Multer.File` is a server type",
+      "source": "file-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Types for front ends",
+      "feature": "A type for a file as a record stores it: only its id",
+      "leyyo": "exists",
+      "leyyoNote": "`FileRef`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Types for front ends",
+      "feature": "A type for a file as reads and uploads give it: id, name, media type, size, link and thumbnail link",
+      "leyyo": "exists",
+      "leyyoNote": "`FileLookup`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Types for front ends",
+      "feature": "A type for a file with the values of its use in one record (a caption), apart from the file's own fields",
+      "leyyo": "exists",
+      "leyyoNote": "`FileWrap<E>`, `FileRefWrap<E>`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Types for front ends",
+      "feature": "Types for the request and the answer of a direct upload, shared with the front end",
+      "leyyo": "exists",
+      "leyyoNote": "`DirectUploadRequest`, `DirectUploadLink`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Types for front ends",
+      "feature": "The framework never makes a file link itself: the link is the one the service made",
+      "leyyo": "exists",
+      "leyyoNote": "`url` of `FileLookup` (file-t82)",
+      "nest": "absent",
+      "nestNote": "no file port; code of the team around the service's SDK",
+      "source": "file-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Types for front ends",
+      "feature": "The file types have fully qualified names, extracted for API documents",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.*` in `src/assets/leyyo/types.json` (`leyyo extract -w types`)",
+      "nest": "partial",
+      "nestNote": "`@nestjs/swagger` names DTO classes in the OpenAPI document; no shipped file DTOs",
+      "source": "file-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "The same upload rule runs twice: on what the client declares before a byte is sent, and on what the content shows at the end",
+      "leyyo": "exists",
+      "leyyoNote": "validators of `@leyyo/file-upload` on plain values; `FileProbe` is the shape both stages fill",
+      "nest": "absent",
+      "nestNote": "`ParseFilePipe` checks a file multer already stored; checking a declaration before any byte is written by hand (use-cases.md, \"One upload rule\")",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "A file name is checked to be one every system can write: no `/ \\ < > : \" ? *`, pipe or control characters, no space or dot at the end",
+      "leyyo": "exists",
+      "leyyoNote": "`@IsFileName()`, `FILE_NAME_PATTERN`",
+      "nest": "absent",
+      "nestNote": "`@nestjs/common/pipes/file` has only size and type validators; a pattern of the team's own",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "A file name that is a Windows device name (`CON`, `nul.txt`) is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`@IsFileName()` (bucket-t392)",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "A file name is limited in characters (255 by default) and in bytes (255)",
+      "leyyo": "exists",
+      "leyyoNote": "`@IsFileName({ maxLength })`, `UPLOAD_NAME_MAX_LENGTH`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "The file name validator gives its JSON Schema, so the rule reaches the API document",
+      "leyyo": "exists",
+      "leyyoNote": "`@IsFileName()`",
+      "nest": "unknown",
+      "nestNote": "not checked in `@nestjs/swagger`",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "An allow list of media types on a field",
+      "leyyo": "exists",
+      "leyyoNote": "`@MediaTypeIn({ allow })`",
+      "nest": "exists",
+      "nestNote": "`FileTypeValidator({ fileType })`, a string or a regular expression",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "A ban list of media types; a banned type fails also when it is allowed",
+      "leyyo": "exists",
+      "leyyoNote": "`@MediaTypeIn({ ban })`",
+      "nest": "absent",
+      "nestNote": "a ban list is written by hand (use-cases.md)",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "Media type lists take wildcards (`image/*`, `*/*`)",
+      "leyyo": "exists",
+      "leyyoNote": "`@MediaTypeIn`",
+      "nest": "partial",
+      "nestNote": "a regular expression in `fileType` does it; no wildcard syntax",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "Parameters and letter case of a media type are ignored when it is matched",
+      "leyyo": "exists",
+      "leyyoNote": "`mediaTypeMatcher.normalize`",
+      "nest": "unknown",
+      "nestNote": "not checked in `FileTypeValidator`",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "The media type matcher is exported for code that checks lists itself",
+      "leyyo": "exists",
+      "leyyoNote": "`mediaTypeMatcher` (`normalize`, `isMediaType`, `isPattern`, `matches`, `isAllowed`)",
+      "nest": "absent",
+      "nestNote": "the matching of `FileTypeValidator` is private",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "Image width and height are checked: exact values, minimums and maximums",
+      "leyyo": "exists",
+      "leyyoNote": "`@ImageDimensions({ width, height, minWidth, maxWidth, minHeight, maxHeight })`",
+      "nest": "absent",
+      "nestNote": "image dimensions are written by hand (use-cases.md)",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "The total pixels of an image are limited, against images that are small in bytes and huge in memory",
+      "leyyo": "exists",
+      "leyyoNote": "`@ImageDimensions({ maxPixels })`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "The aspect ratio of an image is checked, with a tolerance of 1%",
+      "leyyo": "exists",
+      "leyyoNote": "`@ImageDimensions({ ratio, ratioTolerance })`, `RATIO_TOLERANCE`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "The image rule works on a field that holds `{ width, height }` and on a class with those fields",
+      "leyyo": "exists",
+      "leyyoNote": "`@ImageDimensions` as a field or class decorator",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "An image rule fails when the size could not be read, so unreadable content never passes a rule that asks for a size",
+      "leyyo": "exists",
+      "leyyoNote": "`@ImageDimensions` (bucket-t244)",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "File size and video duration are limited with the ordinary number validators",
+      "leyyo": "exists",
+      "leyyoNote": "`@Min`, `@Max` of `@leyyo/rule-validator` on `sizeBytes`, `durationSeconds`",
+      "nest": "partial",
+      "nestNote": "`MaxFileSizeValidator({ maxSize })` and `limits.fileSize` for the size; nothing for a duration",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "A wrong option of an upload validator fails where the decorator is written, at load, not at the first upload",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.rule.invalid-option` (`rule`, `option`, `expected`)",
+      "nest": "unknown",
+      "nestNote": "not checked in the validators' constructors",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Upload validators",
+      "feature": "Each violation has its own text in a language file, with a variant per limit (`ImageDimensions#max-width`)",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/i18n/en.json`, root `leyyo.file.upload.error`",
+      "nest": "partial",
+      "nestNote": "`errorMessage` of a validator, a string or a function; no language file (`@nestjs/common/pipes/file`)",
+      "source": "file-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "The media type is read from the magic bytes of the content, never from the name or the declared type",
+      "leyyo": "exists",
+      "leyyoNote": "`fileProber.mediaType(head)`",
+      "nest": "partial",
+      "nestNote": "`FileTypeValidator` reads magic numbers through `file-type`, on the memory storage only; not next to `diskStorage` or tus (vs-nest-mono/workspaces/upload/README.md, nvl-t814)",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "Only the first 512 KiB of a file are needed to know what it is",
+      "leyyo": "exists",
+      "leyyoNote": "`fileProber.headBytes`",
+      "nest": "partial",
+      "nestNote": "`FileTypeValidator` needs the whole `buffer` in memory",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "An SVG, which has no magic bytes, is recognised from its start",
+      "leyyo": "exists",
+      "leyyoNote": "`fileProber.mediaType`",
+      "nest": "unknown",
+      "nestNote": "not checked in `FileTypeValidator`",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "The SVG check is linear and reads at most 4096 bytes, so a crafted file cannot stall the server with backtracking",
+      "leyyo": "exists",
+      "leyyoNote": "file-t149",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "Content of no known type is `application/octet-stream`, which an allow list then refuses",
+      "leyyo": "exists",
+      "leyyoNote": "`fileProber.mediaType`",
+      "nest": "partial",
+      "nestNote": "without a detected type `FileTypeValidator` fails unless `fallbackToMimetype` or `skipMagicNumbersValidation` is set",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "The width and height of an image are read from its header, with no native library",
+      "leyyo": "exists",
+      "leyyoNote": "`fileProber.imageSize(head)` (`image-size`)",
+      "nest": "absent",
+      "nestNote": "written by hand (use-cases.md)",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "One call gives the media type and, for an image, its size",
+      "leyyo": "exists",
+      "leyyoNote": "`fileProber.probe(head, sizeBytes)`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "The duration and frame size of a video or audio file are read with ffprobe, from a path or an address",
+      "leyyo": "exists",
+      "leyyoNote": "`fileProber.video(source, options)`, `VideoInfo`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A missing ffprobe command is a developer error that says so",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.probe.ffprobe-missing`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "The source given to ffprobe, which may be a signed link, is never put into an error or a log",
+      "leyyo": "exists",
+      "leyyoNote": "file-t171",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "ffprobe reads only real media containers; a playlist or manifest is not opened, so an uploaded one cannot make the server call addresses inside its network (SSRF)",
+      "leyyo": "exists",
+      "leyyoNote": "`-format_whitelist`, `-protocol_whitelist` (file-t313)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A file name that starts with `-` cannot become an option of ffprobe",
+      "leyyo": "exists",
+      "leyyoNote": "the source goes after `-i` (file-t312)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "At most `max(4, processors)` ffprobe processes run at once, so many uploads cannot fork without bound",
+      "leyyo": "exists",
+      "leyyoNote": "`MAX_PROCESSES` (file-t312)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "ffprobe has a time limit (30 s); past it the check fails with 504 instead of passing a file without a duration",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs`, `FileProbeTimeoutError` (file-t311)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "ffprobe, or the wait for its turn, ends when the caller goes away",
+      "leyyo": "exists",
+      "leyyoNote": "`signal` of `VideoProbeOptions`, the call's signal by default (file-t330)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A file is stored under the type its content shows; content that contradicts the declared type is refused with 422 and both types named",
+      "leyyo": "exists",
+      "leyyoNote": "`fileProber.storedType(declared, detected)`, `FileTypeMismatchError`",
+      "nest": "partial",
+      "nestNote": "`FileTypeValidator` refuses a type outside the expected one, but passes an MP4 declared as PNG when both are allowed (vs-nest-mono/workspaces/large-upload/README.md, nvl-t886)",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A mismatch is never stored under the detected type either, so what the client named is always what the bucket holds",
+      "leyyo": "exists",
+      "leyyoNote": "`storedType` (file-t150, file-t152)",
+      "nest": "partial",
+      "nestNote": "`overrideMimeType` replaces the declared type with the detected one instead",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "Aliases of a type (`image/jpg`, `audio/mp3`) count as their type",
+      "leyyo": "exists",
+      "leyyoNote": "`storedType`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A declared type that a browser runs (HTML, XHTML, SVG, XML, XSL, JavaScript) is refused when nothing in the content confirms it",
+      "leyyo": "exists",
+      "leyyoNote": "`storedType`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A declared type that has magic bytes is refused when the content lacks them (a \"PNG\" that is text)",
+      "leyyo": "exists",
+      "leyyoNote": "`storedType`",
+      "nest": "exists",
+      "nestNote": "`FileTypeValidator` fails when the magic numbers do not match, unless `fallbackToMimetype`",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "Old Office files (`.xls`, `.doc`, `.ppt`, `.msg`) are stored under their declared type though their magic bytes name only the container",
+      "leyyo": "exists",
+      "leyyoNote": "file-t331",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "The match of content and declared type can be asked without throwing",
+      "leyyo": "exists",
+      "leyyoNote": "`fileProber.sniff(head, declared)` gives `{ detected, isMatch }`",
+      "nest": "partial",
+      "nestNote": "`FileTypeValidator.isValid(file)` gives a boolean",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A file is checked against a rule class in one call that reads only what the rules of the class need",
+      "leyyo": "exists",
+      "leyyoNote": "`fileProber.check(Class, source)`",
+      "nest": "absent",
+      "nestNote": "`ParseFilePipe` runs validators on a stored file; nothing reads by need",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A rule class with a duration field makes the check run ffprobe; a class without one never pays for it",
+      "leyyo": "exists",
+      "leyyoNote": "`durationSeconds` field, `location` of the source",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A rule class may ask for a virus scan of the upload with one decorator on a field",
+      "leyyo": "exists",
+      "leyyoNote": "`@IsVirusFree()` of `@leyyo/scanner`, run by `fileProber.check`",
+      "nest": "absent",
+      "nestNote": "a `FileValidator` of the team's own around a scanner client",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "The scanner package is loaded only when a class asks for a scan",
+      "leyyo": "exists",
+      "leyyoNote": "optional peer `@leyyo/scanner`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "Another scanner can be given per check",
+      "leyyo": "exists",
+      "leyyoNote": "`options.scanner` (`ContentScanner`)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A class that asks for a scan when no content was given is a developer error, never a file that passes unscanned",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.probe.probe-content-missing`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A class that asks for a duration when no location was given is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.probe.probe-location-missing`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A class that asks for a scan when no scanner is installed is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.probe.scanner-missing`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A missing scan result fails the rule, so skipping the check never lets a file through",
+      "leyyo": "exists",
+      "leyyoNote": "`@IsVirusFree` fails a missing result",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A file a cloud scanning service already scanned in its own storage is checked by its verdict, without reading the bytes again",
+      "leyyo": "exists",
+      "leyyoNote": "`object: { bucket, key, version? }` of the source, `scanObject`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "The check can wait for the verdict of the scanning service with a wait and a poll time; a verdict still pending fails",
+      "leyyo": "exists",
+      "leyyoNote": "`options.scanWait: { waitMs, pollMs }`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "A scanner without object verdicts given for an object source is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.probe.scanner-objects-unsupported`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "The content for a scan may be bytes, a function giving them, or a function opening a stream",
+      "leyyo": "exists",
+      "leyyoNote": "`content` of `ProbeSource`, `ScanContent`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "Once the application imports the probe, every form upload with a type list has its content checked too, on every storage, with no line in a route",
+      "leyyo": "exists",
+      "leyyoNote": "`FILE_PROBER_KEY` on `globalThis`, found by `@leyyo/server` (file-t229, file-t230)",
+      "nest": "partial",
+      "nestNote": "`FileTypeValidator` per route, on the memory storage only",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Content probe",
+      "feature": "Without the probe, each route that trusts only the declared type is warned about once at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.upload.content.unchecked`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "A large file is sent in chunks and resumed after a cut, by the tus 1.0 protocol, so the front end uses tus-js-client or Uppy",
+      "leyyo": "exists",
+      "leyyoNote": "`@ChunkedUpload({ chunkSizeBytes })` of `@leyyo/file-chunked`",
+      "nest": "package",
+      "nestNote": "`@tus/server` 2.4 (community, installed), mounted by hand on the Express or Fastify instance under Nest; no built-in, and multer cannot resume (use-cases.md)",
+      "source": "file-mono/workspaces/chunked/README.md"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "One decorator on a controller method adds every route of the upload; the method needs no route of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`@ChunkedUpload({ path })`",
+      "nest": "package",
+      "nestNote": "a service that makes a `Server` of `@tus/server` and a controller that passes `req` and `res` on (vs-nest-mono/workspaces/large-upload/README.md, What each side writes)",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "Every route of the upload runs the security of the method and its class first, like any other route",
+      "leyyo": "exists",
+      "leyyoNote": "`@ChunkedUpload`",
+      "nest": "package",
+      "nestNote": "guards run only on the controller the team puts in front of `@tus/server`; pipes and filters do not reach its answers (use-cases.md)",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "Creation of an upload answers 201 with its address, its expiry and the tus headers",
+      "leyyo": "exists",
+      "leyyoNote": "`POST <path>`: `Location`, `Upload-Expires`, `Tus-Version`, `Tus-Extension`, `Tus-Max-Size`",
+      "nest": "package",
+      "nestNote": "`PostHandler` of `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "The client asks where an upload stands and gets its offset, length and metadata, never from a cache",
+      "leyyo": "exists",
+      "leyyoNote": "`HEAD <path>/:uploadId` (`GET` too), `Cache-Control: no-store`",
+      "nest": "package",
+      "nestNote": "`HeadHandler` of `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "A chunk is appended at its offset and answered with the new offset",
+      "leyyo": "exists",
+      "leyyoNote": "`PATCH <path>/:uploadId`, `Upload-Offset`, `CHUNK_MEDIA_TYPE`",
+      "nest": "package",
+      "nestNote": "`PatchHandler` of `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "The client can terminate an upload; its bytes are removed and it is unknown afterwards",
+      "leyyo": "exists",
+      "leyyoNote": "`DELETE <path>/:uploadId`: 204, then 404",
+      "nest": "package",
+      "nestNote": "`DeleteHandler` of `@tus/server` (termination extension)",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "`OPTIONS` tells the tus version, the extensions and the largest size, and runs the route's security",
+      "leyyo": "exists",
+      "leyyoNote": "`OPTIONS <path>` and `OPTIONS <path>/:uploadId`; `TUS_VERSION`, `TUS_EXTENSIONS`",
+      "nest": "package",
+      "nestNote": "`OptionsHandler` of `@tus/server`; outside the guards",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "A CORS preflight of the upload routes is answered by the server's own CORS rules, not by a second CORS setup",
+      "leyyo": "exists",
+      "leyyoNote": "file-t256",
+      "nest": "partial",
+      "nestNote": "`@tus/server` has CORS options of its own (`allowedOrigins`, `allowedHeaders`, `exposedHeaders`, `allowedCredentials`), apart from `enableCors` of Nest",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "A request that names no tus version is refused with 412; every answer, errors too, carries the version",
+      "leyyo": "exists",
+      "leyyoNote": "`Tus-Resumable: 1.0.0`, `TusVersionUnsupportedError`",
+      "nest": "package",
+      "nestNote": "`@tus/server` 2.4 (community, installed), mounted by hand on the Express or Fastify instance under Nest",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "The last chunk answers what the handler returns, so the client gets the record of its file in the same call",
+      "leyyo": "exists",
+      "leyyoNote": "200 with the handler's result, 204 when it returns nothing",
+      "nest": "package",
+      "nestNote": "`onUploadFinish` may return `status_code`, `headers` and `body`",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "The answer of the completion is checked against the method's output type; the header-only steps are not",
+      "leyyo": "exists",
+      "leyyoNote": "`@Output(Dto)`, `ANSWERS_STEPS_TAG` (file-t167)",
+      "nest": "absent",
+      "nestNote": "the body of `onUploadFinish` is a string the team builds; serializers and interceptors do not run on it",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "The upload routes and their input appear in the extracted API description without route decorators",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo extract` reads the routes `@ChunkedUpload` adds",
+      "nest": "absent",
+      "nestNote": "routes of `@tus/server` are not in the `@nestjs/swagger` document unless written by hand",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: protocol and routes",
+      "feature": "A service that does not install the package has no chunked-upload code at all",
+      "leyyo": "exists",
+      "leyyoNote": "opt-in package",
+      "nest": "exists",
+      "nestNote": "`@tus/server` is installed only where it is used",
+      "source": "file-mono/workspaces/chunked/README.md"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "The largest chunk of a route is set; a larger body is refused with 413 before a byte is written",
+      "leyyo": "exists",
+      "leyyoNote": "`chunkSizeBytes` (required), `ChunkTooLargeError`",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "The largest file of a route is set (1 GiB by default) and refused at the creation, before a byte of the file",
+      "leyyo": "exists",
+      "leyyoNote": "`maxSizeBytes`, `CHUNKED_MAX_SIZE_BYTES`, `ChunkedUploadTooLargeError`",
+      "nest": "package",
+      "nestNote": "`maxSize` of `@tus/server`, a number or a function of the request; measured equal (large-upload README, nvl-t882)",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "The chunk routes carry their own body limit, so the server's body limit stays small for every other route",
+      "leyyo": "exists",
+      "leyyoNote": "`@BodyLimit(chunkSizeBytes)` added by the decorator (file-t255)",
+      "nest": "package",
+      "nestNote": "`@tus/server` reads the request itself, past the body parsers of Nest",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "A body limit put on the same method by hand is refused when the class is decorated",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.decorator.repeated` (file-t257)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "A chunk with a `Content-Length` past the upload's declared length is refused before a byte is written",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkPastLengthError`",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "A streamed chunk that turns out larger than the limit keeps the bytes before the limit and answers 413",
+      "leyyo": "exists",
+      "leyyoNote": "`@ChunkedUpload` with `@StreamBody`",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "A chunk of another media type than the tus one is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkMediaTypeError`",
+      "nest": "package",
+      "nestNote": "`@tus/server` 2.4 (community, installed), mounted by hand on the Express or Fastify instance under Nest",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "A missing or malformed upload length is refused; a deferred length is not accepted, so the size is always checked before the bytes",
+      "leyyo": "exists",
+      "leyyoNote": "`UploadLengthInvalidError`; no `Upload-Defer-Length` (400)",
+      "nest": "package",
+      "nestNote": "`@tus/file-store` accepts a deferred length (`creation-defer-length`)",
+      "source": "file-mono/docs/design.md, Where Leyyo departs from tus"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "Upload metadata is limited to 64 keys and 8 KiB, and malformed metadata is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`UploadMetadataInvalidError` (`MAX_METADATA_KEYS`, `MAX_METADATA_CHARS`)",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/docs/design.md, Decisions"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "A malformed offset header is refused with its own error",
+      "leyyo": "exists",
+      "leyyoNote": "`UploadOffsetInvalidError`",
+      "nest": "package",
+      "nestNote": "`@tus/server` 2.4 (community, installed), mounted by hand on the Express or Fastify instance under Nest",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "A caller may have at most 10 open uploads; one more is 429",
+      "leyyo": "exists",
+      "leyyoNote": "`maxActivePerCaller`, `ChunkedUploadLimitError`",
+      "nest": "absent",
+      "nestNote": "written by hand around `@tus/server` (file-mono/docs/use-cases.md, \"Large uploads that survive a cut\")",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "An anonymous caller is counted by the address of the connection, never by `X-Forwarded-For`, so a new header per request is no new caller",
+      "leyyo": "exists",
+      "leyyoNote": "`peer` of `CallRequest` (file-t52)",
+      "nest": "absent",
+      "nestNote": "written by hand around `@tus/server` (file-mono/docs/use-cases.md, \"Large uploads that survive a cut\")",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "Creations sent at once never pass the per-caller limit: each counts again after its write and removes itself when it went past",
+      "leyyo": "exists",
+      "leyyoNote": "file-t252",
+      "nest": "absent",
+      "nestNote": "written by hand around `@tus/server` (file-mono/docs/use-cases.md, \"Large uploads that survive a cut\")",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "A route picks its uploader by name when a service has several",
+      "leyyo": "exists",
+      "leyyoNote": "`uploader` option, `main` by default",
+      "nest": "package",
+      "nestNote": "one `Server` object per setup, made by the team",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "The handler gets the finished file in the form the route asks for: a key in a bucket, the bytes, or a temp file",
+      "leyyo": "exists",
+      "leyyoNote": "`as: 'bucket' | 'buffer' | 'path'`, `ChunkedFileForm`, `ChunkedFileFormItems`",
+      "nest": "package",
+      "nestNote": "the file stays where the store of `@tus/server` put it; `onUploadFinish` gets the `Upload` record",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "A route that takes the file as bytes must set a size limit of at most 256 MiB, so an upload never fills the memory",
+      "leyyo": "exists",
+      "leyyoNote": "`CHUNKED_BUFFER_MAX_BYTES`, checked when the class is decorated",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "The key of the finished file in the bucket is chosen per route",
+      "leyyo": "exists",
+      "leyyoNote": "`keyOf: (upload) => string`, the upload's id by default",
+      "nest": "package",
+      "nestNote": "`namingFunction` of `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "Who owns an upload is chosen per route; by default the `sub` claim of the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`owner` option",
+      "nest": "absent",
+      "nestNote": "written by hand around `@tus/server` (file-mono/docs/use-cases.md, \"Large uploads that survive a cut\")",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "Options of the content check (a scanner, the ffprobe path) are set per route",
+      "leyyo": "exists",
+      "leyyoNote": "`probe` option",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: route options and limits",
+      "feature": "A rule id of the file service is passed on with the save, per route",
+      "leyyo": "exists",
+      "leyyoNote": "`ruleId` option",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: rules and the stored type",
+      "feature": "The declared name, type and size are checked by a rule class at the creation, before any byte",
+      "leyyo": "exists",
+      "leyyoNote": "`rules.declared` on `{ name, mediaType, sizeBytes }` from `Upload-Metadata` and `Upload-Length`",
+      "nest": "package",
+      "nestNote": "`onUploadCreate` hook of `@tus/server`; the check is code of the team (large-upload README)",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: rules and the stored type",
+      "feature": "The content of the finished file is checked by a rule class before the handler runs",
+      "leyyo": "exists",
+      "leyyoNote": "`rules.content` through `fileProber.check`",
+      "nest": "package",
+      "nestNote": "`onUploadFinish` hook only; \"the rules and the probe of the file run nowhere\" (use-cases.md)",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: rules and the stored type",
+      "feature": "Content that breaks the rules removes the file and the upload and answers 422",
+      "leyyo": "exists",
+      "leyyoNote": "`@ChunkedUpload`",
+      "nest": "absent",
+      "nestNote": "written by hand around `@tus/server` (file-mono/docs/use-cases.md, \"Large uploads that survive a cut\")",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: rules and the stored type",
+      "feature": "The object is put into the bucket with the type its content shows: a PNG declared as `application/octet-stream` is stored as `image/png`",
+      "leyyo": "exists",
+      "leyyoNote": "the first 512 KiB are read before the put starts (file-t155)",
+      "nest": "absent",
+      "nestNote": "tus keeps a program as a PNG (large-upload README, nvl-t886)",
+      "source": "file-mono/workspaces/chunked/README.md, The stored type"
+    },
+    {
+      "group": "Chunked uploads: rules and the stored type",
+      "feature": "A chunked upload whose content contradicts its declared type is refused in every form, and the upload and its object are removed",
+      "leyyo": "exists",
+      "leyyoNote": "`FileTypeMismatchError` (422)",
+      "nest": "absent",
+      "nestNote": "nvl-t886",
+      "source": "file-mono/workspaces/chunked/README.md, The stored type"
+    },
+    {
+      "group": "Chunked uploads: rules and the stored type",
+      "feature": "A video duration rule works on a chunked upload in every form: through a signed link of 10 minutes, or a temp file where the bucket signs no links",
+      "leyyo": "exists",
+      "leyyoNote": "file-t344, file-t345",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The finished file"
+    },
+    {
+      "group": "Chunked uploads: the finished file",
+      "feature": "The handler runs once, with the finished file: its id, declared name, detected type, size, probe, metadata and owner",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedFile`, `ChunkedUploadInfo`",
+      "nest": "package",
+      "nestNote": "`onUploadFinish(req, upload)`",
+      "source": "file-mono/workspaces/chunked/README.md, The finished file"
+    },
+    {
+      "group": "Chunked uploads: the finished file",
+      "feature": "The handler gets the instance of the content rule class, already checked",
+      "leyyo": "exists",
+      "leyyoNote": "`file.checked`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The finished file"
+    },
+    {
+      "group": "Chunked uploads: the finished file",
+      "feature": "A temp file of an upload has mode 0600 and a random name, never the client's",
+      "leyyo": "exists",
+      "leyyoNote": "`uploadFiles.newPath` of `@leyyo/server`",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/file-store`",
+      "source": "file-mono/workspaces/chunked/README.md, The finished file"
+    },
+    {
+      "group": "Chunked uploads: the finished file",
+      "feature": "A temp file is removed when the handler's call ends unless the handler moved it",
+      "leyyo": "exists",
+      "leyyoNote": "`file.moveTo(destination)`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The finished file"
+    },
+    {
+      "group": "Chunked uploads: the finished file",
+      "feature": "Temp files a crashed process left behind are removed when the uploader opens after the restart",
+      "leyyo": "exists",
+      "leyyoNote": "`uploadFiles.sweep`, `tempDir` option",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, The finished file"
+    },
+    {
+      "group": "Chunked uploads: the finished file",
+      "feature": "The id of an upload is 192 random bits and never appears in error params or logs",
+      "leyyo": "exists",
+      "leyyoNote": "24 random bytes, base64url",
+      "nest": "partial",
+      "nestNote": "`@tus/server` names an upload with 16 random bytes by default; logs not checked",
+      "source": "file-mono/docs/design.md, Decisions"
+    },
+    {
+      "group": "Chunked uploads: ownership",
+      "feature": "Only the caller who created an upload may go on with it, ask for it or end it",
+      "leyyo": "exists",
+      "leyyoNote": "`owner` (the `sub` claim)",
+      "nest": "absent",
+      "nestNote": "written by hand around `@tus/server` (file-mono/docs/use-cases.md, \"Large uploads that survive a cut\")",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: ownership",
+      "feature": "Another caller gets 404, never 403, so an upload id is not confirmed to a stranger",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedUploadNotFoundError`",
+      "nest": "absent",
+      "nestNote": "written by hand around `@tus/server` (file-mono/docs/use-cases.md, \"Large uploads that survive a cut\")",
+      "source": "file-mono/docs/design.md, Decisions"
+    },
+    {
+      "group": "Chunked uploads: ownership",
+      "feature": "An upload address used on another route is 404",
+      "leyyo": "exists",
+      "leyyoNote": "`@ChunkedUpload`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: ownership",
+      "feature": "A repeat of the last chunk goes through the same owner check as every call, before and after the completion",
+      "leyyo": "exists",
+      "leyyoNote": "design 20-50",
+      "nest": "absent",
+      "nestNote": "written by hand around `@tus/server` (file-mono/docs/use-cases.md, \"Large uploads that survive a cut\")",
+      "source": "file-mono/workspaces/chunked/README.md, The stored type"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "A chunk at a wrong offset is 409; the client asks with `HEAD` and goes on",
+      "leyyo": "exists",
+      "leyyoNote": "`UploadOffsetMismatchError`",
+      "nest": "package",
+      "nestNote": "`@tus/server` 2.4 (community, installed), mounted by hand on the Express or Fastify instance under Nest",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "A chunk whose connection is cut keeps the bytes that arrived, so the client sends only the rest",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server` hands the cut body to the `PATCH` route",
+      "nest": "package",
+      "nestNote": "measured equal: both stand at the byte of the cut (large-upload README, nvl-t884)",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "A `HEAD` that comes while a chunk of the upload is still being written in the same process waits for that write, so it never answers a stale offset",
+      "leyyo": "exists",
+      "leyyoNote": "file-t232; a write on another pod is not waited for",
+      "nest": "package",
+      "nestNote": "`@tus/file-store` reads the offset from the size of the file (large-upload README, finding 9)",
+      "source": "file-mono/workspaces/chunked/README.md, Routes"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "After a cut the client goes on from the offset on any pod, not only the one that took the first chunks",
+      "leyyo": "exists",
+      "leyyoNote": "the store is shared by the pods",
+      "nest": "package",
+      "nestNote": "with a store every pod shares and a locker of the team's own; `MemoryLocker` is per process",
+      "source": "file-mono/docs/use-cases.md, Large uploads that survive a cut"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "The same last chunk sent again after a lost answer is answered again and never written twice",
+      "leyyo": "exists",
+      "leyyoNote": "the store keeps where the last chunk started and its CRC-32 (`createChunkDigest`, `ChunkDigest`; file-t8)",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "After the completion, a repeat of the last chunk gets the completion's answer as it was (status, offset, body) for an hour",
+      "leyyo": "exists",
+      "leyyoNote": "`doneKeepMs`, `ChunkedUploadAnswer`",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "The kept answer is limited to 64 KiB of JSON; a larger one is not kept and the repeat answers 204 with the offset",
+      "leyyo": "exists",
+      "leyyoNote": "`CHUNKED_ANSWER_MAX_BYTES`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "Headers the handler set itself, such as a cookie, are never kept with the answer",
+      "leyyo": "exists",
+      "leyyoNote": "file-t166",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "A route whose answer holds a credential can switch the kept answer off",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldKeepAnswer: false`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Options of the route"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "A repeat of the last chunk while the upload is being completed is 423; any other chunk after the completion is 409",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedUploadBusyError`",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "An upload whose every byte arrived but whose completion failed is completed by the next `HEAD`, so a full offset always means the file exists",
+      "leyyo": "exists",
+      "leyyoNote": "file-t216",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "An empty chunk at the full length completes an upload whose completion failed",
+      "leyyo": "exists",
+      "leyyoNote": "`PATCH` with no bytes at the length",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: resume and repeats",
+      "feature": "A chunk is read from the raw body first, so a server that took the body for text never hands over zero bytes",
+      "leyyo": "exists",
+      "leyyoNote": "`rawBody`, else bytes or text",
+      "nest": "package",
+      "nestNote": "`@tus/server` reads the request stream itself",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: completion",
+      "feature": "Of two calls with the last chunk at once, on any pods, one completes and the other gets 423",
+      "leyyo": "exists",
+      "leyyoNote": "the completion claim, a write of the record at its revision",
+      "nest": "package",
+      "nestNote": "the `locker` of `@tus/server`; `MemoryLocker` holds in one process only",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: completion",
+      "feature": "The completion claim is renewed while the assembly makes progress, so a long completion is never taken over by a retry",
+      "leyyo": "exists",
+      "leyyoNote": "`completionLeaseMs` (10 minutes), `renewClaim` (file-t227)",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: completion",
+      "feature": "A completion whose claim was lost stops with 423 instead of finishing twice",
+      "leyyo": "exists",
+      "leyyoNote": "file-t219",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: completion",
+      "feature": "An upload whose completion died with its pod is completed again once the claim ran out, so the handler always runs",
+      "leyyo": "exists",
+      "leyyoNote": "file-t323",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Shared keys"
+    },
+    {
+      "group": "Chunked uploads: completion",
+      "feature": "A handler that fails gives the upload back, so the client's retry of the last chunk completes it again",
+      "leyyo": "exists",
+      "leyyoNote": "the file is removed while the claim is held (file-t223)",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: completion",
+      "feature": "A bucket that never connected answers its error on the last chunk instead of hanging it",
+      "leyyo": "exists",
+      "leyyoNote": "file-t66",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: completion",
+      "feature": "A write to the bucket that stops taking bytes fails the request with 504 after the lease, and the upload is kept for a repeat",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedUploadStalledError` (file-t165, file-t172)",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: completion",
+      "feature": "The time limit bounds each stall of an assembly, never the whole of it, so a slow but moving large upload completes",
+      "leyyo": "exists",
+      "leyyoNote": "`StallDeadline`",
+      "nest": "unknown",
+      "source": "file-mono/docs/design.md, Waits are bounded"
+    },
+    {
+      "group": "Chunked uploads: completion",
+      "feature": "A hung write to the target bucket is cut by a signal instead of left running",
+      "leyyo": "exists",
+      "leyyoNote": "file-t325",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Shared keys"
+    },
+    {
+      "group": "Chunked uploads: completion",
+      "feature": "Stored bytes that do not add up to the declared length end the upload with 409 and remove the temp file or object",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedUploadCorruptError` (file-t220)",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: completion",
+      "feature": "A key shared by several uploads (`reports/latest.pdf`) is written only after the new content passed the rules, so a refused upload never replaces the file that was there",
+      "leyyo": "exists",
+      "leyyoNote": "staged under `.leyyo-chunked/` (file-t321, file-t322)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Shared keys"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "Chunks go to the bucket's own multipart upload while they arrive, so a large file is never copied a second time at the end",
+      "leyyo": "exists",
+      "leyyoNote": "with `as: 'bucket'` and a target that has multipart uploads (file-t139)",
+      "nest": "package",
+      "nestNote": "`@tus/s3-store` does it for S3, with its own state in the bucket; another store package per storage (use-cases.md; not installed here)",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "The same route code works on S3 and its vendors, Azure, GCS, a folder and SFTP",
+      "leyyo": "exists",
+      "leyyoNote": "`hasMultipart` of `@leyyo/bucket`",
+      "nest": "package",
+      "nestNote": "one store package per storage (`S3Store`, `GCSStore`, `AzureStore`), each with its own behaviour (use-cases.md)",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "The part size is worked out from the file size and the bucket's limits, one size for every part but the last",
+      "leyyo": "exists",
+      "leyyoNote": "`max(minPartBytes, 5 MiB, ceil(length / maxParts))` in whole MiB",
+      "nest": "unknown",
+      "nestNote": "not checked (`@tus/s3-store` is not installed)",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "A chunk that fills a part goes to the bucket without passing the chunk store; the offset and the part are kept in one write",
+      "leyyo": "exists",
+      "leyyoNote": "`appendPart` (file-t284, file-t285)",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "A client slower than a second per part has its bytes written to the store as they arrive, so a slow client holds no part in memory",
+      "leyyo": "exists",
+      "leyyoNote": "`appendStream` (file-t293)",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "An upload in flight holds one part buffer of memory (5 MiB for files up to 48.8 GiB), freed after 5 seconds without a part",
+      "leyyo": "exists",
+      "leyyoNote": "file-t277, file-t278",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "A part that fails to write or takes too long is kept in the store and the chunk is accepted; the part is written again later",
+      "leyyo": "exists",
+      "leyyoNote": "file-t287, file-t292",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "A part write left behind at a stall is aborted and waited for before its number is written again, so a late write never replaces the good part",
+      "leyyo": "exists",
+      "leyyoNote": "file-t224",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "A handler that fails keeps the assembled object, and the repeat of the last chunk takes it instead of uploading again",
+      "leyyo": "exists",
+      "leyyoNote": "`markAssembled`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "A termination, the expiry, the sweep and refused content abort the multipart upload and delete an assembled object",
+      "leyyo": "exists",
+      "leyyoNote": "`abortMultipart`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "An upload removed while one of its parts is being written leaves no open multipart upload behind",
+      "leyyo": "exists",
+      "leyyoNote": "file-t291",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "A multipart upload the storage lost, or chunks that are gone, end the upload with 404 instead of a broken file",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedUploadNotFoundError`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "The content check of a native upload reads the head back from the finished object with one ranged read",
+      "leyyo": "exists",
+      "leyyoNote": "`@ChunkedUpload`",
+      "nest": "absent",
+      "nestNote": "the service reads the object back itself to check it (use-cases.md)",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: native parts of the bucket",
+      "feature": "Small files, targets without multipart uploads and the byte and temp-file forms fall back to assembling at the end, with no setting",
+      "leyyo": "exists",
+      "leyyoNote": "`@ChunkedUpload`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Native parts"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "An uploader is set up once, by name: its store, its target bucket, its file hook and its options",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedUploader.create(name).store().target().hook().options().attach()`, `ChunkedUploaderSetup`",
+      "nest": "package",
+      "nestNote": "a `Server` object the team builds in a provider",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "Uploaders are held in a pool by name",
+      "leyyo": "exists",
+      "leyyoNote": "`chunkedUploaders.get/find/list`, `CHUNKED_UPLOADER_DEFAULT_NAME`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "The start stops when a route names a missing uploader or a setup was never attached",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedUploadHost` (file-t26, file-t27)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "The start stops when a route's chunk is larger than the store can hold, not at the first large upload",
+      "leyyo": "exists",
+      "leyyoNote": "`maxChunkBytes` of the store (file-t28)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "The start stops when a route wants its file in a bucket and the uploader has no target",
+      "leyyo": "exists",
+      "leyyoNote": "file-t29",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "An upload expires 24 hours after its last chunk, and the client is told when",
+      "leyyo": "exists",
+      "leyyoNote": "`expiresInMs`, `Upload-Expires`",
+      "nest": "package",
+      "nestNote": "`expirationPeriodInMilliseconds` of `@tus/file-store`, 0 (never) unless set (large-upload README)",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "Expired uploads and their chunks are swept at the start and every minute, with nothing to schedule",
+      "leyyo": "exists",
+      "leyyoNote": "`sweepIntervalMs`, a loop of `backgroundWork`",
+      "nest": "package",
+      "nestNote": "`cleanUpExpiredUploads()` exists; the team calls it on a schedule of its own (use-cases.md)",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "An expired upload met by a call is removed then and answered 404",
+      "leyyo": "exists",
+      "leyyoNote": "`@ChunkedUpload`",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/docs/design.md, Decisions"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "A running sweep is finished before the store closes at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "deferred work of `@leyyo/core`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "An uploader attached while the application runs is opened at once; its failure is logged, and the next call of its routes opens it again",
+      "leyyo": "exists",
+      "leyyoNote": "file-t280",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "Routes of a controller loaded lazily get the start checks at their first call",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy()` controllers (file-t281)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "Every pod judges expiries and completion claims by one clock, the store's, not its own",
+      "leyyo": "exists",
+      "leyyoNote": "`uploader.now()`, `ChunkStore.now` (file-t163)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "A graceful stop waits for the chunks being written until their bytes are in the store, after the HTTP server drained",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnDrain({ after: [HttpServerHost] })`, `uploadFlow.settle` (file-t239, file-t247)",
+      "nest": "partial",
+      "nestNote": "both keep what arrived; on its defaults NestJS waits for the open request and is killed at the grace period, or ends at once with `forceCloseConnections` (large-upload README, nvl-t994 to nvl-t996)",
+      "source": "file-mono/workspaces/chunked/README.md, The uploader"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "After a restart between two chunks the upload goes on from where it stood",
+      "leyyo": "exists",
+      "leyyoNote": "a durable store",
+      "nest": "package",
+      "nestNote": "measured equal (large-upload README, nvl-t983, nvl-t985)",
+      "source": "vs-nest-mono/workspaces/large-upload/README.md, Where NestJS is ahead or equal"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "A process killed in the middle of a chunk keeps every byte that arrived",
+      "leyyo": "partial",
+      "leyyoNote": "with native parts a kill loses the part being gathered, at most a second of what the client sent; a store with `appendStream` alone keeps them",
+      "nest": "package",
+      "nestNote": "`@tus/file-store` writes as the bytes arrive and loses nothing: NestJS ahead (large-upload README, finding 11)",
+      "source": "vs-nest-mono/workspaces/large-upload/README.md, Findings against Leyyo"
+    },
+    {
+      "group": "Chunked uploads: the uploader and its lifecycle",
+      "feature": "A chunk costs little processor time on the server",
+      "leyyo": "partial",
+      "leyyoNote": "about four and a half times the processor time of tus per chunk on a folder store; each byte is written three times on the way to the bucket",
+      "nest": "package",
+      "nestNote": "`@tus/server` pipes the request into its file: NestJS ahead (large-upload README)",
+      "source": "vs-nest-mono/workspaces/large-upload/README.md, Where NestJS is ahead or equal"
+    },
+    {
+      "group": "Chunked uploads: events and metrics",
+      "feature": "Code can listen to the creation of an upload, after it was stored",
+      "leyyo": "exists",
+      "leyyoNote": "`uploader.on('created', listener)`, `ChunkedUploadCreated`",
+      "nest": "package",
+      "nestNote": "`POST_CREATE` event of `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, Events of an upload"
+    },
+    {
+      "group": "Chunked uploads: events and metrics",
+      "feature": "Code can listen to the completion of an upload and learns where the file went, never its bytes",
+      "leyyo": "exists",
+      "leyyoNote": "`uploader.on('completed', listener)`, `ChunkedUploadCompleted`",
+      "nest": "package",
+      "nestNote": "`POST_FINISH` event of `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, Events of an upload"
+    },
+    {
+      "group": "Chunked uploads: events and metrics",
+      "feature": "Code can listen to expired uploads, with the ids a sweep removed, to free quotas",
+      "leyyo": "exists",
+      "leyyoNote": "`uploader.on('expired', listener)`, `ChunkedUploadsExpired`",
+      "nest": "absent",
+      "nestNote": "`cleanUpExpiredUploads()` emits no event (use-cases.md, \"React to an upload's life\")",
+      "source": "file-mono/workspaces/chunked/README.md, Events of an upload"
+    },
+    {
+      "group": "Chunked uploads: events and metrics",
+      "feature": "A listener that throws is logged and fails neither the upload, the sweep nor the other listeners",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedUploadListener`, `ChunkedUploadEvents`",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, Events of an upload"
+    },
+    {
+      "group": "Chunked uploads: events and metrics",
+      "feature": "Registering a listener returns the function that removes it",
+      "leyyo": "exists",
+      "leyyoNote": "`uploader.on` returns the stop function",
+      "nest": "package",
+      "nestNote": "an `EventEmitter`: `off` by hand",
+      "source": "file-mono/workspaces/chunked/README.md, Events of an upload"
+    },
+    {
+      "group": "Chunked uploads: events and metrics",
+      "feature": "Counters of started, completed and expired uploads come with the package, by uploader",
+      "leyyo": "exists",
+      "leyyoNote": "`file_chunked_uploads_started_total`, `..._completed_total`, `..._expired_total`",
+      "nest": "absent",
+      "nestNote": "the service writes the metrics around the events itself (use-cases.md)",
+      "source": "file-mono/workspaces/chunked/README.md, Events of an upload"
+    },
+    {
+      "group": "Chunked uploads: events and metrics",
+      "feature": "Progress of an upload is reported while its bytes arrive",
+      "leyyo": "absent",
+      "leyyoNote": "events are `created`, `completed`, `expired` only",
+      "nest": "package",
+      "nestNote": "`POST_RECEIVE` event and `postReceiveInterval` of `@tus/server`",
+      "source": "vs-nest-mono/node_modules/@tus/server/dist/types.d.ts"
+    },
+    {
+      "group": "Chunked uploads: events and metrics",
+      "feature": "An event when the client terminates an upload",
+      "leyyo": "absent",
+      "leyyoNote": "no `terminated` event",
+      "nest": "package",
+      "nestNote": "`POST_TERMINATE` event of `@tus/server`",
+      "source": "vs-nest-mono/node_modules/@tus/utils/dist/constants.d.ts"
+    },
+    {
+      "group": "Chunked uploads: through the file hook",
+      "feature": "A finished upload becomes a file of the company's file service with one line of setup",
+      "leyyo": "exists",
+      "leyyoNote": "`.hook('main')` of the uploader",
+      "nest": "absent",
+      "nestNote": "the upload code calls the service's SDK by hand (use-cases.md)",
+      "source": "file-mono/workspaces/chunked/README.md, Through a file hook"
+    },
+    {
+      "group": "Chunked uploads: through the file hook",
+      "feature": "With a target bucket the bytes go to the bucket and the service is told where; without one they are streamed into the service",
+      "leyyo": "exists",
+      "leyyoNote": "`location` of `save`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Through a file hook"
+    },
+    {
+      "group": "Chunked uploads: through the file hook",
+      "feature": "The upload id is the idempotency key of the save, so a retry after a failed handler gets the same file",
+      "leyyo": "exists",
+      "leyyoNote": "`idempotencyKey`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Through a file hook"
+    },
+    {
+      "group": "Chunked uploads: through the file hook",
+      "feature": "The handler finds the file's lookup on its input; a handler that returns nothing answers the lookup",
+      "leyyo": "exists",
+      "leyyoNote": "`file.lookup`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Through a file hook"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "Chunk stores are attached by name in a pool; an uploader names its store",
+      "leyyo": "exists",
+      "leyyoNote": "`chunkStores.attach(name, store)`, `get`, `find`, `names`, `CHUNK_STORE_DEFAULT_NAME`",
+      "nest": "package",
+      "nestNote": "a `datastore` object passed to the `Server`",
+      "source": "file-mono/workspaces/chunked/README.md, The chunk stores"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "With no setup an uploader runs on a memory store in development and tests",
+      "leyyo": "exists",
+      "leyyoNote": "`chunkStores.attachMemory()`, a memory `main` made by itself",
+      "nest": "unknown",
+      "nestNote": "no memory store found in the installed tus packages",
+      "source": "file-mono/workspaces/chunked/README.md, The chunk stores"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "A memory store is refused outside development and test, since another pod or a restart would lose every upload",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.chunked.memory-refused` (file-t217)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The chunk stores"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "A memory store may be allowed in production with a stated reason, in code or by an environment variable",
+      "leyyo": "exists",
+      "leyyoNote": "`attachMemory(name, { memory: { reason } })`, `FILE_CHUNKED_MEMORY_REASON`, `ChunkedMemoryConfig`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The chunk stores"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "A memory store in development is a developer warning, logged once",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.chunked.memory`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The chunk stores"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "An uploader that is never opened is still checked for a memory store when it first reaches for its store",
+      "leyyo": "exists",
+      "leyyoNote": "file-t271",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The chunk stores"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "The memory store holds at most 10,000 uploads",
+      "leyyo": "exists",
+      "leyyoNote": "`MAX_UPLOADS` of `memoryChunkStore`",
+      "nest": "absent",
+      "source": "file-mono/docs/design.md, Decisions"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "A store name taken twice, or a name never attached, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.chunked.store-name-taken`, `leyyo.file.chunked.store-unknown`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, The chunk stores"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "A store of the team's own implements one interface and is attached in one line",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkStore`, `ChunkStoreAttachOptions`",
+      "nest": "package",
+      "nestNote": "a `DataStore` subclass of `@tus/utils`",
+      "source": "file-mono/workspaces/chunked/README.md, Writing a store"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "A store that lacks the calls of the safe completion is refused when the uploader opens, with the missing calls named",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.chunked.store-completion-unsupported` (file-t222)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Writing a store"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "A store that answers `undefined` where a boolean is needed is a developer error, not a silent success",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.chunked.store-answer-not-boolean` (file-t221)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Writing a store"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "A store may give its own clock and its own expiry of finished uploads",
+      "leyyo": "exists",
+      "leyyoNote": "optional `now()` and `purge()` of `ChunkStore`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Writing a store"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "A store may fill a part buffer directly, so a part is not read in pieces and copied",
+      "leyyo": "exists",
+      "leyyoNote": "optional `read(id, fromBytes, into)` (file-t273)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/README.md, Writing a store"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "A helper tells whether an upload may be removed in its state",
+      "leyyo": "exists",
+      "leyyoNote": "`canRemoveUpload`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked/src/index.ts"
+    },
+    {
+      "group": "Chunked uploads: stores",
+      "feature": "The types of the store contract are exported for store authors",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedUploadRecord`, `ChunkedUploadMultipart`, `ChunkPart`, `ChunkPartWrite`, `ChunkWrite`, `ChunkStreamWrite`, `ChunkStreamWritten`, `ChunkCompletion`, `ChunkedUploadState`, `ChunkedUploadStateItems`",
+      "nest": "package",
+      "nestNote": "types of `@tus/utils`",
+      "source": "file-mono/workspaces/chunked/src/index.ts"
+    },
+    {
+      "group": "Chunked uploads: errors and the browser",
+      "feature": "Every failure of a chunked upload is its own error class with its status, told apart by name",
+      "leyyo": "exists",
+      "leyyoNote": "14 classes, from `ChunkedUploadNotFoundError` to `UploadMetadataInvalidError`",
+      "nest": "partial",
+      "nestNote": "`@tus/server` answers a status and a text; `onResponseError` maps them by hand",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: errors and the browser",
+      "feature": "The texts of the upload errors are in a language file the application can translate",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/i18n/en.json`",
+      "nest": "absent",
+      "nestNote": "fixed English bodies of `@tus/server`",
+      "source": "file-mono/workspaces/chunked/README.md, What happens when"
+    },
+    {
+      "group": "Chunked uploads: errors and the browser",
+      "feature": "The README lists the CORS headers a front end on another origin needs",
+      "leyyo": "exists",
+      "leyyoNote": "README, \"For the browser\"",
+      "nest": "package",
+      "nestNote": "`@tus/server` sets its CORS headers itself",
+      "source": "file-mono/workspaces/chunked/README.md, For the browser"
+    },
+    {
+      "group": "Chunked uploads: errors and the browser",
+      "feature": "The whole file may be sent with the creation request",
+      "leyyo": "absent",
+      "leyyoNote": "no `creation-with-upload`",
+      "nest": "package",
+      "nestNote": "`creation-with-upload` extension of `@tus/file-store`",
+      "source": "file-mono/docs/design.md, Where Leyyo departs from tus"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "A service without a database keeps its resumable uploads in a folder, in one line of setup",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedFiles.create().configure({ folder }).attach()` of `@leyyo/file-chunked-files`",
+      "nest": "package",
+      "nestNote": "`new FileStore({ directory })`; measured equal (large-upload README)",
+      "source": "file-mono/workspaces/chunked-files/README.md"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "One environment variable gives the folder of every folder store, each in a folder of its name",
+      "leyyo": "exists",
+      "leyyoNote": "`FILE_CHUNKED_FILES_FOLDER`, `ChunkedFilesConfig`",
+      "nest": "absent",
+      "nestNote": "the `directory` is passed in code",
+      "source": "file-mono/workspaces/chunked-files/README.md"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "A folder store with no folder stops the start; the folder is made when missing",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.chunked.files.no-folder` (file-t244)",
+      "nest": "partial",
+      "nestNote": "`@tus/file-store` 2.1 (community, installed) makes the directory; a missing option is not checked here",
+      "source": "file-mono/workspaces/chunked-files/README.md"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "Configuring a store twice, or attaching one never configured, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.chunked.files.configured`, `.not-configured`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/chunked-files/README.md"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "A record or a chunk is written under a temporary name and renamed, so a crash leaves the old file or the new one, never half",
+      "leyyo": "exists",
+      "leyyoNote": "write, then rename",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/file-store`",
+      "source": "file-mono/workspaces/chunked-files/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "The changes of one upload run one after the other in the process, so two calls at once never both win",
+      "leyyo": "exists",
+      "leyyoNote": "a queue per upload",
+      "nest": "package",
+      "nestNote": "`MemoryLocker` of `@tus/server`",
+      "source": "file-mono/workspaces/chunked-files/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "The next start of the store drops the temporary files a crash left",
+      "leyyo": "exists",
+      "leyyoNote": "file-t241",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/file-store`",
+      "source": "file-mono/workspaces/chunked-files/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "A chunk is written to disk as its bytes arrive, so a kill keeps what arrived of the open chunk",
+      "leyyo": "exists",
+      "leyyoNote": "`appendStream`, `<start>.<owner>.open` (file-234, file-t242)",
+      "nest": "package",
+      "nestNote": "`@tus/file-store` 2.1 (community, installed) appends to the upload's file as the bytes arrive",
+      "source": "file-mono/workspaces/chunked-files/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "An open chunk left by a kill is adopted at the next start: the offset moves past its bytes",
+      "leyyo": "exists",
+      "leyyoNote": "file-t242",
+      "nest": "package",
+      "nestNote": "the offset is the size of the file",
+      "source": "file-mono/workspaces/chunked-files/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "An open chunk of an upload that is no longer uploading at that offset is dropped",
+      "leyyo": "exists",
+      "leyyoNote": "file-t248",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked-files/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "Arriving pieces are written in batches, and the source waits once a megabyte waits behind a running write (back-pressure)",
+      "leyyo": "exists",
+      "leyyoNote": "`writev` per batch (file-236, file-t274)",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/file-store`",
+      "source": "file-mono/workspaces/chunked-files/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "A write that fails ends the chunk with the bytes written before it; a short write is finished piece by piece",
+      "leyyo": "exists",
+      "leyyoNote": "file-t275, file-t276",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked-files/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "Finished uploads keep only their record and answer until their keep time, then the sweep removes them",
+      "leyyo": "exists",
+      "leyyoNote": "`doneKeepMs`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked-files/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "An id that is not of the store's form names no folder, so a crafted id cannot leave the store's folder",
+      "leyyo": "exists",
+      "leyyoNote": "ids are base64url of 192 bits",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/file-store`",
+      "source": "file-mono/workspaces/chunked-files/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "Only a file that does not exist means \"no such upload\"; any other disk failure is a 500 that leaves the upload as it is",
+      "leyyo": "exists",
+      "leyyoNote": "file-t308, file-t310",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/file-store`",
+      "source": "file-mono/workspaces/chunked-files/README.md, Pods"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "A record that cannot be read never lets one more upload past a caller's limit",
+      "leyyo": "exists",
+      "leyyoNote": "`countActive` fails",
+      "nest": "absent",
+      "nestNote": "no limit per caller",
+      "source": "file-mono/workspaces/chunked-files/README.md, Pods"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "A store that opens on a shared volume touches only the files whose process is gone, so a starting pod never breaks the uploads of the others",
+      "leyyo": "exists",
+      "leyyoNote": "owner in the file name; another host after 15 minutes (file-t326)",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/file-store`",
+      "source": "file-mono/workspaces/chunked-files/README.md, Pods"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "An upload whose record file is damaged is set aside and logged once, instead of stopping every new upload, the sweep and the start",
+      "leyyo": "exists",
+      "leyyoNote": "`<id>.damaged` (file-t328)",
+      "nest": "unknown",
+      "nestNote": "not checked in `@tus/file-store`",
+      "source": "file-mono/workspaces/chunked-files/README.md, Pods"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "An open of the store that fails (a volume not mounted yet) is tried again by the next call",
+      "leyyo": "exists",
+      "leyyoNote": "file-t342",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked-files/README.md, Pods"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "The sweep and the count read the records 32 at a time, not all at once",
+      "leyyo": "exists",
+      "leyyoNote": "file-t309",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked-files/README.md, Pods"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "The README says plainly what the folder store does not do: no `fsync`, and pods need a shared volume with sticky routing",
+      "leyyo": "exists",
+      "leyyoNote": "README, \"Pods\"",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked-files/README.md, Pods"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "A benchmark of the folder store ships with the package",
+      "leyyo": "exists",
+      "leyyoNote": "`npm run bench` (`bench/upload.bench.ts`)",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked-files/README.md, Benchmark"
+    },
+    {
+      "group": "Chunk store on a folder",
+      "feature": "The largest chunk of the folder store is 1 GiB",
+      "leyyo": "exists",
+      "leyyoNote": "`maxChunkBytes` of `FilesChunkStore`, `FilesChunkStoreOptions`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked-files/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "Resumable uploads across pods are kept in the database the service already has, with no driver of the upload package's own",
+      "leyyo": "exists",
+      "leyyoNote": "`ChunkedRecords.create().configure({ store }).attach()` of `@leyyo/file-chunked-records`",
+      "nest": "absent",
+      "nestNote": "a tus store on a database is written by hand (file-mono/docs/use-cases.md, \"Chunked uploads on the database the company already runs\")",
+      "source": "file-mono/workspaces/chunked-records/README.md"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "One store works on PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, Couchbase, Cosmos DB, Firestore and DynamoDB",
+      "leyyo": "partial",
+      "leyyoNote": "tested on the memory store and, with keys set, on PostgreSQL, MySQL, SQL Server, Oracle, MongoDB and Couchbase; Cosmos DB, Firestore and DynamoDB are not run yet",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, Testing"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "Two pods that write a chunk at the same offset: one wins, the other removes its chunk and goes on after the winner",
+      "leyyo": "exists",
+      "leyyoNote": "a chunk record first, then the offset moved at the revision read (file-t159)",
+      "nest": "absent",
+      "nestNote": "its own answer to two writes at one offset, often a transaction (use-cases.md, \"Resumable uploads on a document database\")",
+      "source": "file-mono/workspaces/chunked-records/README.md, How it works"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "A chunk left by a pod that died between two writes is never read and goes with the upload",
+      "leyyo": "exists",
+      "leyyoNote": "chunks are chained by nonce (file-t169)",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, How it works"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "No database transaction is needed, so the store works on databases and deployments without one",
+      "leyyo": "exists",
+      "leyyoNote": "inserts of absent keys and writes at the revision read",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, How it works"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "A metadata name the client chose never becomes a field name of the database",
+      "leyyo": "exists",
+      "leyyoNote": "metadata kept as JSON text (file-t168)",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "A finished upload past its keep time reads as missing at once and is removed by the database's own expiry",
+      "leyyo": "exists",
+      "leyyoNote": "`keptUntilMs`, `purge()` (file-t161)",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, How it works"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "An abandoned upload is listed by the sweep, so its multipart upload is given up and its expiry event sent, not only its row deleted",
+      "leyyo": "exists",
+      "leyyoNote": "`expired` on the index `expiry` (file-t160)",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, How it works"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "Expired uploads are listed in pages after the last one read, never by an offset, so removals do not skip rows",
+      "leyyo": "exists",
+      "leyyoNote": "`after` of the record layer",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "The largest chunk is worked out from the largest record of the database, and a route with larger chunks stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`maxChunkBytes` by technology (50 MiB on PostgreSQL to 304 KiB on DynamoDB)",
+      "nest": "absent",
+      "nestNote": "size limits per database are the team's (use-cases.md)",
+      "source": "file-mono/workspaces/chunked-records/README.md, Chunk size"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "The largest chunk of one record can be set by hand; a wrong value is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`maxChunkBytes`, `leyyo.file.chunked.records.invalid-chunk-size`",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, Options"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "The tables and indexes of the store are a schema step that the deploy command creates with every other step",
+      "leyyo": "exists",
+      "leyyoNote": "`records.file.{store}`, `leyyo run core.schema`, `--step`, `--dry-run`",
+      "nest": "absent",
+      "nestNote": "tables of its own, made by the team's migrations",
+      "source": "file-mono/workspaces/chunked-records/README.md, Schema"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "In development and test the tables are made when the store opens, with no command",
+      "leyyo": "exists",
+      "leyyoNote": "`schemaSteps.isOnStart()`, `SCHEMA_ON_START`",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, Schema"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "In staging and production a missing table or index stops the start, instead of failing at the first upload",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.missing-collection`",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, Schema"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "The store can create its tables at every open, in any environment",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldCreateCollections: true`",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, Schema"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "Pods that start together may all create the tables: a failed create runs again and finds them made",
+      "leyyo": "exists",
+      "leyyoNote": "three tries (file-t162)",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, Schema"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "The plan of what the store creates can be printed",
+      "leyyo": "exists",
+      "leyyoNote": "`store.planSchema()`",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, Schema"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "The table prefix of the store is configurable",
+      "leyyo": "exists",
+      "leyyoNote": "`RECORD_TABLE_PREFIX` of `@leyyo/record`, `FILE_RECORDS_NAMESPACE`",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, What it keeps"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "How long the offset to the database's clock is reused can be set",
+      "leyyo": "exists",
+      "leyyoNote": "`clockRefreshMs` (10 s; `0` reads it every time)",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, Options"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "A record store that is not attached stops the open with a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.not-found` (file-t158)",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, Options"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "Configuring the records store twice, or attaching one never configured, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.chunked.records.configured`, `.not-configured`",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "Chunks of a mebibyte are paged so that MySQL's sort buffer is never overrun",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record` 0.1.18, `@leyyo/record-mysql` 0.1.9",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, How it works"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "The README says how to move from the older stores: what happens to open uploads, open multipart uploads and old tables",
+      "leyyo": "exists",
+      "leyyoNote": "README, \"Moving from ...\"",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/README.md, Moving"
+    },
+    {
+      "group": "Chunk store on the service's database",
+      "feature": "The types of the records store are exported",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordsChunkStore`, `RecordsChunkStoreOptions`, `ChunkedRecordsOptions`",
+      "nest": "absent",
+      "nestNote": "no store of chunked uploads on a database",
+      "source": "file-mono/workspaces/chunked-records/src/index.ts"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "A large file goes from the client straight to the bucket by a signed link, and the service still decides who may upload what",
+      "leyyo": "exists",
+      "leyyoNote": "`@DirectUpload({ bucket, hook, rules })` of `@leyyo/file-direct`",
+      "nest": "absent",
+      "nestNote": "the team calls the AWS SDK's `getSignedUrl` in a controller and invents its own completion endpoint (file-mono/docs/use-cases.md, \"Uploads straight to the bucket\")",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "One decorator adds the two routes: one that hands out the link and one that completes the upload",
+      "leyyo": "exists",
+      "leyyoNote": "`POST <path>` and `POST <path>/:uploadId/complete`; `path` option",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "The declared name, type and size are checked before a link is signed",
+      "leyyo": "exists",
+      "leyyoNote": "`rules.declared` (422), `DirectUploadInvalidError` (400)",
+      "nest": "absent",
+      "nestNote": "nothing the client declared is checked before signing (use-cases.md)",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "A declared size over the route's limit (1 GiB by default) is refused before a link is signed",
+      "leyyo": "exists",
+      "leyyoNote": "`maxSizeBytes`, `DIRECT_MAX_SIZE_BYTES`, `DirectUploadTooLargeError` (413)",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "The link binds the media type, and the exact size where the storage can, so the storage itself refuses another body",
+      "leyyo": "exists",
+      "leyyoNote": "`contentLengthBytes` of `signUrl`, `canBindSize`",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "The answer carries every header the client must send, so the front end never knows which storage it talks to",
+      "leyyo": "exists",
+      "leyyoNote": "`DirectUploadLink.headers` (`Content-Type`, `x-goog-content-length-range`, `x-ms-blob-type`)",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "A link works for 15 minutes by default",
+      "leyyo": "exists",
+      "leyyoNote": "`linkTtlSeconds`, `DIRECT_LINK_TTL_SECONDS`",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "At the completion the object is first copied to a key no link can write, and every check reads that copy",
+      "leyyo": "exists",
+      "leyyoNote": "file-t154",
+      "nest": "absent",
+      "nestNote": "the object is trusted at the end (use-cases.md)",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "Bytes the link writes while the checks run never reach the final key",
+      "leyyo": "exists",
+      "leyyoNote": "file-t154",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "The size and the declared rules are checked again on the object that was really sent",
+      "leyyo": "exists",
+      "leyyoNote": "`@DirectUpload`",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "The content of the sent object is checked against the type the link bound: HTML sent under a PNG link is 422",
+      "leyyo": "exists",
+      "leyyoNote": "`fileProber.storedType`, `FileTypeMismatchError`",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "The content rules (image size, duration, virus scan) run on the sent object",
+      "leyyo": "exists",
+      "leyyoNote": "`rules.content` through `fileProber.check`; `probe` option",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "An object that fails a check is deleted, never left in the bucket",
+      "leyyo": "exists",
+      "leyyoNote": "file-t101",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "The key of the finished file is chosen per route",
+      "leyyo": "exists",
+      "leyyoNote": "`keyOf`, `files/{id}` by default",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "A key that already holds another file is never overwritten: 409, and the other file stays",
+      "leyyo": "exists",
+      "leyyoNote": "`DirectUploadKeyTakenError` (file-t170)",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "The finished file is saved through the file hook with its bucket and key; the content is read only if the service reads it",
+      "leyyo": "exists",
+      "leyyoNote": "`hook` option, `location` of `save`; `ruleId`",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "The handler gets the finished file and its lookup",
+      "leyyo": "exists",
+      "leyyoNote": "`DirectFile`, `DirectUploadInfo`",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "Nothing is stored between the two calls: no table, no session, no sweep",
+      "leyyo": "exists",
+      "leyyoNote": "the id and the key carry what is needed",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "Only the caller who asked for the link can complete the upload; another caller who learns the id gets 404",
+      "leyyo": "exists",
+      "leyyoNote": "the waiting key holds a hash of the owner; `owner` option",
+      "nest": "absent",
+      "nestNote": "another caller who learns the key can complete it (use-cases.md)",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "A completion repeated after a lost answer gets the same file, while the marker of the move lives",
+      "leyyo": "exists",
+      "leyyoNote": "`{id}.done` marker; the id is the idempotency key of `save` (file-t100)",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "A completed upload id stands for one name and one key; a repeat under another name is 404",
+      "leyyo": "exists",
+      "leyyoNote": "file-t329",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "Two completions of one upload at the same moment both get the file",
+      "leyyo": "exists",
+      "leyyoNote": "file-t335",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "With a key several uploads share, an upload never gets another upload's file: the entity tag or the bytes are compared",
+      "leyyo": "exists",
+      "leyyoNote": "file-t337 to file-t340",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "Where sent objects wait for their completion is configurable, so one lifecycle rule of the bucket removes what was never completed",
+      "leyyo": "exists",
+      "leyyoNote": "`incomingPrefix`, `DIRECT_INCOMING_PREFIX`",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "On a storage that cannot bind the size into a link (Azure), the completion refuses and deletes an object that is too large",
+      "leyyo": "exists",
+      "leyyoNote": "`canBindSize` false",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "The start stops when a route's bucket cannot sign links or its hook is not attached",
+      "leyyo": "exists",
+      "leyyoNote": "`DirectUploadHost`, `leyyo.file.direct.no-links`",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "A test can run the same start checks",
+      "leyyo": "exists",
+      "leyyoNote": "`directUploads.check()`, `DirectUploads`",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "A lazily loaded controller gets the start checks at its first call",
+      "leyyo": "exists",
+      "leyyoNote": "file-t282",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "Wrong options of the decorator are a developer error where it is written",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.direct.invalid-option`",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md"
+    },
+    {
+      "group": "Direct uploads to the bucket",
+      "feature": "An id never signed, not sent yet or of another caller is one error class, 404",
+      "leyyo": "exists",
+      "leyyoNote": "`DirectUploadNotFoundError`",
+      "nest": "absent",
+      "nestNote": "written by hand around the storage SDK",
+      "source": "file-mono/workspaces/direct/README.md, Errors"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A route answers a file as a stream, never whole in memory",
+      "leyyo": "exists",
+      "leyyoNote": "`@FileDownload(...)` of `@leyyo/file-download` (file-t84, file-t85)",
+      "nest": "exists",
+      "nestNote": "`StreamableFile` of `@nestjs/common` over a `Readable`",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "The handler only names the file: an id of the file service, or a key of a bucket; the decorator finds and sends it",
+      "leyyo": "exists",
+      "leyyoNote": "`{ id }`, `{ id, name }`, a string or `{ key, name }`; `DownloadItem`, `DownloadResult`, `DownloadPlaces`",
+      "nest": "absent",
+      "nestNote": "the handler opens the stream from the storage SDK itself",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "The file name is fixed or computed from the result and the input",
+      "leyyo": "exists",
+      "leyyoNote": "`fileName` option",
+      "nest": "partial",
+      "nestNote": "`disposition` of `StreamableFile` is a header string the team builds",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A non-ASCII file name is sent as `filename*`, so every browser shows it right",
+      "leyyo": "exists",
+      "leyyoNote": "`Content-Disposition` by `httpDownload.attach` (RFC 6266)",
+      "nest": "absent",
+      "nestNote": "the `disposition` string is the team's; the `content-disposition` library is a dependency of Express",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "The media type of the answer is the stored one, or set per route",
+      "leyyo": "exists",
+      "leyyoNote": "`mediaType` option",
+      "nest": "exists",
+      "nestNote": "`type` of `StreamableFileOptions`, `application/octet-stream` by default",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A file is shown in the browser only when its type is safe (raster images, PDF); everything else is a download, so a user's file is never a page of the service",
+      "leyyo": "exists",
+      "leyyoNote": "`disposition: 'auto'`, `DownloadDisposition`",
+      "nest": "absent",
+      "nestNote": "the choice is each team's code (use-cases.md)",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "Every download answer forbids type sniffing",
+      "leyyo": "exists",
+      "leyyoNote": "`X-Content-Type-Options: nosniff`",
+      "nest": "absent",
+      "nestNote": "a header set by hand, or helmet",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A file with a signed link is answered with a redirect, so the bytes never pass through the service",
+      "leyyo": "exists",
+      "leyyoNote": "`mode: 'redirect'` (302), the default",
+      "nest": "absent",
+      "nestNote": "`@Redirect()` and the SDK by hand",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A file can be forced through the service when its link must not leave the network",
+      "leyyo": "exists",
+      "leyyoNote": "`mode: 'stream'`",
+      "nest": "exists",
+      "nestNote": "`StreamableFile` of `@nestjs/common`",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "The file hook and the bucket of a download route are named per route",
+      "leyyo": "exists",
+      "leyyoNote": "`hook`, `bucket` options (`main` by default)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "Downloads are not cached by shared caches by default; a zip is never stored",
+      "leyyo": "exists",
+      "leyyoNote": "`cacheControl`, `DOWNLOAD_CACHE_CONTROL` (`private, no-cache`; `private, no-store` for a zip)",
+      "nest": "absent",
+      "nestNote": "`@Header('Cache-Control', ...)` by hand",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A download can check the first bytes of the stored file and refuse one that is not of its type (409)",
+      "leyyo": "exists",
+      "leyyoNote": "`checkContent: true`, `DownloadContentMismatchError` (file-t86)",
+      "nest": "absent",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A download resumes and seeks: a byte range is answered 206 with `Content-Range`",
+      "leyyo": "exists",
+      "leyyoNote": "`Range: bytes=a-b`, `a-`, `-n`; `byteRanges`, `ByteRange`",
+      "nest": "absent",
+      "nestNote": "no range support in `StreamableFile`; written by hand or left to `express.static`, which serves a folder only (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A range past the end of the file is 416 with the size",
+      "leyyo": "exists",
+      "leyyoNote": "`FileRangeError` of `@leyyo/server`, `Content-Range: bytes */size`",
+      "nest": "absent",
+      "nestNote": "written by hand or left to `express.static`, which serves a folder only (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "Several ranges, another unit or an unreadable header answer the whole file, as the RFC allows",
+      "leyyo": "exists",
+      "leyyoNote": "RFC 9110",
+      "nest": "absent",
+      "nestNote": "written by hand or left to `express.static`, which serves a folder only (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "The answer says that ranges are taken and how long the file is",
+      "leyyo": "exists",
+      "leyyoNote": "`Accept-Ranges: bytes`, `Content-Length`",
+      "nest": "partial",
+      "nestNote": "`length` of `StreamableFileOptions` sets `Content-Length`; no `Accept-Ranges`",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A file the browser already has is not sent again: 304 on a matching entity tag",
+      "leyyo": "exists",
+      "leyyoNote": "`ETag`, `If-None-Match` (weak comparison)",
+      "nest": "absent",
+      "nestNote": "written by hand or left to `express.static`, which serves a folder only (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A resumed download never mixes two versions: a range with the tag of an older version answers the whole file",
+      "leyyo": "exists",
+      "leyyoNote": "`If-Range` (file-t80)",
+      "nest": "absent",
+      "nestNote": "written by hand or left to `express.static`, which serves a folder only (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "The entity tag of a bucket file is the storage's; of a service file a hash of its id, version or size, and type",
+      "leyyo": "exists",
+      "leyyoNote": "`@FileDownload`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "`HEAD` sends the headers only",
+      "leyyo": "exists",
+      "leyyoNote": "`@FileDownload`",
+      "nest": "unknown",
+      "nestNote": "not checked for a `StreamableFile` route",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A client that goes away stops the read of the file from the storage",
+      "leyyo": "exists",
+      "leyyoNote": "the server stops the iterator",
+      "nest": "exists",
+      "nestNote": "`StreamableFile` and the adapter destroy the stream when the response closes (`on-response-close.util`)",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A missing file is 404 before the first byte, with its own error class",
+      "leyyo": "exists",
+      "leyyoNote": "`DownloadNotFoundError`",
+      "nest": "partial",
+      "nestNote": "`StreamableFile` has `setErrorHandler` and `setErrorLogger` for a stream that fails; the lookup is the handler's",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Downloads",
+      "feature": "A handler result the decorator cannot read, a missing bucket package or a hook without content are developer errors",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.download.invalid-option`, `.invalid-result`, `.no-content`, `.bucket-missing`, `.probe-missing`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/download/README.md, Errors"
+    },
+    {
+      "group": "Downloads",
+      "feature": "The bucket package is needed only by routes that answer bucket keys",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket` is an optional peer",
+      "nest": "absent",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Zip downloads",
+      "feature": "A handler that returns a list of files answers one zip, streamed entry by entry",
+      "leyyo": "exists",
+      "leyyoNote": "`@FileDownload` on a list",
+      "nest": "package",
+      "nestNote": "`archiver` (streams, wired to a `StreamableFile` by hand) or `jszip` (in memory), both installed (use-cases.md, \"Several files as one zip\")",
+      "source": "file-mono/workspaces/download/README.md, Several files as a zip"
+    },
+    {
+      "group": "Zip downloads",
+      "feature": "Every file of a zip is found before the first byte, so a missing one is a 404 and not a broken archive",
+      "leyyo": "exists",
+      "leyyoNote": "`@FileDownload`",
+      "nest": "absent",
+      "nestNote": "error handling when a file fails halfway is the team's (use-cases.md)",
+      "source": "file-mono/workspaces/download/README.md, Several files as a zip"
+    },
+    {
+      "group": "Zip downloads",
+      "feature": "Two files of one name in a zip get `name (2).ext`, compared without case, so the archive unpacks on every file system",
+      "leyyo": "exists",
+      "leyyoNote": "file-t84",
+      "nest": "absent",
+      "nestNote": "name clashes are handled by hand (use-cases.md)",
+      "source": "file-mono/workspaces/download/README.md, Several files as a zip"
+    },
+    {
+      "group": "Zip downloads",
+      "feature": "A streaming zip writer with no dependency is exported for other uses",
+      "leyyo": "exists",
+      "leyyoNote": "`zipWriter.write(entries)`, `ZipEntry`, `ZipWriter`",
+      "nest": "package",
+      "nestNote": "`archiver`",
+      "source": "file-mono/workspaces/download/README.md, zipWriter"
+    },
+    {
+      "group": "Zip downloads",
+      "feature": "Zip entries are stored, not compressed, so an archive of media costs no processor time",
+      "leyyo": "exists",
+      "leyyoNote": "store only; no deflate option",
+      "nest": "package",
+      "nestNote": "`archiver` stores or deflates (`zlib` level)",
+      "source": "file-mono/workspaces/download/README.md, zipWriter"
+    },
+    {
+      "group": "Zip downloads",
+      "feature": "Zip entries can be compressed (deflate)",
+      "leyyo": "absent",
+      "leyyoNote": "store only by design",
+      "nest": "package",
+      "nestNote": "`archiver`, `jszip`",
+      "source": "file-mono/docs/design.md, The zip writer"
+    },
+    {
+      "group": "Zip downloads",
+      "feature": "Archives and entries over 4 GiB or 65,535 entries are written with ZIP64, only where needed",
+      "leyyo": "exists",
+      "leyyoNote": "`zip64: 'auto'`",
+      "nest": "package",
+      "nestNote": "`archiver` (not checked in detail)",
+      "source": "file-mono/workspaces/download/README.md, zipWriter"
+    },
+    {
+      "group": "Zip downloads",
+      "feature": "ZIP64 can be forbidden for readers that expect plain zip",
+      "leyyo": "exists",
+      "leyyoNote": "`zip64: 'never'`, `ZipWriteOptions`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/download/README.md, zipWriter"
+    },
+    {
+      "group": "Zip downloads",
+      "feature": "An entry whose content is not of the size it declared fails the archive, so the client sees a broken download, never a wrong file",
+      "leyyo": "exists",
+      "leyyoNote": "`ZipEntrySizeError`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/download/README.md, zipWriter"
+    },
+    {
+      "group": "Zip downloads",
+      "feature": "An entry name that could write outside the unpack folder (`../x`, `/x`, `C:x`, a backslash) is refused (zip slip)",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.download.zip-name`",
+      "nest": "unknown",
+      "nestNote": "not checked in `archiver`",
+      "source": "file-mono/workspaces/download/README.md, zipWriter"
+    },
+    {
+      "group": "Zip downloads",
+      "feature": "Zip entry names are UTF-8 and each entry carries a CRC-32",
+      "leyyo": "exists",
+      "leyyoNote": "`node:zlib` CRC-32, data descriptors",
+      "nest": "package",
+      "nestNote": "`archiver`",
+      "source": "file-mono/workspaces/download/README.md, zipWriter"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "A route exports a list of any length row by row, with the memory of a few rows",
+      "leyyo": "exists",
+      "leyyoNote": "`@FileExport({ columns, format })`, `FileExportOptions`; the handler returns an async iterable",
+      "nest": "package",
+      "nestNote": "`exceljs` (its streaming `WorkbookWriter`) or `fast-csv`, both installed, wired to a `StreamableFile` by hand (use-cases.md, \"Export the orders to Excel\")",
+      "source": "file-mono/workspaces/download/README.md, Exports"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "Columns are declared once: a key, a header and an optional value function",
+      "leyyo": "exists",
+      "leyyoNote": "`ExportColumn`, `ExportCell`",
+      "nest": "package",
+      "nestNote": "column options of `exceljs` or `fast-csv`",
+      "source": "file-mono/workspaces/download/README.md, Exports"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "Column headers are written in the caller's language, read once per call",
+      "leyyo": "exists",
+      "leyyoNote": "`header: (locale) => string`, `callLanguage.locale` (file-t93)",
+      "nest": "absent",
+      "nestNote": "the headers' language is each team's code (use-cases.md)",
+      "source": "file-mono/workspaces/download/README.md, Exports"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "The export file gets its name and extension by the same rule as every download",
+      "leyyo": "exists",
+      "leyyoNote": "`fileName` option",
+      "nest": "absent",
+      "nestNote": "each team's code (use-cases.md)",
+      "source": "file-mono/workspaces/download/README.md, Exports"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "A handler that returns no rows is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.download.export-not-rows`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/download/README.md, Errors"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "CSV is written by RFC 4180 with CRLF and dates as ISO 8601 in UTC",
+      "leyyo": "exists",
+      "leyyoNote": "`CsvFormat.create()`",
+      "nest": "package",
+      "nestNote": "`fast-csv`; date format by hand",
+      "source": "file-mono/workspaces/download/README.md, Exports"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "CSV starts with a UTF-8 byte order mark by default, so Excel reads it as UTF-8",
+      "leyyo": "exists",
+      "leyyoNote": "`hasBom`",
+      "nest": "package",
+      "nestNote": "`writeBOM` of `fast-csv`, off by default; \"each team's own code\" (use-cases.md)",
+      "source": "file-mono/workspaces/download/README.md, Exports"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "A CSV cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'`, so a spreadsheet never runs it as a formula (CSV injection)",
+      "leyyo": "exists",
+      "leyyoNote": "`isFormulaSafe`, on by default (file-t91)",
+      "nest": "absent",
+      "nestNote": "each team's code (use-cases.md)",
+      "source": "file-mono/workspaces/download/README.md, Exports"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "The CSV delimiter can be `,`, `;`, a tab or `|`",
+      "leyyo": "exists",
+      "leyyoNote": "`delimiter` of `CsvFormatOptions`",
+      "nest": "package",
+      "nestNote": "`delimiter` of `fast-csv`",
+      "source": "file-mono/workspaces/download/README.md, Exports"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "How many rows go into one chunk of bytes can be set",
+      "leyyo": "exists",
+      "leyyoNote": "`rowsPerChunk` (100)",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/download/README.md, Exports"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "A format of the team's own plugs into the export decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`ExportFormat`: `{ mediaType, write(headers, rows) }`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/download/README.md, Exports"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "XLSX is written row by row into a streamed zip, with no dependency",
+      "leyyo": "exists",
+      "leyyoNote": "`XlsxFormat.create()` of `@leyyo/file-xlsx`",
+      "nest": "package",
+      "nestNote": "`exceljs` `WorkbookWriter` (brings `archiver`, `jszip` and more)",
+      "source": "file-mono/workspaces/xlsx/README.md"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "The header row of an XLSX export is bold and frozen",
+      "leyyo": "exists",
+      "leyyoNote": "`XlsxFormat`",
+      "nest": "package",
+      "nestNote": "cell styles and views of `exceljs`, set by hand",
+      "source": "file-mono/workspaces/xlsx/README.md"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "XLSX texts are inline strings, so memory does not grow with the rows",
+      "leyyo": "exists",
+      "leyyoNote": "no shared string table",
+      "nest": "package",
+      "nestNote": "`useSharedStrings` of the `exceljs` writer (not checked in detail)",
+      "source": "file-mono/workspaces/xlsx/README.md"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "XLSX texts are cut at the cell limit of 32,767 characters and lose characters XML does not allow, so the file always opens",
+      "leyyo": "exists",
+      "leyyoNote": "`XlsxFormat`",
+      "nest": "unknown",
+      "nestNote": "not checked in `exceljs`",
+      "source": "file-mono/workspaces/xlsx/README.md"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "Numbers and booleans are real cell values, dates are date cells in UTC, and empty or non-finite values are empty cells",
+      "leyyo": "exists",
+      "leyyoNote": "`XlsxFormat`",
+      "nest": "package",
+      "nestNote": "`exceljs` cell types",
+      "source": "file-mono/workspaces/xlsx/README.md"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "Past the row limit of a sheet (1,048,576) the export ends with its own error instead of a broken file",
+      "leyyo": "exists",
+      "leyyoNote": "`XlsxRowLimitError`, `XLSX_MAX_ROWS`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/xlsx/README.md"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "More columns than a sheet holds (16,384) is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.file.xlsx.too-many-columns`, `XLSX_MAX_COLUMNS`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/xlsx/README.md"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "The sheet name is checked: 1 to 31 characters, without the characters Excel refuses",
+      "leyyo": "exists",
+      "leyyoNote": "`sheetName` of `XlsxFormatOptions`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/xlsx/README.md"
+    },
+    {
+      "group": "Exports (CSV, XLSX)",
+      "feature": "Several sheets, cell styles and formulas in an XLSX file",
+      "leyyo": "absent",
+      "leyyoNote": "one sheet of values by design",
+      "nest": "package",
+      "nestNote": "`exceljs`",
+      "source": "file-mono/workspaces/xlsx/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A memory file service for tests keeps the files and records every call made to it",
+      "leyyo": "exists",
+      "leyyoNote": "`FileHookMemory` of `@leyyo/file/testing`, `calls`, `FileHookCall`",
+      "nest": "absent",
+      "nestNote": "a mock of the SDK, by hand with `@nestjs/testing`",
+      "source": "file-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory file service deletes a file once its last owner released it and can play the expiry of unclaimed files",
+      "leyyo": "exists",
+      "leyyoNote": "`expireNewly()`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "A memory chunk store for tests",
+      "leyyo": "exists",
+      "leyyoNote": "`memoryChunkStore()` of `@leyyo/file-chunked/testing`",
+      "nest": "unknown",
+      "source": "file-mono/workspaces/chunked/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "A zip reader for tests reads an archive back",
+      "leyyo": "exists",
+      "leyyoNote": "`zipReader` of `@leyyo/file-download/testing`, `ZipReadEntry`",
+      "nest": "package",
+      "nestNote": "`jszip` reads an archive",
+      "source": "file-mono/workspaces/download/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite runs the whole upload protocol over real HTTP against any store and target: creation, resume, wrong offsets, repeats, limits, rules, owner, termination, expiry, completion",
+      "leyyo": "exists",
+      "leyyoNote": "`chunkedUploadSuite(label, { server, uploader })` of `@leyyo/file-testing`, `ChunkedSuiteSetup`",
+      "nest": "absent",
+      "nestNote": "no shared suite for stores of `@tus/server` in the installed packages",
+      "source": "file-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "On a target with multipart uploads the shared suite also runs the native parts: a failed handler, a lost multipart upload, the sweep",
+      "leyyo": "exists",
+      "leyyoNote": "`chunkedUploadSuite` with `hasMultipart`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A second shared suite checks the calls of a store alone: the safe completion and the part calls",
+      "leyyo": "exists",
+      "leyyoNote": "`chunkStoreSuite(label, { store })`, `ChunkStoreSuiteSetup`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test suites live in a dev-only package, so production installs carry neither them nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/file-testing`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/testing` is a dev dependency too",
+      "source": "file-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Every request of the shared suite has a time limit, so a hang fails one test instead of the run",
+      "leyyo": "exists",
+      "leyyoNote": "design, \"Waits are bounded\"",
+      "nest": "absent",
+      "source": "file-mono/docs/design.md, Waits are bounded"
+    },
+    {
+      "group": "Testing",
+      "feature": "Tests on real media run when ffprobe is installed and are skipped otherwise",
+      "leyyo": "exists",
+      "leyyoNote": "`test/fixtures` of `@leyyo/file-probe`",
+      "nest": "absent",
+      "source": "file-mono/workspaces/probe/README.md, Notes"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A route takes one file of a multipart form",
+      "leyyo": "exists",
+      "leyyoNote": "`@Upload` on a DTO field; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`FileInterceptor(fieldName, options)` with `@UploadedFile()`",
+      "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A route takes several files of one field, up to a count",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpFile[]` with `@Upload({ maxCount })`; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`FilesInterceptor(fieldName, maxCount)` with `@UploadedFiles()`",
+      "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A route takes files in several named fields, each with its own count",
+      "leyyo": "exists",
+      "leyyoNote": "one `@Upload` field per name in the DTO; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`FileFieldsInterceptor([{ name, maxCount }])`",
+      "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A route takes every file, in any field",
+      "leyyo": "partial",
+      "leyyoNote": "only a route whose input is the raw request (`@RawInput`) takes any field; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`AnyFilesInterceptor()`",
+      "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A route takes a multipart form with text fields only; any file is refused",
+      "leyyo": "exists",
+      "leyyoNote": "a route without an `@Upload` field takes no file; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`NoFilesInterceptor()`",
+      "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "Default upload options for every route of a module, also built from injected config",
+      "leyyo": "partial",
+      "leyyoNote": "`.http({ uploadLimitBytes, uploadStorage })` for the server; no options per module; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`MulterModule.register`, `registerAsync` (`useFactory`, `useClass`, `useExisting`)",
+      "source": "@nestjs/platform-express/multer/multer.module.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "Files are kept in memory or written to disk as they arrive",
+      "leyyo": "exists",
+      "leyyoNote": "memory by default, `@UploadStorage('temp')`; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`storage`: `memoryStorage`, `diskStorage`; `dest`",
+      "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A file is kept in memory up to a size and then moved to disk",
+      "leyyo": "exists",
+      "leyyoNote": "`@UploadStorage({ spillBytes })`; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "absent",
+      "nestNote": "not in multer: a storage engine of one's own (upload README, What each side writes)",
+      "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A storage engine of the team's own receives the file stream (to send it straight to a cloud storage)",
+      "leyyo": "absent",
+      "leyyoNote": "storages are memory, temp and spill; nothing found in file-mono or the `@leyyo/server` README",
+      "nest": "exists",
+      "nestNote": "`storage` takes any multer engine (`_handleFile`, `_removeFile`)",
+      "source": "@nestjs/platform-express/multer/interfaces/multer-options.interface.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The folder and the file name on disk are chosen by a function of the request and the file",
+      "leyyo": "absent",
+      "leyyoNote": "temp files get a random name; the handler moves them (`moveTo`)",
+      "nest": "exists",
+      "nestNote": "`diskStorage({ destination, filename })`",
+      "source": "@nestjs/platform-express/multer/interfaces/multer-options.interface.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A function decides per file whether it is stored, skipped or fails the request",
+      "leyyo": "partial",
+      "leyyoNote": "declarative only: `@Upload({ types, maxSizeBytes })`; no function; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`fileFilter(req, file, callback)`",
+      "source": "@nestjs/platform-express/multer/interfaces/multer-options.interface.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The largest file of a route is limited on the stream",
+      "leyyo": "exists",
+      "leyyoNote": "`@Upload({ maxSizeBytes })`, `uploadLimitBytes`; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`limits.fileSize` (no limit by default on Express, the body limit on Fastify)",
+      "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The number of text fields of a form is limited per route",
+      "leyyo": "absent",
+      "leyyoNote": "undeclared text fields are dropped and counted only against the 1000 parts of a form (upload README: NestJS ahead)",
+      "nest": "exists",
+      "nestNote": "`limits.fields`",
+      "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The number of files and of parts of a form is limited",
+      "leyyo": "exists",
+      "leyyoNote": "100 files and 1000 parts per form, fixed; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`limits.files`, `limits.parts` (no limit and 1000 by default)",
+      "source": "@nestjs/platform-express/multer/interfaces/multer-options.interface.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The size of a field name and of a text field value is limited",
+      "leyyo": "partial",
+      "leyyoNote": "text fields together within `bodyLimitBytes`; no limit per field name or value found; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`limits.fieldNameSize` (100 bytes), `limits.fieldSize` (1 MB)",
+      "source": "@nestjs/platform-express/multer/interfaces/multer-options.interface.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The nesting depth and array index of field names are limited, so a small form cannot build a huge body object",
+      "leyyo": "partial",
+      "leyyoNote": "the input pipeline refuses an object past 1000 keys; no depth or index option found; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`limits.fieldNestingDepth` (5), `limits.fieldArrayIndexLimit` (1000)",
+      "source": "@nestjs/platform-express/multer/interfaces/multer-options.interface.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The limits of a route can be a function of the request",
+      "leyyo": "absent",
+      "leyyoNote": "limits are fixed per route or server",
+      "nest": "exists",
+      "nestNote": "`limits: (req) => MulterLimits`",
+      "source": "@nestjs/platform-express/multer/interfaces/multer-options.interface.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The full client path of a file name can be kept, and the charset of part headers set",
+      "leyyo": "absent",
+      "leyyoNote": "the handler always gets the last segment; no such options found",
+      "nest": "exists",
+      "nestNote": "`preservePath`, `defParamCharset`",
+      "source": "@nestjs/platform-express/multer/interfaces/multer-options.interface.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The same upload API on the Fastify adapter",
+      "leyyo": "exists",
+      "leyyoNote": "form uploads are read by Leyyo itself on every provider; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`@nestjs/platform-fastify/multipart`: the same interceptors, `MultipartModule`, `memoryStorage`, `diskStorage`",
+      "source": "@nestjs/platform-fastify/multipart/index.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A form file reaches the handler as a stream, without buffering or a temp file",
+      "leyyo": "partial",
+      "leyyoNote": "`@StreamBody()` streams a body that is no form; a form file is memory, temp or spill; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "partial",
+      "nestNote": "`FileStreamInterceptor`, on Fastify only; no size or magic-number validators apply to it",
+      "source": "@nestjs/platform-fastify/multipart/interceptors/file-stream.interceptor.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A pipe validates an uploaded file with a list of validators",
+      "leyyo": "exists",
+      "leyyoNote": "rules on the DTO field (`@Upload`) and rule classes of `@leyyo/file-upload`",
+      "nest": "exists",
+      "nestNote": "`ParseFilePipe({ validators })`, `ParseFilePipeBuilder`",
+      "source": "@nestjs/common/pipes/file/parse-file.pipe.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A missing file is refused, or allowed by an option",
+      "leyyo": "exists",
+      "leyyoNote": "a missing required field is a 422 of the DTO; an optional field allows it; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`fileIsRequired` of `ParseFilePipe` (true by default)",
+      "source": "@nestjs/common/pipes/file/parse-file-options.interface.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The status code or the exception of a failed file check is chosen per pipe",
+      "leyyo": "absent",
+      "leyyoNote": "each failure has a fixed error class and status (413, 422)",
+      "nest": "exists",
+      "nestNote": "`errorHttpStatusCode`, `exceptionFactory` of `ParseFilePipe`",
+      "source": "@nestjs/common/pipes/file/parse-file-options.interface.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The message of a failed size or type check is set per validator, as a text or a function of the file",
+      "leyyo": "partial",
+      "leyyoNote": "texts come from the language file by error name; no message per route",
+      "nest": "exists",
+      "nestNote": "`errorMessage` of `MaxFileSizeValidator` and `FileTypeValidator`",
+      "source": "@nestjs/common/pipes/file/max-file-size.validator.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A validator of the team's own plugs into the file pipe",
+      "leyyo": "exists",
+      "leyyoNote": "a validator of `@leyyo/rule-validator` on the rule class",
+      "nest": "exists",
+      "nestNote": "abstract `FileValidator` (`isValid`, `buildErrorMessage`)",
+      "source": "@nestjs/common/pipes/file/file-validator.interface.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The magic-number check can be skipped, or fall back to the declared type, for types without magic numbers",
+      "leyyo": "partial",
+      "leyyoNote": "no option: content without magic bytes keeps the declared type unless a browser runs it (`storedType`)",
+      "nest": "exists",
+      "nestNote": "`skipMagicNumbersValidation`, `fallbackToMimetype` of `FileTypeValidator`",
+      "source": "@nestjs/common/pipes/file/file-type.validator.d.ts"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "The content of a form file is checked against its type on every storage",
+      "leyyo": "exists",
+      "leyyoNote": "with `@leyyo/file-probe` imported: memory, temp and spill, and chunked uploads",
+      "nest": "partial",
+      "nestNote": "on the memory storage only; next to `diskStorage` a `fileFilter` sees the declared type (upload README, nvl-t814)",
+      "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A size limit of a file answers 413",
+      "leyyo": "exists",
+      "leyyoNote": "`UploadTooLargeError` (413)",
+      "nest": "partial",
+      "nestNote": "`limits.fileSize` answers 413; `MaxFileSizeValidator` answers 400 (upload README, nvl-t816)",
+      "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Streaming and static files: what NestJS gives",
+      "feature": "A handler returns a buffer or a readable stream as the answer",
+      "leyyo": "exists",
+      "leyyoNote": "a route with its own media type returning bytes or an async iterable (`@leyyo/server`); `@FileDownload` for files",
+      "nest": "exists",
+      "nestNote": "`new StreamableFile(buffer | readable, { type, disposition, length })`",
+      "source": "@nestjs/common/file-stream/streamable-file.d.ts"
+    },
+    {
+      "group": "Streaming and static files: what NestJS gives",
+      "feature": "What happens when the stream of an answer fails can be replaced per answer, and its logging too",
+      "leyyo": "absent",
+      "leyyoNote": "no hook per answer found in file-mono; the server ends the stream and logs",
+      "nest": "exists",
+      "nestNote": "`setErrorHandler`, `setErrorLogger` of `StreamableFile`",
+      "source": "@nestjs/common/file-stream/streamable-file.d.ts"
+    },
+    {
+      "group": "Streaming and static files: what NestJS gives",
+      "feature": "A folder of static files is served with entity tags, `Last-Modified`, ranges and cache headers",
+      "leyyo": "exists",
+      "leyyoNote": "`httpStatic.serve(path, { folder, cacheControl, hashedNames })`; not in file-mono: `@leyyo/server` (see the server map)",
+      "nest": "exists",
+      "nestNote": "`app.useStaticAssets(path, options)`: `etag`, `lastModified`, `maxAge`, `immutable`, `prefix`",
+      "source": "@nestjs/platform-express/interfaces/serve-static-options.interface.d.ts"
+    },
+    {
+      "group": "Streaming and static files: what NestJS gives",
+      "feature": "An index file is answered for a folder, with a redirect to the trailing slash",
+      "leyyo": "absent",
+      "leyyoNote": "no index file is answered for a folder (`@leyyo/server` README)",
+      "nest": "exists",
+      "nestNote": "`index`, `redirect` of `ServeStaticOptions`",
+      "source": "@nestjs/platform-express/interfaces/serve-static-options.interface.d.ts"
+    },
+    {
+      "group": "Streaming and static files: what NestJS gives",
+      "feature": "A static file is found with a fallback extension (`/about` finds `about.html`)",
+      "leyyo": "absent",
+      "leyyoNote": "not found in the `@leyyo/server` README",
+      "nest": "exists",
+      "nestNote": "`extensions` of `ServeStaticOptions`",
+      "source": "@nestjs/platform-express/interfaces/serve-static-options.interface.d.ts"
+    },
+    {
+      "group": "Streaming and static files: what NestJS gives",
+      "feature": "How hidden files are treated is an option (allow, deny, ignore)",
+      "leyyo": "partial",
+      "leyyoNote": "a hidden file is always 404; no option",
+      "nest": "exists",
+      "nestNote": "`dotfiles` of `ServeStaticOptions`",
+      "source": "@nestjs/platform-express/interfaces/serve-static-options.interface.d.ts"
+    },
+    {
+      "group": "Streaming and static files: what NestJS gives",
+      "feature": "A function sets custom headers per static file",
+      "leyyo": "absent",
+      "leyyoNote": "only `cacheControl` and `hashedNames`",
+      "nest": "exists",
+      "nestNote": "`setHeaders(res, path, stat)`",
+      "source": "@nestjs/platform-express/interfaces/serve-static-options.interface.d.ts"
+    }
+  ]
+}

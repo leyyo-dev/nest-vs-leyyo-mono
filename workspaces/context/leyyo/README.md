@@ -50,13 +50,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-context-leyyo
+# @leyyo/vs-nest-context-leyyo
 
 The context of a call across two services: the Leyyo orders service (A) and stock service (B) of
 the topic, two entry points of one package.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-context-leyyo
+npm run build -w @leyyo/vs-nest-context-leyyo
 node dist/stock.main.js    # service B: PORT (HTTP), PRJ_GRPC_PORT (gRPC)
 node dist/orders.main.js   # service A: PORT; STOCK_REMOTE_BASE_URL, STOCK_REMOTE_GRPC_TARGET
 ```

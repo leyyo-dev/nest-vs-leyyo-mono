@@ -2,7 +2,7 @@
 // answers, what it keeps and what it writes.
 import { strict as assert } from 'node:assert';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import { mib, PRODUCTION, soak, type Soak } from './load.ts';
 

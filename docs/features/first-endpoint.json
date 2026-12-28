@@ -1,0 +1,85 @@
+[
+  {
+    "feature": "A new project from one command, with git and the packages installed",
+    "leyyo": "exists",
+    "leyyoNote": "`npm create @leyyo`",
+    "nest": "exists",
+    "nestNote": "`nest new`",
+    "source": "workspaces/first-endpoint/README.md, The steps to the first 200"
+  },
+  {
+    "feature": "A resource generator that registers what it writes in the application",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo generate resource`",
+    "nest": "exists",
+    "nestNote": "`nest generate resource`",
+    "source": "workspaces/first-endpoint/README.md, The generators"
+  },
+  {
+    "feature": "The generated resource is a typed contract: a DTO with fields, a paging query, routes with their inputs and outputs",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a controller, a service and a module over empty DTO and entity classes",
+    "source": "workspaces/first-endpoint/README.md, The steps to the first 200; The generators"
+  },
+  {
+    "feature": "Generated handlers answer at once, with a placeholder",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "200 with a text",
+    "source": "workspaces/first-endpoint/README.md, Left as it is, on purpose; nvl-t510, nvl-t511"
+  },
+  {
+    "feature": "A generated handler that is not written yet fails with its name",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/first-endpoint/README.md, nvl-t511"
+  },
+  {
+    "feature": "A route with neither a security rule nor `@Public()` is closed in a built application and named at the start",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/first-endpoint/README.md, nvl-t513, nvl-t514; nvl-1070 note, item 4"
+  },
+  {
+    "feature": "One `check` script in the new project: types, lint, format check and tests",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`test`, `lint` and `build` apart; `format` writes instead of checking",
+    "source": "workspaces/first-endpoint/README.md, What each scaffolder writes; nvl-t515"
+  },
+  {
+    "feature": "The generated code passes the project's own lint and format check",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "lint passes with 2 warnings; `prettier --check` would change the generated controller",
+    "source": "workspaces/first-endpoint/README.md, nvl-t515"
+  },
+  {
+    "feature": "A unit test and an end-to-end test over HTTP in the new project",
+    "leyyo": "partial",
+    "leyyoNote": "one test file of 13 lines",
+    "nest": "exists",
+    "source": "workspaces/first-endpoint/README.md, What each scaffolder writes; nvl-t505"
+  },
+  {
+    "feature": "A port that is not a number stops the start and names the key",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/first-endpoint/README.md, nvl-t516, nvl-t517"
+  },
+  {
+    "feature": "Files for coding agents in the new project (`AGENTS.md`, `CLAUDE.md`)",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "and 44 agent skill files",
+    "source": "workspaces/first-endpoint/README.md, What each scaffolder writes"
+  },
+  {
+    "feature": "The new project wired to a hosted observability service",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`@nestjs/observe` with placeholder keys; nothing is sent until it is linked",
+    "source": "workspaces/first-endpoint/README.md, What each scaffolder writes"
+  }
+]

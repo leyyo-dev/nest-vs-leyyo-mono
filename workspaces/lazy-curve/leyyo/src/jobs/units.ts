@@ -1,5 +1,5 @@
 import { defineUnit } from '@leyyo/core';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 // The services of the four jobs as units: each is imported, with its package, by the first run that
 // asks for it.

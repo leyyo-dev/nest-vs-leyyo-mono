@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { Agent } from 'node:http';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, test } from 'vitest';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import {
   buffersOf,
   filesOf,

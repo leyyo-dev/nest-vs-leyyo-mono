@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { spawn } from 'node:child_process';
 import pg from 'pg';
-import type { ShopExit, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopExit, ShopReply } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import {
   itemsOf,
@@ -734,12 +734,12 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
       assert.deepEqual(sizeOf('leyyo', ['bikes']), { files: 4, lines: 41 });
       assert.deepEqual(sizeOf('leyyo', ['rentals']), { files: 4, lines: 36 });
       // The start: the store, the server and the caller's user; no security provider.
-      assert.deepEqual(sizeOf('leyyo', ['main.ts', 'shop']), { files: 8, lines: 54 });
+      assert.deepEqual(sizeOf('leyyo', ['main.ts', 'shop']), { files: 8, lines: 55 });
       // Of it, the caller's user, which the NestJS row does not keep: its context field and
       // enricher, and their 6 lines in the store (imports, `entityContext.use`, `pipeline.use`).
       assert.deepEqual(sizeOf('leyyo', ['shop/shop-ctx.ts', 'shop/user.enricher.ts']), {
         files: 2,
-        lines: 17,
+        lines: 18,
       });
       assert.equal(
         linesMatching('leyyo', 'shop/store.ts', /pipeline|entityContext|shopCtx|userEnricher/),

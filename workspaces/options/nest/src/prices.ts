@@ -1,10 +1,6 @@
 import { Controller, Get, Module, Param } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import {
-  PriceService,
-  PricesModule,
-  pricesConnections,
-} from '@leyyo/nest-vs-leyyo-options-prices-nest';
+import { PriceService, PricesModule, pricesConnections } from '@leyyo/vs-nest-options-prices-nest';
 
 /** The options of the price list from the config, as the documentation of `forRootAsync` writes them. */
 export const pricesAsync = {

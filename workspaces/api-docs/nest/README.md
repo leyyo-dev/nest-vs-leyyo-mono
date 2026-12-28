@@ -41,13 +41,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-api-docs-nest
+# @leyyo/vs-nest-api-docs-nest
 
 API documents (two classes of one name): the NestJS application of the topic: NestJS 12 on Express, in the setup its documentation gives, with two `Address` classes (`src/billing/address.dto.ts`, `src/shipping/address.dto.ts`), a route and an `@EventPattern` handler for each, and its OpenAPI document of `@nestjs/swagger`; one entry point per variant.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-api-docs-nest
-npm start -w @leyyo/nest-vs-leyyo-api-docs-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-api-docs-nest
+npm start -w @leyyo/vs-nest-api-docs-nest   # dist/main.js; PORT, 7262 by default
 node dist/named.main.js                           # in this folder: any other variant
 ```
 

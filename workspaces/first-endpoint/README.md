@@ -8,7 +8,7 @@ tables in a temporary folder outside the repository, as real processes with the 
 terminal; nothing of what the scaffolders write is kept here.
 
 ```sh
-NVL_FIRST_ENDPOINT=1 npm test -w @leyyo/nest-vs-leyyo-first-endpoint
+NVL_FIRST_ENDPOINT=1 npm test -w @leyyo/vs-nest-first-endpoint
 ```
 
 It needs the npm registry and the registry of the `@leyyo` scope, and takes about a minute, so
@@ -126,7 +126,7 @@ validation, the document and a client.
 | ------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------ |
 | Files of the new project  | 24                                                                            | 63, of them 44 agent skills (22 in `.agents/skills`, the same 22 in `.claude/skills`)                        | nvl-t503, nvl-t504 |
 | Without agent files       | 21 (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/leyyo.mdc` apart)                | 17 (`AGENTS.md`, `CLAUDE.md` and the skills apart)                                                           | nvl-t503, nvl-t504 |
-| Application code          | 5 files, 36 lines (one is the generated `leyyo.lazy.gen.ts`, 1 line)          | 4 files, 45 lines                                                                                            | nvl-t505           |
+| Application code          | 5 files, 36 lines (one is the generated `src/leyyo/gen/lazy.ts`, 1 line)      | 4 files, 45 lines                                                                                            | nvl-t505           |
 | Tests                     | 1 file, 13 lines                                                              | 2 files, 42 lines (a unit test and an e2e test on supertest)                                                 | nvl-t505           |
 | Installs the packages     | yes, after `git init` (since 2.0.122; up to 2.0.121 the next step it printed) | yes                                                                                                          | nvl-t503, nvl-t504 |
 | `git init`                | yes, with a commit hook folder (`.githooks`)                                  | yes                                                                                                          | by hand            |
@@ -138,14 +138,14 @@ Lines are code lines: no blank lines, no comments.
 
 ### The packages
 
-| What                      | Leyyo                                                                                                                                      | NestJS                                                   | Test     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | -------- |
-| `dependencies`            | 6 (`@leyyo/app-web`, `common-http`, `core`, `security`, `server`, `server-node`)                                                           | 6                                                        | nvl-t506 |
-| `devDependencies`         | 16                                                                                                                                         | 16                                                       | nvl-t506 |
-| Packages installed (lock) | 315 (2026-12-26)                                                                                                                           | 387                                                      | nvl-t506 |
-| `node_modules` (`du -sk`) | 205 MB (2026-12-26)                                                                                                                        | 170 MB                                                   | nvl-t506 |
-| Run by `npm install`      | the `prepare` script (in the install of `npm create`): `leyyo gen`, which writes `src/assets/leyyo/types.json`, and the hook folder of git | nothing of the project                                   | nvl-t507 |
-| Added by the generator    | none                                                                                                                                       | `@nestjs/mapped-types` (`"*"`), installed by the command | nvl-t510 |
+| What                      | Leyyo                                                                                                                                          | NestJS                                                   | Test     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | -------- |
+| `dependencies`            | 6 (`@leyyo/app-web`, `common-http`, `core`, `security`, `server`, `server-node`)                                                               | 6                                                        | nvl-t506 |
+| `devDependencies`         | 16                                                                                                                                             | 16                                                       | nvl-t506 |
+| Packages installed (lock) | 315 (2026-12-26)                                                                                                                               | 387                                                      | nvl-t506 |
+| `node_modules` (`du -sk`) | 205 MB (2026-12-26)                                                                                                                            | 170 MB                                                   | nvl-t506 |
+| Run by `npm install`      | the `prepare` script (in the install of `npm create`): `leyyo extract`, which writes `src/assets/leyyo/types.json`, and the hook folder of git | nothing of the project                                   | nvl-t507 |
+| Added by the generator    | none                                                                                                                                           | `@nestjs/mapped-types` (`"*"`), installed by the command | nvl-t510 |
 
 The counts of installed packages and the megabytes are those of four runs on 2026-12-03 and four
 on 2026-12-04, three of them with `@leyyo/create` 2.0.52 (the same in each); they move with every
@@ -168,8 +168,8 @@ both folders are between 50 and 500 MB.
 
 | The place                                          | Leyyo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | NestJS                                                                                                                                                                                                                      | Test               |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| The first check of the new project                 | `npm run check` passes straight after `npm install`, whose `prepare` script ran `leyyo gen` (since `@leyyo/cli` 2.0.110; up to `@leyyo/create` 2.0.48 it failed once with `leyyo.cli.gen.open`)                                                                                                                                                                                                                                                                                                    | no `check` script; `npm test`, `npm run lint` and `npm run build` pass                                                                                                                                                      | nvl-t507, nvl-t515 |
-| The check right after the generator                | passes, while `npm run dev` runs and with no watcher: since `@leyyo/cli` 2.0.111 the command writes the type records itself, and `leyyo gen` after it has nothing to write (up to 2.0.110 it **failed** with no watcher: `leyyo.cli.gen.open`, `1 generated files are out of date`, until `npx leyyo gen`)                                                                                                                                                                                         | tests and build pass; lint warns and Prettier would change a file (the row of the project's own tools)                                                                                                                      | nvl-t509, nvl-t515 |
+| The first check of the new project                 | `npm run check` passes straight after `npm install`, whose `prepare` script ran `leyyo extract` (since `@leyyo/cli` 2.0.110; up to `@leyyo/create` 2.0.48 it failed once with `leyyo.cli.gen.open`)                                                                                                                                                                                                                                                                                                | no `check` script; `npm test`, `npm run lint` and `npm run build` pass                                                                                                                                                      | nvl-t507, nvl-t515 |
+| The check right after the generator                | passes, while `npm run dev` runs and with no watcher: since `@leyyo/cli` 2.0.111 the command writes the type records itself, and `leyyo extract` after it has nothing to write (up to 2.0.110 it **failed** with no watcher: `leyyo.cli.gen.open`, `1 generated files are out of date`, until `npx leyyo extract`)                                                                                                                                                                                 | tests and build pass; lint warns and Prettier would change a file (the row of the project's own tools)                                                                                                                      | nvl-t509, nvl-t515 |
 | The generated resource is registered nowhere       | not from the generator any more: it imports the controller in `src/main.ts`. A project without an entry gets a note instead (`../crud`, nvl-t342)                                                                                                                                                                                                                                                                                                                                                  | only with `--skip-import`: build and tests pass, `GET /wheels` is a 404; the default registers it                                                                                                                           | nvl-t509, nvl-t518 |
 | A generated handler is not written                 | the state right after the generator: 500 `leyyo.core.InternalError`; the log: `veloshop.bike.not-implemented`, `BikeController.list is not written yet`; the generated tests still pass                                                                                                                                                                                                                                                                                                            | cannot happen: every handler answers its placeholder text with 200 or 201                                                                                                                                                   | nvl-t511, nvl-t510 |
 | Who may call the new routes                        | the built application answers 500 on a route that says nothing, and warns at the start: `GET /bikes of BikeController.list has neither security nor @Public`; `npm run dev` only warns, and the generator says so when it writes the controller, in its output and, since `@leyyo/cli` 2.0.112, in the TODO line above the class. `@Public()` and its import (2 lines by hand, as before) open it; the TODO line stays in the file until it is deleted by hand, and `npm run check` passes with it | nothing is said and nothing is asked: `POST /bikes` and `DELETE /bikes/1` answer 201 and 200 to everyone, no line in the log                                                                                                | nvl-t513, nvl-t514 |
@@ -184,15 +184,15 @@ machine with a warm npm cache, never asserted
 (nvl-t519 only checks that each was recorded). They say that neither side makes a developer
 wait, not which is faster.
 
-| Step                                             | Leyyo, 3 runs                                       | NestJS, 3 runs                          |
-| ------------------------------------------------ | --------------------------------------------------- | --------------------------------------- |
-| The scaffolder                                   | 2.9, 1.4, 1.4 s                                     | 6.9, 3.9, 3.6 s (with the install)      |
-| `npm install`                                    | 6.0, 4.5, 4.4 s (with the `leyyo gen` of `prepare`) | in the row above                        |
-| The watch command until the first 200            | 0.8, 0.8, 0.8 s                                     | 1.4, 1.4, 1.5 s                         |
-| The generator                                    | 1.4, 1.2, 1.2 s                                     | 1.4, 1.3, 1.3 s (it installs a package) |
-| The end of the generator until the route answers | 0.3, 0.3, 0.3 s (the 500 of the stub)               | 0.5, 0.2, 0.2 s (the 200)               |
-| A saved file until the route answers 200         | 0.9, 1.1, 0.9 s                                     | nothing to save                         |
-| **All commands and waits, to `GET /bikes` 200**  | 12.4, 9.3, 9.0 s                                    | 10.1, 6.7, 6.5 s                        |
+| Step                                             | Leyyo, 3 runs                                           | NestJS, 3 runs                          |
+| ------------------------------------------------ | ------------------------------------------------------- | --------------------------------------- |
+| The scaffolder                                   | 2.9, 1.4, 1.4 s                                         | 6.9, 3.9, 3.6 s (with the install)      |
+| `npm install`                                    | 6.0, 4.5, 4.4 s (with the `leyyo extract` of `prepare`) | in the row above                        |
+| The watch command until the first 200            | 0.8, 0.8, 0.8 s                                         | 1.4, 1.4, 1.5 s                         |
+| The generator                                    | 1.4, 1.2, 1.2 s                                         | 1.4, 1.3, 1.3 s (it installs a package) |
+| The end of the generator until the route answers | 0.3, 0.3, 0.3 s (the 500 of the stub)                   | 0.5, 0.2, 0.2 s (the 200)               |
+| A saved file until the route answers 200         | 0.9, 1.1, 0.9 s                                         | nothing to save                         |
+| **All commands and waits, to `GET /bikes` 200**  | 12.4, 9.3, 9.0 s                                        | 10.1, 6.7, 6.5 s                        |
 
 With `@leyyo/create` 2.0.51 the Leyyo generator took 0.8 s and the route answered 0.8 s after
 it; with 2.0.52 it is 1.2 to 1.4 s and 0.3 s, about the same 1.6 s together.
@@ -218,7 +218,7 @@ writing the two lines; the NestJS sum has no hand-written line to wait for.
   The NestJS project's tests and build pass after `nest generate resource`, and the Leyyo
   project's `npm run check` passes after `leyyo generate resource`, which writes the type records
   itself (nvl-t509); up to 2.0.110 it failed with `leyyo.cli.gen.open` unless `npm run dev` was
-  running or `leyyo gen` ran. NestJS's own lint and Prettier rows are in the table above
+  running or `leyyo extract` ran. NestJS's own lint and Prettier rows are in the table above
   (nvl-t515).
 - **Fewer steps to the first 200: equal.** Both scaffolders install the packages themselves: `nest
 new` always did, `npm create @leyyo` since 2.0.122 (`@leyyo/cli` 2.0.180, nvl-1038; up to 2.0.121
@@ -235,7 +235,7 @@ new` always did, `npm create @leyyo` since 2.0.122 (`@leyyo/cli` 2.0.180, nvl-10
 ## Where Leyyo is ahead
 
 - **The code of the new project, slightly.** 36 lines in 5 files against 45 in 4 (1.25x; 35
-  without the generated 1-line `leyyo.lazy.gen.ts`), both what the scaffolder writes; NestJS
+  without the generated 1-line `src/leyyo/gen/lazy.ts`), both what the scaffolder writes; NestJS
   writes three times the test code, with an e2e test over HTTP (nvl-t505). Called equal up to
   2026-12-27, before the margin rule of the scoreboard was applied to it.
 

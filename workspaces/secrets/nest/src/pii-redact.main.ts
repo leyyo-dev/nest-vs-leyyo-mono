@@ -1,6 +1,6 @@
 // Personal data with the `redact` option of the default logger (`ConsoleLogger`, "Logger" page):
 // the three field names, masked at any depth, in errors and their causes too.
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { ConsoleLogger } from '@nestjs/common';
 import { AppModule } from './pii/app.module.ts';
 

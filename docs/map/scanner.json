@@ -1,0 +1,1491 @@
+{
+  "area": "Virus scanning",
+  "summary": "Named virus scanner connections with one operation, `scan`: content through ClamAV, or the verdict a cloud service (GuardDuty, Defender for Storage) wrote on a stored object or pushed as an event. Every failure is an error; nothing is clean without a scanner's verdict.",
+  "features": [
+    {
+      "group": "Scanning content",
+      "feature": "Content is scanned for viruses with one call that answers a verdict, the threat names and the engines that scanned",
+      "leyyo": "exists",
+      "leyyoNote": "`scan(source)` answers a `ScanResult` (`verdict`, `threats`, `engines`)",
+      "nest": "package",
+      "nestNote": "community clients of clamd (`clamscan`, `clamdjs`) called from a provider of the team; not installed in vs-nest-mono; the result shape and error mapping are written by hand (scanner-mono/docs/use-cases.md)",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Scanning content",
+      "feature": "A scan takes bytes in memory (a `Buffer`, a `Uint8Array`)",
+      "leyyo": "exists",
+      "leyyoNote": "`scan(buffer)`",
+      "nest": "package",
+      "nestNote": "`clamscan` / `clamdjs` take buffers and streams; not installed, per scanner-mono/docs/use-cases.md",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Scanning content",
+      "feature": "A scan takes a stream and reads it once to its end, so a large upload is scanned while it is read and never held in memory",
+      "leyyo": "exists",
+      "leyyoNote": "`AsyncIterable<Uint8Array>`; a Node.js `Readable` without an encoding is one",
+      "nest": "package",
+      "nestNote": "`clamscan` / `clamdjs` take streams; not installed, per scanner-mono/docs/use-cases.md",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Scanning content",
+      "feature": "The verdict is a closed list of values with a type, usable to iterate and validate",
+      "leyyo": "exists",
+      "leyyoNote": "`ScanVerdict`, `ScanVerdictItems`: `clean`, `infected`, `pending`",
+      "nest": "absent",
+      "nestNote": "the team writes it in its own provider",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Scanning content",
+      "feature": "Each threat name is reported once, also when several engines found it",
+      "leyyo": "exists",
+      "leyyoNote": "`threats` of `ScanResult`",
+      "nest": "absent",
+      "nestNote": "the team writes it in its own provider",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Scanning content",
+      "feature": "The result names every connection that scanned the content, in the order they were attached",
+      "leyyo": "exists",
+      "leyyoNote": "`engines` of `ScanResult`",
+      "nest": "absent",
+      "nestNote": "the team writes it in its own provider",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Fail closed",
+      "feature": "A scan that ends without the scanner's verdict throws; no code path answers clean for it",
+      "leyyo": "exists",
+      "leyyoNote": "every failure is an error class (scanner-t11, scanner-t54)",
+      "nest": "absent",
+      "nestNote": "teams often treat a timeout or a refused connection as \"no virus found\" (scanner-mono/docs/use-cases.md)",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Fail closed",
+      "feature": "A driver verdict that is neither clean nor infected is an error, never a pass",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerSystemError`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Fail closed",
+      "feature": "Threat names under a clean verdict turn the result into infected",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Fail closed",
+      "feature": "An error of the caller's own stream comes back as it is, is not mapped to a scanner error and never marks the scanner down",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Fail closed",
+      "feature": "A stream in text mode (a chunk that is not bytes) is refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.invalid-chunk`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Fail closed",
+      "feature": "A source that is neither bytes nor a stream of bytes is refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.invalid-source`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Fail closed",
+      "feature": "A scan with no scanner attached is a developer error: nothing scanned is never clean",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.none-attached` (scanner-t18)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Several engines",
+      "feature": "One call asks every attached scanner at once and merges the results: infected when any found a threat",
+      "leyyo": "exists",
+      "leyyoNote": "`scanners.scan(source)`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Several engines",
+      "feature": "When one of several engines fails, the whole scan fails with its error instead of answering with the others",
+      "leyyo": "exists",
+      "leyyoNote": "`scanners.scan`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Several engines",
+      "feature": "A stream handed to more than one engine is refused, because a stream can be read only once",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.stream-to-many` (scanner-t23)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Several engines",
+      "feature": "A content scan with only object scanners attached is refused with its own developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.none-for-content`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Stored objects",
+      "feature": "The verdict a cloud scanning service wrote on a stored object is read without downloading the object",
+      "leyyo": "exists",
+      "leyyoNote": "`scanObject({ bucket, key, version? })`",
+      "nest": "absent",
+      "nestNote": "teams call `GetObjectTagging` or `getTags` by hand and compare the tag with a string copied from the docs (scanner-mono/docs/use-cases.md)",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Stored objects",
+      "feature": "An object the scanner has no verdict for yet is `pending`, never clean",
+      "leyyo": "exists",
+      "leyyoNote": "`verdict: 'pending'` (scanner-t46)",
+      "nest": "absent",
+      "nestNote": "an object without a tag easily ends up treated as clean (scanner-mono/docs/use-cases.md)",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Stored objects",
+      "feature": "A read of a pending verdict can wait and look again up to a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`waitMs` of `scanObject`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Stored objects",
+      "feature": "The interval between two looks at a pending verdict is set per call",
+      "leyyo": "exists",
+      "leyyoNote": "`pollMs` of `scanObject`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Stored objects",
+      "feature": "A specific version of an object in a versioned storage can be asked for",
+      "leyyo": "exists",
+      "leyyoNote": "`version` of `ScanObject`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Stored objects",
+      "feature": "One call asks every scanner that scans objects and merges infected over pending over clean",
+      "leyyo": "exists",
+      "leyyoNote": "`scanners.scanObject(object, options?)`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Stored objects",
+      "feature": "An object scan with no object scanner attached is refused with its own developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.none-for-objects`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Stored objects",
+      "feature": "An object without a bucket or a key is refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.invalid-object`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Stored objects",
+      "feature": "A negative or non-finite wait or poll interval is refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.invalid-wait`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Stored objects",
+      "feature": "A driver says what it supports, so code can ask before it calls",
+      "leyyo": "exists",
+      "leyyoNote": "`canScan`, `canScanObject`, `canReadEvents`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Stored objects",
+      "feature": "A call the driver does not support is a developer error, not a silent pass",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.unsupported`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "An event a cloud scanning service pushes is parsed into the object and its verdict, with the threat names",
+      "leyyo": "exists",
+      "leyyoNote": "`verdictOf(event)` answers an `ObjectVerdict`",
+      "nest": "absent",
+      "nestNote": "each team writes a parser for the event (scanner-mono/docs/use-cases.md)",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "The event is accepted as an object or as its JSON text, such as the body of a queue message",
+      "leyyo": "exists",
+      "leyyoNote": "`scanners.receive(event)`, `verdictOf(event)`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "A scan that ended without a verdict is a verdict with an error, not a throw, so a queue does not deliver it again and again",
+      "leyyo": "exists",
+      "leyyoNote": "`ObjectVerdict.error`, a `ScannerSystemError` with `op: 'event'`, the service's `reason` and `detail` (scanner-t87)",
+      "nest": "absent",
+      "nestNote": "teams often answer a skipped scan with an exception, so the queue redelivers it forever (scanner-mono/docs/use-cases.md)",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "An event that is not a scan verdict answers `undefined` and runs no listener",
+      "leyyo": "exists",
+      "leyyoNote": "`verdictOf`, `scanners.receive`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "A verdict event without its object or its result is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.invalid-event`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "A whole array of events handed over at once is refused with a message to pass them one by one",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.event-array`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "With several scanners, the first one that knows the event gives the verdict",
+      "leyyo": "exists",
+      "leyyoNote": "`scanners.receive(event)`, in the order the connections were attached",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "Application code subscribes to verdicts and gets an unsubscribe function",
+      "leyyo": "exists",
+      "leyyoNote": "`scanners.onVerdict(fn)`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/event-emitter` gives a general in-process event bus (`@OnEvent`); the verdict event and its emit are the team's",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "Listeners of a verdict run one after the other and are awaited",
+      "leyyo": "exists",
+      "leyyoNote": "`scanners.receive`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "A failing listener rejects the receive, so the queue or the webhook delivers the event again",
+      "leyyo": "exists",
+      "leyyoNote": "`scanners.receive` rejects with the listener's error",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "Receiving an event with no connection that reads events is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.none-for-events`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Verdicts as events",
+      "feature": "Reading an event opens no connection to the scanner",
+      "leyyo": "exists",
+      "leyyoNote": "`verdictOf`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A scanner connection has a name; several can be set up side by side",
+      "leyyo": "exists",
+      "leyyoNote": "`Driver.configure(...)` is `main`; `Driver.named('uploads')`",
+      "nest": "absent",
+      "nestNote": "a custom provider per connection, with a token of the team",
+      "source": "scanner-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "Connection names must be kebab-case and unique in the pool",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "The options come from literal values or from the driver's config class, read from the environment at the start",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(options | CONFIG)`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/config` reads and validates the environment; the scanner's keys and their mapping are the team's",
+      "source": "scanner-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A named connection reads its own set of environment variables",
+      "leyyo": "exists",
+      "leyyoNote": "`SCANNER_CLAMAV_UPLOADS_*` for the connection `uploads`",
+      "nest": "absent",
+      "nestNote": "the team writes it in its own provider",
+      "source": "scanner-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "Options of the underlying client that the facade does not model can be passed through",
+      "leyyo": "exists",
+      "leyyoNote": "`.native(...)`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "An application can start without a scanner that is marked as not required",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A connection can be built on its own line and kept in a variable, instead of at the start",
+      "leyyo": "exists",
+      "leyyoNote": "`.attach()`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A setup that names a config the driver does not have is a developer error when the setup is built",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, with `area` and `name`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A setup that names another driver's config is a developer error at the start, naming the expected and the actual class",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A connection is injected into a service by name, read on every access",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectScanner(name?)`",
+      "nest": "partial",
+      "nestNote": "`@Inject(token)` of a custom provider; resolved once at construction",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A connection is injected typed by its driver class",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectScanner(Class, name?)`",
+      "nest": "partial",
+      "nestNote": "`@Inject(token)` with the type written by hand",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "Connections are looked up in code: one that must exist, one that may be missing, or all of them",
+      "leyyo": "exists",
+      "leyyoNote": "`scanners.get(name?)`, `scanners.get(Class, name?)`, `scanners.find(name?)`, `scanners.list()`",
+      "nest": "partial",
+      "nestNote": "`ModuleRef.get(token)` for providers the team registered",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "The driver's own client is reachable for calls the facade does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`native`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "An error of the driver's client used directly can be mapped to the same error classes",
+      "leyyo": "exists",
+      "leyyoNote": "`mapError(e, op?)`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Scanning"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A scanner connection opens on its first use, so a scanner that is down does not stop the start of the application",
+      "leyyo": "exists",
+      "leyyoNote": "direction `outbound` of `ScannerBase`; opens on the first `scan`, `scanObject` or `ping`",
+      "nest": "absent",
+      "nestNote": "when a provider connects is the team's choice in its own code",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Importing a driver loads no client library; it is loaded when the connection opens",
+      "leyyo": "exists",
+      "leyyoNote": "`await import(...)` in the driver's open",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The config of every connection is still read and checked at the start, opened or not, so a missing or wrong key stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerHost`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/config` `validate` / `validationSchema` stop the start for the keys the team declared",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection can be asked to open at the start again, so a scanner that is down or a wrong secret stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`eager: true` of `.configure(...)`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Opening at the start is switched by an environment variable per connection",
+      "leyyo": "exists",
+      "leyyoNote": "`SCANNER_<DRIVER>_EAGER`, `SCANNER_<DRIVER>_<NAME>_EAGER`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "One environment variable makes every scanner connection open at the start and wins over the others",
+      "leyyo": "exists",
+      "leyyoNote": "`SCANNER_EAGER`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Concurrent first scans share one open of the connection",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A first scan whose open fails fails with the mapped error, never with clean, and the next scan tries to open again",
+      "leyyo": "exists",
+      "leyyoNote": "`op: 'connect'` (scanner-t110)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection attached late (inside a start hook, or while the application runs) is taken in without declaring anything: health check, first-use open and close at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerHost` (scanner-t126 to scanner-t128)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection attached during the start has its config checked, and an eager one is opened, before the application runs",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerHost.connectLate`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A failure of a connection attached while the application runs is logged as an error and fails the scan, not the process",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Only the connections that opened are closed at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerHost`",
+      "nest": "partial",
+      "nestNote": "`OnApplicationShutdown` / `OnModuleDestroy` hooks exist; the close is the team's",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "After shutdown no scan opens a connection again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Reading the driver's client before the connection opened is a developer error with its own key",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.not-open`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection can be opened by hand before its first scan",
+      "leyyo": "exists",
+      "leyyoNote": "`await connection.connect()`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The start logs once per connection that it was left for its first use, and the first open is logged",
+      "leyyo": "exists",
+      "leyyoNote": "`connection left for its first use`, `connection opened on its first use` (scanner-t122)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A required connection that cannot open stops the start when eager and fails its scans otherwise",
+      "leyyo": "exists",
+      "leyyoNote": "the default",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional connection that cannot open is logged once as down and tried again in the background",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Scans of a connection marked down fail at once instead of waiting for a time limit each",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerUnavailableError` until it is back",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Only an unreachable scanner marks a connection down; a time limit, a quota or a too large content fails that scan only",
+      "leyyo": "exists",
+      "leyyoNote": "only `ScannerUnavailableError` marks down",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "The validator",
+      "feature": "A DTO field says that its file was scanned and is clean; the handler does not run otherwise",
+      "leyyo": "exists",
+      "leyyoNote": "`@IsVirusFree()` on a field holding the `ScanResult`",
+      "nest": "absent",
+      "nestNote": "a custom `class-validator` decorator written by the team",
+      "source": "scanner-mono/workspaces/base/README.md, The validator"
+    },
+    {
+      "group": "The validator",
+      "feature": "An infected result fails validation with its own text",
+      "leyyo": "exists",
+      "leyyoNote": "`IsVirusFree#infected`: \"Contains a virus\"",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, The validator"
+    },
+    {
+      "group": "The validator",
+      "feature": "A result still pending fails validation with its own text",
+      "leyyo": "exists",
+      "leyyoNote": "`IsVirusFree#pending`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, The validator"
+    },
+    {
+      "group": "The validator",
+      "feature": "A missing value fails validation: a field that was never scanned never passes",
+      "leyyo": "exists",
+      "leyyoNote": "`runOnEmpty`; `IsVirusFree#not-scanned` (scanner-t26)",
+      "nest": "absent",
+      "nestNote": "a custom `class-validator` rule written by the team",
+      "source": "scanner-mono/workspaces/base/README.md, The validator"
+    },
+    {
+      "group": "The validator",
+      "feature": "A value that is not a real scan result (no engine, an unknown verdict, threats that are not strings) fails validation",
+      "leyyo": "exists",
+      "leyyoNote": "`IsVirusFree`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/docs/design.md, The validator"
+    },
+    {
+      "group": "The validator",
+      "feature": "The validator's texts are in a language file and are answered in the language of the call",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/i18n/en.json`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/docs/use-cases.md, A DTO that says its file is clean"
+    },
+    {
+      "group": "Errors",
+      "feature": "A scanner that cannot be reached (refused, reset before the scan, unknown host) is its own error class with status 503",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerUnavailableError`",
+      "nest": "absent",
+      "nestNote": "the client library's errors are mapped by hand",
+      "source": "scanner-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A scanner that stayed silent longer than its time limit is its own error class with status 504",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerTimeoutError`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A scan refused for a limit, a rate or a quota is its own error class with status 429, and does not mark the scanner down",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerQuotaError`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Content larger than the scanner takes is its own error class with status 413, and is never a pass",
+      "leyyo": "exists",
+      "leyyoNote": "`ScanTooLargeError`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Any other failure (an answer that cannot be read, an error the scanner reported, a dropped scan) is one error class with status 500",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerSystemError`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every error carries the connection name, the driver's technology and the operation",
+      "leyyo": "exists",
+      "leyyoNote": "`connection`, `driver`, `op` (`connect`, `ping`, `scan`) in the params (scanner-t10)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "The scanned content never goes into an error or a log line",
+      "leyyo": "exists",
+      "leyyoNote": "scanner-t36",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "The client library's own error is kept as the cause",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "The error texts are in a language file",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/i18n/en.json`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every driver has a default limit on how long the scanner may stay silent, so a scan never waits forever",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs`; `0` turns it off",
+      "nest": "absent",
+      "nestNote": "a time limit is set by the team on the client it uses",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Code is told when any scanner connection opened or closed",
+      "leyyo": "exists",
+      "leyyoNote": "`scanners.hook(...)` with a `ScannerHook` (`opened`, `closed`)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Open and close events can be sent to a transport instead of a function",
+      "leyyo": "exists",
+      "leyyoNote": "a `HookTransport` gets `scanner.opened` and `scanner.closed`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook can be attached to one connection only",
+      "leyyo": "exists",
+      "leyyoNote": "`.hook(...)` of a setup",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A connection with hooks of its own skips the default hooks unless a default says it must always run",
+      "leyyo": "exists",
+      "leyyoNote": "`{ override: true }`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A failing hook never fails the open or the close of a connection",
+      "leyyo": "exists",
+      "leyyoNote": "test-t32",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every scanner connection has a health check, named after it, that asks the scanner with its cheapest call",
+      "leyyo": "exists",
+      "leyyoNote": "`scanner-<name>` in `healthChecks`, `ping()`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/terminus` gives the health endpoint and `HealthIndicatorService` for an own indicator; the scanner's ping is the team's",
+      "source": "scanner-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The scanner's health check is not critical: a scanner that is down does not take the application out of rotation",
+      "leyyo": "exists",
+      "leyyoNote": "a non-critical check",
+      "nest": "unknown",
+      "nestNote": "not checked whether `@nestjs/terminus` has non-critical indicators",
+      "source": "scanner-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The health check of an optional connection that never opened answers up with `idle` and asks nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`{ connection: 'idle' }` (scanner-t112)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The health check of a required connection opens it, so a scanner that is down shows as down before the first scan",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every scan is counted by connection and result (clean, infected, pending, error)",
+      "leyyo": "exists",
+      "leyyoNote": "`scanner_scans_total`",
+      "nest": "absent",
+      "nestNote": "no official metrics package; the team adds a Prometheus client and the counters",
+      "source": "scanner-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The duration of every scan is measured in a histogram by connection",
+      "leyyo": "exists",
+      "leyyoNote": "`scanner_scan_duration_seconds`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Metric labels never hold a threat name, a file name or the content",
+      "leyyo": "exists",
+      "leyyoNote": "scanner-t16",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Health and metrics reach the infra endpoints without the scanner package depending on the infra package",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/app-infra` plugs itself into the core (scanner-t123)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The metrics object is exported for code that scans outside the pool",
+      "leyyo": "exists",
+      "leyyoNote": "`scannerMetrics`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "Provider: ClamAV (clamd over TCP)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/scanner-clamav`; scans content only; no library installed, Node.js `node:net` only",
+      "nest": "package",
+      "nestNote": "`clamscan`, `clamdjs` (community; not installed in vs-nest-mono; scanner-mono/docs/use-cases.md)",
+      "source": "scanner-mono/workspaces/clamav/README.md"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: host, port and time limits come from environment variables with documented defaults",
+      "leyyo": "exists",
+      "leyyoNote": "`SCANNER_CLAMAV_HOST`, `_PORT` (3310), `_CONNECT_TIMEOUT_MS` (10000), `_TIMEOUT_MS` (120000), `_CHUNK_BYTES` (65536)",
+      "nest": "absent",
+      "nestNote": "the team writes it in its own provider",
+      "source": "scanner-mono/workspaces/clamav/README.md"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: the host and the port cannot change while the application runs",
+      "leyyo": "exists",
+      "leyyoNote": "sealed config fields",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/clamav/README.md"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: Node.js socket options can be passed through",
+      "leyyo": "exists",
+      "leyyoNote": "`.native({ family, localAddress, lookup, noDelay, keepAlive, autoSelectFamily, ... })`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/clamav/README.md"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: a daemon off loopback is refused at open, because every scan would travel unencrypted",
+      "leyyo": "exists",
+      "leyyoNote": "transport policy of the core, `leyyo.core.transport.refused`, in every environment",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/clamav/README.md, Plain TCP"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: the plain connection is allowed with a stated reason, required in staging and production",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }`, `SCANNER_CLAMAV_INSECURE_REASON`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/clamav/README.md, Plain TCP"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: a network trusted once for the deployment (a mesh doing mTLS) needs no exception per connection",
+      "leyyo": "exists",
+      "leyyoNote": "`TRANSPORT_TRUSTED_HOSTS` with `TRANSPORT_TRUSTED_REASON`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/clamav/README.md, Plain TCP"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: every transport exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "per the README; the list is the core's, not in scanner-mono's code",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/clamav/README.md, Plain TCP"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: one TCP connection per scan, so many scans run at once and the daemon queues them",
+      "leyyo": "exists",
+      "leyyoNote": "`zINSTREAM`",
+      "nest": "unknown",
+      "nestNote": "depends on the community client",
+      "source": "scanner-mono/workspaces/clamav/README.md, How it scans"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: a stream is sent while it is read, in chunks of a set size",
+      "leyyo": "exists",
+      "leyyoNote": "`chunkBytes`, 64 KiB by default (scanner-t124)",
+      "nest": "unknown",
+      "nestNote": "depends on the community client",
+      "source": "scanner-mono/workspaces/clamav/README.md, How it scans"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: an empty chunk of the caller's stream is never sent, because it would end the content early and scan half a file",
+      "leyyo": "exists",
+      "leyyoNote": "scanner-t31",
+      "nest": "unknown",
+      "nestNote": "depends on the community client",
+      "source": "scanner-mono/workspaces/clamav/README.md, How it scans"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: the TCP connect has its own time limit, so an address nothing answers on does not hold a scan for the whole scan limit",
+      "leyyo": "exists",
+      "leyyoNote": "`connectTimeoutMs`, 10 s",
+      "nest": "unknown",
+      "nestNote": "depends on the community client",
+      "source": "scanner-mono/workspaces/clamav/README.md, Errors"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: the silence limit covers reading the content and the wait for the answer, and defaults to the daemon's own read timeout",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs`, 120 s",
+      "nest": "unknown",
+      "nestNote": "depends on the community client",
+      "source": "scanner-mono/workspaces/clamav/README.md, Errors"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: content past the daemon's stream limit is answered as too large (413), not as a failure of the scanner",
+      "leyyo": "exists",
+      "leyyoNote": "`INSTREAM size limit exceeded` to `ScanTooLargeError`",
+      "nest": "absent",
+      "nestNote": "mapped by hand",
+      "source": "scanner-mono/workspaces/clamav/README.md, Errors"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: a connection dropped while the content is sent does not mark the scanner down, because the daemon drops it when the content passes its limit",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerSystemError`, not `ScannerUnavailableError`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/clamav/README.md, Errors"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: the daemon's unreadable answer is carried on the error for the developer",
+      "leyyo": "exists",
+      "leyyoNote": "`answer` of `ScannerSystemError` (scanner-t125)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/clamav/README.md, Errors"
+    },
+    {
+      "group": "Driver: ClamAV",
+      "feature": "ClamAV: the daemon's client is reachable for a ping or a scan by hand",
+      "leyyo": "exists",
+      "leyyoNote": "`ClamdClient`: `ping()`, `scan(source)`, `address`",
+      "nest": "package",
+      "nestNote": "the community client is used directly",
+      "source": "scanner-mono/workspaces/clamav/README.md, How it scans"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "Provider: AWS GuardDuty Malware Protection for S3",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/scanner-aws`; reads the verdict of a stored object from its tag; scans no content",
+      "nest": "absent",
+      "nestNote": "the team calls `GetObjectTagging` on the AWS SDK by hand (scanner-mono/docs/use-cases.md)",
+      "source": "scanner-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: credentials come from keys, a profile, an assumed role, a web identity token or the SDK's default chain",
+      "leyyo": "exists",
+      "leyyoNote": "the credential fields of `@leyyo/cloud-aws`",
+      "nest": "absent",
+      "nestNote": "the AWS SDK's chain, wired by the team",
+      "source": "scanner-mono/workspaces/aws/README.md, Options"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: region and endpoint fall back to the SDK's standard environment variables",
+      "leyyo": "exists",
+      "leyyoNote": "`SCANNER_AWS_REGION` else `AWS_REGION`; `SCANNER_AWS_ENDPOINT` else `AWS_ENDPOINT_URL_S3` / `AWS_ENDPOINT_URL`",
+      "nest": "absent",
+      "nestNote": "the team writes it in its own provider",
+      "source": "scanner-mono/workspaces/aws/README.md, Options"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: an S3-compatible endpoint with path-style addresses can be used, for local tests",
+      "leyyo": "exists",
+      "leyyoNote": "`endpoint`, `forcePathStyle`",
+      "nest": "absent",
+      "nestNote": "the team writes it in its own provider",
+      "source": "scanner-mono/workspaces/aws/README.md, Options"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: an `http://` endpoint off loopback is refused at open unless a reason is given",
+      "leyyo": "exists",
+      "leyyoNote": "transport policy; `insecure: { reason }`, `SCANNER_AWS_INSECURE_REASON`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/aws/README.md, Options"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: every call has a time limit of 30 s by default",
+      "leyyo": "exists",
+      "leyyoNote": "`SCANNER_AWS_TIMEOUT_MS`",
+      "nest": "absent",
+      "nestNote": "the team writes it in its own provider",
+      "source": "scanner-mono/workspaces/aws/README.md, Options"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: the name of the status tag can be changed",
+      "leyyo": "exists",
+      "leyyoNote": "`SCANNER_AWS_STATUS_TAG`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/aws/README.md, The verdict"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: a skipped, denied or failed scan of GuardDuty is an error carrying the status as reason, never clean",
+      "leyyo": "exists",
+      "leyyoNote": "`UNSUPPORTED`, `ACCESS_DENIED`, `FAILED`, any other value to `ScannerSystemError` (scanner-t60, scanner-t95)",
+      "nest": "absent",
+      "nestNote": "a skipped scan or a typo in the value easily ends up treated as clean (scanner-mono/docs/use-cases.md)",
+      "source": "scanner-mono/workspaces/aws/README.md, The verdict"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: a missing object or version is an error with its own reason",
+      "leyyo": "exists",
+      "leyyoNote": "`reason: 'object-not-found'`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/aws/README.md, Errors"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: a missing watched bucket is found at open and by the health check",
+      "leyyo": "exists",
+      "leyyoNote": "`HeadBucket`; `reason: 'bucket-not-found'`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/aws/README.md, Errors"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: throttling of S3 is a quota error (429), never a connection that is down",
+      "leyyo": "exists",
+      "leyyoNote": "`SlowDown`, `Throttling*`, 429, 503 to `ScannerQuotaError`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/aws/README.md, Errors"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: the fields of the SDK's errors are kept as sensitive values, never in the params or a log line",
+      "leyyo": "exists",
+      "leyyoNote": "scanner-t120",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/aws/README.md, Errors"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: the scan result event of GuardDuty on EventBridge is read, with the threat names",
+      "leyyo": "exists",
+      "leyyoNote": "`verdictOf`, `scanners.receive`; `detail.scanResultDetails`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/aws/README.md, The EventBridge event"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: other GuardDuty events (resource status, post-scan action failed) are ignored",
+      "leyyo": "exists",
+      "leyyoNote": "answer `undefined`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/aws/README.md, The EventBridge event"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: the SDK is re-exported from a separate entry, so the application uses the same copy",
+      "leyyo": "exists",
+      "leyyoNote": "`import { s3 } from '@leyyo/scanner-aws/sdk'`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Driver: AWS GuardDuty",
+      "feature": "AWS: the README gives the bucket policy that lets only GuardDuty write the status tag, so an uploader cannot forge a clean verdict",
+      "leyyo": "exists",
+      "leyyoNote": "documentation, not code",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/aws/README.md, The verdict"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Provider: Microsoft Defender for Storage malware scanning",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/scanner-azure`; reads the verdict of a stored blob from its index tag; scans no content",
+      "nest": "absent",
+      "nestNote": "the team calls `getTags` on the Azure SDK by hand (scanner-mono/docs/use-cases.md)",
+      "source": "scanner-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: the account is reached by a connection string, a URL with a SAS, a credential object or Entra ID fields",
+      "leyyo": "exists",
+      "leyyoNote": "`connectionString`; `url` with SAS, `credential`, or the fields of `@leyyo/cloud-azure`; `DefaultAzureCredential` without any",
+      "nest": "absent",
+      "nestNote": "the team writes it in its own provider",
+      "source": "scanner-mono/workspaces/azure/README.md, Options"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: more than one way to the account, or none, is a developer error at open",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scanner.azure.repeated-credential`, `leyyo.scanner.azure.missing-account`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md, Options"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: an `http://` blob endpoint off loopback is refused at open unless a reason is given; the SAS is never reported",
+      "leyyo": "exists",
+      "leyyoNote": "transport policy; `insecure: { reason }`, `SCANNER_AZURE_INSECURE_REASON`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md, Options"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: every call has a time limit of 30 s by default",
+      "leyyo": "exists",
+      "leyyoNote": "`SCANNER_AZURE_TIMEOUT_MS`",
+      "nest": "absent",
+      "nestNote": "the team writes it in its own provider",
+      "source": "scanner-mono/workspaces/azure/README.md, Options"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: pipeline options of the client (retries, proxy, user agent) can be passed through",
+      "leyyo": "exists",
+      "leyyoNote": "`.native(...)`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md, Options"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: the name of the result tag can be changed",
+      "leyyo": "exists",
+      "leyyoNote": "`SCANNER_AZURE_RESULT_TAG`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md, The verdict"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: the tag value is compared without case",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md, The verdict"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: an `Error` or `Not scanned` result of Defender is an error carrying the value as reason, never clean",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerSystemError`",
+      "nest": "absent",
+      "nestNote": "see the AWS row; same text of scanner-mono/docs/use-cases.md",
+      "source": "scanner-mono/workspaces/azure/README.md, The verdict"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: a missing blob, version or container is an error with its own reason",
+      "leyyo": "exists",
+      "leyyoNote": "`object-not-found`, `container-not-found`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md, Errors"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: throttling of the storage account is a quota error (429)",
+      "leyyo": "exists",
+      "leyyoNote": "`ServerBusy`, 429, 503 to `ScannerQuotaError`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md, Errors"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: the fields of the library's errors (a request URL with a SAS) are kept as sensitive values, never in a log line",
+      "leyyo": "exists",
+      "leyyoNote": "scanner-t121",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md, Errors"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: the malware scanning result event of Event Grid is read in the Event Grid schema and in the CloudEvents schema, with the malware names",
+      "leyyo": "exists",
+      "leyyoNote": "`Microsoft.Security.MalwareScanningResult`; `verdictOf`, `scanners.receive`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md, The Event Grid event"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: the object of an event is taken from the blob URL, with the key decoded and the version id; hosts given by address are handled",
+      "leyyo": "exists",
+      "leyyoNote": "`data.blobUri`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md, The Event Grid event"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: the Event Grid subscription handshake is answered with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerAzure.validationOf(body)` (scanner-t103)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md, The Event Grid event"
+    },
+    {
+      "group": "Driver: Azure Defender",
+      "feature": "Azure: the SDK and the identity library are re-exported from a separate entry",
+      "leyyo": "exists",
+      "leyyoNote": "`import { azure, azureIdentity } from '@leyyo/scanner-azure/sdk'`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "A memory scanner lets code that scans be tested without a real scanner",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerMemory` of `@leyyo/scanner/testing`; no config, reads no environment variable",
+      "nest": "absent",
+      "nestNote": "`Test.createTestingModule().overrideProvider()` swaps a provider; the fake is the team's",
+      "source": "scanner-mono/workspaces/base/README.md, Tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "The memory scanner knows the harmless EICAR test string, also when it is split between the chunks of a stream",
+      "leyyo": "exists",
+      "leyyoNote": "`EICAR`, `EICAR_THREAT` (`Eicar-Test-Signature`)",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "The memory scanner plays a cloud storage and its scanning service: an object can be stored as pending and finished later",
+      "leyyo": "exists",
+      "leyyoNote": "`putObject(object, content, { isPending })`, `finishObject(object)`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Stored objects"
+    },
+    {
+      "group": "Tests",
+      "feature": "The memory scanner reads verdict events of its own shape, for tests of code that receives verdicts",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerMemoryEvent`, `SCANNER_MEMORY_EVENT`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Verdicts as events"
+    },
+    {
+      "group": "Tests",
+      "feature": "The memory scanner opens at the start by default and can be left for its first scan",
+      "leyyo": "exists",
+      "leyyoNote": "`eager: false`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Tests",
+      "feature": "One shared test suite checks any driver against its scanner: ping, clean bytes, empty content, EICAR as bytes and split over a stream, a clean stream of several chunks",
+      "leyyo": "exists",
+      "leyyoNote": "`scannerSuite({ attach })` of `@leyyo/scanner-testing`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "The shared suite runs for a driver of stored objects only, storing its objects where the service watches",
+      "leyyo": "exists",
+      "leyyoNote": "`content: false`, `objects: { bucket, put, waitMs }`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Tests",
+      "feature": "The test suite is its own dev-only package, so a production install carries neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/scanner-testing`; the fakes that need no Vitest stay in `@leyyo/scanner/testing`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "Driver tests run against a real scanner only when its environment variable is set, and are skipped otherwise",
+      "leyyo": "exists",
+      "leyyoNote": "`SCANNER_CLAMAV_HOST`, `SCANNER_AWS_BUCKET`, `SCANNER_AZURE_CONNECTION_STRING`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/clamav/README.md, Tests"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A new scanner driver is written by extending one base class and gets setup, lifecycle, pool, health check, metrics and errors from it",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerBase<N, O, C>`, `ScannerSetup`: `open`, `shut`, `check`, `errorClassOf`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A driver implements content scanning, object verdicts, event reading, or any mix of them",
+      "leyyo": "exists",
+      "leyyoNote": "`inspect`, `inspectObject`, `readEvent`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A helper tells Node.js's network error codes of a server that cannot be reached",
+      "leyyo": "exists",
+      "leyyoNote": "`isNetworkCode(code)`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "Scanner-wide settings have their own config class",
+      "leyyo": "exists",
+      "leyyoNote": "`ScannerConfig`, `SCANNER_CONFIG`",
+      "nest": "absent",
+      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "scanner-mono/workspaces/base/src/index.ts"
+    }
+  ]
+}

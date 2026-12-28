@@ -3,9 +3,9 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { BillingService } from '../billing/billing.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
-/** `GET /billing`: an invoice of a rental. Lazy: its file, the service and the package load on the first call; `leyyo gen` records its routes. */
+/** `GET /billing`: an invoice of a rental. Lazy: its file, the service and the package load on the first call; `leyyo extract` records its routes. */
 @Controller({ path: '/billing' })
 @Fqn(FQN)
 @Lazy()

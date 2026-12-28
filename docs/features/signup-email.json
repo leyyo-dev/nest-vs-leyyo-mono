@@ -1,0 +1,124 @@
+[
+  {
+    "feature": "A job or message written in the transaction of the record (transactional outbox)",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/outbox`, `add(..., { tx })`",
+    "nest": "exists",
+    "nestNote": "`@nestjs/outbox`, `outbox.add(manager, ...)`",
+    "source": "workspaces/signup-email/README.md, nvl-t617"
+  },
+  {
+    "feature": "The outbox delivers to a queue, a broker, a webhook or an HTTP call",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "handlers run from the outbox row, or `ClientProxyTransport` sends it through a microservices client; no queue, webhook or HTTP target",
+    "source": "outbox-mono/workspaces/base/README.md, Use; Webhooks and HTTP calls; @nestjs/outbox 1.0.1, dist/transports"
+  },
+  {
+    "feature": "The outbox table in a SQL database or a document store",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "PostgreSQL, MySQL and a memory store",
+    "source": "outbox-mono/workspaces (sql, document); @nestjs/outbox 1.0.1, dist (postgres, mysql, stores)"
+  },
+  {
+    "feature": "Handlers run straight from the outbox row, with no second store",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`@nestjs/outbox`",
+    "source": "workspaces/signup-email/README.md, Left as it is, on purpose"
+  },
+  {
+    "feature": "A message delivered twice is run once",
+    "leyyo": "exists",
+    "leyyoNote": "the worker drops a copy by its `event-id`, with no code",
+    "nest": "exists",
+    "nestNote": "`OutboxInbox`; read, not run",
+    "source": "workspaces/signup-email/README.md, nvl-t619; @nestjs/outbox 1.0.1, OutboxInbox"
+  },
+  {
+    "feature": "Retries with a limit and a backoff, and a list of the failed jobs",
+    "leyyo": "exists",
+    "leyyoNote": "4 tries by default",
+    "nest": "exists",
+    "nestNote": "20 attempts by default",
+    "source": "workspaces/signup-email/README.md, nvl-t608, nvl-t609"
+  },
+  {
+    "feature": "The failed list keeps the text of the last error",
+    "leyyo": "partial",
+    "leyyoNote": "the name of the error class; the text is in the log line of the try",
+    "nest": "exists",
+    "source": "workspaces/signup-email/README.md, nvl-t609, nvl-t610"
+  },
+  {
+    "feature": "A permanent failure ends the tries without code in the handler",
+    "leyyo": "exists",
+    "leyyoNote": "by the status of the error class (4xx)",
+    "nest": "partial",
+    "nestNote": "the handler rethrows it as `NonRetryableMessageError`, five lines of the documented handler",
+    "source": "workspaces/signup-email/README.md, nvl-t610"
+  },
+  {
+    "feature": "The job of a killed worker taken by another on the defaults",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/signup-email/README.md, nvl-t612"
+  },
+  {
+    "feature": "One mail API over SMTP and the mail providers",
+    "leyyo": "exists",
+    "leyyoNote": "20 driver packages (SMTP, SES, SendGrid, Postmark, Resend, Mailgun, Azure and others)",
+    "nest": "exists",
+    "nestNote": "SMTP, Resend, Postmark, SendGrid, SES",
+    "source": "email-mono/workspaces; @nestjs/mail 1.0.1, index.d.ts"
+  },
+  {
+    "feature": "Mail transports for tests and development (memory, file, log)",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`InMemoryMailTransport`, `FileMailTransport`, `LogMailTransport`",
+    "source": "email-mono/workspaces/testing; @nestjs/mail 1.0.1, index.d.ts"
+  },
+  {
+    "feature": "Template engines: Mustache, Handlebars, Liquid, Nunjucks",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "its own `FileTemplateEngine`; another engine is a `MailTemplateEngine` the team writes",
+    "source": "template-mono/workspaces; @nestjs/mail 1.0.1, templates"
+  },
+  {
+    "feature": "Texts in the reader's language inside a template, with the default language as fallback",
+    "leyyo": "exists",
+    "leyyoNote": "since `@leyyo/common-i18n` 2.0.63",
+    "nest": "exists",
+    "source": "workspaces/signup-email/README.md, nvl-t604, nvl-t605"
+  },
+  {
+    "feature": "A missing text warned about with the file and the key to add",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the warning names the key and the locale",
+    "source": "workspaces/signup-email/README.md, nvl-t605"
+  },
+  {
+    "feature": "A warning for a language nobody translated",
+    "leyyo": "exists",
+    "leyyoNote": "per text; silent when `@leyyo/i18n-locale` limits the accepted languages",
+    "nest": "absent",
+    "source": "workspaces/signup-email/README.md, nvl-t606"
+  },
+  {
+    "feature": "Texts in layers: packages, application, a text server, changes while running",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "JSON files, several sources merged and watched for changes; a text server is a loader the team writes",
+    "source": "common-mono/docs/use-cases.md, Texts in layers, from files to a text server; @nestjs/i18n 1.0.1, dist/loaders"
+  },
+  {
+    "feature": "A text part written from the HTML, and one `Message-ID` over the tries",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/signup-email/README.md, nvl-t603, nvl-t613"
+  }
+]

@@ -10,7 +10,7 @@ with its own compiler settings and started from `dist/` as a real process. Every
 goes to 127.0.0.1, to a process the suite or the command started itself, never to another host.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-slow-client                 # the facts, about 35 s
+npm test -w @leyyo/vs-nest-slow-client                 # the facts, about 35 s
 node workspaces/slow-client/commands/measure.cjs             # the times and the memory, about 27 minutes
 node workspaces/slow-client/commands/measure.cjs --quick     # the same steps in about 4 minutes, to see it work
 ```

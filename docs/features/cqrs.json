@@ -1,0 +1,89 @@
+[
+  {
+    "feature": "In-process events: several handlers of one event, a failing one logged while the others run",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/app-events`",
+    "nest": "exists",
+    "nestNote": "`@nestjs/cqrs` event bus, `@nestjs/event-emitter`",
+    "source": "workspaces/cqrs/README.md, samples-t21"
+  },
+  {
+    "feature": "A listener on a pattern of event names (`orders.**`)",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/event-emitter` (EventEmitter2 wildcards)",
+    "source": "app-mono/workspaces/events/README.md"
+  },
+  {
+    "feature": "A time limit per listener, so a hung listener never holds the one who emits",
+    "leyyo": "exists",
+    "leyyoNote": "`LOCAL_EVENT_TIMEOUT_MS`, 30 s",
+    "nest": "absent",
+    "source": "app-mono/workspaces/events/README.md; @nestjs/cqrs 12.2.0 declarations name no time limit"
+  },
+  {
+    "feature": "Commands and queries as classes, one handler each, the result typed by the message",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/cqrs`",
+    "nest": "exists",
+    "nestNote": "`@nestjs/cqrs`",
+    "source": "cqrs-mono/workspaces/base/README.md; @nestjs/cqrs, command-bus.d.ts, query-bus.d.ts"
+  },
+  {
+    "feature": "A missing or second handler of a command stops the start",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a missing handler fails when the command is executed",
+    "source": "cqrs-mono/workspaces/base/README.md; notes/nvl-1070, item 31"
+  },
+  {
+    "feature": "A command checked with the rules of its fields before its handler runs",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the bus runs no pipe; the controller's `ValidationPipe` checks the DTO, not the command",
+    "source": "cqrs-mono/workspaces/base/README.md; notes/nvl-1070, item 20"
+  },
+  {
+    "feature": "A handler in a transaction by one option (`{ transaction: true }`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "cqrs-mono/workspaces/base/README.md, Transactions; @nestjs/cqrs, command-handler.decorator.d.ts"
+  },
+  {
+    "feature": "A command or a query handled by another service, over HTTP or a job queue, by one route line",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/cqrs-http`, `@leyyo/cqrs-queue`",
+    "nest": "absent",
+    "nestNote": "the buses are in the process; a remote call is written with `@nestjs/microservices`",
+    "source": "cqrs-mono/workspaces/base/README.md, Another service"
+  },
+  {
+    "feature": "A log line, metrics and a trace span per command and query",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "cqrs-mono/workspaces/base/README.md"
+  },
+  {
+    "feature": "Sagas: a stream of events that sends commands",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`@Saga()` of `@nestjs/cqrs`",
+    "source": "@nestjs/cqrs, saga.decorator.d.ts; cqrs-mono/workspaces/base/README.md, Events"
+  },
+  {
+    "feature": "An aggregate root that collects and publishes its events",
+    "leyyo": "absent",
+    "leyyoNote": "events go through the outbox of an entity, a broker or `localEvents`",
+    "nest": "exists",
+    "nestNote": "`AggregateRoot`, `EventPublisher`",
+    "source": "@nestjs/cqrs, aggregate-root.d.ts; cqrs-mono/workspaces/base/README.md, Events"
+  },
+  {
+    "feature": "A stream of the errors no handler caught",
+    "leyyo": "partial",
+    "leyyoNote": "logged with the listener; no stream to subscribe to",
+    "nest": "exists",
+    "nestNote": "`UnhandledExceptionBus`",
+    "source": "@nestjs/cqrs, unhandled-exception-bus.d.ts; app-mono/workspaces/events/README.md"
+  }
+]

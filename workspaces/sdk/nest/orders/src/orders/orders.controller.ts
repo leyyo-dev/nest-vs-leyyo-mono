@@ -4,7 +4,7 @@ import {
   InventoryClient,
   OutOfStockException,
   type OutOfStockBody,
-} from '@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk';
+} from '@leyyo/vs-nest-sdk-nest-inventory-sdk';
 import type { Availability, Finding, OrderResult } from './orders.interface.ts';
 import { PlaceOrderDto } from './place-order.dto.ts';
 

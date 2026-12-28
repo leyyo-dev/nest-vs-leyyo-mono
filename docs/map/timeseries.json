@@ -1,0 +1,1221 @@
+{
+  "area": "Time series",
+  "summary": "One point model and one range read over six time series databases, with a row limit that never cuts silently, atomic or plain records, retention and downsampling as migration steps, one set of errors, the lifecycle, health, metrics, a memory database and a shared driver test suite.",
+  "features": [
+    {
+      "group": "Setup and injection",
+      "feature": "Several named time series connections live in one process, each attached under its own name",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesInflux.create(name)` / `.named(name)`; `main` without a name",
+      "nest": "partial",
+      "nestNote": "a provider per client, written by the team; no official module (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A time series connection is injected into a class by its name",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectTimeseries(name)` on an accessor",
+      "nest": "partial",
+      "nestNote": "a custom provider and `@Inject(token)` per connection, written by the team (@nestjs/common); no decorator for this area",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A time series connection can be injected typed by its driver class, so the library client is typed",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectTimeseries(Class, name)`, `timeseries.get(Class, name)`",
+      "nest": "partial",
+      "nestNote": "the type of a custom provider is whatever the team declares for its token",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Every time series connection driver is set up with the same chain: options or a config, the library's own options, attach",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(...)`, `.native(...)`, `.attach()`",
+      "nest": "absent",
+      "nestNote": "each client library is wrapped in its own provider, set up its own way (timeseries-mono/docs/use-cases.md)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The options of a time series connection can come from a typed config class read from the environment, one per driver",
+      "leyyo": "exists",
+      "leyyoNote": "`TIMESERIES_{DRIVER}_*`; `.configure(CONFIG_TOKEN)`",
+      "nest": "partial",
+      "nestNote": "`ConfigModule` / `registerAs` of @nestjs/config read the environment; the keys and the mapping to the client are written by the team",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A time series connection with another name reads its own environment keys with no extra code",
+      "leyyo": "exists",
+      "leyyoNote": "`TIMESERIES_{DRIVER}_{NAME}_*`",
+      "nest": "absent",
+      "nestNote": "a second set of keys is declared and read by hand",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The config of every attached time series connection is read and checked at start, opened or not; a missing or wrong key stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesHost` at bootstrap",
+      "nest": "partial",
+      "nestNote": "`validate` / `validationSchema` of `ConfigModuleOptions` (@nestjs/config 4) checks the environment at start once the team writes the schema",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The client library of a time series connection stays at hand for what the base does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`native`",
+      "nest": "exists",
+      "nestNote": "the team's own provider holds the client itself; teams use the client libraries directly (use-cases timeseries-u8)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "An application imports a time series connection library from the driver's own entry and never installs or pins it itself",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/timeseries-{driver}/sdk`",
+      "nest": "absent",
+      "nestNote": "the application installs each client library and keeps its version itself",
+      "source": "timeseries-mono/workspaces/influx/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Importing a time series connection driver loads no client library; the library is loaded when the connection opens",
+      "leyyo": "exists",
+      "leyyoNote": "`await import(...)` inside the driver",
+      "nest": "absent",
+      "nestNote": "a library is loaded when its module is imported (timeseries-mono/docs/use-cases.md)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Every time series connection is closed at shutdown by the lifecycle",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesHost`",
+      "nest": "partial",
+      "nestNote": "`onApplicationShutdown` exists (@nestjs/common, with `enableShutdownHooks()`); the close is written per provider",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A call on a time series connection that runs past its time limit fails with a timeout error on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs` (`TIMESERIES_{DRIVER}_TIMEOUT_MS`): 5 minutes by default (Redis 30 seconds), `0` for none; `TimeseriesTimeoutError`, the connection stays up",
+      "nest": "absent",
+      "nestNote": "the client's own timeout, if it has one (timeseries-mono/docs/use-cases.md)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A time limit of a time series connection that is negative, a fraction or not a number is refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.invalid-option`",
+      "nest": "absent",
+      "nestNote": "each client checks, or does not check, its own options",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A time series connection on a server the application already connects to shares that attached connection and falls back to its config keys",
+      "leyyo": "exists",
+      "leyyoNote": "PostgreSQL, MongoDB and Redis on `@leyyo/sql-postgres`, `@leyyo/document-mongodb`, `@leyyo/cache-redis`; secrets excepted",
+      "nest": "absent",
+      "nestNote": "teams share the pool by hand, or open a second one (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "An error of the library's own time series client can be turned into the shared error classes",
+      "leyyo": "exists",
+      "leyyoNote": "`mapError(e, op?)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The original error of the time series library is kept as the cause",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Time series drivers share one tool for socket error codes, tag values, SQL names and number fields",
+      "leyyo": "exists",
+      "leyyoNote": "`timeseriesDriverTool`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Writing points",
+      "feature": "One point model on six time series databases: measurement, tags, fields and time",
+      "leyyo": "exists",
+      "leyyoNote": "`write(points)`; the model of the line protocol",
+      "nest": "absent",
+      "nestNote": "no official module; each client has its own model of a point (use-cases timeseries-u8)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Writing points",
+      "feature": "A write checks every point and sets a missing time",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.invalid-point`: a point needs a measurement and at least one field",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Writing points",
+      "feature": "A large write is sent in batches of a set size",
+      "leyyo": "exists",
+      "leyyoNote": "`maxBatchPoints` (5000; `TIMESERIES_{DRIVER}_MAX_BATCH_POINTS`)",
+      "nest": "absent",
+      "nestNote": "written by hand for each database (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Writing points",
+      "feature": "A write that ran out of time sends none of its batches still to go, instead of going on in the background",
+      "leyyo": "exists",
+      "leyyoNote": "timeseries-t240",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Writing points",
+      "feature": "A write counts once in the metrics, whatever number of batches it sends",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Writing points",
+      "feature": "A batch size or row limit that is not a positive integer is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.invalid-option`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reading a range",
+      "feature": "One read works the same on every driver: the raw points of a measurement and field between two times",
+      "leyyo": "exists",
+      "leyyoNote": "`range({ measurement, field, from, to })`",
+      "nest": "absent",
+      "nestNote": "each query is written by hand for its database (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reading a range",
+      "feature": "A range is aggregated into time buckets aligned to the epoch, with seven functions",
+      "leyyo": "exists",
+      "leyyoNote": "`aggregate: { fn, everyMs }`; `TimeseriesAggregate`: `avg`, `min`, `max`, `sum`, `count`, `first`, `last`",
+      "nest": "absent",
+      "nestNote": "written by hand for each database (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reading a range",
+      "feature": "Buckets are aggregated in the database where it can, so only the buckets travel",
+      "leyyo": "exists",
+      "leyyoNote": "InfluxDB, MongoDB, PostgreSQL, QuestDB, Redis, VictoriaMetrics",
+      "nest": "absent",
+      "nestNote": "written by hand for each database (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reading a range",
+      "feature": "A range is filtered by tags and gives one series per group of tags",
+      "leyyo": "exists",
+      "leyyoNote": "`where`, `groupBy`",
+      "nest": "absent",
+      "nestNote": "written by hand for each database (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reading a range",
+      "feature": "Several fields are read in one call, each as a query of its own, all at once",
+      "leyyo": "exists",
+      "leyyoNote": "`field` takes a list",
+      "nest": "absent",
+      "nestNote": "written by hand for each database (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reading a range",
+      "feature": "Empty buckets are filled with a number or with the value before",
+      "leyyo": "exists",
+      "leyyoNote": "`aggregate.fill`; `'previous'`",
+      "nest": "absent",
+      "nestNote": "written by hand for each database (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reading a range",
+      "feature": "Each series is cut to its first or its newest points",
+      "leyyo": "exists",
+      "leyyoNote": "`limit`, `order` (`asc`, `desc`)",
+      "nest": "absent",
+      "nestNote": "written by hand for each database (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reading a range",
+      "feature": "An invalid range is refused with the problem named",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.invalid-range`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reading a range",
+      "feature": "Buckets of VictoriaMetrics are counted as the same epoch buckets as on the other databases, not one step off",
+      "leyyo": "exists",
+      "leyyoNote": "MetricsQL rollups written by the driver",
+      "nest": "absent",
+      "nestNote": "the MetricsQL of each aggregate by hand on `query_range`, whose buckets are one step off (use-cases, 2026-12-18)",
+      "source": "timeseries-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Text queries",
+      "feature": "A query in the database's own language runs through the same connection, where the database has one",
+      "leyyo": "exists",
+      "leyyoNote": "`query(text, params?)`; `hasQuery`",
+      "nest": "absent",
+      "nestNote": "written by hand for each database (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Text queries",
+      "feature": "A database without a query language refuses a text query with a clear key",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.no-query` (MongoDB, Redis)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Large results",
+      "feature": "One read never holds more than a set number of rows: one more stops it with an error, nothing is cut silently",
+      "leyyo": "exists",
+      "leyyoNote": "`maxRows` (100 000; `TIMESERIES_{DRIVER}_MAX_ROWS`); `TimeseriesTooManyRowsError` with `maxRows` in its params",
+      "nest": "absent",
+      "nestNote": "limits are whatever each client does (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Large results",
+      "feature": "The row limit stops the read while it reads, where the driver can: the stream or cursor is closed or the connection dropped at the limit",
+      "leyyo": "exists",
+      "leyyoNote": "InfluxDB, MongoDB, QuestDB, PostgreSQL",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Large results",
+      "feature": "On Redis the row limit is shared among the matching series, and very many series are read in rounds, never all at once",
+      "leyyo": "exists",
+      "leyyoNote": "`TS.QUERYINDEX`, rounds of 500 (timeseries-t143)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Large results",
+      "feature": "An answer that comes as one document is read only up to the bytes the row limit allows",
+      "leyyo": "exists",
+      "leyyoNote": "VictoriaMetrics: 64 bytes a row over 1 MiB",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Large results",
+      "feature": "The row limit also holds for the points that filling makes, over all series together",
+      "leyyo": "exists",
+      "leyyoNote": "timeseries-t241",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "A small keyed text is kept beside the series and written only while it holds an expected value, for leases and locks across processes",
+      "leyyo": "exists",
+      "leyyoNote": "`getRecord`, `setRecordIf`; `hasRecords` (PostgreSQL, MongoDB, Redis, memory)",
+      "nest": "absent",
+      "nestNote": "a Redis lock beside the database, by hand",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "A database without a conditional write keeps plain records for one writer, in a place no retention removes",
+      "leyyo": "exists",
+      "leyyoNote": "`setRecord`; `hasPlainRecords` (InfluxDB 3, QuestDB)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "A database that keeps only numbers refuses records",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.no-records` (VictoriaMetrics)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "Record keys of a time series database are checked: letters, digits and a few signs, at most 200 characters",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.invalid-record-key`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Retention and downsampling",
+      "feature": "How long points stay is a versioned step of a migration, set the same way on every database that has it",
+      "leyyo": "exists",
+      "leyyoNote": "`timeseriesPolicies.retain(db, { measurement?, keepMs })`",
+      "nest": "absent",
+      "nestNote": "set by hand or by a script in CI (use-cases)",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Retention and downsampling",
+      "feature": "Running a retention step again replaces the retention, and zero removes it",
+      "leyyo": "exists",
+      "leyyoNote": "`keepMs: 0`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Retention and downsampling",
+      "feature": "Coarser series kept by the database are a versioned step: buckets of a field with a function, for chosen tags, with their own retention",
+      "leyyo": "exists",
+      "leyyoNote": "`timeseriesPolicies.downsample(db, { measurement, into, fields, fn, everyMs, tags, keepMs? })`",
+      "nest": "absent",
+      "nestNote": "written by hand for each database (use-cases)",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Retention and downsampling",
+      "feature": "Downsampled series are read like any measurement",
+      "leyyo": "exists",
+      "leyyoNote": "`range({ measurement: 'charge_1h' })`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Retention and downsampling",
+      "feature": "A wrong retention or downsampling rule is refused before anything reaches the database",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.invalid-policy`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Retention and downsampling",
+      "feature": "A database that cannot hold a rule fails the step with the reason and what to do instead, never silently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.no-retention`, `no-downsampling`, `retention-scope`, `downsampling-tags`; `hint`, `fix`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Retention and downsampling",
+      "feature": "On Redis a series made after the rule still takes its retention and its compaction rules",
+      "leyyo": "exists",
+      "leyyoNote": "policies kept in a hash, read again at most once a minute",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Retention and downsampling",
+      "feature": "On TimescaleDB the refresh window of a continuous aggregate is kept inside the retention of the table, in either order of the two steps",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Retention and downsampling",
+      "feature": "The memory database records retention and downsampling rules so a test can read them",
+      "leyyo": "exists",
+      "leyyoNote": "`retentions()`, `downsamplings()`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Retention and downsampling",
+      "feature": "The memory database applies retention and downsampling rules",
+      "leyyo": "partial",
+      "leyyoNote": "recorded only, not applied",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "A time series connection opens on its first call, not at start, so a pod that never uses it never connects",
+      "leyyo": "exists",
+      "leyyoNote": "the default of every driver; `TimeseriesHost`",
+      "nest": "absent",
+      "nestNote": "each client is made in a provider factory, which runs when the module starts; whether it connects then depends on the client (use-cases, 2026-11-27)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "Concurrent first calls on a time series connection share one open",
+      "leyyo": "exists",
+      "leyyoNote": "in the base",
+      "nest": "absent",
+      "nestNote": "a hand-written lazy getter needs its own locking (timeseries-mono/docs/use-cases.md)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "One time series connection can be made to open at start",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ eager: true })`, `TIMESERIES_{DRIVER}_EAGER`",
+      "nest": "partial",
+      "nestNote": "a provider factory or `onModuleInit` that connects runs at start; this is the only mode without extra code",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "One environment key decides for every time series connection of the process whether it opens at start, in both directions",
+      "leyyo": "exists",
+      "leyyoNote": "`TIMESERIES_EAGER` (`TimeseriesConfig`); wins over each connection",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "An eager required time series connection that cannot open stops the start, so a wrong secret is found before traffic",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesHost`",
+      "nest": "partial",
+      "nestNote": "a provider factory that throws stops the bootstrap; whether the client connects there depends on the client",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "A required time series connection whose first open fails gives that call the mapped error and tries to open again on the next call",
+      "leyyo": "exists",
+      "leyyoNote": "not marked down",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "Reading the client of a time series connection before it opened is a developer error that says how to open it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.not-open`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "The in-memory time series connection opens at start by default, since it reads no server and no secret",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesMemory`; `eager: false` leaves it for its first call",
+      "nest": "absent",
+      "nestNote": "no in-memory implementation",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "A config reference a time series connection driver cannot read is a developer error that names the area and the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "A time series connection attached late, inside a start hook or while the application runs, joins the lifecycle with nothing to declare: health check, first-call open, close at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesHost` takes it in as it is attached",
+      "nest": "absent",
+      "nestNote": "providers are fixed when the module graph is built; a late client is managed by hand",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "A time series connection attached during the start still has its config checked, and an eager one opened, before the application counts as running",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesHost.connectLate` (the `ready` or `verify` hook)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "A hanging open of a time series connection is given up at a deadline; the next call opens again and a client that arrives late is closed",
+      "leyyo": "exists",
+      "leyyoNote": "`CONNECTIONS_OPEN_TIMEOUT_MS` of `@leyyo/core`, `connect(signal)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a time series connection opens",
+      "feature": "After shutdown a call on a time series connection fails as unavailable and opens nothing again",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesUnavailableError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A time series connection can ask for one client per request, for runtimes that forbid reusing a socket across requests",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope: 'request'` is in the options; every driver runs `process` only today, so it is refused",
+      "nest": "partial",
+      "nestNote": "a provider can be `Scope.REQUEST` (@nestjs/common); the client per request is written by hand",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A connection scope a time series connection driver cannot run is refused at attach or at start, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.unsupported-scope`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "Opening at start together with a client per request is refused for a time series connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.eager-request`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "The connection scope of a time series connection is given in code only, since it follows the runtime and not the deployment",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ connectionScope })`; no config key",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A time series connection can be marked optional: when it cannot open, the application starts and runs without it",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "a failing provider factory stops the bootstrap; tolerating it is written by hand",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional time series connection that is down is opened again in the background until it is back",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Calls on an optional time series connection that is down fail at once as unavailable instead of waiting on a dead server",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesUnavailableError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional time series connection going down and coming back is logged once each, not once per call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Only an unavailable error marks an optional time series connection down; refused credentials and a timeout fail that call only",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesAuthenticationError`, `TimeseriesTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "The health check of an optional time series connection says it is not required and lists the classes that inject it",
+      "leyyo": "exists",
+      "leyyoNote": "`required: false`, `usedBy`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "An application can be told when a time series connection opens and closes, through a callback or a transport",
+      "leyyo": "exists",
+      "leyyoNote": "`timeseries.hook(...)`; channels `timeseries.opened`, `timeseries.closed`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The open event of a time series connection tells the driver, the name, the resolved options and where each config key came from, never a secret value",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceOpened` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Secret fields of a time series connection config go out in the open event only as HMAC-SHA256 digests, or are left out without a key",
+      "leyyo": "exists",
+      "leyyoNote": "`digestKey`; `omitted`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The close event of a time series connection tells how long the connection was open",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceClosed`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook is attached at three levels: every data source, every time series connection, or one connection",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `timeseries.hook`, `.hook(h)` of a setup",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A default hook can take over the events of a time series connection that has hooks of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`{ override: true }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook of a time series connection runs after the work and is never awaited; a failing hook is logged and dropped",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Nothing is built for time series connection hooks while no hook is attached",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Only the application may attach time series connection hooks, not a library",
+      "leyyo": "exists",
+      "leyyoNote": "`attachGuard`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A time series connection that shares another package's connection names that connection in its open event",
+      "leyyo": "exists",
+      "leyyoNote": "`sharedWith`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every time series connection gets a non-critical health check of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`timeseries-<name>` through `healthChecks` of `@leyyo/core`; `ping()`",
+      "nest": "partial",
+      "nestNote": "`HealthIndicatorService` of @nestjs/terminus 11 for a custom indicator; the built-in ones are TypeORM, Mongoose, Sequelize, MikroORM, Prisma, HTTP, disk, memory and microservice",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "An optional time series connection that has not opened yet reads healthy and idle, and the check does not open it, so readiness never waits for an unused connection",
+      "leyyo": "exists",
+      "leyyoNote": "`UP` with `{ connection: 'idle' }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "A required time series connection is opened by its health check, so a server that is down reads down before the first call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every operation on a time series connection is counted and timed in the base, so every driver is measured with no code of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`timeseries_operations_total`, `timeseries_operation_duration_seconds`; `timeseriesMetrics`",
+      "nest": "package",
+      "nestNote": "`nestjs-prometheus` gives the registry and metric providers; each client call is wrapped by hand",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Metric labels of a time series connection never hold a measurement, a tag or the query text",
+      "leyyo": "exists",
+      "leyyoNote": "labels: `connection`, `op`, `result`",
+      "nest": "absent",
+      "nestNote": "label hygiene is the team's",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The time series connection base depends on no health or metrics server; both plug in when the application imports the infra package",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/app-infra`; `testTool.infra()` in tests",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every time series connection driver maps its library's errors to one set of error classes, so one catch works on all of them",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesUnavailableError`, `TimeseriesTimeoutError`, `TimeseriesQuotaError`, `TimeseriesAuthenticationError`, `TimeseriesQueryError`, ...",
+      "nest": "absent",
+      "nestNote": "library errors pass through; an exception filter per library is written by hand (timeseries-mono/docs/use-cases.md)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A time series connection that cannot be reached answers 503",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesUnavailableError`",
+      "nest": "absent",
+      "nestNote": "500 unless a filter maps it",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A throttled or over-quota call on a time series connection answers 429",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesQuotaError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A call on a time series connection that ran out of time answers 504",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Refused credentials of a time series connection are a setup error (500), never a 401 shown to the end user",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Error messages of a time series connection name the connection and the operation",
+      "leyyo": "exists",
+      "leyyoNote": "`{{connection}}`, `{{op}}` params",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Attaching two time series connections under one name is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.duplicate-name`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "A time series connection name that is not kebab-case is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.invalid-name`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Attaching a time series connection without options or a config is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.missing-options`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Asking for a time series connection name that was never attached is a developer error, not an undefined value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.not-found`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Asking for a time series connection by a class it is not is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.wrong-class`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "A time series connection that could share several attached connections with the same parameters is refused instead of picking one",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.ambiguous-share`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite states the behaviour every time series connection driver must have, and each driver runs it against its own server",
+      "leyyo": "exists",
+      "leyyoNote": "`timeseriesSuite` of `@leyyo/timeseries-testing`",
+      "nest": "absent",
+      "nestNote": "no contract between client modules; tests mock the client or start a server (timeseries-mono/docs/use-cases.md)",
+      "source": "timeseries-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The shared time series connection suite cleans up after itself: it works on objects of its own, drops them and closes the connection",
+      "leyyo": "exists",
+      "leyyoNote": "timeseriesSuite",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Code that uses a time series connection is tested with no server and no container",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesMemory` of `@leyyo/timeseries/testing`; reads with `native.select({ measurement, tags, from, to })`",
+      "nest": "absent",
+      "nestNote": "teams mock the client (use-cases)",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The time series connection test package is a dev dependency only, so a production install carries neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`npm ci --omit=dev`; fakes that need no runner stay in `/testing` of the base",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Versioned migrations of a time series connection: forward only, each step once",
+      "leyyo": "exists",
+      "leyyoNote": "`timeseriesMigrations.define({ connection, version, name, up })` of `@leyyo/timeseries-migrate`",
+      "nest": "absent",
+      "nestNote": "retention and downsampling rules are set by hand or by a script in CI; nothing records which database has which rule (use-cases)",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The history of the time series connection migrations is recorded in the store itself, written atomically",
+      "leyyo": "exists",
+      "leyyoNote": "a record `leyyo-migrate:history`; a plain record where no retention removes it on InfluxDB and QuestDB",
+      "nest": "absent",
+      "nestNote": "no history of what ran where (timeseries-mono/docs/use-cases.md)",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Only one pod runs the time series connection migrations at a time, under a lock judged by the clock of the lock store",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateLock` of `@leyyo/migrate` on `@leyyo/lock-records` or `@leyyo/lock-cache`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Another pod waits for the time series connection migration lock up to five minutes, then fails; the lock of a dead pod is taken when its lease ends",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLockTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A time series connection migration run without a lock store stops with a developer error that names what to attach",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A time series connection migration history that another runner wrote in the meantime stops the run instead of going on unguarded",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLeaseLostError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of time series connections run from a command of a deploy job",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run timeseries.migrate`, `leyyo migrate timeseries`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "One time series connection can be picked for a migration run by its driver and name",
+      "leyyo": "exists",
+      "leyyoNote": "`--<tech> [name]`, repeatable",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of time series connections can run at start",
+      "leyyo": "exists",
+      "leyyoNote": "`TIMESERIES_MIGRATE_ON_START`, `leyyo start --migrate`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Starting data of a time series connection is loaded per deploy environment and recorded, so a second start skips it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run timeseries.seed`, `TIMESERIES_SEED_ON_START`, `DEPLOY_ENV`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A pod that does not run the time series connection migrations reads the history at start and warns when it holds a step the code lacks (an older image on a newer schema)",
+      "leyyo": "exists",
+      "leyyoNote": "`TIMESERIES_MIGRATE_SHOULD_CHECK`, on by default",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations and seeds of time series connections can be run from code",
+      "leyyo": "exists",
+      "leyyoNote": "`timeseriesMigrate.migrate()`, `.seed(...)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A time series connection attached late in the start is migrated, then seeded, before the application counts as running; a failing step stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A time series connection attached while the application runs is not migrated silently: a developer warning names it and the call that migrates it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.migrate.late.source`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of time series connections are tested with no server",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesMemory` keeps its records in the process; `locks.attachMemory()`, `locks.$testReset()`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The time series connection migration lock is renewed every 20 seconds of a 60 second lease, and a lock lost before a step stops the run",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLeaseLostError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "An optional time series connection that is down at start is skipped with a warning and migrated, then seeded, when it is back",
+      "leyyo": "exists",
+      "leyyoNote": "`Connection.onRestore` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "At start the migrations open only the time series connections they have steps for; the others stay closed until their first call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A database that keeps only plain records runs its migrations only from one task of a deploy job, and a start that asks for them fails",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.timeseries.migrate.task-only` (InfluxDB, QuestDB)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The tables of a TimescaleDB connection belong to its SQL migrations; its retention and downsampling rules may be steps here",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sql-migrate`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: InfluxDB 3",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/timeseries-influx` on `@influxdata/influxdb3-client`; plain records in a database of their own; retention for the whole database, no downsampling; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly in a provider (use-cases timeseries-u8)",
+      "source": "timeseries-mono/workspaces/influx/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: PostgreSQL and TimescaleDB",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/timeseries-postgres` on a database of `@leyyo/sql-postgres`: hypertables or plain tables; retention and continuous aggregates on TimescaleDB only; atomic records; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly in a provider (use-cases timeseries-u8)",
+      "source": "timeseries-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: QuestDB",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/timeseries-quest`: points through the HTTP API of `@questdb/nodejs-client`, queries over the PostgreSQL protocol; table TTL in whole hours, materialized views; plain records; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly in a provider (use-cases timeseries-u8)",
+      "source": "timeseries-mono/workspaces/quest/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: RedisTimeSeries",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/timeseries-redis` on the node-redis of `@leyyo/cache-redis` (built into Redis 8): one series per field and tag set; no text queries; atomic records; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly in a provider (use-cases timeseries-u8)",
+      "source": "timeseries-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: MongoDB time series collections",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/timeseries-mongo` on a store of `@leyyo/document-mongodb`; `createMeasurement`; no text queries; retention by `expireAfterSeconds`; atomic records; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly in a provider (use-cases timeseries-u8)",
+      "source": "timeseries-mono/workspaces/mongo/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: VictoriaMetrics",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/timeseries-victoria` over its HTTP API through `@leyyo/http`: a metric `{measurement}_{field}`; numbers only, no records, no migrations, retention is a server flag; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly in a provider (use-cases timeseries-u8)",
+      "source": "timeseries-mono/workspaces/victoria/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: memory",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeseriesMemory`: buckets the raw points in the process, so the row limit counts raw points there",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "timeseries-mono/workspaces/base/README.md"
+    }
+  ]
+}

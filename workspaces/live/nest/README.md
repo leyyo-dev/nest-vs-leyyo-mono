@@ -40,14 +40,14 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-live-nest
+# @leyyo/vs-nest-live-nest
 
 Changes while running: the NestJS application of the topic: NestJS 12 on Express with
 `@nestjs/config`, nestjs-i18n and, in one variant, nestjs-pino.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-live-nest
-npm start -w @leyyo/nest-vs-leyyo-live-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-live-nest
+npm start -w @leyyo/vs-nest-live-nest   # dist/main.js; PORT, 7262 by default
 ```
 
 | Entry point (`src/*main.ts`) | What it adds to the shop                                                          |

@@ -2,7 +2,7 @@
 // something per caller or per route. What they keep, and whether it stays bounded.
 import { strict as assert } from 'node:assert';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import { Load, mib, PRODUCTION, sleep } from './load.ts';
 

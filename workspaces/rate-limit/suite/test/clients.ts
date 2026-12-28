@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { credentials, loadPackageDefinition, Metadata, type ServiceError } from '@grpc/grpc-js';
 import { loadSync } from '@grpc/proto-loader';
 import { WebSocket } from 'ws';
-import type { Framework, ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 type Json = Record<string, unknown>;

@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-watch-loop",
-  "version": "1.0.2",
+  "name": "@leyyo/vs-nest-watch-loop",
+  "version": "1.0.3",
   "private": true,
   "description": "Save to running, NestJS next to Leyyo: the watch command of each scaffold started in a temporary folder, a handler body, a DTO field, a new route, a new file and a type error saved, and what each loop serves, refuses and lets through",
   "keywords": [
@@ -13,13 +13,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/watch-loop/suite"
   },
   "license": "ISC",

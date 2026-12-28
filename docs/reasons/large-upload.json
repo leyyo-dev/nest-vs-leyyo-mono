@@ -1,0 +1,81 @@
+{
+  "large-upload-chunk-cost": {
+    "kind": "chosen",
+    "why": "`@tus/server` (a community package; NestJS has no chunked upload) appends each chunk to one file on the server's disk. Leyyo's upload ends in a bucket through the bucket's multipart upload, so each byte is written to a chunk file, a part and the object; it also takes a digest of every chunk and runs the route's security on each one.",
+    "buys": "The same route for a folder, S3 or another store, and the finished file handed to the handler once, checked.",
+    "protects": "Each chunk runs the security of the route and the owner check of the upload, and its digest tells a repeated last chunk apart so the handler does not run twice; the declared name and type are checked by rule classes at the creation and the content at the end.",
+    "decision": "workspaces/large-upload/README.md, Left as it is, on purpose (a chunked upload writes each byte three times)",
+    "sameWork": "2026-12-27, the folder store of the framework: 1.2 s and 2.5 s of processor time against 730 ms and 1.5 s for 500 MB and 1000 MB, with a peak RSS of 287 and 342 MiB against 366 and 390 MiB",
+    "sameWorkAhead": "nest",
+    "verdict": "nest",
+    "pending": "The row's figure is of 2026-12-10 on the sample's own store; since then the store ships with the framework, the digest is a CRC-32 and whole parts skip the chunk store (the 2026-12-27 figures above).",
+    "source": "workspaces/large-upload/README.md, The chunked rows on the versions of 2026-12-27; Findings against Leyyo, 1"
+  },
+  "large-upload-cut-resume": {
+    "kind": "same",
+    "why": "Both keep the bytes of a cut chunk that arrived and answer that byte to the next `HEAD`, so nothing is sent twice.",
+    "verdict": "equal",
+    "source": "workspaces/large-upload/README.md, nvl-t876, nvl-t884"
+  },
+  "large-upload-chunk-store": {
+    "kind": "same",
+    "why": "Both have a store on a folder that takes one line: `@tus/file-store` on the NestJS side, `ChunkedFiles` of `@leyyo/file-chunked-files` on Leyyo's since 2026-12-13. The 252 lines were a store the sample wrote itself while Leyyo had none without a database; that file is removed.",
+    "verdict": "equal",
+    "verdictWhy": "The row describes the sample before 2026-12-13; the gap was real then and is closed in the code.",
+    "pending": "Counted before `@leyyo/file-chunked-files` existed; the sample runs on it now.",
+    "source": "workspaces/large-upload/README.md, The rows; Findings against Leyyo, 3"
+  },
+  "large-upload-restart-sigterm": {
+    "kind": "same",
+    "why": "Both keep an unfinished upload on disk, so the new process answers where it stood. Leyyo's process drains and exits 0; NestJS ends by the signal after its hooks.",
+    "verdict": "equal",
+    "source": "workspaces/large-upload/README.md, nvl-t983, nvl-t985"
+  },
+  "large-upload-kill-mid-chunk": {
+    "kind": "chosen",
+    "why": "Since `@leyyo/file-chunked` 0.2.33 Leyyo gathers the bytes of the next part in memory for up to a second before its store takes them, to save processor time on each chunk. `@tus/file-store` writes every byte as it arrives. A kill in that second loses what was gathered and the client sends it again; a `SIGTERM` loses nothing.",
+    "buys": "Less processor time per chunk: whole parts go to the bucket without passing the chunk store.",
+    "nestProtects": "tus has every received byte on disk at once, so a killed process loses nothing of the open chunk.",
+    "decision": "file-mono/workspaces/chunked-files/README.md (a kill loses the part being gathered, at most a second of what the client sent)",
+    "verdict": "nest",
+    "source": "workspaces/large-upload/README.md, Findings against Leyyo, 11; nvl-t984, nvl-t986"
+  },
+  "large-upload-content": {
+    "kind": "design",
+    "why": "Leyyo's `@Upload({ types })` reads the first bytes of the file on every storage once `@leyyo/file-probe` is imported, and the chunked upload checks the content at its end. NestJS's `FileTypeValidator` needs the buffer, so it works on the memory storage only; the disk storage and tus keep the program as a PNG.",
+    "protects": "A program renamed to an image is refused before it is stored, whichever storage the route uses.",
+    "verdict": "leyyo",
+    "source": "workspaces/large-upload/README.md, nvl-t878, nvl-t886"
+  },
+  "large-upload-memory-form": {
+    "kind": "design",
+    "why": "On its memory storage Leyyo holds the file once; multer gathers the parts and the handler's buffer, so the file is in memory twice.",
+    "verdict": "leyyo",
+    "source": "workspaces/large-upload/README.md, Where NestJS is ahead or equal (Where Leyyo is ahead); nvl-t871, nvl-t879"
+  },
+  "large-upload-busy-machine": {
+    "kind": "same",
+    "why": "Neither answers a chunk with 5xx when three uploads run on a busy machine. Leyyo did before `@leyyo/bucket-fs` 2.0.29, where the time other work held the thread counted against the bucket's time limit.",
+    "verdict": "equal",
+    "source": "workspaces/large-upload/README.md, Findings against Leyyo, 7; nvl-t877, nvl-t885"
+  },
+  "large-upload-disk-form": {
+    "kind": "same",
+    "dominatedBy": "disk",
+    "why": "Both write the form to disk as it arrives; the time is that of writing 500 MB to the disk and reading it from the socket, so the row tells nothing about the frameworks.",
+    "verdict": "equal",
+    "source": "workspaces/large-upload/README.md, nvl-t872, nvl-t880"
+  },
+  "large-upload-chunked-limit": {
+    "kind": "same",
+    "why": "Both read the length the client declares at the creation and refuse it there, before a byte of the file.",
+    "verdict": "equal",
+    "source": "workspaces/large-upload/README.md, nvl-t874, nvl-t882"
+  },
+  "large-upload-cut-leftovers": {
+    "kind": "same",
+    "why": "Both remove the temp file of a cut form and the data of a terminated upload. Leyyo's cut form also leaves no error line in the log.",
+    "verdict": "equal",
+    "source": "workspaces/large-upload/README.md, nvl-t875, nvl-t876, nvl-t883, nvl-t884"
+  }
+}

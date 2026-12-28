@@ -6,7 +6,7 @@
 // tenant step; the tests assert what really crosses from one shop to the other.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { ShopApp, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp, ShopReply } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 type Json = Record<string, unknown>;

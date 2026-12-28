@@ -1,0 +1,2315 @@
+{
+  "area": "Queue",
+  "summary": "Job queues behind one API: named connections on pg-boss, BullMQ, Amazon SQS or QStash, typed workers and producers with validation, retries, delays, keys, flows, time limits with abort signals, health, metrics and a memory queue for tests.",
+  "features": [
+    {
+      "group": "Connections and setup",
+      "feature": "One job queue API over several queue systems, so a change of system changes the setup and not the producers and workers",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueBase` with `QueuePgboss`, `QueueBullmq`, `QueueAws`, `QueueQstash`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/bullmq` is the one official queue package; it runs BullMQ on Redis or, with `backendFactory`, on bullmq 6's PostgreSQL backend; SQS and pg-boss have community wrappers or none (use-cases.md; register-queue-options.interface.d.ts)",
+      "source": "queue-mono/docs/use-cases.md, Job queues on PostgreSQL, Redis or SQS behind one API"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "Several named queue connections side by side in one process, each with its own settings",
+      "leyyo": "exists",
+      "leyyoNote": "`Queue{Driver}.create(name)`, `queues.get(name)`; `main` without a name",
+      "nest": "exists",
+      "nestNote": "`BullModule.forRoot(configKey, ...)` and `configKey` of `registerQueue` and `@Processor`",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A queue connection is set up in one chain: its options or its config, the library's own options, attach",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(...)`, `.native(...)`, `.attach()` of `QueueSetup`",
+      "nest": "exists",
+      "nestNote": "`BullModule.forRoot` / `forRootAsync` with BullMQ's `QueueOptions`",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The settings of a connection come from environment variables with a fixed prefix per driver and per connection name, read and checked at start",
+      "leyyo": "exists",
+      "leyyoNote": "`QUEUE_{DRIVER}_*`, `QUEUE_{DRIVER}_{NAME}_*`",
+      "nest": "partial",
+      "nestNote": "`forRootAsync` with a factory; the team reads and checks the variables itself (`@nestjs/config`)",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A config reference a driver cannot read stops the start with a developer error that names the area and the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "the options are a plain object; nothing checks which config they came from",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A setup left without attach is still attached at start, so a forgotten call does not lose a connection",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueHost` attaches leftover setups",
+      "nest": "unknown",
+      "nestNote": "no counterpart: queues are registered by module imports",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A second connection of the same name is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.duplicate-name`",
+      "nest": "unknown",
+      "nestNote": "not checked what two `forRoot` calls with one `configKey` do",
+      "source": "queue-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A connection name that is not kebab-case is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.invalid-name`",
+      "nest": "absent",
+      "nestNote": "a config key is any string",
+      "source": "queue-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A queue name must be `<domain>.<command>` in kebab-case, checked when it is used",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.invalid-queue`",
+      "nest": "absent",
+      "nestNote": "a queue name is any string",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The connection is injectable and reachable from a pool without injection",
+      "leyyo": "exists",
+      "leyyoNote": "`queues.get()`, DI of the driver class",
+      "nest": "exists",
+      "nestNote": "`@InjectQueue(name)`; `getQueueToken` of `@nestjs/bull-shared`",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The library's own client is reachable for what the framework does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`queue.native`; the library from `@leyyo/queue-bullmq/sdk`, `/queue-pgboss/sdk`, `/queue-aws/sdk`",
+      "nest": "exists",
+      "nestNote": "the injected object is BullMQ's own `Queue`; `WorkerHost.worker` is its `Worker`",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "Reading the native client before the connection is open, or after it closed, is a developer error instead of an undefined value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.not-open`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The queue driver reuses an attached cache or SQL connection with the same parameters instead of opening a second one",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueBase.shareOf`; BullMQ on `CacheIoredis`, pg-boss on `SqlPostgres`",
+      "nest": "partial",
+      "nestNote": "BullMQ accepts an existing ioredis instance as `connection`; the team wires the sharing itself",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The queue driver's config falls back to the cache's or the database's variables, secrets excepted, so nothing is configured twice",
+      "leyyo": "exists",
+      "leyyoNote": "`CACHE_IOREDIS_*`, `SQL_POSTGRES_*` fallbacks",
+      "nest": "absent",
+      "nestNote": "the team builds the options in its own factory",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "Two attached connections that both match the queue's parameters are refused instead of one being picked silently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.ambiguous-share`",
+      "nest": "absent",
+      "nestNote": "no sharing by parameters",
+      "source": "queue-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The fields that name, reach or authenticate the server cannot be changed while the application runs; tuning fields can",
+      "leyyo": "exists",
+      "leyyoNote": "`@Sealed()` connection fields",
+      "nest": "partial",
+      "nestNote": "all options are read once when the module is built; no change while running at all (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Connection fields a change while running cannot touch"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "What a connection keeps per queue is bounded, and the least recently used entry is dropped with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`maxQueues` (1000), `QUEUE_{DRIVER}_MAX_QUEUES`",
+      "nest": "unknown",
+      "nestNote": "each registered queue is one provider; dynamic queue names are the team's own map",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A connection scope per request exists in the contract for runtimes that forbid reusing a socket across requests",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope: 'request'` is defined, but every driver runs `process` only today and refuses `request` (`leyyo.queue.unsupported-scope`)",
+      "nest": "absent",
+      "nestNote": "no such option in @nestjs/bullmq 12.1.0 or bullmq 6.7.12 (.d.ts read)",
+      "source": "queue-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A per-request connection that is asked to open at start is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.eager-request`",
+      "nest": "absent",
+      "nestNote": "no per-request scope",
+      "source": "queue-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A pulling worker on a per-request connection is refused, since it would outlive its client",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.request-inbound`",
+      "nest": "absent",
+      "nestNote": "no per-request scope",
+      "source": "queue-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection that only adds jobs opens on its first add, not at start",
+      "leyyo": "exists",
+      "leyyoNote": "lazy open; concurrent first calls share one open",
+      "nest": "absent",
+      "nestNote": "`registerQueue` makes the BullMQ queue when the module starts and its ioredis connects then (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, A queue connection opens when it is first used"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection a worker pulls jobs from opens at start, so a wrong address stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`workers.prepare()` marks it inbound",
+      "nest": "exists",
+      "nestNote": "workers and queues connect when the module starts",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection can be told to open at start anyway, per connection or for the whole process",
+      "leyyo": "exists",
+      "leyyoNote": "`eager`, `QUEUE_{DRIVER}_EAGER`, `QUEUE_EAGER` (wins)",
+      "nest": "exists",
+      "nestNote": "opening at start is the only behaviour",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The queue library is loaded only when a connection opens, so a process that never adds a job never loads it",
+      "leyyo": "exists",
+      "leyyoNote": "drivers `await import(...)` their library at open",
+      "nest": "absent",
+      "nestNote": "`@nestjs/bullmq` imports BullMQ with the module (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, The queue library loads only when a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The config of a lazily opened connection is still read and checked at start",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueHost` at bootstrap",
+      "nest": "unknown",
+      "nestNote": "no lazy open",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A required connection whose first open fails gives that call the error, and the next call tries again",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "An open that hangs ends when its caller aborts or when the call limit passes, and the next open starts anew",
+      "leyyo": "exists",
+      "leyyoNote": "`connect(signal?)`; `callTimeoutMs`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection attached after the framework's own start hook still joins: health check, config read, workers, dispatchers, open",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueHost.connectLate` at `ready` and `verify`",
+      "nest": "absent",
+      "nestNote": "queues are fixed by the module graph at start",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A failure of a late-attached connection stops the start with its own error; after the start it is logged and fails the next call",
+      "leyyo": "exists",
+      "leyyoNote": "`connectLate`",
+      "nest": "absent",
+      "nestNote": "no late attach",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A worker or dispatcher whose connection never comes stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.not-found` at `verify`",
+      "nest": "exists",
+      "nestNote": "a missing queue provider fails dependency injection at start",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A pulling worker on a driver that can only add jobs stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.connections.inbound-on-outbound`; `static direction`",
+      "nest": "absent",
+      "nestNote": "one library; no direction of a driver",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection the application can run without is marked optional: the start goes on, it is retried in the background, and its calls fail at once meanwhile",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`; `QueueUnavailableError`",
+      "nest": "absent",
+      "nestNote": "a queue that cannot connect fails or hangs the start; optional is code by hand (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Optional queue connections"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The workers of an optional connection start by themselves once it is back, retried with backoff from 1 s to 30 s",
+      "leyyo": "exists",
+      "leyyoNote": "`ConnectionSpec.restore` of `@leyyo/core`",
+      "nest": "unknown",
+      "nestNote": "ioredis reconnects by itself under BullMQ; the start-time case is not checked",
+      "source": "queue-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A down optional connection is logged once when it goes down and once when it is back, not on every call",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A job is added with its data to a named queue and its id is answered",
+      "leyyo": "exists",
+      "leyyoNote": "`queue.add(name, { data })`",
+      "nest": "exists",
+      "nestNote": "`queue.add(name, data, opts)` of BullMQ",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "Many jobs are added in one call and their ids come back in order",
+      "leyyo": "exists",
+      "leyyoNote": "`addMany`",
+      "nest": "exists",
+      "nestNote": "`queue.addBulk` of BullMQ",
+      "source": "queue-mono/workspaces/base/README.md, Jobs added in the transaction of a record (outbox)"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A job can wait before it runs",
+      "leyyo": "exists",
+      "leyyoNote": "`delayMs`",
+      "nest": "exists",
+      "nestNote": "`delay`: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A delay longer than the queue system can keep is refused when the job is added, never shortened",
+      "leyyo": "exists",
+      "leyyoNote": "`maxDelayMs` of the driver; `leyyo.queue.delay-too-long`",
+      "nest": "partial",
+      "nestNote": "BullMQ keeps any delay; nothing tells the longest delay of another queue system (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, The longest delay of a driver"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A job can go before others by priority",
+      "leyyo": "exists",
+      "leyyoNote": "`priority` 0 to `MAX_PRIORITY` (1000); higher first on every driver",
+      "nest": "exists",
+      "nestNote": "`priority` 0 to 2 097 151, lower number first: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A job is added last-in-first-out on request",
+      "leyyo": "absent",
+      "leyyoNote": "no such option",
+      "nest": "exists",
+      "nestNote": "`lifo`: bullmq option passed through @nestjs/bullmq",
+      "source": "bullmq base-job-options.d.ts"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A unique key adds a job once until that job is finished, and answers the same id meanwhile",
+      "leyyo": "exists",
+      "leyyoNote": "`key` (at most `MAX_KEY_LENGTH` 255)",
+      "nest": "exists",
+      "nestNote": "`deduplication: { id }` or `jobId`: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A throttle per key: adds of the key within a window add nothing and answer the first job's id",
+      "leyyo": "exists",
+      "leyyoNote": "`throttleMs` with `key`",
+      "nest": "exists",
+      "nestNote": "`deduplication: { id, ttl }`: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A debounce per key: adds within the wait collect into one job that runs once after the last add with the last data",
+      "leyyo": "exists",
+      "leyyoNote": "`debounceMs` with `key`; same meaning on BullMQ and pg-boss",
+      "nest": "exists",
+      "nestNote": "`deduplication` with `extend` and `replace`: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A change added while the debounced job runs starts a new job, so it is never lost",
+      "leyyo": "exists",
+      "leyyoNote": "tested as queue-t63 on every driver with debounce",
+      "nest": "unknown",
+      "nestNote": "BullMQ has `keepLastIfActive`; its exact behaviour was not run on the Nest side",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A debounce without a key, or together with a throttle, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.debounce-without-key`, `leyyo.queue.debounce-with-throttle`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A job can carry its own retries, wait and backoff, over the connection's defaults",
+      "leyyo": "exists",
+      "leyyoNote": "`retries`, `retryDelayMs`, `isBackoff` of `add`",
+      "nest": "exists",
+      "nestNote": "`attempts`, `backoff`; `defaultJobOptions` of the queue: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A job can carry headers next to its data, read by the worker",
+      "leyyo": "exists",
+      "leyyoNote": "`headers` of `add`; `job.headers`",
+      "nest": "absent",
+      "nestNote": "a BullMQ job has data and options; headers go into the data by hand",
+      "source": "queue-mono/workspaces/base/README.md, Workers and dispatchers"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "Headers the connection writes itself cannot be set by the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`RESERVED_HEADERS`; `leyyo.queue.reserved-header`",
+      "nest": "absent",
+      "nestNote": "no headers",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A job carries the version of its data, so a worker can read old and new shapes",
+      "leyyo": "exists",
+      "leyyoNote": "`dataVersion` of `add`, `job.dataVersion`, the `data-version` header",
+      "nest": "absent",
+      "nestNote": "versions go into the queue name or the payload by hand (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Correlation and data version on every job"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A data version that is not a positive integer is refused when the job is added",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.invalid-data-version`",
+      "nest": "absent",
+      "nestNote": "no data version",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A job can carry a deadline after which it is not run anymore",
+      "leyyo": "exists",
+      "leyyoNote": "`deadline` of `add`; the `Deadline` header",
+      "nest": "absent",
+      "nestNote": "no deadline of a job; the handler compares a time it put into the data (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, A job that is worth nothing after a time"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A job can be put into a group, so a worker can limit how many jobs of one group run at once",
+      "leyyo": "exists",
+      "leyyoNote": "`group` of `add` (pg-boss)",
+      "nest": "absent",
+      "nestNote": "groups are in BullMQ's paid version only (use-cases.md); `BullModule.queueClass` can take its `QueuePro`",
+      "source": "queue-mono/docs/use-cases.md, Concurrency per tenant on pg-boss"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "A job waiting to run can be taken out by its id; a running or finished one is left alone",
+      "leyyo": "exists",
+      "leyyoNote": "`cancel(queue, id)`; frees its key",
+      "nest": "partial",
+      "nestNote": "`job.remove()` of BullMQ also removes a completed or failed job and throws on an active one (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Cancel a job before it runs"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "The delay or the priority of a waiting job can be changed, or a delayed job run now",
+      "leyyo": "absent",
+      "leyyoNote": "only through the library from `/sdk`",
+      "nest": "exists",
+      "nestNote": "`job.changeDelay`, `job.changePriority`, `job.promote` of BullMQ",
+      "source": "bullmq classes/job.d.ts"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "The data of a waiting job can be replaced",
+      "leyyo": "partial",
+      "leyyoNote": "only as part of a debounce (`debounceMs`)",
+      "nest": "exists",
+      "nestNote": "`job.updateData` of BullMQ",
+      "source": "bullmq classes/job.d.ts"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "The size of a job's data is limited when it is added",
+      "leyyo": "absent",
+      "leyyoNote": "the base sets no limit; SQS refuses a too large job as `QueueJobRejectedError`",
+      "nest": "exists",
+      "nestNote": "`sizeLimit`: bullmq option passed through @nestjs/bullmq",
+      "source": "bullmq base-job-options.d.ts"
+    },
+    {
+      "group": "Adding jobs",
+      "feature": "Jobs that repeat on a cron pattern or every n milliseconds live in the queue",
+      "leyyo": "absent",
+      "leyyoNote": "by decision: repeating jobs belong to the scheduler repository, not the queue",
+      "nest": "exists",
+      "nestNote": "`repeat`, `queue.upsertJobScheduler` of BullMQ",
+      "source": "queue-mono/docs/design.md, 11. Decisions, 19"
+    },
+    {
+      "group": "Flows",
+      "feature": "Jobs that wait for other jobs are added in one call, across queues, and each runs once its dependencies completed",
+      "leyyo": "exists",
+      "leyyoNote": "`addFlow([...])` with `ref` and `dependsOn` (BullMQ, pg-boss)",
+      "nest": "exists",
+      "nestNote": "`BullModule.registerFlowProducer`, `@InjectFlowProducer`, BullMQ `FlowProducer`",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Flows",
+      "feature": "A job whose dependency failed for good never runs",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t275",
+      "nest": "exists",
+      "nestNote": "the BullMQ default; `failParentOnFailure`, `ignoreDependencyOnFailure`, `continueParentOnFailure` change it",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Flows",
+      "feature": "A parent job reads the results of its children",
+      "leyyo": "absent",
+      "leyyoNote": "a handler returns nothing to the queue; a flow only orders jobs",
+      "nest": "exists",
+      "nestNote": "`job.getChildrenValues`, `getDependencies` of BullMQ",
+      "source": "bullmq classes/job.d.ts"
+    },
+    {
+      "group": "Flows",
+      "feature": "A parent can go on when a child failed, or drop the failed child from its dependencies",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`continueParentOnFailure`, `ignoreDependencyOnFailure`, `removeDependencyOnFailure`: bullmq option passed through @nestjs/bullmq",
+      "source": "bullmq types/job-options.d.ts"
+    },
+    {
+      "group": "Flows",
+      "feature": "A flow that is malformed is refused when it is added: unknown refs, a cycle, more than 100 jobs, a job waited for by two jobs",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.invalid-flow`; `MAX_FLOW_JOBS`",
+      "nest": "partial",
+      "nestNote": "a BullMQ flow is a nested tree, so cycles cannot be written; no size limit",
+      "source": "queue-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Flows",
+      "feature": "A flow on a Redis Cluster that spans queues is refused instead of failing inside a script",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.bullmq.flow-slots`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/bullmq/README.md, Developer error codes"
+    },
+    {
+      "group": "Jobs in the transaction of a record",
+      "feature": "A job is added in the caller's database transaction, so it is committed or rolled back with the record",
+      "leyyo": "exists",
+      "leyyoNote": "`add(..., { tx })` into an outbox of `@leyyo/outbox`",
+      "nest": "exists",
+      "nestNote": "`outbox.add(manager, ...)` of `@nestjs/outbox` 1.0.1; the outbox handler is the worker, with no queue behind it (signup-email README)",
+      "source": "queue-mono/workspaces/base/README.md, Jobs added in the transaction of a record (outbox)"
+    },
+    {
+      "group": "Jobs in the transaction of a record",
+      "feature": "The same works for many jobs at once and for the typed dispatcher methods",
+      "leyyo": "exists",
+      "leyyoNote": "`addMany(..., { tx })`, `DispatchOptions.tx`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Jobs added in the transaction of a record (outbox)"
+    },
+    {
+      "group": "Jobs in the transaction of a record",
+      "feature": "A wrong job fails the caller's call and its transaction, not the relay later",
+      "leyyo": "exists",
+      "leyyoNote": "the job is checked as any add",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Jobs added in the transaction of a record (outbox)"
+    },
+    {
+      "group": "Jobs in the transaction of a record",
+      "feature": "Jobs with the same key reach the queue in the order they were written",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "`key` of an outbox message exists; its ordering was not checked",
+      "source": "queue-mono/workspaces/base/README.md, Jobs added in the transaction of a record (outbox)"
+    },
+    {
+      "group": "Jobs in the transaction of a record",
+      "feature": "A second copy of a relayed job is dropped by the worker instead of run twice",
+      "leyyo": "exists",
+      "leyyoNote": "the `event-id` header, claimed before the run and finished after it; `eventWindowMs` (24 h)",
+      "nest": "exists",
+      "nestNote": "`OutboxInbox` and `inbox: true` of `@OnOutboxMessage` (`@nestjs/outbox` 1.0.1 .d.ts)",
+      "source": "queue-mono/workspaces/base/README.md, Second copies of a relayed job"
+    },
+    {
+      "group": "Jobs in the transaction of a record",
+      "feature": "A copy taken while the first job of the event still runs is dropped too",
+      "leyyo": "exists",
+      "leyyoNote": "the claim holds for `jobTimeoutMs` and `jobGraceMs`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Second copies of a relayed job"
+    },
+    {
+      "group": "Jobs in the transaction of a record",
+      "feature": "Only a success finishes an event, so a failed try keeps its own retries",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Second copies of a relayed job"
+    },
+    {
+      "group": "Jobs in the transaction of a record",
+      "feature": "When the duplicate check itself cannot be made, the try fails and is retried instead of risking a double run",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Second copies of a relayed job"
+    },
+    {
+      "group": "Jobs in the transaction of a record",
+      "feature": "The store of finished events is the queue's own server where it has one",
+      "leyyo": "partial",
+      "leyyoNote": "BullMQ: a Redis key with a time to live; pg-boss: the table `leyyo_event`; SQS and QStash: the memory of the pod only",
+      "nest": "exists",
+      "nestNote": "the inbox store is the outbox's database (`OutboxInboxStore`)",
+      "source": "queue-mono/workspaces/base/README.md, Second copies of a relayed job"
+    },
+    {
+      "group": "Jobs in the transaction of a record",
+      "feature": "A driver can keep the finished events elsewhere",
+      "leyyo": "exists",
+      "leyyoNote": "override `eventLedger()` (`EventLedger`: `claim`, `finish`)",
+      "nest": "exists",
+      "nestNote": "`OutboxInboxStore` contract",
+      "source": "queue-mono/workspaces/base/README.md, Second copies of a relayed job"
+    },
+    {
+      "group": "Jobs in the transaction of a record",
+      "feature": "Dropped copies are counted and logged with the job and event ids",
+      "leyyo": "exists",
+      "leyyoNote": "`queue_jobs_duplicate_total`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Second copies of a relayed job"
+    },
+    {
+      "group": "Workers",
+      "feature": "A worker is a class with one method per queue, found at start",
+      "leyyo": "exists",
+      "leyyoNote": "`@Worker()`, `@OnJob(queue, { concurrency })`",
+      "nest": "exists",
+      "nestNote": "`@Processor(queue)` on a class that extends `WorkerHost` with one `process(job)`",
+      "source": "queue-mono/workspaces/base/README.md, Workers and dispatchers"
+    },
+    {
+      "group": "Workers",
+      "feature": "A worker is started from plain code without a class",
+      "leyyo": "exists",
+      "leyyoNote": "`queue.process({ queue, handler })` answers a `Processor` with `stop()`",
+      "nest": "exists",
+      "nestNote": "`processors` of `registerQueue` (a callback), or a BullMQ `Worker` by hand",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Workers",
+      "feature": "The data of a job is validated before the worker method runs, and a job that fails it fails at once without retries",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(Dto)` on the `@OnJob` method",
+      "nest": "absent",
+      "nestNote": "`@Processor` runs outside pipes and guards (use-cases.md; nvl-1070 note, row 20)",
+      "source": "queue-mono/docs/use-cases.md, Workers and dispatchers through the handler pipeline"
+    },
+    {
+      "group": "Workers",
+      "feature": "Worker methods run through the same middleware pipeline as HTTP handlers (authentication, idempotency, output check)",
+      "leyyo": "exists",
+      "leyyoNote": "the handler pipeline of `@leyyo/core`; `@Output`",
+      "nest": "absent",
+      "nestNote": "guards, pipes and interceptors do not run on `@nestjs/bullmq` processors (nvl-1070 note, row 20); `ProcessorDecoratorService.decorate` wraps the processor function by hand",
+      "source": "queue-mono/docs/use-cases.md, Workers and dispatchers through the handler pipeline"
+    },
+    {
+      "group": "Workers",
+      "feature": "Middleware that reads the request reads the headers the producer sent with the job",
+      "leyyo": "exists",
+      "leyyoNote": "job headers as `CALL_REQUEST`",
+      "nest": "absent",
+      "nestNote": "no headers and no pipeline",
+      "source": "queue-mono/workspaces/base/README.md, Workers and dispatchers"
+    },
+    {
+      "group": "Workers",
+      "feature": "The worker method reads the job (id, try, headers, progress) from its context",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.get(QUEUE_JOB)`",
+      "nest": "exists",
+      "nestNote": "`process(job, token)` gets BullMQ's `Job`",
+      "source": "queue-mono/workspaces/base/README.md, Workers and dispatchers"
+    },
+    {
+      "group": "Workers",
+      "feature": "Two worker methods for one queue on one connection are refused at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.duplicate-queue`",
+      "nest": "unknown",
+      "nestNote": "two `@Processor` classes of one queue start two workers",
+      "source": "queue-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Workers",
+      "feature": "How many jobs of a queue run at once in a process is set per worker",
+      "leyyo": "exists",
+      "leyyoNote": "`concurrency`",
+      "nest": "exists",
+      "nestNote": "`concurrency`: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Workers",
+      "feature": "A limit on how many jobs run at once over all workers of a queue",
+      "leyyo": "partial",
+      "leyyoNote": "only per group: `groupConcurrency` on pg-boss",
+      "nest": "exists",
+      "nestNote": "`queue.setGlobalConcurrency` of BullMQ",
+      "source": "bullmq classes/queue.d.ts"
+    },
+    {
+      "group": "Workers",
+      "feature": "At most n jobs of one group (a tenant) run at once over every worker",
+      "leyyo": "exists",
+      "leyyoNote": "`groupConcurrency` (pg-boss; refused elsewhere with `leyyo.queue.no-groups`)",
+      "nest": "absent",
+      "nestNote": "BullMQ Pro only (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Concurrency per tenant on pg-boss"
+    },
+    {
+      "group": "Workers",
+      "feature": "At most n jobs start in a time window over every worker of the queue",
+      "leyyo": "exists",
+      "leyyoNote": "`rateLimit: { max, durationMs }` (BullMQ; refused elsewhere with `leyyo.queue.no-rate-limit`)",
+      "nest": "exists",
+      "nestNote": "`limiter`: bullmq option passed through @nestjs/bullmq; also `queue.setGlobalRateLimit`",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Workers",
+      "feature": "A handler can rate-limit its own queue for a time, for a 429 of a remote",
+      "leyyo": "absent",
+      "leyyoNote": "a 429 error is only retried",
+      "nest": "exists",
+      "nestNote": "`worker.rateLimit(ms)` with `RateLimitError` of BullMQ",
+      "source": "bullmq classes/worker.d.ts"
+    },
+    {
+      "group": "Workers",
+      "feature": "A worker says why it reads its queue, for the endpoint reports",
+      "leyyo": "exists",
+      "leyyoNote": "`reason` of `process(...)`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Workers",
+      "feature": "A job handler can run in a separate child process or worker thread from a file path",
+      "leyyo": "partial",
+      "leyyoNote": "only for a class marked `@Lazy() @Isolated()`: each job in a `worker_threads` worker of its own; no child process",
+      "nest": "exists",
+      "nestNote": "sandboxed processors: a `path` in `processors`, `useWorkerThreads` (bull-processor.interfaces.d.ts)",
+      "source": "queue-mono/workspaces/base/README.md, A worker marked `@Lazy() @Isolated()`"
+    },
+    {
+      "group": "Workers",
+      "feature": "A worker class can be request-scoped",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`scope` of `@Processor` (processor.decorator.d.ts)",
+      "source": "@nestjs/bullmq processor.decorator.d.ts"
+    },
+    {
+      "group": "Workers",
+      "feature": "A handler returns a value that the queue keeps as the job's result",
+      "leyyo": "absent",
+      "leyyoNote": "a handler returns nothing; `@Output('undefined')`",
+      "nest": "exists",
+      "nestNote": "the return value of `process` is the job's `returnvalue`",
+      "source": "queue-mono/workspaces/base/README.md, Workers and dispatchers"
+    },
+    {
+      "group": "Workers",
+      "feature": "A handler can move its own job back to wait, to delayed or to waiting for children",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`job.moveToDelayed`, `moveToWait`, `moveToWaitingChildren` with `DelayedError`, `WaitingError`, `WaitingChildrenError`",
+      "source": "bullmq classes/job.d.ts"
+    },
+    {
+      "group": "Dispatchers (typed producers)",
+      "feature": "A producer is a class with one typed method per queue, injected where jobs are added",
+      "leyyo": "exists",
+      "leyyoNote": "`@Dispatcher()`, `@Enqueue(queue)`, `enqueued(data, options)`",
+      "nest": "partial",
+      "nestNote": "`@InjectQueue` gives the raw `Queue`; a typed producer class is written by hand",
+      "source": "queue-mono/workspaces/base/README.md, Workers and dispatchers"
+    },
+    {
+      "group": "Dispatchers (typed producers)",
+      "feature": "Data that does not pass the input class is never added to the queue",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(Dto)` on the `@Enqueue` method",
+      "nest": "absent",
+      "nestNote": "no validation of what a producer adds (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Workers and dispatchers through the handler pipeline"
+    },
+    {
+      "group": "Dispatchers (typed producers)",
+      "feature": "A dispatcher class without a producer method, or a producer method outside a dispatcher, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.no-enqueue`, `leyyo.queue.not-a-dispatcher`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Dispatchers (typed producers)",
+      "feature": "Every producer is declared at start, so who writes to which queue is known before the first job",
+      "leyyo": "exists",
+      "leyyoNote": "`dispatchers.declare()`, `queue.declare(target)`",
+      "nest": "absent",
+      "nestNote": "no record of producers per queue (use-cases.md)",
+      "source": "queue-mono/workspaces/base/README.md, Queue policies"
+    },
+    {
+      "group": "Dispatchers (typed producers)",
+      "feature": "In a one-off task of the CLI the producers work but no worker starts",
+      "leyyo": "exists",
+      "leyyoNote": "`tasks.isTask` of `@leyyo/core`; `leyyo run`",
+      "nest": "partial",
+      "nestNote": "a standalone application context; the team leaves the processors out of that module itself",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "A failed job is tried again a set number of times with a wait",
+      "leyyo": "exists",
+      "leyyoNote": "`retries` (3), `retryDelayMs` (1000), `QUEUE_{DRIVER}_RETRIES`",
+      "nest": "exists",
+      "nestNote": "`attempts`, `backoff`: bullmq option passed through @nestjs/bullmq; BullMQ's default is one try",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "The wait doubles before each further try",
+      "leyyo": "exists",
+      "leyyoNote": "`isBackoff`",
+      "nest": "exists",
+      "nestNote": "`backoff: { type: 'exponential' }`: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "Retry waits of jobs carry jitter, so failed jobs do not come back together",
+      "leyyo": "partial",
+      "leyyoNote": "only on pg-boss, which adds its own jitter with `isBackoff`; the base has no jitter option for job retries",
+      "nest": "exists",
+      "nestNote": "`backoff.jitter`: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/pgboss/README.md"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "A custom function computes the wait before a retry",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`settings.backoffStrategy` of the worker: bullmq option passed through @nestjs/bullmq",
+      "source": "bullmq interfaces/advanced-options.d.ts"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "An error that a retry cannot fix fails the job at once: a validation error or a client error (4xx)",
+      "leyyo": "exists",
+      "leyyoNote": "by error class; 408, 409, 423, 425 and 429 are still retried",
+      "nest": "partial",
+      "nestNote": "the handler throws BullMQ's `UnrecoverableError` itself; nothing reads the error's class or status",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "A handler ends the tries of its own case by throwing a 4xx error class of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`class InvoiceVoidError extends UnprocessableContentError {}`",
+      "nest": "exists",
+      "nestNote": "`throw new UnrecoverableError(...)` of BullMQ",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "A job whose data is not JSON fails at once and is logged with its size and the error's name, never with the text that quotes the payload",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t114",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "A received job with an unreadable data version fails for good and never reaches the handler",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueJobInvalidError` (422)",
+      "nest": "absent",
+      "nestNote": "no data version",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "A job taken after its deadline is not run, fails for good with its reason, and is counted apart from tries",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueJobExpiredError` (410); `queue_jobs_expired_total`",
+      "nest": "absent",
+      "nestNote": "no deadline (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, A job that is worth nothing after a time"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "A job taken in time runs with the time left as the deadline of the calls it makes",
+      "leyyo": "exists",
+      "leyyoNote": "`callDeadline.remainingMs`, `callDeadline.signal` of `@leyyo/core`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "After its last try a job stays in the queue as failed, where it can be read",
+      "leyyo": "exists",
+      "leyyoNote": "state `failed`; SQS keeps it in `<name>--failed`",
+      "nest": "exists",
+      "nestNote": "BullMQ's failed set; `removeOnFail` decides how long",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "Failed jobs are listed in pages, the latest first, with tries, reason and time",
+      "leyyo": "exists",
+      "leyyoNote": "`listFailed(queue, { limit, offset })` answers `{ items, pagination }` (BullMQ, pg-boss)",
+      "nest": "exists",
+      "nestNote": "`queue.getFailed(start, end)`, `getFailedCount` of BullMQ",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "Failed jobs are run again by their ids with all their tries",
+      "leyyo": "exists",
+      "leyyoNote": "`retryFailed(queue, ids)`",
+      "nest": "exists",
+      "nestNote": "`job.retry()`, `queue.retryJobs` of BullMQ",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "Failed jobs are deleted by their ids",
+      "leyyo": "exists",
+      "leyyoNote": "`removeFailed(queue, ids)`",
+      "nest": "exists",
+      "nestNote": "`job.remove()`, `queue.clean` of BullMQ",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "A failed job keeps only the name of its error class, never the message or stack, which may hold personal data",
+      "leyyo": "exists",
+      "leyyoNote": "`reason` is the FQN of the error class on every driver",
+      "nest": "absent",
+      "nestNote": "BullMQ keeps `failedReason` (the message) and `stacktrace`",
+      "source": "queue-mono/docs/design.md, 4. Queues and jobs"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "A failed job keeps the error's message and stack trace for debugging",
+      "leyyo": "absent",
+      "leyyoNote": "by decision: only the class name is kept; the message is in the log line of the failure",
+      "nest": "exists",
+      "nestNote": "`failedReason`, `stacktrace`, `stackTraceLimit` of BullMQ",
+      "source": "queue-mono/docs/design.md, 11. Decisions, 9"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "A separate dead letter queue takes the jobs that failed for good",
+      "leyyo": "partial",
+      "leyyoNote": "only on SQS (`<name>--failed`, kept 14 days); elsewhere the failed state of the same queue",
+      "nest": "partial",
+      "nestNote": "BullMQ keeps them in the failed set of the queue; no dead letter queue",
+      "source": "queue-mono/docs/design.md, 11. Decisions, 23"
+    },
+    {
+      "group": "Retries and failures",
+      "feature": "A page of failed jobs out of range is corrected, and a list of more than 1000 ids is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.invalid-options`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Time limits and abort of a job",
+      "feature": "One try of a job has a time limit; past it the handler is told to stop through an abort signal",
+      "leyyo": "exists",
+      "leyyoNote": "`jobTimeoutMs` (15 min), `job.signal`, `HandlerTimeoutError`",
+      "nest": "absent",
+      "nestNote": "BullMQ has no timeout per try (use-cases.md); its processor gets a `signal` only for `worker.cancelJob`",
+      "source": "queue-mono/docs/use-cases.md, Job timeout, abort signal and grace"
+    },
+    {
+      "group": "Time limits and abort of a job",
+      "feature": "After the time limit the worker waits a grace for the handler to end, then fails the try and retries it",
+      "leyyo": "exists",
+      "leyyoNote": "`jobGraceMs` (5 % of the timeout, at least 1 s)",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Time limits and abort of a job",
+      "feature": "A timed-out handler that never ends keeps its slot of the concurrency, so a pod never runs more jobs than it was told",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t119",
+      "nest": "absent",
+      "nestNote": "no timeout",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Time limits and abort of a job",
+      "feature": "A timed-out job is kept from other workers until its handler ended, so it never runs twice at once",
+      "leyyo": "exists",
+      "leyyoNote": "BullMQ lock renewed, SQS message kept hidden, pg-boss job kept active",
+      "nest": "absent",
+      "nestNote": "no timeout",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Time limits and abort of a job",
+      "feature": "A handler still running after its grace is logged as an error",
+      "leyyo": "exists",
+      "leyyoNote": "`a timed-out job did not end within its grace`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Time limits and abort of a job",
+      "feature": "Outgoing HTTP calls of a handler that were given no signal are cut when the job's time is up or its lease is lost",
+      "leyyo": "exists",
+      "leyyoNote": "`callSignal` of `@leyyo/core`; `ctx.signal` of an `@OnJob` method",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Time limits and abort of a job",
+      "feature": "Outgoing calls of a job are not cut when the worker stops for a deploy, so a payment in flight is not cut",
+      "leyyo": "exists",
+      "leyyoNote": "only `job.signal` aborts at a stop",
+      "nest": "unknown",
+      "nestNote": "`worker.close()` waits for running jobs and tells the handler nothing (use-cases.md)",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Time limits and abort of a job",
+      "feature": "A running job can be cancelled by its id from other code",
+      "leyyo": "absent",
+      "leyyoNote": "`cancel` leaves a running job",
+      "nest": "exists",
+      "nestNote": "`worker.cancelJob(id)`, `cancelAllJobs` abort the processor's signal (bullmq classes/worker.d.ts)",
+      "source": "bullmq classes/worker.d.ts"
+    },
+    {
+      "group": "Time limits and abort of a job",
+      "feature": "Every call to the queue server has a time limit: open, add, read, start of a worker, ping, close",
+      "leyyo": "exists",
+      "leyyoNote": "`callTimeoutMs` (120 s, `0` off); `QueueTimeoutError` (504)",
+      "nest": "absent",
+      "nestNote": "a time limit per call is a `Promise.race` the team writes (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, A time limit on every call to the server"
+    },
+    {
+      "group": "Time limits and abort of a job",
+      "feature": "A worker whose start call timed out is stopped when it starts later, so no half-started worker is left",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Delivery guarantees, lost workers and fencing",
+      "feature": "Delivery is at least once on every driver: the job of a worker that died or stalled is run again",
+      "leyyo": "exists",
+      "leyyoNote": "pg-boss expiry and heartbeat, BullMQ lock, SQS visibility",
+      "nest": "exists",
+      "nestNote": "BullMQ's stalled check: `lockDuration`, `stalledInterval`, `maxStalledCount`",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Delivery guarantees, lost workers and fencing",
+      "feature": "A handler whose lease on the job is lost is aborted and its try failed, so it never runs next to the worker that has the job now",
+      "leyyo": "exists",
+      "leyyoNote": "fencing on every driver; `QueueUnavailableError` on `job.signal`",
+      "nest": "unknown",
+      "nestNote": "BullMQ emits lock renewal failures; whether the processor is aborted was not checked",
+      "source": "queue-mono/docs/design.md, 5. Running a job"
+    },
+    {
+      "group": "Delivery guarantees, lost workers and fencing",
+      "feature": "A lock renewal that hangs is caught before another worker can take the job",
+      "leyyo": "exists",
+      "leyyoNote": "BullMQ driver: aborts at `lockDurationMs` less a quarter of the renewal time",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/bullmq/README.md"
+    },
+    {
+      "group": "Delivery guarantees, lost workers and fencing",
+      "feature": "How long a running job is locked and how often a stalled job may come back are settings with environment variables",
+      "leyyo": "exists",
+      "leyyoNote": "`lockDurationMs`, `maxStalledCount`; `QUEUE_BULLMQ_LOCK_DURATION_MS`, `QUEUE_BULLMQ_MAX_STALLED_COUNT`",
+      "nest": "exists",
+      "nestNote": "`lockDuration`, `maxStalledCount`, `stalledInterval`, `lockRenewTime`: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/bullmq/README.md"
+    },
+    {
+      "group": "Delivery guarantees, lost workers and fencing",
+      "feature": "A dead worker on PostgreSQL is found by a missing heartbeat within about 30 seconds",
+      "leyyo": "exists",
+      "leyyoNote": "`heartbeatSeconds` (30) of the pg-boss driver",
+      "nest": "unknown",
+      "nestNote": "not checked on bullmq's PostgreSQL backend",
+      "source": "queue-mono/workspaces/pgboss/README.md"
+    },
+    {
+      "group": "Delivery guarantees, lost workers and fencing",
+      "feature": "A handler may stop its own worker or close its own connection without a deadlock",
+      "leyyo": "exists",
+      "leyyoNote": "known from an `AsyncLocalStorage`; queue-t65, queue-t66",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Delivery guarantees, lost workers and fencing",
+      "feature": "Jobs of a queue run in the order they were added",
+      "leyyo": "partial",
+      "leyyoNote": "only SQS FIFO queues (`fifoQueues`) with concurrency 1; otherwise by priority and arrival, with no promise",
+      "nest": "partial",
+      "nestNote": "BullMQ takes waiting jobs first in, first out with concurrency 1; retries and priorities break it",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Delivery guarantees, lost workers and fencing",
+      "feature": "A job that keeps crashing its worker is failed after a number of starts instead of looping for ever",
+      "leyyo": "partial",
+      "leyyoNote": "BullMQ: `maxStalledCount`; SQS: failed when received 3 times beyond its tries; pg-boss: its tries",
+      "nest": "exists",
+      "nestNote": "`maxStalledCount`, `maxStartedAttempts`: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Shutdown",
+      "feature": "Workers stop before the connections close at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueHost` shutdown hook",
+      "nest": "exists",
+      "nestNote": "workers close before the queues with `enableShutdownHooks` (bull.explorer.js)",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Shutdown",
+      "feature": "A stop tells the running handlers through their abort signal, so a shutdown does not wait out a long job",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueWorkerStoppedError` (503) on `job.signal`",
+      "nest": "absent",
+      "nestNote": "`worker.close()` waits for the running jobs; the handler is not told (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Stop running jobs on shutdown"
+    },
+    {
+      "group": "Shutdown",
+      "feature": "A stop waits for each handler at most its grace; a job still running fails its try and is retried",
+      "leyyo": "exists",
+      "leyyoNote": "`jobGraceMs`; logged `a job was stopped with its worker`",
+      "nest": "partial",
+      "nestNote": "`forceDisconnectOnShutdown` cuts the queue's connection; no bounded wait per job",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Shutdown",
+      "feature": "The close of a connection is bounded, so a half-open socket never holds the shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`close()` within `callTimeoutMs`",
+      "nest": "partial",
+      "nestNote": "`forceDisconnectOnShutdown` of `registerQueue`",
+      "source": "queue-mono/docs/design.md, 3. Lifecycle"
+    },
+    {
+      "group": "Shutdown",
+      "feature": "The shutdown budget is split between stopping the workers and closing the connections",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueHost` under the lifecycle of `@leyyo/core`",
+      "nest": "absent",
+      "source": "queue-mono/docs/design.md, 3. Lifecycle"
+    },
+    {
+      "group": "Shutdown",
+      "feature": "A connection attached after shutdown began is not opened",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Web pods and worker pods",
+      "feature": "One image runs pods that only add jobs and pods that run them, by one environment variable",
+      "leyyo": "exists",
+      "leyyoNote": "`QUEUE_LISTENERS=off`, `listeners: false`, `QUEUE_{DRIVER}_LISTENERS`",
+      "nest": "partial",
+      "nestNote": "the team leaves `@Processor` classes out of the module or reads its own variable (use-cases.md); `autorun: false` of BullMQ holds one worker",
+      "source": "queue-mono/docs/use-cases.md, Web pods and worker pods from one image"
+    },
+    {
+      "group": "Web pods and worker pods",
+      "feature": "Held-back workers are listed and started later from code, for all connections or one",
+      "leyyo": "exists",
+      "leyyoNote": "`workers.held()`, `workers.start(connection?)`",
+      "nest": "partial",
+      "nestNote": "`autorun: false` and `worker.run()` per worker by hand",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Web pods and worker pods",
+      "feature": "Held-back workers open no connection, are logged once, and show in the health check as held, not down",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Web pods and worker pods",
+      "feature": "Queues can be registered by hand instead of automatically",
+      "leyyo": "exists",
+      "leyyoNote": "`queue.process(...)`, `queue.declare(...)`",
+      "nest": "exists",
+      "nestNote": "`extraOptions.manualRegistration` of `BullModule.forRoot`",
+      "source": "@nestjs/bullmq shared-bull-config.interface.d.ts"
+    },
+    {
+      "group": "Jobs pushed by a platform",
+      "feature": "Where a platform hands jobs over instead of being polled, they run through the same worker methods and each gets an outcome",
+      "leyyo": "exists",
+      "leyyoNote": "`workers.useMode('push')`, `workers.deliver(queue, jobs)` answers `JobOutcome[]`",
+      "nest": "absent",
+      "nestNote": "the BullMQ worker polls Redis; a pushed batch has no entry point (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Jobs pushed by a platform"
+    },
+    {
+      "group": "Jobs pushed by a platform",
+      "feature": "The outcome tells the platform to keep, retry or drop each job: done, a failed try, or failed for good",
+      "leyyo": "exists",
+      "leyyoNote": "`isOk`, `isFinal` of `JobOutcome`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Jobs pushed by a platform"
+    },
+    {
+      "group": "Jobs pushed by a platform",
+      "feature": "Pushed jobs still respect the worker's concurrency in the process",
+      "leyyo": "exists",
+      "leyyoNote": "the other jobs of a batch wait for a slot",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Jobs pushed by a platform"
+    },
+    {
+      "group": "Jobs pushed by a platform",
+      "feature": "A stopped or paused worker answers every pushed job as a failed try, so the platform delivers it again",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueWorkerStoppedError`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Jobs pushed by a platform"
+    },
+    {
+      "group": "Jobs pushed by a platform",
+      "feature": "A push to a queue without a pushed worker, or to a pulling worker, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.no-push-worker`, `leyyo.queue.not-push`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Jobs pushed by a platform"
+    },
+    {
+      "group": "Jobs pushed by a platform",
+      "feature": "A pushed worker without the framework's host is started from plain code",
+      "leyyo": "exists",
+      "leyyoNote": "`queue.process({ mode: 'push' })`, `Processor.deliver(jobs)`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Jobs pushed by a platform"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "A rarely used worker is declared by name at start and its class is imported only when its first job comes",
+      "leyyo": "exists",
+      "leyyoNote": "`workers.lazy(fqn, { queues, connection, concurrency })` with a unit of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "a processor loads with its module; `LazyModuleLoader` loads only from code that calls it (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, A rarely used worker loaded on its first job"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "A lazy worker can keep its declaration on its class; a generated record lets the start know it without importing the file",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy()` on a `@Worker` class; `leyyo extract` writes `src/leyyo/gen/lazy.ts`",
+      "nest": "absent",
+      "nestNote": "a processor cannot be declared without its class (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, A lazy worker declared on its class"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "The queues of a lazy worker are taken from the start, so no job waits for the class to be known",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Lazy workers"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "Concurrent first jobs share one load of the class, and the load time is logged",
+      "leyyo": "exists",
+      "leyyoNote": "`lazy worker loaded` with `loadMs`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Lazy workers"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "A failed load fails that try of the job, never the worker; the next job loads again",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.lazy-load-failed`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Lazy workers"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "A lazy declaration that does not fit is refused at start: a bad name, no queue, declared twice, declared after the start, no unit",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.invalid-worker`, `no-queues`, `duplicate-worker`, `lazy-after-start`, `lazy-without-unit`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Lazy workers"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "A loaded class whose queues differ from its declaration fails the try with the missing and extra queues named",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.lazy-queues-mismatch`, `lazy-not-a-worker`, `lazy-declared-twice`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Lazy workers"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "A generated record that no longer fits its class is a warning; a job of a dropped queue stays failed for a retry instead of being done unrun",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.lazy.stale.record`; `leyyo extract --check`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, A worker marked `@Lazy()`"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "The generated record includes the handlers a worker inherits from its base classes",
+      "leyyo": "exists",
+      "leyyoNote": "`lazyRecords.hostDataOf`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, A worker marked `@Lazy()`"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "Lazy loading is turned off for tests, and the worker is then mounted as a normal one",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_LAZY=off`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, A worker marked `@Lazy()`"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "A rare heavy job runs in a thread of its own that ends after the job, so what it imported is freed",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy() @Isolated()` on a `@Worker` class; about 70 ms a job",
+      "nest": "partial",
+      "nestNote": "a sandboxed processor runs in a child process or worker thread that is kept and reused, without the application's providers",
+      "source": "queue-mono/workspaces/base/README.md, A worker marked `@Lazy() @Isolated()`"
+    },
+    {
+      "group": "Lazy workers",
+      "feature": "A job in its own thread keeps the context of the job: correlation id, headers, the job object, progress, the abort signal",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.signal`; `job.progress` goes to the main thread",
+      "nest": "partial",
+      "nestNote": "a sandboxed job gets a `SandboxedJob` with `updateProgress` and `log`; no DI, no context",
+      "source": "queue-mono/workspaces/base/README.md, A worker marked `@Lazy() @Isolated()`"
+    },
+    {
+      "group": "Isolated workers (worker threads)",
+      "feature": "Code in a worker thread adds jobs through the main thread's open connection instead of opening its own",
+      "leyyo": "exists",
+      "leyyoNote": "relay `leyyo.queue.add` for `@Enqueue`, `add`, `addMany`, `addFlow`",
+      "nest": "absent",
+      "nestNote": "a worker thread has none of the application's providers; the team creates a client there (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, A job in an isolated worker adds jobs on the main thread's connection"
+    },
+    {
+      "group": "Isolated workers (worker threads)",
+      "feature": "Reading, retrying, removing and cancelling jobs from a worker thread goes to the main thread too",
+      "leyyo": "exists",
+      "leyyoNote": "relays `list-failed`, `retry-failed`, `remove-failed`, `find-job`, `cancel`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Dispatchers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers (worker threads)",
+      "feature": "Jobs added from a worker thread carry that call's correlation id and trace",
+      "leyyo": "exists",
+      "leyyoNote": "span `relay leyyo.queue.add`",
+      "nest": "absent",
+      "nestNote": "carried by hand (use-cases.md)",
+      "source": "queue-mono/workspaces/base/README.md, Dispatchers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers (worker threads)",
+      "feature": "Adds from one worker thread start in the order it made them",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t322",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Dispatchers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers (worker threads)",
+      "feature": "An add that fails on the main thread fails in the worker thread with the same error class",
+      "leyyo": "exists",
+      "leyyoNote": "errors revived as their class",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Dispatchers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers (worker threads)",
+      "feature": "What only an open connection can do is a developer error in a worker thread, not a silent second connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.relayed-connection`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Dispatchers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers (worker threads)",
+      "feature": "A job cannot be added in a transaction from a worker thread, and says so",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.outbox-isolated`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Jobs added in the transaction of a record (outbox)"
+    },
+    {
+      "group": "Capabilities of a driver",
+      "feature": "Each driver says what its queue system can do, readable from code",
+      "leyyo": "exists",
+      "leyyoNote": "`hasPriority`, `hasProgress`, `hasJobState`, `hasUniqueKey`, `hasKeyWindows`, `hasDebounce`, `hasGroups`, `hasRateLimit`, `hasFailedJobs`, `hasFlows`, `hasCancel`",
+      "nest": "absent",
+      "nestNote": "one library at a time; the question comes up when the team switches (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Capability flags instead of silent no-ops"
+    },
+    {
+      "group": "Capabilities of a driver",
+      "feature": "A call that asks for a feature the driver lacks fails with a developer error that names it, instead of doing nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.no-priority`, `no-progress`, `no-job-state`, `no-unique-key`, `no-key-windows`, `no-debounce`, `no-groups`, `no-rate-limit`, `no-failed-jobs`, `no-flows`, `no-cancel`",
+      "nest": "absent",
+      "source": "queue-mono/docs/use-cases.md, Capability flags instead of silent no-ops"
+    },
+    {
+      "group": "Job state and progress",
+      "feature": "The state of a job is read by its id: waiting, delayed, active, completed or failed, with its tries",
+      "leyyo": "exists",
+      "leyyoNote": "`findJob(queue, id)` answers `JobInfo` (BullMQ, pg-boss)",
+      "nest": "exists",
+      "nestNote": "`queue.getJob`, `job.getState` of BullMQ; more states (prioritized, waiting-children)",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Job state and progress",
+      "feature": "A handler reports its progress as a percentage, readable from outside",
+      "leyyo": "exists",
+      "leyyoNote": "`job.progress(percent)`, 0 to 100 (BullMQ)",
+      "nest": "exists",
+      "nestNote": "`job.updateProgress` takes a number or an object",
+      "source": "queue-mono/workspaces/base/README.md, Adding and running jobs"
+    },
+    {
+      "group": "Job state and progress",
+      "feature": "A progress outside 0 to 100 is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.invalid-progress`",
+      "nest": "absent",
+      "nestNote": "any number or object is taken",
+      "source": "queue-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Job state and progress",
+      "feature": "Jobs are listed by state (waiting, active, delayed, completed) with counts per state",
+      "leyyo": "partial",
+      "leyyoNote": "only failed jobs are listed; the waiting count of a worker's queue shows in the health check",
+      "nest": "exists",
+      "nestNote": "`getWaiting`, `getActive`, `getDelayed`, `getCompleted`, `getJobCounts` of BullMQ",
+      "source": "bullmq classes/queue-getters.d.ts"
+    },
+    {
+      "group": "Job state and progress",
+      "feature": "A handler writes log lines that are kept with the job",
+      "leyyo": "absent",
+      "leyyoNote": "log lines go to the application log with the job's ids",
+      "nest": "exists",
+      "nestNote": "`job.log`, `queue.getJobLogs`, `keepLogs`",
+      "source": "bullmq classes/job.d.ts"
+    },
+    {
+      "group": "Job state and progress",
+      "feature": "Code listens to the events of a worker: completed, failed, progress, stalled",
+      "leyyo": "absent",
+      "leyyoNote": "only metrics, logs and hooks of connections and endpoints",
+      "nest": "exists",
+      "nestNote": "`@OnWorkerEvent('completed')` and others",
+      "source": "@nestjs/bullmq on-worker-event.decorator.d.ts"
+    },
+    {
+      "group": "Job state and progress",
+      "feature": "Code listens to the events of a queue from any process, also for jobs other pods ran",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`@QueueEventsListener`, `QueueEventsHost`, `@OnQueueEvent`",
+      "source": "@nestjs/bullmq queue-events-listener.decorator.d.ts"
+    },
+    {
+      "group": "Job state and progress",
+      "feature": "Finished jobs do not stay in the store for ever: completed and failed jobs are kept a set time and count by default",
+      "leyyo": "exists",
+      "leyyoNote": "BullMQ driver: completed 1 day / 1000, failed 7 days / 10000 (`completedKeepSeconds`, `failedKeepCount`, ...)",
+      "nest": "partial",
+      "nestNote": "`removeOnComplete`, `removeOnFail` exist; BullMQ's default keeps every job",
+      "source": "queue-mono/workspaces/bullmq/README.md"
+    },
+    {
+      "group": "Job state and progress",
+      "feature": "A whole queue can be emptied, cleaned by age or deleted",
+      "leyyo": "absent",
+      "leyyoNote": "only through the library from `/sdk`",
+      "nest": "exists",
+      "nestNote": "`queue.drain`, `clean`, `obliterate` of BullMQ",
+      "source": "bullmq classes/queue.d.ts"
+    },
+    {
+      "group": "Context, correlation and tracing",
+      "feature": "Every job runs in a context of its own with the correlation id of the call that added it, with no code in the handler",
+      "leyyo": "exists",
+      "leyyoNote": "the `queue` context; `messaging` holds driver, queue, job id and try",
+      "nest": "absent",
+      "nestNote": "the correlation id is copied into the job data by hand and read back in every processor (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Correlation and data version on every job"
+    },
+    {
+      "group": "Context, correlation and tracing",
+      "feature": "Context fields marked to propagate travel with the job in the W3C `baggage` header",
+      "leyyo": "exists",
+      "leyyoNote": "written on every add",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Context, correlation and tracing",
+      "feature": "Propagated fields are taken from a job only when the connection is trusted, since whoever can add a job could set them",
+      "leyyo": "exists",
+      "leyyoNote": "`isBaggageTrusted`, `PROPAGATION_TRUSTED_KINDS`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Context, correlation and tracing",
+      "feature": "Every try of a job runs in a trace span that continues the trace of the call that added the job",
+      "leyyo": "exists",
+      "leyyoNote": "span `process <queue>` from the `traceparent` header, with `@leyyo/app-otel`",
+      "nest": "partial",
+      "nestNote": "BullMQ has a `telemetry` option (tracer, context manager) the team wires; Nest has no tracing of its own (use-cases.md); the README of `@nestjs/bullmq` names the hosted NestJS Observe for processors",
+      "source": "queue-mono/docs/use-cases.md, A job's span continues the trace that added it"
+    },
+    {
+      "group": "Context, correlation and tracing",
+      "feature": "The span carries the messaging attributes of the job and ends with the error of a failed try",
+      "leyyo": "exists",
+      "leyyoNote": "`messaging.system`, `messaging.destination.name`, `messaging.message.id`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Context, correlation and tracing",
+      "feature": "Log lines written after a failed handler carry the trace ids",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Queue policies and endpoint reports",
+      "feature": "A queue can be given by a policy object that names its owner and who may write and read it",
+      "leyyo": "exists",
+      "leyyoNote": "`MessagingPolicy` in `@OnJob`, `@Enqueue`, `add`, `process`, `findJob`, `declare`",
+      "nest": "absent",
+      "nestNote": "no record of producers and consumers per queue (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Queue policies and endpoint reports"
+    },
+    {
+      "group": "Queue policies and endpoint reports",
+      "feature": "A worker or a declared producer outside the policy stops with a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.messaging.not-allowed`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Queue policies"
+    },
+    {
+      "group": "Queue policies and endpoint reports",
+      "feature": "A job added outside the policy is still added, with one warning",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Queue policies"
+    },
+    {
+      "group": "Queue policies and endpoint reports",
+      "feature": "Each worker reports itself as a reader and each producer as a writer of its queue, declared at start and observed at the first job",
+      "leyyo": "exists",
+      "leyyoNote": "`endpointDeclared`, `endpointObserved`; sent once per process and again every 7 days",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Queue policies and endpoint reports",
+      "feature": "The reports cost one boolean write per job and nothing when no hook listens",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t89, queue-t347",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Queue policies and endpoint reports",
+      "feature": "A hook attached after the start still learns the living workers and declared producers",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t346, queue-t348",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks of connections",
+      "feature": "Listeners are told when a queue connection opens and closes, with its driver, name, resolved options and how it was configured",
+      "leyyo": "exists",
+      "leyyoNote": "`queues.hook({ opened, closed })`; `SourceOpened`, `SourceClosed`",
+      "nest": "partial",
+      "nestNote": "ioredis events of the connection by hand; no report of options or config sources",
+      "source": "queue-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks of connections",
+      "feature": "Secret fields go out of a hook as an HMAC digest, or are left out",
+      "leyyo": "exists",
+      "leyyoNote": "`digestKey`; `SecretDigest`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks of connections",
+      "feature": "The open report names the connection of another area the queue shares",
+      "leyyo": "exists",
+      "leyyoNote": "`sharedWith`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks of connections",
+      "feature": "Hooks attach at three levels: every data source, the queue area, one connection, with an override rule",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `queues.hook`, `.hook(h)` of the setup",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks of connections",
+      "feature": "Hooks never delay or fail the connection, and nothing is built while none is attached",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t273, queue-t86",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks of connections",
+      "feature": "A hook can be a transport that sends the reports out under fixed topic names",
+      "leyyo": "exists",
+      "leyyoNote": "`HookTransport`; `queue.opened`, `queue.closed`, `queue.endpoint-declared`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Pausing workers",
+      "feature": "An operator pauses and resumes workers on every pod with one command, by service, pod, connection and queue, without a deploy",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_MESSAGING_COMMANDS=queue`; `queue.pause-reader`, `queue.resume-reader`",
+      "nest": "partial",
+      "nestNote": "`queue.pause()` of BullMQ pauses the whole queue in Redis from code; no operator command (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, Pausing workers from the hub on every pod"
+    },
+    {
+      "group": "Pausing workers",
+      "feature": "A queue is paused and resumed for all its workers from code, or one worker locally",
+      "leyyo": "partial",
+      "leyyoNote": "a worker is stopped and started from code (`processor.stop()`, `workers.start()`); a pause of the whole queue needs the hub command",
+      "nest": "exists",
+      "nestNote": "`queue.pause()`, `queue.resume()`, `worker.pause()`, `isPaused` of BullMQ",
+      "source": "bullmq classes/queue.d.ts"
+    },
+    {
+      "group": "Pausing workers",
+      "feature": "A paused worker finishes its running jobs without aborting them, and its jobs wait in the queue",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`worker.pause()` waits for active jobs unless told not to",
+      "source": "queue-mono/workspaces/base/README.md, Pausing workers"
+    },
+    {
+      "group": "Pausing workers",
+      "feature": "A pod that starts while a pause holds starts paused",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "a BullMQ queue pause is kept in Redis",
+      "source": "queue-mono/workspaces/base/README.md, Pausing workers"
+    },
+    {
+      "group": "Pausing workers",
+      "feature": "A resume whose worker cannot start leaves it paused for the next resume and is retried in the background",
+      "leyyo": "exists",
+      "leyyoNote": "status `down` in the health check",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Pausing workers"
+    },
+    {
+      "group": "Pausing workers",
+      "feature": "The paused and resumed state is reported with the reason and who asked",
+      "leyyo": "exists",
+      "leyyoNote": "`queue.endpoint-paused`, `queue.endpoint-resumed`",
+      "nest": "partial",
+      "nestNote": "BullMQ emits `paused` and `resumed` events without a reason",
+      "source": "queue-mono/workspaces/base/README.md, Pausing workers"
+    },
+    {
+      "group": "Health",
+      "feature": "Every queue connection gets a health check without code",
+      "leyyo": "exists",
+      "leyyoNote": "`queue-<name>` through `healthChecks` of `@leyyo/core`; shown by `@leyyo/app-infra`",
+      "nest": "absent",
+      "nestNote": "`@nestjs/terminus` 12.2.1 has no BullMQ indicator (database, disk, http, memory, microservice); the team writes one",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The check asks one cheap question that reads and writes no job",
+      "leyyo": "exists",
+      "leyyoNote": "`ping`: Redis `PING`, `SELECT 1`, one page of `ListQueues`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The check lists the workers of the pod with their status and the jobs in hand",
+      "leyyo": "exists",
+      "leyyoNote": "`queue.workers()`: `running`, `starting`, `paused`, `down`; `handling`",
+      "nest": "absent",
+      "nestNote": "`queue.getWorkers()` of BullMQ lists clients; not wired into a check",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "A worker that ended by itself turns the service degraded while it keeps its traffic",
+      "leyyo": "exists",
+      "leyyoNote": "a `down` worker makes the non-critical check `DOWN`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The check shows how many jobs wait, where the system counts them cheaply, and a failed count never fails the check",
+      "leyyo": "exists",
+      "leyyoNote": "`waiting`; BullMQ, pg-boss, SQS",
+      "nest": "absent",
+      "nestNote": "`getJobCounts` by hand",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "A connection not opened yet reads as idle, not down; a required one is opened by its check",
+      "leyyo": "exists",
+      "leyyoNote": "`{ connection: 'idle' }`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The check of an optional connection says it is not required and which classes use it",
+      "leyyo": "exists",
+      "leyyoNote": "`required: false`, `usedBy`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Health",
+      "feature": "While workers wait for their connection to come back, the check names them",
+      "leyyo": "exists",
+      "leyyoNote": "`waiting`, `connection: 'restoring'`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Jobs added are counted per connection and queue without code",
+      "leyyo": "exists",
+      "leyyoNote": "`queue_jobs_added_total`",
+      "nest": "partial",
+      "nestNote": "BullMQ's `metrics` option and `queue.exportPrometheusMetrics()` cover completed and failed counts; the team exposes them; the hosted NestJS Observe reports processors",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Every try is counted once as completed, retried or failed",
+      "leyyo": "exists",
+      "leyyoNote": "`queue_jobs_processed_total{result}`",
+      "nest": "partial",
+      "nestNote": "BullMQ metrics count completed and failed jobs, not retried tries",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The duration of each try is measured",
+      "leyyo": "exists",
+      "leyyoNote": "`queue_job_duration_seconds`",
+      "nest": "partial",
+      "nestNote": "NestJS Observe reports duration per processor run (README of `@nestjs/bullmq`); nothing local without it",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The number of waiting jobs is a gauge",
+      "leyyo": "exists",
+      "leyyoNote": "`queue_jobs_waiting`",
+      "nest": "partial",
+      "nestNote": "`queue.exportPrometheusMetrics()` of BullMQ, exposed by hand",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Without a metrics package nothing is measured and nothing is paid",
+      "leyyo": "exists",
+      "leyyoNote": "`metricFactory` of `@leyyo/core`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Errors",
+      "feature": "Each kind of queue failure is its own error class with an HTTP status: unavailable, timeout, quota, authentication, rejected, batch",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueUnavailableError` 503, `QueueTimeoutError` 504, `QueueQuotaError` 429, `QueueAuthenticationError`, `QueueJobRejectedError` 400, `QueueBatchError`",
+      "nest": "absent",
+      "nestNote": "the errors of ioredis and BullMQ reach the caller as they are",
+      "source": "queue-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Each driver maps its library's errors to those classes, so callers handle one set on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`errorClassOf`, `mapError`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Only an unavailable server marks a connection down; a throttled call or refused credentials fail that call only",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "An error of the database or cache below the queue is reported as the queue's error with the cause kept",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t288, queue-t385",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Mistakes of setup are developer errors with stable codes, listed in the README",
+      "leyyo": "exists",
+      "leyyoNote": "47 `leyyo.queue.*` codes",
+      "nest": "partial",
+      "nestNote": "a few messages in `bull.messages` and `errors` of `@nestjs/bullmq` (a missing queue, a missing worker host)",
+      "source": "queue-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Errors",
+      "feature": "The values of job states, delivery modes, worker statuses and scopes are exported as lists for validation",
+      "leyyo": "exists",
+      "leyyoNote": "`JobStateItems`, `DeliveryModeItems`, `WorkerStatusItems`, `QueueConnectionScopeItems`",
+      "nest": "partial",
+      "nestNote": "BullMQ exports its types (`JobState`, `FinishedStatus`)",
+      "source": "queue-mono/workspaces/base/README.md, Literals"
+    },
+    {
+      "group": "Testing",
+      "feature": "A memory queue behaves like a server for tests, with retries, delays and keys, and keeps every job readable",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueMemory` of `@leyyo/queue/testing`; `native`",
+      "nest": "absent",
+      "nestNote": "`@nestjs/bullmq` has no memory queue; tests mock the `Queue` token or run Redis",
+      "source": "queue-mono/workspaces/base/README.md, Tests"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test waits until all running jobs and their retries are done",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueMemory.drain()`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, Tests"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test ends a queue by hand to see what a worker does",
+      "leyyo": "exists",
+      "leyyoNote": "`$testEnd(queue)`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory queue is open right after the start, so a test needs no wait",
+      "leyyo": "exists",
+      "leyyoNote": "`defaultEager` is `true` on `QueueMemory`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test entry point loads without the test runner, and production code never imports it",
+      "leyyo": "exists",
+      "leyyoNote": "`/testing` holds no Vitest",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite checks that every driver behaves the same: runs, retries, delays, priorities, keys, throttles, debounce, groups, rate limits, flows, failed jobs, deadlines, cancel",
+      "leyyo": "exists",
+      "leyyoNote": "`queueSuite` of `@leyyo/queue-testing` (about 30 cases)",
+      "nest": "absent",
+      "nestNote": "one library; no contract suite",
+      "source": "queue-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A driver without a feature is checked on the error it must give instead",
+      "leyyo": "exists",
+      "leyyoNote": "`queueSuite`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Each suite run gets queues of its own by a prefix, so a shared server and parallel runs are safe",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueSuiteFactory` `prefix` (`t<pid>x<ms>n<count>`)",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A driver's suite runs only when its server's variables are set",
+      "leyyo": "exists",
+      "leyyoNote": "`QUEUE_BULLMQ_URL`, `QUEUE_PGBOSS_HOST`, `QUEUE_AWS_ENDPOINT`",
+      "nest": "absent",
+      "source": "queue-mono/README.md, Commands"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: pg-boss on PostgreSQL, the default, for services without Redis",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/queue-pgboss`: priorities, keys, throttle, debounce, groups, flows, failed jobs, cancel, job state; no progress",
+      "nest": "partial",
+      "nestNote": "`backendFactory` with bullmq 6's `createPostgresBackend`; pg-boss itself only through a community wrapper (`@wavezync/nestjs-pgboss` in the nightly-job README)",
+      "source": "queue-mono/workspaces/pgboss/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: BullMQ on Redis",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/queue-bullmq`: priorities, progress, keys, throttle, debounce, rate limit, flows, failed jobs, cancel, job state; no groups",
+      "nest": "exists",
+      "nestNote": "`@nestjs/bullmq` 12.1.0, the official package",
+      "source": "queue-mono/workspaces/bullmq/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Amazon SQS",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/queue-aws`: standard and FIFO queues, a failed queue; no priorities, progress, keys, debounce, job state or cancel",
+      "nest": "unknown",
+      "nestNote": "no official package; community wrappers were not checked",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Upstash QStash, jobs pushed over HTTP to a route of the service, for serverless and edge",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/queue-qstash`: no SDK; delays and retries; none of the optional features",
+      "nest": "absent",
+      "nestNote": "no official package",
+      "source": "queue-mono/workspaces/qstash/README.md"
+    },
+    {
+      "group": "pg-boss driver",
+      "feature": "A worker wakes as soon as a job is added by any process, instead of waiting for its next poll",
+      "leyyo": "exists",
+      "leyyoNote": "`NOTIFY leyyo_queue`; `isListening`, `QUEUE_PGBOSS_IS_LISTENING`",
+      "nest": "unknown",
+      "nestNote": "not checked on bullmq's PostgreSQL backend",
+      "source": "queue-mono/workspaces/pgboss/README.md"
+    },
+    {
+      "group": "pg-boss driver",
+      "feature": "A broken listener is reopened with a growing wait while workers fall back to polling, and never fails the open",
+      "leyyo": "exists",
+      "leyyoNote": "1 s doubled up to 30 s",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/pgboss/README.md"
+    },
+    {
+      "group": "pg-boss driver",
+      "feature": "How often workers poll is a setting",
+      "leyyo": "exists",
+      "leyyoNote": "`pollingIntervalSeconds` (2)",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/pgboss/README.md"
+    },
+    {
+      "group": "pg-boss driver",
+      "feature": "A queue gets a policy of the library by name, next to the config",
+      "leyyo": "exists",
+      "leyyoNote": "`.policies({ queue: 'exclusive' })`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/pgboss/README.md"
+    },
+    {
+      "group": "pg-boss driver",
+      "feature": "A queue that exists with another policy, or a debounce on a queue that would drop changes, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.pgboss.debounce-needs-standard`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/pgboss/README.md"
+    },
+    {
+      "group": "pg-boss driver",
+      "feature": "The queue's tables are created or updated in a schema of their own when the connection opens",
+      "leyyo": "exists",
+      "leyyoNote": "`schema` (`pgboss`), `QUEUE_PGBOSS_SCHEMA`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/pgboss/README.md"
+    },
+    {
+      "group": "pg-boss driver",
+      "feature": "A connection to PostgreSQL off the local machine must use verified TLS, or carry a stated reason",
+      "leyyo": "exists",
+      "leyyoNote": "`transportPolicy` of `@leyyo/core`; `insecure: { reason }`, `QUEUE_PGBOSS_INSECURE_REASON`",
+      "nest": "absent",
+      "nestNote": "TLS is the team's connection option",
+      "source": "queue-mono/workspaces/pgboss/README.md"
+    },
+    {
+      "group": "pg-boss driver",
+      "feature": "A cancel never removes a job a worker took in the same moment",
+      "leyyo": "exists",
+      "leyyoNote": "one `DELETE` of a `created` or `retry` row",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/pgboss/README.md"
+    },
+    {
+      "group": "BullMQ driver",
+      "feature": "The driver warns in its docs and by its default that a queue must not run on a cache Redis without persistence",
+      "leyyo": "partial",
+      "leyyoNote": "documented (AOF); nothing checks the server's persistence at start",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/bullmq/README.md"
+    },
+    {
+      "group": "BullMQ driver",
+      "feature": "It works on a Redis Cluster without setup: every queue's keys share a hash slot and queues spread over the shards",
+      "leyyo": "exists",
+      "leyyoNote": "queue names are hash-tagged (`{orders.send}`)",
+      "nest": "partial",
+      "nestNote": "the team sets a hash-tagged `prefix` itself (use-cases.md)",
+      "source": "queue-mono/docs/use-cases.md, BullMQ on a Redis Cluster without a migration"
+    },
+    {
+      "group": "BullMQ driver",
+      "feature": "A Redis proxy that cannot run BullMQ's scripts is refused at open",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.queue.bullmq.proxy`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/bullmq/README.md"
+    },
+    {
+      "group": "BullMQ driver",
+      "feature": "The worker's blocking connection has no command timeout, also on a cluster, so blocking reads are not cut every few seconds",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t238",
+      "nest": "partial",
+      "nestNote": "tuned by hand (use-cases.md)",
+      "source": "queue-mono/workspaces/bullmq/README.md"
+    },
+    {
+      "group": "BullMQ driver",
+      "feature": "It runs on Redis Sentinel and a running job survives a failover",
+      "leyyo": "exists",
+      "leyyoNote": "`.native({ sentinels, name })`; measured in six failovers",
+      "nest": "unknown",
+      "nestNote": "ioredis sentinel options pass through; not run on the Nest side",
+      "source": "queue-mono/workspaces/bullmq/README.md, Redis Sentinel"
+    },
+    {
+      "group": "BullMQ driver",
+      "feature": "A worker started while Redis is away connects when it is back and takes jobs",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t355, queue-t356",
+      "nest": "unknown",
+      "nestNote": "not run on the Nest side; Leyyo's design.md says raw BullMQ kept the first failure of a lazy connection",
+      "source": "queue-mono/workspaces/bullmq/README.md"
+    },
+    {
+      "group": "BullMQ driver",
+      "feature": "A queue first used while Redis is away works again on the next call",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t364",
+      "nest": "unknown",
+      "nestNote": "not run on the Nest side",
+      "source": "queue-mono/workspaces/bullmq/README.md"
+    },
+    {
+      "group": "BullMQ driver",
+      "feature": "A worker whose connections fail for good is reported down by the health check",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t357",
+      "nest": "absent",
+      "nestNote": "no health check",
+      "source": "queue-mono/workspaces/bullmq/README.md"
+    },
+    {
+      "group": "BullMQ driver",
+      "feature": "The prefix of every key is a setting",
+      "leyyo": "exists",
+      "leyyoNote": "`keyPrefix`, `QUEUE_BULLMQ_KEY_PREFIX`",
+      "nest": "exists",
+      "nestNote": "`prefix`: bullmq option passed through @nestjs/bullmq",
+      "source": "queue-mono/workspaces/bullmq/README.md"
+    },
+    {
+      "group": "BullMQ driver",
+      "feature": "The paid version of the library can be plugged in for its extra features",
+      "leyyo": "absent",
+      "leyyoNote": "the driver uses the open source classes",
+      "nest": "exists",
+      "nestNote": "`BullModule.queueClass`, `workerClass`, `flowProducerClass`",
+      "source": "@nestjs/bullmq bull.module.d.ts"
+    },
+    {
+      "group": "SQS driver",
+      "feature": "Queues are created on first use, with a name mapped from the queue name and checked against the 80 character limit",
+      "leyyo": "exists",
+      "leyyoNote": "`emails.send-welcome` becomes `emails_send-welcome`; `leyyo.queue.aws.name-too-long`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "SQS driver",
+      "feature": "Credentials come from keys, a profile, a role or a web identity token, else the SDK's default chain",
+      "leyyo": "exists",
+      "leyyoNote": "`QUEUE_AWS_*`; `roleArn`, `externalId`, `webIdentityTokenFile`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "SQS driver",
+      "feature": "Retries with a wait and a try count work on SQS, which keeps no options per message",
+      "leyyo": "exists",
+      "leyyoNote": "tries and waits travel in the message; visibility hides it for the wait",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "SQS driver",
+      "feature": "A running job stays hidden from other workers while it runs",
+      "leyyo": "exists",
+      "leyyoNote": "visibility renewed every 10 seconds",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "SQS driver",
+      "feature": "A failed delete of a finished job is retried while the message stays hidden, so a blip does not run the job twice",
+      "leyyo": "exists",
+      "leyyoNote": "4 tries over about 8 seconds; queue-t359",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "SQS driver",
+      "feature": "A call given up at its time limit is aborted, so its socket is free again",
+      "leyyo": "exists",
+      "leyyoNote": "queue-t358",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "SQS driver",
+      "feature": "Jobs are sent in batches of 10, and a partial failure names the ids sent so the caller adds only the rest",
+      "leyyo": "exists",
+      "leyyoNote": "`ids` and `reasons` on `QueueBatchError` / `QueueJobRejectedError`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "SQS driver",
+      "feature": "A failed receive is retried with a growing wait and reports the connection down and up",
+      "leyyo": "exists",
+      "leyyoNote": "1 s doubled up to 30 s, with jitter",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "SQS driver",
+      "feature": "A queue that was deleted on the server is looked up and made again",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "SQS driver",
+      "feature": "Chosen queues are FIFO: jobs come in order and each is delivered once",
+      "leyyo": "exists",
+      "leyyoNote": "`fifoQueues: [...]`; a delay on one is `leyyo.queue.aws.fifo-delay`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "SQS driver",
+      "feature": "A local emulator is used by setting an endpoint",
+      "leyyo": "exists",
+      "leyyoNote": "`endpoint`, `AWS_ENDPOINT_URL_SQS`",
+      "nest": "unknown",
+      "source": "queue-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "QStash driver",
+      "feature": "The driver adds the delivery route to the HTTP server by itself when the first worker starts",
+      "leyyo": "exists",
+      "leyyoNote": "`POST /leyyo/queue/qstash/:queue` on `@leyyo/server`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/qstash/README.md, How it runs"
+    },
+    {
+      "group": "QStash driver",
+      "feature": "Every delivery is checked by its signature before it runs, with key rotation",
+      "leyyo": "exists",
+      "leyyoNote": "`Upstash-Signature` through `@leyyo/webhook-signature`; current and next key; 401",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/qstash/README.md, How it runs"
+    },
+    {
+      "group": "QStash driver",
+      "feature": "The HTTP answer tells the platform to keep, retry or drop the job",
+      "leyyo": "exists",
+      "leyyoNote": "200, 500, 489 with `Upstash-NonRetryable-Error`, 503 with `Retry-After`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/qstash/README.md, How it runs"
+    },
+    {
+      "group": "QStash driver",
+      "feature": "A paused or stopping worker answers with a retry time of at least a minute, so a pause does not burn the tries in seconds",
+      "leyyo": "exists",
+      "leyyoNote": "`Retry-After`; queue-t360",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/qstash/README.md, How it runs"
+    },
+    {
+      "group": "QStash driver",
+      "feature": "A delivery address without TLS off the local machine is refused, unless a reason is stated",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused`; `QUEUE_QSTASH_INSECURE_REASON`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/qstash/README.md"
+    },
+    {
+      "group": "QStash driver",
+      "feature": "Every stated exception from TLS is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/qstash/README.md"
+    },
+    {
+      "group": "QStash driver",
+      "feature": "A wrong token is found when the connection opens",
+      "leyyo": "exists",
+      "leyyoNote": "the open checks the token",
+      "nest": "absent",
+      "source": "queue-mono/workspaces/qstash/README.md"
+    }
+  ]
+}

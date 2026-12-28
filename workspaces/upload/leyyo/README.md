@@ -51,14 +51,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-upload-leyyo
+# @leyyo/vs-nest-upload-leyyo
 
 A file upload: the Leyyo application of the topic: Leyyo on the `node:http` server, a photo read
 from a multipart form by an `@Upload()` field and kept with `UploadedFile.moveTo`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-upload-leyyo
-npm start -w @leyyo/nest-vs-leyyo-upload-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-upload-leyyo
+npm start -w @leyyo/vs-nest-upload-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                      | Where the file is while the request runs                                      |

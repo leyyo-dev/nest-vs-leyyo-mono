@@ -1,6 +1,6 @@
 // The entry point of `memory.main.ts` with the job that asks to be made up for: without a shared
 // store there is nobody to take a run over from.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './recovering-report.scheduler.ts';
 import { lifecycle } from '@leyyo/core';

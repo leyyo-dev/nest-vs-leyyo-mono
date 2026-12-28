@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import pg from 'pg';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The ledger on PostgreSQL, with pg; the client is made, never connected. */
 @Fqn(FQN)

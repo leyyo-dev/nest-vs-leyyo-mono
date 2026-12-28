@@ -1,0 +1,116 @@
+[
+  {
+    "feature": "A paging input with `limit` and `offset`, their range and defaults",
+    "leyyo": "exists",
+    "leyyoNote": "`PageQuery`",
+    "nest": "partial",
+    "nestNote": "a query DTO with `@IsInt`, `@Min`, `@Max`, `@Type` written per list",
+    "source": "common-mono/docs/use-cases.md, Lists with paging and filters by contract; workspaces/list/README.md, nvl-t383"
+  },
+  {
+    "feature": "A window outside the range is corrected and the answer says what was used",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/list/README.md, nvl-t383"
+  },
+  {
+    "feature": "A window outside the range is refused",
+    "leyyo": "absent",
+    "nest": "partial",
+    "nestNote": "the 400 of the hand-written validators",
+    "source": "workspaces/list/README.md, nvl-t383"
+  },
+  {
+    "feature": "One list envelope `{ items, pagination }`, also in the document",
+    "leyyo": "exists",
+    "leyyoNote": "`HttpList`",
+    "nest": "absent",
+    "source": "workspaces/list/README.md, Code; common-mono/docs/use-cases.md, Lists with paging and filters by contract"
+  },
+  {
+    "feature": "`Link` headers to the next and the previous page",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/list/README.md, nvl-t382"
+  },
+  {
+    "feature": "A filter request: conditions with operators, sort, free-text search",
+    "leyyo": "exists",
+    "leyyoNote": "`HttpFilterRequest`, `httpListFilter`",
+    "nest": "absent",
+    "source": "workspaces/list/README.md, The rows (NestJS has no list helper of its own)"
+  },
+  {
+    "feature": "Only allowed fields are filtered and sorted; operator and values checked against the field's type",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/list/README.md, What is checked, and what happens when it is forgotten; nvl-t388 to nvl-t394"
+  },
+  {
+    "feature": "Every refusal of one filter in one answer, each at its path, with the allowed values",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the messages of class-validator for the DTO; the check per type and its text are written by hand",
+    "source": "workspaces/list/README.md, nvl-t388"
+  },
+  {
+    "feature": "Conditions joined with OR",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/list/README.md, nvl-t400, nvl-t1129"
+  },
+  {
+    "feature": "A cap on the size of a filter (conditions, orders, values), also in the document",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/list/README.md, nvl-t397"
+  },
+  {
+    "feature": "Fields, operators and directions of the filter as enums in the document, with an example the route takes",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "enums by `@ApiProperty({ enum })` written by hand; no example",
+    "source": "workspaces/list/README.md, nvl-t400"
+  },
+  {
+    "feature": "The names of a filter written once, for the check and the document",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, The names of a filter are written once; workspaces/list/README.md, The documents"
+  },
+  {
+    "feature": "Fields outside the answer's DTO never leave, and a warning names them",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`ClassSerializerInterceptor` with `@Expose` and `excludeAll` on class instances, or a mapping by hand; no warning",
+    "source": "common-mono/docs/use-cases.md, Output is a whitelist; workspaces/list/README.md, nvl-t382"
+  },
+  {
+    "feature": "Filter, sort and count run in the database, from a declaration on the entity",
+    "leyyo": "exists",
+    "leyyoNote": "`@Filterable` and `@Sortable` of `@leyyo/entity`",
+    "nest": "package",
+    "nestNote": "`nestjs-paginate` on TypeORM: ignores a filter that is not allowed unless `throwOnInvalidFilter`, falls back on a sort that is not allowed, lists `$or` and does not parse it",
+    "source": "workspaces/list/README.md, A list of an entity (nvl-t1134) and Community row"
+  },
+  {
+    "feature": "Paging by a token over the sort (keyset), and a list that says `more` without counting",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "the cursor mode of `nestjs-paginate` (read, not run)",
+    "source": "entity-mono/workspaces/http/README.md (pageToken, entity-t941); workspaces/list/README.md, The total"
+  },
+  {
+    "feature": "Named views of a list: the fields each screen needs (`Prefer: view=`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, One list, the fields each screen needs"
+  },
+  {
+    "feature": "Links to five pages and page numbers in the answer",
+    "leyyo": "absent",
+    "nest": "package",
+    "nestNote": "`nestjs-paginate`: `meta` and `links`",
+    "source": "workspaces/list/README.md, The window (nvl-t382)"
+  }
+]

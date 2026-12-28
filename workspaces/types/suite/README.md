@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-types
+# @leyyo/vs-nest-types
 
 Generics and interfaces as DTOs, NestJS next to Leyyo (nvl-19, nvl-20): `Page<T>` validated, cut
 and documented per item type, and an interface validated as it is written.
@@ -53,7 +53,7 @@ the Leyyo application, the NestJS application and its typia build each in a proc
 a free port, and send them the same requests.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-types
+npm test -w @leyyo/vs-nest-types
 ```
 
 It needs no container. The results are in `../README.md`.

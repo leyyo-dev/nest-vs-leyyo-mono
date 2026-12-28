@@ -3,7 +3,7 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { ContactsService } from '../areas/contacts.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** `GET /eager/contacts`: the contacts area (libphonenumber-js). Imported at start with its service and the package. */
 @Controller({ path: '/eager/contacts' })

@@ -1,5 +1,5 @@
 import { Field, Fqn } from '@leyyo/core';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** What an import answers: how many bikes it took, the names it read and the keys nobody declared. */
 @Fqn(FQN.of('ImportReceipt'))

@@ -61,7 +61,7 @@
 🟥 x-be-component
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-options-prices-leyyo
+# @leyyo/vs-nest-options-prices-leyyo
 
 Module options: the price list of another team on `@leyyo/core`: `PricesConfig` (`PRICES_*`) and
 `PriceService`, which connects at the start and counts it in `pricesConnections`. Built by the

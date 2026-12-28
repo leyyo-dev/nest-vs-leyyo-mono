@@ -1,0 +1,101 @@
+{
+  "config-env-file": {
+    "kind": "chosen",
+    "why": "`ConfigModule` reads the `.env` file itself. Leyyo leaves the file to Node.js (`node --env-file-if-exists=.env`, which `npm start` of `leyyo new` writes) and adds no reader of its own; started with plain `node`, it stops on the keys and says that `.env` has them but was not read, with the flag to use.",
+    "buys": "One rule for which source wins (Node's), no `dotenv`, and the keys of the file are in `process.env` before any module is imported.",
+    "protects": "The module that reads the file writes every key of it into `process.env`, the secrets too (nvl-t460), and a module that reads `process.env` at import gets `undefined` for a key of the file (nvl-t452). With the flag the file is read before the first import, and `@Secret` keys are removed after the start.",
+    "decision": "~/.claude/orgs/leyyo/node/env.md, env.4.9; workspaces/config/README.md, Where NestJS is ahead or equal (The `.env` file)",
+    "verdict": "none",
+    "verdictWhy": "Both end with the keys of the file in the application; NestJS spares the flag, Leyyo's flag reads the file before the first import. A start without the flag stops with the flag named, it does not run wrong.",
+    "source": "workspaces/config/README.md, Where the values come from, nvl-t453, nvl-t454, nvl-t460"
+  },
+  "config-misspelled-read": {
+    "kind": "same",
+    "why": "With a typed read a misspelled key does not compile on either side, the injected NestJS namespace with the same message as Leyyo. On Leyyo the typed read is the only one; NestJS's first documented read, `get<T>('KEY')`, takes any string and answers `undefined` at run time, which the row does not score.",
+    "verdict": "equal",
+    "source": "workspaces/config/README.md, Where the value is read, nvl-t450, nvl-t451"
+  },
+  "config-import-time": {
+    "kind": "chosen",
+    "why": "The row compares two different reads. On NestJS the value is plain `process.env` read while the modules load, which holds only what the environment has: a key of the `.env` file is `undefined` there and the application starts with it. Leyyo's `config.get` refuses a read before the config stage, because the config files, a ConfigMap and the overrides of a test are not read yet, and names the line of the source. `process.env` is readable at import on Leyyo as on NestJS.",
+    "buys": "One answer for every source: a value never depends on where its key is set.",
+    "protects": "A typed value read at import would be the environment's alone, missing the files and overrides; the same line would give another value per deployment, silently. The refusal names the line and the fix (`@OnBootstrap` or a handler).",
+    "decision": "workspaces/config/README.md, Left as it is, on purpose (`config.get` refuses a read at import)",
+    "verdict": "none",
+    "verdictWhy": "The two halves are different reads: what NestJS answers at import is plain `process.env`, which Leyyo answers too, and neither side's config service exists at import. Leyyo's refusal prevents an `undefined` for a key of the `.env` file; it is not a faster or a slower way of the same read.",
+    "source": "workspaces/config/README.md, Where the value is read, nvl-t452"
+  },
+  "config-unit": {
+    "kind": "same",
+    "why": "Neither has a type for a duration or a size; the key carries the unit in its name, and `30s` stops the start on every row that checks.",
+    "verdict": "equal",
+    "source": "workspaces/config/README.md, nvl-t455"
+  },
+  "config-lines": {
+    "kind": "chosen",
+    "why": "A Leyyo key is a field with one decorator per line (the type, the secret mark, a pattern), and the section is the typed object the code reads. A Joi or zod key is one line of a schema, and the typed object (the `shop` namespace, 9 lines) is written again beside it; the row's 15 and 18 leave those 9 out. The Leyyo application is longer because every answer has a DTO (57 lines), which the NestJS applications do not have: they return plain objects.",
+    "buys": "One place that names the keys, with their types, secrets and rules; answers that are checked and documented.",
+    "protects": "Every answer of the sample is cast to its DTO, so a field that is not declared never leaves, and `@Secret()` on the field masks the value in logs and removes the key from `process.env`. The NestJS rows return what the handler built, and have no counterpart of the secret mark.",
+    "decision": "workspaces/config/README.md, Left as it is, on purpose (A key is a field with its decorators; Every answer of the sample has a DTO)",
+    "sameWork": "the keys checked and read as a typed object: 24 lines with Joi, 27 with zod and 58 with class-validator against the 24 of the section",
+    "sameWorkAhead": "equal",
+    "verdict": "equal",
+    "verdictWhy": "On the same work the section equals Joi (24 against 24) and is shorter than zod and class-validator; the application's extra lines are the DTOs of its answers, which NestJS's applications do not write.",
+    "source": "workspaces/config/README.md, Code, Where NestJS is ahead or equal (Lines)"
+  },
+  "config-number": {
+    "kind": "same",
+    "why": "With a schema every row converts the text of the environment to a number: Joi, class-validator and zod by their conversion, Leyyo by the field's type.",
+    "verdict": "equal",
+    "source": "workspaces/config/README.md, What the application holds, nvl-t442"
+  },
+  "config-boolean": {
+    "kind": "same",
+    "why": "Joi, zod's `stringbool` and Leyyo all read the text `false` as false and refuse a text that is no boolean.",
+    "verdict": "equal",
+    "source": "workspaces/config/README.md, nvl-t443, nvl-t461"
+  },
+  "config-boolean-class-validator": {
+    "kind": "design",
+    "why": "The class-validator form of the NestJS docs converts with `enableImplicitConversion`, which is `Boolean(\"false\")`: every text that is not empty becomes `true`, and `@IsBoolean()` then passes. Leyyo converts by the field's type from a list of words and stops the start on any other text.",
+    "verdict": "leyyo",
+    "source": "workspaces/config/README.md, What the application holds, nvl-t443, nvl-t461"
+  },
+  "config-default": {
+    "kind": "same",
+    "why": "A key that is not set takes the default of its schema on Joi and zod and of its field on Leyyo.",
+    "verdict": "equal",
+    "source": "workspaces/config/README.md, nvl-t444"
+  },
+  "config-missing-keys": {
+    "kind": "more-work",
+    "why": "Every row that checks stops before a port is opened and names all three keys in one start. Leyyo adds to each key what to do (\"Set SHOP_SUPPLIER_URL to a value of ...\", and whether it may be left unset), and the same start also runs the checks of the classes and names their mistakes with the keys.",
+    "buys": "One failed start names every key with its fix, and the class mistakes too, instead of one start per mistake.",
+    "verdict": "equal",
+    "source": "workspaces/config/README.md, A start with a key missing or wrong, nvl-t446"
+  },
+  "config-port-abc": {
+    "kind": "same",
+    "why": "Every row that checks refuses a port that is no number at the start and names the key. Only NestJS without a schema starts, listening on a Unix socket named `abc`; that row is not the one scored.",
+    "verdict": "equal",
+    "source": "workspaces/config/README.md, nvl-t447"
+  },
+  "config-currency-url": {
+    "kind": "same",
+    "why": "Both check the value against its list or its format at the start, stop with exit code 1 and name the key with a sentence that says what is allowed.",
+    "verdict": "equal",
+    "source": "workspaces/config/README.md, nvl-t448, nvl-t449"
+  },
+  "config-secret-pattern": {
+    "kind": "same",
+    "why": "Both name the key and the pattern and never print the value, a pasted password neither.",
+    "verdict": "equal",
+    "source": "workspaces/config/README.md, nvl-t456"
+  },
+  "config-misspelled-env": {
+    "kind": "design",
+    "why": "Leyyo knows the prefix of a section and every key its fields read, so a key of the prefix that no field reads gets a developer warning at the start. A schema of Joi, class-validator or zod sees an unknown key and passes it (Joi runs with `allowUnknown: true` under `@nestjs/config`), so the typo runs on the default without a line.",
+    "verdict": "leyyo",
+    "source": "workspaces/config/README.md, What the application holds, nvl-t459"
+  }
+}

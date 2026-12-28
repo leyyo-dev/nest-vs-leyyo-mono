@@ -5,7 +5,7 @@
 // on its current major, the test records what it does instead.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { ShopApp, ShopReply, ShopRequest } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp, ShopReply, ShopRequest } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 type Json = Record<string, unknown>;

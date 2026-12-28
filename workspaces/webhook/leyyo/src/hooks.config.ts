@@ -1,5 +1,5 @@
 import { Config, Field, Secret } from '@leyyo/core';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** The webhooks the shop receives (`HOOKS_*`). */
 @Config(FQN.of('HooksConfig'), { prefix: 'HOOKS' })

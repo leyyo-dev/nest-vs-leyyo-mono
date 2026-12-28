@@ -6,7 +6,7 @@ the OpenAPI document say what the route really takes? Every row is a process bui
 from `dist/`; the suite sends it requests and reads its document and its log.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-list
+npm test -w @leyyo/vs-nest-list
 ```
 
 The rows need no container: the 25 customers are kept in memory (`src/shop/customer-store.ts`, the
@@ -28,7 +28,7 @@ nestjs-paginate 16.0.2 on `@nestjs/typeorm` 12.0.3, TypeORM 1.1.4 and sql.js 1.1
 envelope of the answer has an optional `actions` in the document (nvl-t400); nothing else changed.
 On 2026-12-25 with `@leyyo/core` 2.0.295, `@leyyo/server` 2.0.153 on `@leyyo/server-node` 2.0.43,
 `@leyyo/common-http` 2.0.89, `@leyyo/doc-openapi` 2.0.44 and `@leyyo/security` 2.0.55, built with
-`leyyo gen` (nvl-1031):
+`leyyo extract` (nvl-1031):
 
 - since `@leyyo/common-http` 2.0.88 a refused filter is a 422 `ValidationError` with one item
   per refusal at its path of the body (`$.where[0].name`), and a refused name, operator or

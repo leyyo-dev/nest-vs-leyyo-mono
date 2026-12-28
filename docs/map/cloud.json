@@ -1,0 +1,678 @@
+{
+  "area": "Cloud credentials",
+  "summary": "One config and one resolver per cloud (AWS, Azure, Google Cloud), shared by every driver that calls it: the same fields, the same checks at start, lazy loading of the cloud library, and renewal that survives a slow or failing token endpoint. The cloud SDKs do the resolving on both sides; NestJS has no package for it.",
+  "features": [
+    {
+      "group": "All clouds",
+      "feature": "Every driver of one cloud says where its credentials come from with the same config fields, checked the same way",
+      "leyyo": "exists",
+      "leyyoNote": "one package per cloud: `@leyyo/cloud-aws`, `-azure`, `-gcp`",
+      "nest": "absent",
+      "nestNote": "no cloud credential package among `@nestjs/*` (vs-nest-mono/node_modules/@nestjs); each module reads its own variables with `@nestjs/config` and builds its SDK client",
+      "source": "cloud-mono/docs/design.md"
+    },
+    {
+      "group": "All clouds",
+      "feature": "The credential fields are mixed into a driver's own config class, which may already extend another class",
+      "leyyo": "exists",
+      "leyyoNote": "`awsCredentials.fieldsOf(Base)`, `azureCredentials.fieldsOf(Base)`, `gcpCredentials.fieldsOf(Base)`",
+      "nest": "absent",
+      "nestNote": "`registerAs` namespaces of `@nestjs/config`, written per module",
+      "source": "cloud-mono/docs/design.md"
+    },
+    {
+      "group": "All clouds",
+      "feature": "Each driver reads the fields under its own prefix, so two drivers of one cloud can use different credentials",
+      "leyyo": "exists",
+      "leyyoNote": "prefix of the driver's `@Config` (`QUEUE_AWS_*`, `BUCKET_GCS_*`)",
+      "nest": "absent",
+      "nestNote": "variable names are chosen per module by hand",
+      "source": "cloud-mono/docs/design.md"
+    },
+    {
+      "group": "All clouds",
+      "feature": "Every credential field is sealed: it cannot be changed after the config is loaded",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "`ConfigService` values are plain; nothing seals them",
+      "source": "cloud-mono/docs/design.md"
+    },
+    {
+      "group": "All clouds",
+      "feature": "Secret fields (keys, client secrets, credential JSON) are marked as secrets, so they are masked in logs and config dumps",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret()` fields",
+      "nest": "partial",
+      "nestNote": "`ConsoleLogger({ redact })` of `@nestjs/common` 12.7 masks key names the team lists; nothing marks a config value secret",
+      "source": "vs-nest-mono/workspaces/secrets/README.md"
+    },
+    {
+      "group": "All clouds",
+      "feature": "Importing a cloud package loads no cloud library; the SDK is loaded on the first credential read, token or signed request",
+      "leyyo": "exists",
+      "leyyoNote": "`import type` and `await import(...)` only (cloud-t29, cloud-t61, cloud-t62)",
+      "nest": "absent",
+      "nestNote": "a top-level `import` of the SDK in a provider loads it at start; lazy loading is written by the team around the SDK",
+      "source": "cloud-mono/docs/design.md"
+    },
+    {
+      "group": "All clouds",
+      "feature": "Whether the options name a credential source at all can be asked",
+      "leyyo": "exists",
+      "leyyoNote": "`hasSource(options)` of each package",
+      "nest": "absent",
+      "source": "cloud-mono/docs/design.md"
+    },
+    {
+      "group": "All clouds",
+      "feature": "A credential read or token request that never answers ends after 30 seconds with a 503 error, and the next call tries again",
+      "leyyo": "exists",
+      "leyyoNote": "`ServiceUnavailableError` with `op: 'credentials-timeout'`; before, an STS or metadata server that hung held every call",
+      "nest": "absent",
+      "nestNote": "the SDK waits as its own defaults say; a limit is written by the team around the SDK",
+      "source": "cloud-mono/workspaces/aws/README.md, Providers"
+    },
+    {
+      "group": "All clouds",
+      "feature": "Credentials are renewed five minutes before they expire, not at the moment a call needs them",
+      "leyyo": "exists",
+      "leyyoNote": "AWS provider and Azure bearer; Google by `google-auth-library`",
+      "nest": "unknown",
+      "nestNote": "the SDKs cache credentials themselves; their renewal windows were not checked here",
+      "source": "cloud-mono/docs/design.md"
+    },
+    {
+      "group": "All clouds",
+      "feature": "Calls that wait for the same credential read share one request (no stampede on the token endpoint)",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "not checked in the SDKs",
+      "source": "cloud-mono/docs/design.md"
+    },
+    {
+      "group": "All clouds",
+      "feature": "When an early renewal fails, calls go on with the current credentials until they really expire, with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "cloud-t74, cloud-t75, cloud-t76",
+      "nest": "absent",
+      "nestNote": "written by the team around the SDK",
+      "source": "cloud-mono/workspaces/aws/README.md, Providers"
+    },
+    {
+      "group": "All clouds",
+      "feature": "When an early renewal takes longer than 2 seconds, calls stop waiting and use the current credentials",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "written by the team around the SDK",
+      "source": "cloud-mono/workspaces/aws/README.md, Providers"
+    },
+    {
+      "group": "All clouds",
+      "feature": "After a failed renewal the next try waits 30 seconds, so a token endpoint that is down is not hammered",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "written by the team around the SDK",
+      "source": "cloud-mono/workspaces/aws/README.md, Providers"
+    },
+    {
+      "group": "All clouds",
+      "feature": "A call with a time limit waits for credentials at most a quarter of that limit",
+      "leyyo": "exists",
+      "leyyoNote": "the time left of the incoming call (`callDeadline`) or the `timeoutMs` of the request (cloud-t78, cloud-t80)",
+      "nest": "absent",
+      "nestNote": "no deadline of the incoming call reaches the SDK",
+      "source": "cloud-mono/workspaces/azure/README.md, Credentials and bearer tokens"
+    },
+    {
+      "group": "All clouds",
+      "feature": "A token the called service refused with 401 is not given again; the next call gets a new one",
+      "leyyo": "exists",
+      "leyyoNote": "`tokenProvider.refuse(token)` of the Azure and Google bearers, called by `HttpClient` (cloud-t78, cloud-t82)",
+      "nest": "absent",
+      "nestNote": "an axios interceptor written by the team around the SDK",
+      "source": "cloud-mono/workspaces/azure/README.md, Credentials and bearer tokens"
+    },
+    {
+      "group": "All clouds",
+      "feature": "The plain-HTTP client takes cloud tokens through one contract, the same for Azure and Google",
+      "leyyo": "exists",
+      "leyyoNote": "`bearerOf(...)` gives the `tokenProvider` of `HttpClient` (`@leyyo/http`)",
+      "nest": "absent",
+      "nestNote": "`@nestjs/axios` has no token provider option; an interceptor per module",
+      "source": "cloud-mono/docs/design.md"
+    },
+    {
+      "group": "All clouds",
+      "feature": "The services that use the packages are many drivers, each with the same fields",
+      "leyyo": "exists",
+      "leyyoNote": "broker, bucket, columnar, document, graphdb, llm, queue, vector, search, widecolumn, newsql drivers",
+      "nest": "absent",
+      "nestNote": "each community module (S3, SQS, Pub/Sub, ...) has its own options",
+      "source": "cloud-mono/docs/design.md"
+    },
+    {
+      "group": "AWS: config fields",
+      "feature": "The region comes from the driver's own key or from `AWS_REGION`; without both the SDK looks it up",
+      "leyyo": "exists",
+      "leyyoNote": "`region`, alias `AWS_REGION`",
+      "nest": "package",
+      "nestNote": "the AWS SDK reads `AWS_REGION` itself; a per-module key is by hand",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: config fields",
+      "feature": "Static access keys",
+      "leyyo": "exists",
+      "leyyoNote": "`accessKeyId`, `secretAccessKey` (secrets)",
+      "nest": "package",
+      "nestNote": "`@aws-sdk/credential-providers`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: config fields",
+      "feature": "Temporary keys with a session token",
+      "leyyo": "exists",
+      "leyyoNote": "`sessionToken` (secret)",
+      "nest": "package",
+      "nestNote": "`@aws-sdk/credential-providers`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: config fields",
+      "feature": "A named profile of the shared AWS files, SSO included",
+      "leyyo": "exists",
+      "leyyoNote": "`profile`",
+      "nest": "package",
+      "nestNote": "`fromNodeProviderChain({ profile })`. `@aws-sdk/credential-providers`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: config fields",
+      "feature": "A role assumed on top of the base credentials",
+      "leyyo": "exists",
+      "leyyoNote": "`roleArn`",
+      "nest": "package",
+      "nestNote": "`fromTemporaryCredentials`. `@aws-sdk/credential-providers`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: config fields",
+      "feature": "A session name for the assumed role",
+      "leyyo": "exists",
+      "leyyoNote": "`roleSessionName`; the SDK makes one when missing",
+      "nest": "package",
+      "nestNote": "`@aws-sdk/credential-providers`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: config fields",
+      "feature": "An external id for a role of another account",
+      "leyyo": "exists",
+      "leyyoNote": "`externalId`",
+      "nest": "package",
+      "nestNote": "`@aws-sdk/credential-providers`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: config fields",
+      "feature": "A web identity token file (Kubernetes service account) for a role",
+      "leyyo": "exists",
+      "leyyoNote": "`webIdentityTokenFile` with `roleArn`",
+      "nest": "package",
+      "nestNote": "`fromTokenFile`. `@aws-sdk/credential-providers`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: config fields",
+      "feature": "Without any source the SDK's default chain applies: environment, shared files and SSO, the pod's IRSA variables, container and instance roles",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "the default of every AWS SDK client",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: checks at start",
+      "feature": "Half a key pair is refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.aws.partial-credentials`",
+      "nest": "absent",
+      "nestNote": "the SDK fails at the first call, or falls back to another source",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: checks at start",
+      "feature": "A session token without keys is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.aws.partial-credentials`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: checks at start",
+      "feature": "Two sources of base credentials (keys and a profile, a profile and a token file) are refused, so nobody guesses which one won",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.aws.conflicting-credentials`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: checks at start",
+      "feature": "An external id together with a web identity is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.aws.conflicting-credentials`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: checks at start",
+      "feature": "A token file, a session name or an external id without a role is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.aws.missing-role`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/aws/README.md, Config fields"
+    },
+    {
+      "group": "AWS: providers and signing",
+      "feature": "A credential provider is built from the options; the default chain when no source is given",
+      "leyyo": "exists",
+      "leyyoNote": "`awsCredentials.providerOf(options)`",
+      "nest": "package",
+      "nestNote": "`@aws-sdk/credential-providers`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/aws/README.md, Providers"
+    },
+    {
+      "group": "AWS: providers and signing",
+      "feature": "For an SDK client the provider is `undefined` without a source, so the client keeps its own chain with its own region and config; the options are still checked",
+      "leyyo": "exists",
+      "leyyoNote": "`awsCredentials.sdkProviderOf(options)`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/aws/README.md, Providers"
+    },
+    {
+      "group": "AWS: providers and signing",
+      "feature": "Plain HTTP calls to an AWS service are signed with SigV4 on the same credentials",
+      "leyyo": "exists",
+      "leyyoNote": "`awsCredentials.signerOf({ credentials, region, service })` gives a `signer` of `HttpClient`",
+      "nest": "absent",
+      "nestNote": "the team signs with `@smithy/signature-v4` or aws4 in an axios interceptor",
+      "source": "cloud-mono/workspaces/aws/README.md, Providers"
+    },
+    {
+      "group": "AWS: providers and signing",
+      "feature": "The credentials are read once per request, so one signature never mixes two credentials renewed between reads",
+      "leyyo": "exists",
+      "leyyoNote": "cloud-t24",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/aws/README.md, Providers"
+    },
+    {
+      "group": "AWS: providers and signing",
+      "feature": "A session token is signed in only when the credentials have one",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "cloud-mono/workspaces/aws/README.md, Providers"
+    },
+    {
+      "group": "AWS: providers and signing",
+      "feature": "The body hash header can be sent with the signature for services that need it",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldSendContentSha256`",
+      "nest": "unknown",
+      "source": "cloud-mono/workspaces/aws/src/types.ts"
+    },
+    {
+      "group": "AWS: providers and signing",
+      "feature": "Wrong signer options are refused with a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.aws.invalid-signer`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/aws/src"
+    },
+    {
+      "group": "AWS: providers and signing",
+      "feature": "The signer and the HTTP client are optional peers, loaded on the first signed request",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http`, `@leyyo/http-signers`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/aws/README.md, Providers"
+    },
+    {
+      "group": "AWS: providers and signing",
+      "feature": "A signed request waits for credentials at most a quarter of its own time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs` of the request (cloud-t80)",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/aws/README.md, Providers"
+    },
+    {
+      "group": "Azure: config fields",
+      "feature": "An app registration with a client secret",
+      "leyyo": "exists",
+      "leyyoNote": "`tenantId`, `clientId`, `clientSecret` (secret)",
+      "nest": "package",
+      "nestNote": "`ClientSecretCredential`. `@azure/identity`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/azure/README.md, Config fields"
+    },
+    {
+      "group": "Azure: config fields",
+      "feature": "An app registration with a certificate (PEM or PFX), with an optional password",
+      "leyyo": "exists",
+      "leyyoNote": "`clientCertificatePath`, `clientCertificatePassword` (secret)",
+      "nest": "package",
+      "nestNote": "`ClientCertificateCredential`. `@azure/identity`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/azure/README.md, Config fields"
+    },
+    {
+      "group": "Azure: config fields",
+      "feature": "AKS workload identity of another app through a federated token file",
+      "leyyo": "exists",
+      "leyyoNote": "`federatedTokenFile`",
+      "nest": "package",
+      "nestNote": "`WorkloadIdentityCredential`. `@azure/identity`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/azure/README.md, Config fields"
+    },
+    {
+      "group": "Azure: config fields",
+      "feature": "A user-assigned managed identity",
+      "leyyo": "exists",
+      "leyyoNote": "`managedIdentityClientId`",
+      "nest": "package",
+      "nestNote": "`ManagedIdentityCredential`. `@azure/identity`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/azure/README.md, Config fields"
+    },
+    {
+      "group": "Azure: config fields",
+      "feature": "Another authority host, for a national cloud or an own Entra ID",
+      "leyyo": "exists",
+      "leyyoNote": "`authorityHost`",
+      "nest": "package",
+      "nestNote": "`@azure/identity`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/azure/README.md, Config fields"
+    },
+    {
+      "group": "Azure: config fields",
+      "feature": "Without any source the default chain applies: environment, workload identity, managed identity, then the developer tools",
+      "leyyo": "exists",
+      "leyyoNote": "`DefaultAzureCredential`",
+      "nest": "package",
+      "nestNote": "`@azure/identity`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/azure/README.md, Config fields"
+    },
+    {
+      "group": "Azure: config fields",
+      "feature": "The docs say how to keep developer tools out of the chain in production",
+      "leyyo": "exists",
+      "leyyoNote": "`AZURE_TOKEN_CREDENTIALS=prod`",
+      "nest": "package",
+      "nestNote": "the same variable of `@azure/identity`",
+      "source": "cloud-mono/workspaces/azure/README.md, Config fields"
+    },
+    {
+      "group": "Azure: config fields",
+      "feature": "Keys of a single service (account key, connection string, SAS) stay the driver's own option and win when set",
+      "leyyo": "exists",
+      "leyyoNote": "design decision of 2026-11-22",
+      "nest": "absent",
+      "nestNote": "per module by hand",
+      "source": "cloud-mono/docs/design.md, @leyyo/cloud-azure"
+    },
+    {
+      "group": "Azure: checks and safety",
+      "feature": "Two credential sources are refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.azure.conflicting-credentials`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Azure: checks and safety",
+      "feature": "A secret or a certificate without the tenant and the client id is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.azure.partial-credentials`",
+      "nest": "absent",
+      "nestNote": "`@azure/identity` throws when the credential is built; no check at config load",
+      "source": "cloud-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Azure: checks and safety",
+      "feature": "A certificate password without a certificate is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.azure.partial-credentials`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Azure: checks and safety",
+      "feature": "A plain `http://` authority host off loopback is refused, since the secret or the assertion would go there in clear",
+      "leyyo": "exists",
+      "leyyoNote": "transport policy of `@leyyo/core`, `leyyo.core.transport.refused`",
+      "nest": "unknown",
+      "nestNote": "whether `@azure/identity` refuses it was not checked",
+      "source": "cloud-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Azure: checks and safety",
+      "feature": "Only the trusted network of the deployment, named with a reason, lets a plain authority through",
+      "leyyo": "exists",
+      "leyyoNote": "`TRANSPORT_TRUSTED_HOSTS` with `TRANSPORT_TRUSTED_REASON`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Azure: checks and safety",
+      "feature": "An own authority host works in a network without a way out: Microsoft's login host is not asked about it",
+      "leyyo": "exists",
+      "leyyoNote": "`disableInstanceDiscovery` set for a non-Microsoft authority",
+      "nest": "package",
+      "nestNote": "the option of `@azure/identity`, set by hand",
+      "source": "cloud-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Azure: credentials and bearer tokens",
+      "feature": "A token credential for the Azure SDK clients is built from the options",
+      "leyyo": "exists",
+      "leyyoNote": "`azureCredentials.credentialOf(options)`",
+      "nest": "package",
+      "nestNote": "`@azure/identity`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/azure/README.md, Credentials and bearer tokens"
+    },
+    {
+      "group": "Azure: credentials and bearer tokens",
+      "feature": "A bearer token for REST calls (Microsoft Graph) on the same credential",
+      "leyyo": "exists",
+      "leyyoNote": "`azureCredentials.bearerOf(credential, scopes)`",
+      "nest": "absent",
+      "nestNote": "`credential.getToken(scopes)` in an axios interceptor, written by the team around the SDK",
+      "source": "cloud-mono/workspaces/azure/README.md, Credentials and bearer tokens"
+    },
+    {
+      "group": "Azure: credentials and bearer tokens",
+      "feature": "The bearer keeps a token until five minutes before it expires, or until the refresh time Entra ID gives",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "written by the team around the SDK",
+      "source": "cloud-mono/workspaces/azure/README.md, Credentials and bearer tokens"
+    },
+    {
+      "group": "Azure: credentials and bearer tokens",
+      "feature": "A bearer without scopes is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.azure.missing-scope`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/azure/README.md, Credentials and bearer tokens"
+    },
+    {
+      "group": "Azure: credentials and bearer tokens",
+      "feature": "A credential that gives no token is a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.azure.no-token`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/azure/README.md, Credentials and bearer tokens"
+    },
+    {
+      "group": "Azure: credentials and bearer tokens",
+      "feature": "After a refused token the credential is built anew, since the identity library keeps its own cache",
+      "leyyo": "partial",
+      "leyyoNote": "a managed identity keeps its tokens for the whole process, and an own credential may give the same token again (README)",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/azure/README.md, Credentials and bearer tokens"
+    },
+    {
+      "group": "Azure: credentials and bearer tokens",
+      "feature": "A function wrapped around the bearer can pass the refusal on",
+      "leyyo": "exists",
+      "leyyoNote": "`RefusableTokenProvider` contract",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/azure/README.md, Credentials and bearer tokens"
+    },
+    {
+      "group": "Google Cloud: config fields",
+      "feature": "The project id comes from the driver's own key or `GOOGLE_CLOUD_PROJECT`; from the credentials when missing",
+      "leyyo": "exists",
+      "leyyoNote": "`projectId`",
+      "nest": "package",
+      "nestNote": "`google-auth-library`, the library Leyyo delegates to, called directly by the team (not installed here) reads `GOOGLE_CLOUD_PROJECT` itself",
+      "source": "cloud-mono/workspaces/gcp/README.md, Config fields"
+    },
+    {
+      "group": "Google Cloud: config fields",
+      "feature": "A service account key as JSON content",
+      "leyyo": "exists",
+      "leyyoNote": "`credentialsJson` (secret)",
+      "nest": "package",
+      "nestNote": "`GoogleAuth({ credentials })`. `google-auth-library`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/gcp/README.md, Config fields"
+    },
+    {
+      "group": "Google Cloud: config fields",
+      "feature": "A Workload Identity Federation configuration as JSON content",
+      "leyyo": "exists",
+      "leyyoNote": "`credentialsJson`",
+      "nest": "package",
+      "nestNote": "`google-auth-library`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/gcp/README.md, Config fields"
+    },
+    {
+      "group": "Google Cloud: config fields",
+      "feature": "Acting as another service account (impersonation)",
+      "leyyo": "exists",
+      "leyyoNote": "`impersonateServiceAccount`",
+      "nest": "package",
+      "nestNote": "`Impersonated`. `google-auth-library`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/gcp/README.md, Config fields"
+    },
+    {
+      "group": "Google Cloud: config fields",
+      "feature": "Without a JSON, Application Default Credentials: the file of `GOOGLE_APPLICATION_CREDENTIALS`, the gcloud user, GKE workload identity, the metadata server",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "`google-auth-library`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/gcp/README.md, Config fields"
+    },
+    {
+      "group": "Google Cloud: config fields",
+      "feature": "No key file option: the deprecated `keyFilename` is not offered",
+      "leyyo": "exists",
+      "leyyoNote": "design decision of 2026-11-22",
+      "nest": "package",
+      "nestNote": "the library still accepts `keyFilename`",
+      "source": "cloud-mono/workspaces/gcp/README.md, Config fields"
+    },
+    {
+      "group": "Google Cloud: config fields",
+      "feature": "The scopes are `cloud-platform` unless given in code",
+      "leyyo": "exists",
+      "leyyoNote": "`scopes`",
+      "nest": "package",
+      "nestNote": "`google-auth-library`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/gcp/README.md, Config fields"
+    },
+    {
+      "group": "Google Cloud: config fields",
+      "feature": "A service account acts for a Workspace user through domain-wide delegation (Gmail sends as that mailbox)",
+      "leyyo": "exists",
+      "leyyoNote": "`subject`, in code only",
+      "nest": "package",
+      "nestNote": "`clientOptions.subject`. `google-auth-library`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/gcp/README.md, Acting for a Workspace user"
+    },
+    {
+      "group": "Google Cloud: config fields",
+      "feature": "The API key of a single service (Gemini) stays the driver's own option",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "per module by hand",
+      "source": "cloud-mono/workspaces/gcp/README.md, Config fields"
+    },
+    {
+      "group": "Google Cloud: checks and safety",
+      "feature": "A credentials JSON that is not an object is refused, and the error never shows it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.gcp.invalid-credentials` (cloud-t46)",
+      "nest": "absent",
+      "nestNote": "`JSON.parse` by hand; its error may be logged with the text",
+      "source": "cloud-mono/workspaces/gcp/README.md"
+    },
+    {
+      "group": "Google Cloud: checks and safety",
+      "feature": "A Workspace subject together with impersonation is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.gcp.subject-with-impersonation` (cloud-t49)",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/gcp/README.md"
+    },
+    {
+      "group": "Google Cloud: checks and safety",
+      "feature": "Plain `http://` token addresses inside a credentials JSON are refused off loopback, since a signed assertion goes there",
+      "leyyo": "exists",
+      "leyyoNote": "`token_uri`, `token_url`, `token_info_url`, `service_account_impersonation_url`; `leyyo.core.transport.refused`",
+      "nest": "unknown",
+      "nestNote": "whether the library checks them was not checked",
+      "source": "cloud-mono/workspaces/gcp/README.md"
+    },
+    {
+      "group": "Google Cloud: checks and safety",
+      "feature": "An auth that gives no token is a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.gcp.no-token`",
+      "nest": "absent",
+      "source": "cloud-mono/workspaces/gcp/src"
+    },
+    {
+      "group": "Google Cloud: auth and access tokens",
+      "feature": "An auth object for the Google SDK clients is built from the options",
+      "leyyo": "exists",
+      "leyyoNote": "`await gcpCredentials.authOf(options)` for `authClient`",
+      "nest": "package",
+      "nestNote": "`google-auth-library`, the library Leyyo delegates to, called directly by the team (not installed here)",
+      "source": "cloud-mono/workspaces/gcp/README.md, Auth and access tokens"
+    },
+    {
+      "group": "Google Cloud: auth and access tokens",
+      "feature": "An access token for REST calls on the same auth",
+      "leyyo": "exists",
+      "leyyoNote": "`gcpCredentials.bearerOf(auth)`",
+      "nest": "absent",
+      "nestNote": "`auth.getAccessToken()` in an axios interceptor, written by the team around the SDK",
+      "source": "cloud-mono/workspaces/gcp/README.md, Auth and access tokens"
+    },
+    {
+      "group": "Google Cloud: auth and access tokens",
+      "feature": "A Google SDK client renews its token a minute before the end, so a token endpoint that is down fails no call earlier",
+      "leyyo": "exists",
+      "leyyoNote": "`eagerRefreshThresholdMillis` set in `authOf`",
+      "nest": "package",
+      "nestNote": "the option of the library, set by hand; its default is five minutes",
+      "source": "cloud-mono/workspaces/gcp/README.md, Auth and access tokens"
+    },
+    {
+      "group": "Google Cloud: auth and access tokens",
+      "feature": "A request of a Google SDK client answered with 401 or 403 renews the token and goes once more",
+      "leyyo": "partial",
+      "leyyoNote": "`forceRefreshOnFailure` (cloud-t81); not covered: the last minute, a renewal that hangs, a refused token of a gRPC client, and an impersonated service account's credentials file (README)",
+      "nest": "package",
+      "nestNote": "the same option of the library, set by hand",
+      "source": "cloud-mono/workspaces/gcp/README.md, Auth and access tokens"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "rate-limit-graphql-headers": {
+    "kind": "same",
+    "why": "Both tell the caller its quota on every GraphQL answer and `Retry-After` on the refused one. The names differ: Leyyo sends the IETF draft's `RateLimit` and `RateLimit-Policy`, NestJS the older `X-RateLimit-*`. Leyyo also puts the retry time into the error.",
+    "verdict": "equal",
+    "source": "workspaces/rate-limit/README.md, nvl-t323"
+  },
+  "rate-limit-http": {
+    "kind": "same",
+    "why": "Both count by the caller's address in the memory of the process and refuse call 6 with 429 and `Retry-After`.",
+    "verdict": "equal",
+    "source": "workspaces/rate-limit/README.md, nvl-t322"
+  },
+  "rate-limit-forwarded-for": {
+    "kind": "same",
+    "why": "Neither trusts `X-Forwarded-For` without a trusted proxy, so a client that changes it gets no new budget. Leyyo holds this on gRPC too, where NestJS has no limit to test.",
+    "verdict": "equal",
+    "source": "workspaces/rate-limit/README.md, nvl-t334"
+  },
+  "rate-limit-per-address": {
+    "kind": "same",
+    "why": "Behind a trusted proxy both count HTTP and GraphQL by the forwarded address: Leyyo with a config key (`CALLER_IP_TRUSTED_PROXIES`), NestJS with `app.set('trust proxy', ...)` in the bootstrap (5 lines).",
+    "verdict": "equal",
+    "source": "workspaces/rate-limit/README.md, nvl-t331"
+  },
+  "rate-limit-per-process": {
+    "kind": "same",
+    "why": "Both keep the counters in the memory of the process by default, so N processes let a caller make N times the limit. Both name a shared store for it: Leyyo's own Redis counters, a community `ThrottlerStorage` on NestJS. Neither was run.",
+    "verdict": "equal",
+    "source": "workspaces/rate-limit/README.md, nvl-t330; Not measured"
+  },
+  "rate-limit-ws-two-connections": {
+    "kind": "same",
+    "why": "Both count the messages of two WebSocket connections of one address in one budget.",
+    "verdict": "equal",
+    "source": "workspaces/rate-limit/README.md, nvl-t329"
+  },
+  "rate-limit-window-end": {
+    "kind": "same",
+    "why": "Both answer again once the `Retry-After` they sent has passed. The rules differ and each `Retry-After` is true for its own: a fixed window from the first call on Leyyo, a block from the refused call on NestJS.",
+    "verdict": "equal",
+    "source": "workspaces/rate-limit/README.md, nvl-t335, nvl-t336"
+  },
+  "rate-limit-refusal-log": {
+    "kind": "same",
+    "why": "Neither writes a log line for a refused call, on any transport.",
+    "verdict": "equal",
+    "source": "workspaces/rate-limit/README.md, nvl-t326"
+  },
+  "rate-limit-graphql-status": {
+    "kind": "design",
+    "why": "On Leyyo the limit is middleware of the call and its error keeps its class and status on every transport, so GraphQL answers HTTP 429 with the error's name. On NestJS the documented GraphQL guard throws inside the resolver and Apollo answers HTTP 200 with `INTERNAL_SERVER_ERROR`, so a client cannot tell a limit from a broken server.",
+    "verdict": "leyyo",
+    "source": "workspaces/rate-limit/README.md, Call 6, per transport; nvl-t323"
+  },
+  "rate-limit-websocket": {
+    "kind": "design",
+    "why": "Leyyo answers the refused message with an `error` frame that carries the error's name, 429 and the retry time. NestJS's documented WebSocket guard ends in the gateway's default `Internal server error`, which names neither the limit nor a time.",
+    "verdict": "leyyo",
+    "source": "workspaces/rate-limit/README.md, nvl-t324"
+  },
+  "rate-limit-grpc": {
+    "kind": "design",
+    "why": "Leyyo's one limiter runs on every transport, so gRPC refuses with `RESOURCE_EXHAUSTED` and the retry time. The throttler's documentation has no guard for gRPC: the documented application does not limit it, and the stock guard put there refuses as `UNKNOWN` with one budget for all callers.",
+    "verdict": "leyyo",
+    "source": "workspaces/rate-limit/README.md, nvl-t325, nvl-t338"
+  },
+  "rate-limit-proxy-websocket": {
+    "kind": "design",
+    "why": "Leyyo reads the caller's address once for every transport (`@leyyo/caller-ip`), on WebSocket from the forwarded address of the upgrade request. NestJS's documented WebSocket guard reads the socket's address, which behind a proxy is the proxy's, so every caller shares one budget.",
+    "protects": "One client behind a proxy cannot use up the limit of every other client.",
+    "verdict": "leyyo",
+    "source": "workspaces/rate-limit/README.md, What one budget covers; nvl-t332, nvl-t333"
+  },
+  "rate-limit-app-guard-alone": {
+    "kind": "design",
+    "why": "Leyyo's limiter added once for the application limits every call on the four transports. NestJS's first recipe, `ThrottlerGuard` as `APP_GUARD`, reads `req.ip` of an HTTP request: on GraphQL every call fails with a `TypeError` and gRPC is not limited, until a guard per transport is written.",
+    "verdict": "leyyo",
+    "source": "workspaces/rate-limit/README.md, The NestJS recipes outside HTTP; nvl-t337"
+  },
+  "rate-limit-code": {
+    "kind": "design",
+    "why": "Leyyo's limit is one middleware for every transport: 7 lines. On NestJS the module and the HTTP guard are 4 lines, and the two guards its documentation writes for GraphQL and WebSocket are 60 more; gRPC stays without a limit. So the shorter side also covers more.",
+    "verdict": "leyyo",
+    "source": "workspaces/rate-limit/README.md, Code"
+  }
+}

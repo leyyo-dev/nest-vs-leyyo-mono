@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-db-down",
-  "version": "1.0.8",
+  "name": "@leyyo/vs-nest-db-down",
+  "version": "1.0.9",
   "private": true,
   "description": "The database down, NestJS next to Leyyo: down at start, readiness, recovery, a slow database, shutdown (nvl-57)",
   "keywords": [
@@ -14,13 +14,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/db-down/suite"
   },
   "license": "ISC",
@@ -37,7 +37,7 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@types/pg": "^8.23.1",
     "pg": "^8.23.1"
   }

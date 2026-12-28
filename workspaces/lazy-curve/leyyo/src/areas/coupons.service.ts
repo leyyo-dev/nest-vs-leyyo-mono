@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import { customAlphabet } from 'nanoid';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** Discount coupons, their codes made with nanoid. */
 @Fqn(FQN)

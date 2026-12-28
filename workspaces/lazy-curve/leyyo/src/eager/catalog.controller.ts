@@ -3,7 +3,7 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { CatalogService } from '../areas/catalog.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** `GET /eager/catalog`: the catalog area (graphql). Imported at start with its service and the package. */
 @Controller({ path: '/eager/catalog' })

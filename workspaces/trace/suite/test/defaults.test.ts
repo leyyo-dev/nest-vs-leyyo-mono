@@ -119,7 +119,7 @@ describe('a 500 in production, the documented defaults', () => {
           status: 500,
           time: 0,
           correlation: GIVEN_ID,
-          services: ['nest-vs-leyyo-trace-leyyo'],
+          services: ['vs-nest-trace-leyyo'],
         },
       );
       assert.deepEqual(internalsIn(t.text), []);

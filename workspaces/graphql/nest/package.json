@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-graphql-nest",
-  "version": "1.0.2",
+  "name": "@leyyo/vs-nest-graphql-nest",
+  "version": "1.0.3",
   "private": true,
   "description": "GraphQL: the NestJS application of the topic",
   "keywords": [
@@ -12,13 +12,13 @@
     "x-nest-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/graphql/nest"
   },
   "license": "ISC",
@@ -38,7 +38,7 @@
   "dependencies": {
     "@apollo/server": "^5.5.2",
     "@as-integrations/express5": "^1.1.2",
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@nestjs/apollo": "^14.3.0",
     "@nestjs/common": "^12.7.6",
     "@nestjs/core": "^12.7.6",

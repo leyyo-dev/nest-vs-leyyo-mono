@@ -49,14 +49,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-trace-leyyo
+# @leyyo/vs-nest-trace-leyyo
 
 A 500 in production: the Leyyo application of the topic, on the `node:http` server, with the JSON
 log that is its default.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-trace-leyyo
-npm start -w @leyyo/nest-vs-leyyo-trace-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-trace-leyyo
+npm start -w @leyyo/vs-nest-trace-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 `OrdersController` hands a checkout to `OrderService`, which reserves the bike in `StockStore`.

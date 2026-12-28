@@ -1,0 +1,101 @@
+{
+  "nightly-job-pod-dies": {
+    "kind": "chosen",
+    "why": "NestJS as documented runs the job on every pod, so each night writes two reports and the copy of the pod that lives is the spare. Leyyo runs the night once across the pods; when that pod is killed the run is not started again unless the job says `delivery: 'at-least-once'`, and the lost run is closed as `abandoned` with a warning.",
+    "buys": "No job runs a second time from the start unless it says it may: no report mailed twice, no payout sent twice.",
+    "decision": "workspaces/nightly-job/README.md, Left as it is, on purpose (decided 2026-12-26, nvl-1042)",
+    "sameWork": "against NestJS on `@nestjs/locks` (one run a night): lost on both by default; Leyyo closes the record as `abandoned` and logs a warning, on the package nothing is logged and the times of the next 20 to 30 s are skipped too",
+    "sameWorkAhead": "leyyo",
+    "verdict": "none",
+    "verdictWhy": "The NestJS report is delivered only because every pod runs every night; once NestJS runs the night once, it is lost there too.",
+    "source": "workspaces/nightly-job/README.md, A pod that dies in the run; Left as it is, on purpose; nvl-t587, nvl-t589, nvl-t1114, nvl-t1115",
+    "protects": "The night is claimed once in the shared store and a dead run is never started again by itself, so a job that cannot run twice (a mail, a payout) does not. The lost run is closed as `abandoned` with a warning, so the loss is seen."
+  },
+  "nightly-job-setup-cost": {
+    "kind": "more-work",
+    "why": "The Leyyo setup of the row is the one for several pods: a shared store that claims each night once and keeps every run, and a lock store against a run on a run. `@nestjs/schedule` alone has no store and runs the job on every pod. For one pod Leyyo needs no table either, but its memory store asks for one stated reason in production.",
+    "buys": "One run a night across the pods, a record of every run, no overlap across the pods, and the takeover and missed-night options.",
+    "sameWork": "once across the pods and no run on a run, on `@nestjs/locks`: nothing more vs +50 lines and a migration: `postgres-lock.store.ts` 45 (the package has no store but the one in memory), the job 12 → 15 (two decorators), `main.ts` 12 → 14; one package more",
+    "sameWorkAhead": "leyyo",
+    "verdict": "none",
+    "verdictWhy": "One package without a table is a job on every pod; with one run a night on both sides NestJS needs a store the team writes. For a service with one pod NestJS has less to set up.",
+    "source": "workspaces/nightly-job/README.md, Code counted; Where NestJS is ahead or equal; nvl-t583 to nvl-t585, nvl-t1067",
+    "protects": "The record store holds the claim of each scheduled time and every run; the lock store keeps two runs of one job apart across the pods. Without them every pod runs every job, and a long run is started again on top of itself."
+  },
+  "nightly-job-forgotten-store": {
+    "kind": "more-work",
+    "why": "Both refuse to start in production with the store in memory and name the way out. Leyyo's way out asks for a reason and repeats it in a warning on every pod, and under `test` the forgotten store is a developer warning; `allowInMemoryStorage: true` of `@nestjs/locks` takes no reason and writes no line, and under `test` the package writes a `LOG` line. The reason is a statement: nothing counts the pods on either side.",
+    "verdict": "equal",
+    "source": "workspaces/nightly-job/README.md, Once a night on two pods; nvl-t585, nvl-t1068",
+    "buys": "The exception to the refusal stays visible in the log of every start, with why it was made.",
+    "verdictWhy": "The refusal is the same; Leyyo also keeps the stated reason in sight, which cannot be checked on either side."
+  },
+  "nightly-job-instant": {
+    "kind": "same",
+    "why": "Both time the pattern in the job's time zone through a cron library (cron under `@Cron`, croner on Leyyo), and both run once on the night without a 02:00 and once on the night with two.",
+    "verdict": "equal",
+    "source": "workspaces/nightly-job/README.md, The time zone and the clock change; nvl-t582, nvl-t595"
+  },
+  "nightly-job-mistyped-zone": {
+    "kind": "more-work",
+    "why": "Both check the time zone at the start and stop. Leyyo's error names the job and the value (`Job TypoReportScheduler has an unknown time zone: Europe/Istanbull`); `CronError: Invalid timezone.` names neither.",
+    "verdict": "equal",
+    "source": "workspaces/nightly-job/README.md, The time zone and the clock change; nvl-t594",
+    "buys": "The developer sees which job and which value to correct.",
+    "verdictWhy": "Both stop the start; Leyyo's message also says where the mistake is."
+  },
+  "nightly-job-failed-night": {
+    "kind": "more-work",
+    "why": "Both catch the error of the job, log it and keep the process up. Leyyo also writes a `failed` record of the run with the error's name and message into its store; `@nestjs/schedule` keeps nothing.",
+    "verdict": "equal",
+    "source": "workspaces/nightly-job/README.md, What is kept and what is logged; nvl-t592",
+    "buys": "A failed night can be found later without the logs.",
+    "verdictWhy": "The same line and the same process up; Leyyo also keeps the failed run as a record."
+  },
+  "nightly-job-documented": {
+    "kind": "same",
+    "why": "Both write one report on two pods at the due instant: Leyyo with `SchedulerRecords` and `LockRecords`, NestJS with `@OnOneInstance()` of `@nestjs/locks` over a PostgreSQL store the team writes.",
+    "verdict": "equal",
+    "source": "workspaces/nightly-job/README.md, Once a night on two pods; nvl-t582, nvl-t1113"
+  },
+  "nightly-job-takeover": {
+    "kind": "design",
+    "why": "A Leyyo run writes a heartbeat into the shared store, so another pod sees a dead run and, with `delivery: 'at-least-once'`, runs the night again. `@nestjs/locks` holds a lease but keeps no run: the night is lost without a line, and the dead pod's lease skips the times of the next 20 to 30 s.",
+    "verdict": "leyyo",
+    "source": "workspaces/nightly-job/README.md, A pod that dies in the run; nvl-t588, nvl-t1114, nvl-t1115"
+  },
+  "nightly-job-lock-store": {
+    "kind": "design",
+    "why": "Leyyo's lock store is a package (`LockRecords` on any record store, `LockCache` on Redis). `@nestjs/locks` ships only a store in memory and a `LockStore` interface: the team writes the PostgreSQL store and its migration, and the first version of the sample's store had a defect that only the package's contract cases found.",
+    "verdict": "leyyo",
+    "source": "workspaces/nightly-job/README.md, On `@nestjs/locks`, the official package; nvl-t1067"
+  },
+  "nightly-job-misfire": {
+    "kind": "design",
+    "why": "Leyyo's store keeps the last planned time of a job, so `misfirePolicy: 'run-once'` runs the latest missed time at the start, on one pod. `@Cron` keeps nothing between two starts, and `@nestjs/locks` adds no such option. By default both skip the missed time.",
+    "verdict": "leyyo",
+    "source": "workspaces/nightly-job/README.md, A night missed while every pod was down; nvl-t590, nvl-t1116"
+  },
+  "nightly-job-overlap": {
+    "kind": "more-work",
+    "why": "Both hold a lock across the pods while a run lasts and skip the times in between: Leyyo by default (`scheduler:running:<job>`), NestJS with `@WithoutOverlapping()` of `@nestjs/locks`. Leyyo records each skipped time as `skipped`, `overlap`; the package writes a `DEBUG` line that is not kept.",
+    "verdict": "equal",
+    "source": "workspaces/nightly-job/README.md, A run longer than its interval; nvl-t591, nvl-t1071",
+    "buys": "The skipped times are in the history of the job.",
+    "verdictWhy": "One run at a time on both; Leyyo also records each skipped time."
+  },
+  "nightly-job-record": {
+    "kind": "design",
+    "why": "Leyyo writes every run into its store (pod, trigger, planned time, duration, status) and logs an info line when it ends. `@nestjs/schedule` logs nothing for a night that went well and keeps nothing.",
+    "verdict": "leyyo",
+    "source": "workspaces/nightly-job/README.md, What is kept and what is logged; nvl-t593"
+  },
+  "nightly-job-code": {
+    "kind": "design",
+    "why": "The Leyyo job is a class and five lines of setup, and its stores are packages, so the 32 lines already run once across the pods. The 48 lines of NestJS run on every pod; one run across the pods is more code on top.",
+    "sameWork": "once across the pods: nothing more vs +23 lines: `night-claim.service.ts` 15, the job 12 → 19, the module +1; and a migration for the claims table",
+    "sameWorkAhead": "leyyo",
+    "verdict": "leyyo",
+    "source": "workspaces/nightly-job/README.md, Code counted; nvl-t582, nvl-t583"
+  }
+}

@@ -1,6 +1,6 @@
 import { Field, Fqn } from '@leyyo/core';
 import { CanView } from '@leyyo/security';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** A customer as the shop shows it. */
 @Fqn(FQN.of('Customer'))

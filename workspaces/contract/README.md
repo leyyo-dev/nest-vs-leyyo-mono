@@ -7,7 +7,7 @@ over HTTP on localhost. Part A counts what each side writes for the API and its 
 a change costs. Part B changes the server three ways and leaves the client as it was built.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-contract
+npm test -w @leyyo/vs-nest-contract
 ```
 
 It needs no container.
@@ -282,7 +282,7 @@ Since `@leyyo/core` 2.0.165 the Leyyo answer no longer lists the services the er
 (`services`, both services until 2.0.164): the caller of the desk is a plain HTTP caller, the desk
 is one for the stock service, and nothing is trusted by default. The caller keeps the correlation
 id and finds the chain in the logs with it. With `SERVER_IS_BAGGAGE_TRUSTED=true` on both
-processes the same answer carries `"services":["nest-vs-leyyo-contract-leyyo","nest-vs-leyyo-contract-leyyo"]`
+processes the same answer carries `"services":["vs-nest-contract-leyyo","vs-nest-contract-leyyo"]`
 again (asserted in nvl-t151; `PROPAGATION_TRUSTED_KINDS=http` gives the same, tried by hand); the
 variable then trusts every HTTP caller of that server, so it belongs on services behind a gateway.
 

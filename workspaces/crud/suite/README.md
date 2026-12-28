@@ -41,14 +41,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-crud
+# @leyyo/vs-nest-crud
 
 A CRUD endpoint and its changes: the suite of the topic. It builds both applications, starts
 their entry points from `dist/` as processes, runs `tsc` on the variants that must not compile
 and runs the two generators in an empty folder.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-crud
+npm test -w @leyyo/vs-nest-crud
 ```
 
 It needs no container.

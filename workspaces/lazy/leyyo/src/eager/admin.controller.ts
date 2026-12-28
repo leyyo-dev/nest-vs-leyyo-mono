@@ -3,7 +3,7 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { AdminService } from '../admin/admin.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** `GET /eager/admin`: the bikes as a spreadsheet. Eager: imported at start with its service and the package. */
 @Controller({ path: '/eager/admin' })

@@ -42,13 +42,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-cqrs-leyyo
+# @leyyo/vs-nest-cqrs-leyyo
 
 In-process events: the Leyyo application of the topic: Leyyo on the `node:http` server, memory stores.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-cqrs-leyyo
-npm start -w @leyyo/nest-vs-leyyo-cqrs-leyyo   # PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-cqrs-leyyo
+npm start -w @leyyo/vs-nest-cqrs-leyyo   # PORT, 8040 by default
 ```
 
 The suite of the topic, `../suite`, runs it next to the other framework's application.

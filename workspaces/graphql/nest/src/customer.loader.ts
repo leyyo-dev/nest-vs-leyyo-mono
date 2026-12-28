@@ -1,5 +1,5 @@
 import DataLoader from 'dataloader';
-import type { CustomerRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { CustomerRecord } from '@leyyo/vs-nest-shared';
 import type { OrderStore } from './order-store.ts';
 
 /** The loaders of one request, created by the GraphQL context factory for every request. */

@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import { promisify, stripVTControlCharacters } from 'node:util';
-import type { ShopApp, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp, ShopReply } from '@leyyo/vs-nest-shared/testing';
 import { folderOf, freePort, start, type Package, type Side } from './apps.ts';
 
 /**

@@ -48,13 +48,13 @@
 
 🟥 x-bare-app x-mr-child
 
-# @leyyo/nest-vs-leyyo-sdk-leyyo-inventory
+# @leyyo/vs-nest-sdk-leyyo-inventory
 
 The Leyyo inventory service of the Velo bike shop: it serves the contract its SDK package publishes, in four versions, and relays to another inventory.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-sdk-leyyo-inventory   # after the SDK package
-npm start -w @leyyo/nest-vs-leyyo-sdk-leyyo-inventory       # dist/server.v1.main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-sdk-leyyo-inventory   # after the SDK package
+npm start -w @leyyo/vs-nest-sdk-leyyo-inventory       # dist/server.v1.main.js; PORT, 8040 by default
 ```
 
 | Entry points (`src/*.main.ts`)                       | What it is                                  |

@@ -49,13 +49,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-websocket-leyyo
+# @leyyo/vs-nest-websocket-leyyo
 
 WebSocket: the Leyyo application of the topic: Leyyo on the `node:http` server, memory stores.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-websocket-leyyo
-npm start -w @leyyo/nest-vs-leyyo-websocket-leyyo   # PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-websocket-leyyo
+npm start -w @leyyo/vs-nest-websocket-leyyo   # PORT, 8040 by default
 ```
 
 The suite of the topic, `../suite`, runs it next to the other framework's application.

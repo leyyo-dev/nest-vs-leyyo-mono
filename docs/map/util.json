@@ -1,0 +1,2453 @@
+{
+  "area": "Utilities",
+  "summary": "Small building blocks an application and the other Leyyo packages share: one retry, circuit breakers, called services defined once, error envelopes, masked ids, collections, UTC dates, UUIDs, HTML stripping and utility types. Most wrap a well-known library and add the platform's errors, logger and checks; NestJS has an official resilience package with stages Leyyo lacks (bulkhead, fallback, outbound rate limit).",
+  "features": [
+    {
+      "group": "Retry: running a work again",
+      "feature": "A piece of async work is run again while it fails, up to a set number of extra tries, and the last error is thrown",
+      "leyyo": "exists",
+      "leyyoNote": "`retryTool.run(work, { times })`",
+      "nest": "exists",
+      "nestNote": "`RetryPolicy` / `ResilienceService.create({ retry })`, `execute(fn)`; `attempts` counts the first try too. @nestjs/resilience 1.0.0",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "The work is told which try it is on",
+      "leyyo": "exists",
+      "leyyoNote": "`work(attempt)`",
+      "nest": "exists",
+      "nestNote": "`AttemptContext.attempt` given to `execute(fn)`. @nestjs/resilience 1.0.0",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "One retry implementation is shared by HTTP, gRPC, brokers, queues and SQL, so every area waits and aborts the same way",
+      "leyyo": "exists",
+      "leyyoNote": "each area passes its options to `retryTool`",
+      "nest": "partial",
+      "nestNote": "the policies of `@nestjs/resilience` wrap any call, but `@nestjs/axios`, `@nestjs/typeorm` (`retryAttempts`) and `@nestjs/microservices` keep their own retries",
+      "source": "util-mono/docs/use-cases.md, One retry for the whole platform"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "The wait doubles before each further try",
+      "leyyo": "exists",
+      "leyyoNote": "`isBackoff`, `true` by default",
+      "nest": "exists",
+      "nestNote": "`backoff.factor`, 2 by default",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "Doubling can be switched off for a constant wait",
+      "leyyo": "exists",
+      "leyyoNote": "`isBackoff: false`",
+      "nest": "exists",
+      "nestNote": "`backoff.factor: 1`",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "The first wait has a default, so a retry without options does not hammer the service",
+      "leyyo": "exists",
+      "leyyoNote": "100 ms (`retryTool.defaultDelayMs`)",
+      "nest": "exists",
+      "nestNote": "200 ms (`backoff.delay`)",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A doubled wait stops growing at a limit",
+      "leyyo": "exists",
+      "leyyoNote": "`maxDelayMs`, 30 000 ms by default",
+      "nest": "exists",
+      "nestNote": "`backoff.maxDelay`, 30 s by default",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "Waits are spread at random by default (full jitter), so callers that failed together do not come back together",
+      "leyyo": "exists",
+      "leyyoNote": "`jitter: 'full'` is the default",
+      "nest": "exists",
+      "nestNote": "`backoff.jitter: 'full'` is the default",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "Jitter can be switched off for an exact wait",
+      "leyyo": "exists",
+      "leyyoNote": "`jitter: 'none'`",
+      "nest": "exists",
+      "nestNote": "`jitter: 'none'`",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "Jitter can be a share around the computed wait (plus or minus 20 %, as the gRPC connection backoff does)",
+      "leyyo": "exists",
+      "leyyoNote": "`jitter: 0.2`",
+      "nest": "absent",
+      "nestNote": "the modes are `full`, `equal` and `none`; a share needs a `backoff` function. @nestjs/resilience 1.0.0, BackoffOptions",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "An unknown jitter value is refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.retry.invalid-options`",
+      "nest": "unknown",
+      "nestNote": "the package has an option error class (`errors/option.error.d.ts`); which values it refuses was not checked",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "The source of randomness can be replaced, so tests get fixed waits",
+      "leyyo": "exists",
+      "leyyoNote": "`random` of the run options",
+      "nest": "absent",
+      "nestNote": "no such option in `RetryOptions` or `BackoffOptions`; a test passes a `backoff` function instead",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A caller decides which errors are worth another try",
+      "leyyo": "exists",
+      "leyyoNote": "`isRetryable(e)`",
+      "nest": "exists",
+      "nestNote": "`retryIf(error, attempt)`",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A wait the server asks for replaces the computed wait",
+      "leyyo": "exists",
+      "leyyoNote": "`waitOf(e)`",
+      "nest": "partial",
+      "nestNote": "`backoff` may be a function of the attempt and the error, so the team reads the header there; no option for it",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A `Retry-After` value is parsed: seconds, fractions of a second, or an HTTP date",
+      "leyyo": "exists",
+      "leyyoNote": "`retryTool.afterOf(value)`",
+      "nest": "absent",
+      "nestNote": "no parser in the package (no `Retry-After` reader in its `.d.ts` files); it only writes the header for an open breaker",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A date of `Retry-After` that has already passed means no wait",
+      "leyyo": "exists",
+      "leyyoNote": "`afterOf` answers 0",
+      "nest": "absent",
+      "nestNote": "no parser",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "An unreadable `Retry-After` is ignored and the computed wait applies",
+      "leyyo": "exists",
+      "leyyoNote": "`afterOf` answers `undefined`",
+      "nest": "absent",
+      "nestNote": "no parser",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A wait the server asks for is never jittered",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "a `backoff` function returns the wait; whether jitter is applied to it was not checked",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A wait the server asks for that is longer than the limit ends the tries at once, so a caller never sleeps for minutes",
+      "leyyo": "exists",
+      "leyyoNote": "compared with `maxDelayMs` (util-t162)",
+      "nest": "absent",
+      "nestNote": "nothing compares a server wait with `maxDelay`; the `backoff` function would do it by hand",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A negative or `NaN` wait from the server is ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`waitOf` values that are no number of 0 or more",
+      "nest": "partial",
+      "nestNote": "a negative number from the `backoff` function means no wait; `NaN` was not checked",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "An abort signal ends a wait between tries at once",
+      "leyyo": "exists",
+      "leyyoNote": "`signal` of the run options",
+      "nest": "exists",
+      "nestNote": "`ExecuteOptions.signal` aborts in-flight attempts, backoff and queue waits",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A signal already aborted before the first try stops the work from running at all",
+      "leyyo": "exists",
+      "leyyoNote": "throws `signal.reason`",
+      "nest": "unknown",
+      "nestNote": "the `.d.ts` says the signal cancels the execution; the already-aborted case was not checked",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "The caller chooses which error an abort throws",
+      "leyyo": "exists",
+      "leyyoNote": "`aborted(e)`; the last error by default",
+      "nest": "absent",
+      "nestNote": "no such option in `ExecuteOptions`",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A callback hears every failed try that will be tried again, with the try, the error and the wait",
+      "leyyo": "exists",
+      "leyyoNote": "`onRetry({ attempt, error, delayMs })`",
+      "nest": "exists",
+      "nestNote": "`ResilienceRetryEvent` on `ResilienceEvents.events$` and the `nestjs:resilience:retry` diagnostics channel",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "No retry is reported when the signal aborted during the try",
+      "leyyo": "exists",
+      "leyyoNote": "util-t168",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A retry callback that throws never replaces the error of the work",
+      "leyyo": "exists",
+      "leyyoNote": "an `isRetryable` that throws counts as `false`, a `waitOf` that throws as `undefined`, an `onRetry` that throws is skipped; each is logged at `warn` (util-t166)",
+      "nest": "unknown",
+      "nestNote": "not stated in the `.d.ts` files",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "Every wait is capped at the longest Node.js timer (2 147 483 647 ms), since a longer one would fire after 1 ms",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "`utils/timers.util` exists; the cap was not checked",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A first wait of 0 stays 0 at every try",
+      "leyyo": "exists",
+      "leyyoNote": "`delayMs: 0`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "Retry options are checked: counts and waits must be whole numbers of 0 or more",
+      "leyyo": "exists",
+      "leyyoNote": "`retryTool.check(options)`, `leyyo.util.retry.invalid-options`",
+      "nest": "partial",
+      "nestNote": "options are checked by the package (`OptionError`); the exact rules were not read",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "The wait after a given try can be computed without running anything",
+      "leyyo": "exists",
+      "leyyoNote": "`retryTool.delayOf(options, n, random?)`",
+      "nest": "absent",
+      "nestNote": "`utils/backoff.util` is not exported from the package index",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A plain wait that an abort ends early without an error",
+      "leyyo": "exists",
+      "leyyoNote": "`retryTool.wait(ms, signal?)`",
+      "nest": "absent",
+      "nestNote": "not exported; `setTimeout` of `node:timers/promises` rejects on abort",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "Total tries may be unlimited, until a signal aborts",
+      "leyyo": "absent",
+      "leyyoNote": "`times` is a whole number",
+      "nest": "exists",
+      "nestNote": "`attempts: Infinity`. @nestjs/resilience 1.0.0, RetryOptions",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "The growth factor of the backoff can be chosen (not only doubling)",
+      "leyyo": "absent",
+      "leyyoNote": "doubling or constant only",
+      "nest": "exists",
+      "nestNote": "`backoff.factor`",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "Equal jitter: half the computed wait plus a random half",
+      "leyyo": "absent",
+      "leyyoNote": "`'full'`, `'none'` or a share",
+      "nest": "exists",
+      "nestNote": "`backoff.jitter: 'equal'`",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "A call that succeeded with a bad result (a 503 returned without throwing) can be tried again",
+      "leyyo": "absent",
+      "leyyoNote": "only thrown errors are tried again",
+      "nest": "exists",
+      "nestNote": "`retryOnResult(result, attempt)` for `execute()`",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "Client errors (4xx except 408 and 429) are not tried again by default",
+      "leyyo": "partial",
+      "leyyoNote": "every error is retryable by default except a `DeveloperError`; the HTTP client of leyyo/http-mono sets its own list",
+      "nest": "exists",
+      "nestNote": "`isClientError()` is the default of `retryIf`",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "Durations can be written as text such as `\"30s\"` or `\"15m\"`",
+      "leyyo": "absent",
+      "leyyoNote": "whole milliseconds, with the unit in the option name (`delayMs`)",
+      "nest": "exists",
+      "nestNote": "`Duration` type",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: running a work again",
+      "feature": "Retries work on RxJS Observables, not only promises",
+      "leyyo": "absent",
+      "leyyoNote": "promises only",
+      "nest": "exists",
+      "nestNote": "`ResiliencePolicy.executeObservable()`",
+      "source": "util-mono/workspaces/retry/README.md"
+    },
+    {
+      "group": "Retry: on service methods",
+      "feature": "A decorator tries an async method of any injectable service again",
+      "leyyo": "exists",
+      "leyyoNote": "`@Retryable({ times, delayMs, ... })`",
+      "nest": "partial",
+      "nestNote": "`@Retry()` works on entrypoints only (controllers, resolvers, gateways, message handlers); inside a service the team calls a policy object by hand. @nestjs/resilience 1.0.0, resilience.service.d.ts",
+      "source": "util-mono/workspaces/retry/README.md, On service methods"
+    },
+    {
+      "group": "Retry: on service methods",
+      "feature": "The decorator lists the error classes worth another try, subclasses included",
+      "leyyo": "exists",
+      "leyyoNote": "`retryOn: [ServiceUnavailableError]`",
+      "nest": "partial",
+      "nestNote": "a `retryIf` function; no list of classes",
+      "source": "util-mono/workspaces/retry/README.md, On service methods"
+    },
+    {
+      "group": "Retry: on service methods",
+      "feature": "A class list and a predicate can be combined; both must agree",
+      "leyyo": "exists",
+      "leyyoNote": "`retryOn` with `isRetryable`",
+      "nest": "partial",
+      "nestNote": "one `retryIf` function",
+      "source": "util-mono/workspaces/retry/README.md, On service methods"
+    },
+    {
+      "group": "Retry: on service methods",
+      "feature": "A mistake of the code (a developer error) is never tried again, whatever the options say",
+      "leyyo": "exists",
+      "leyyoNote": "`DeveloperError` is excluded (util-t201)",
+      "nest": "absent",
+      "nestNote": "no such error class; a `TypeError` is retried unless `retryIf` filters it",
+      "source": "util-mono/workspaces/retry/README.md, On service methods"
+    },
+    {
+      "group": "Retry: on service methods",
+      "feature": "Every repeated try of a decorated method is logged as a warning with the method, the try and the wait",
+      "leyyo": "exists",
+      "leyyoNote": "`tried again` on the class logger",
+      "nest": "absent",
+      "nestNote": "nothing is logged per try (nvl-t1091); a listener of `ResilienceEvents` would log it",
+      "source": "vs-nest-mono/workspaces/hung-downstream/README.md, Retries"
+    },
+    {
+      "group": "Retry: on service methods",
+      "feature": "Wrong retry options on a decorator fail when the class is defined, not at the first failure in production",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "when `@Retry()` options are checked was not read",
+      "source": "util-mono/workspaces/retry/README.md, On service methods"
+    },
+    {
+      "group": "Retry: on service methods",
+      "feature": "A retry decorator on a method that returns no promise fails at its first call with a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.retry.not-async`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "util-mono/workspaces/retry/README.md, On service methods"
+    },
+    {
+      "group": "Retry: on service methods",
+      "feature": "A retry on an entrypoint is skipped where the protocol says repeating is unsafe (HTTP POST, GraphQL mutations) unless the handler is declared idempotent",
+      "leyyo": "partial",
+      "leyyoNote": "`@Retryable` does not know the transport; the HTTP client of leyyo/http-mono refuses a retry of a `POST` (`leyyo.http.client.unsafe-retry`)",
+      "nest": "exists",
+      "nestNote": "`@Retry({ idempotent })`: only GET, HEAD, OPTIONS and GraphQL queries by default, with a start warning for a POST handler (nvl-t1091)",
+      "source": "vs-nest-mono/workspaces/hung-downstream/README.md, Retries"
+    },
+    {
+      "group": "Retry: on service methods",
+      "feature": "A retry inherited from a class or a preset can be switched off on one method",
+      "leyyo": "absent",
+      "leyyoNote": "no class-level `@Retryable`",
+      "nest": "exists",
+      "nestNote": "`@Retry(false)`",
+      "source": "util-mono/workspaces/retry/README.md, On service methods"
+    },
+    {
+      "group": "Retry: on service methods",
+      "feature": "A retry decorator can be put on a whole class",
+      "leyyo": "absent",
+      "leyyoNote": "methods only",
+      "nest": "exists",
+      "nestNote": "`EntrypointDecorator` is a method and class decorator",
+      "source": "util-mono/workspaces/retry/README.md, On service methods"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "When calls to a service fail too often, the next calls fail at once instead of waiting on a service that is down",
+      "leyyo": "exists",
+      "leyyoNote": "`circuits.of(name, options).run(work)`",
+      "nest": "exists",
+      "nestNote": "`CircuitBreakerPolicy`, `circuitBreaker` of a preset",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A refused call fails with a named error that answers 503",
+      "leyyo": "exists",
+      "leyyoNote": "`CircuitOpenError`, a `ServiceUnavailableError`",
+      "nest": "exists",
+      "nestNote": "`CircuitOpenError`, mapped to 503 (`mapErrors`, on by default)",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The error of an open circuit says when a trial call will be let through",
+      "leyyo": "exists",
+      "leyyoNote": "`retryAfterMs` in the error params and message",
+      "nest": "exists",
+      "nestNote": "`CircuitOpenError.retryAfterMs`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A 503 of an open circuit carries a `Retry-After` header",
+      "leyyo": "absent",
+      "leyyoNote": "not found in util-circuit; the milliseconds are in the error params only",
+      "nest": "exists",
+      "nestNote": "`describeResilienceError().retryAfter` (nvl-t1092)",
+      "source": "vs-nest-mono/workspaces/hung-downstream/README.md, Circuit breaker"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The circuit opens on the share of failures among the last N calls (a count-based sliding window, as Resilience4j)",
+      "leyyo": "exists",
+      "leyyoNote": "`failureRate` 0.5, `windowSize` 20",
+      "nest": "exists",
+      "nestNote": "`failureRateThreshold` 50, `slidingWindow: { type: 'count', size: 20 }`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The failure share can be counted over a window of time instead of a number of calls",
+      "leyyo": "absent",
+      "leyyoNote": "count-based only",
+      "nest": "exists",
+      "nestNote": "`slidingWindow: { type: 'time', size }`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The share does not count until a minimum number of calls was seen, so one early failure does not open the circuit",
+      "leyyo": "exists",
+      "leyyoNote": "`minimumCalls`, 10 by default",
+      "nest": "exists",
+      "nestNote": "`minimumCalls`, 10 by default",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "An open circuit stays open for a set time",
+      "leyyo": "exists",
+      "leyyoNote": "`openMs`, 30 000 by default",
+      "nest": "exists",
+      "nestNote": "`openDuration`, 30 s by default",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "After the open time a few trial calls go through and the others still fail at once, so a service that just came back is not flooded",
+      "leyyo": "exists",
+      "leyyoNote": "`halfOpenCalls`, 3 by default",
+      "nest": "exists",
+      "nestNote": "`halfOpenMaxCalls`, 1 by default",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The outcome of the trial calls closes the circuit or opens it again",
+      "leyyo": "exists",
+      "leyyoNote": "by their failure share",
+      "nest": "exists",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The three states are named `closed`, `open`, `half-open` and can be read",
+      "leyyo": "exists",
+      "leyyoNote": "`circuit.state`",
+      "nest": "exists",
+      "nestNote": "`CircuitBreakerPolicy.state`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "An open circuit whose time is up shows as half-open without a timer running",
+      "leyyo": "exists",
+      "leyyoNote": "computed when `state` is read",
+      "nest": "exists",
+      "nestNote": "\"checked lazily on the next call or `state` read\"",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "Only listed error classes count as failures; the others are ignored, not counted as successes",
+      "leyyo": "exists",
+      "leyyoNote": "`failOn: [ServiceUnavailableError]`",
+      "nest": "partial",
+      "nestNote": "a `recordIf` function; no list of classes",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A predicate decides whether an error counts as a failure",
+      "leyyo": "exists",
+      "leyyoNote": "`isFailure(e)`",
+      "nest": "exists",
+      "nestNote": "`recordIf(error)`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "Client errors (4xx except 408 and 429) do not open the circuit by default",
+      "leyyo": "partial",
+      "leyyoNote": "every error counts by default; `failOn` or `isFailure` narrows it",
+      "nest": "exists",
+      "nestNote": "`isClientError()` is the default of `recordIf`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A call its caller aborted is not counted as a failure",
+      "leyyo": "absent",
+      "leyyoNote": "not stated in the README or the types",
+      "nest": "exists",
+      "nestNote": "CircuitBreakerPolicy doc comment",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "One circuit per name is shared in the whole process",
+      "leyyo": "exists",
+      "leyyoNote": "`circuits.of(name)`",
+      "nest": "exists",
+      "nestNote": "`name` of the options; `ResilienceService.circuitBreaker(name)`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A circuit keeps the options of its first use; later uses by the same name share it",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "Opening a circuit is logged once as a warning with its name and open time",
+      "leyyo": "exists",
+      "leyyoNote": "logger `leyyo.util.Circuit`, `circuit opened`",
+      "nest": "absent",
+      "nestNote": "nothing is logged (nvl-t1092); `ResilienceCircuitOpenEvent` reaches a listener",
+      "source": "vs-nest-mono/workspaces/hung-downstream/README.md, Circuit breaker"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "Closing a circuit is logged as an info line",
+      "leyyo": "exists",
+      "leyyoNote": "`circuit closed`",
+      "nest": "absent",
+      "nestNote": "nothing is logged; `ResilienceCircuitClosedEvent` reaches a listener",
+      "source": "vs-nest-mono/workspaces/hung-downstream/README.md, Circuit breaker"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A refused call is logged as a warning without a stack, since it is a refusal on purpose",
+      "leyyo": "exists",
+      "leyyoNote": "`isRefusal: true` of `CircuitOpenError`",
+      "nest": "absent",
+      "nestNote": "nothing for a refused call (nvl-t1092)",
+      "source": "util-mono/workspaces/circuit/src/errors/circuit-open.error.ts"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "Circuit options out of range fail as a developer error with a hint and a fix",
+      "leyyo": "exists",
+      "leyyoNote": "`circuits.check(options)`, `leyyo.util.circuit.invalid-options`",
+      "nest": "partial",
+      "nestNote": "the package checks options (`OptionError`); the rules were not read",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A decorator guards an async method of any injectable service with a circuit",
+      "leyyo": "exists",
+      "leyyoNote": "`@CircuitBreaker({ failOn, openMs })`",
+      "nest": "partial",
+      "nestNote": "`@CircuitBreaker()` works on entrypoints only; inside a service the team calls `resilience.circuitBreaker(name).execute(...)`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The circuit of a decorated method is named after the class and the method unless a name is given",
+      "leyyo": "exists",
+      "leyyoNote": "`StockService.reserve`; `name` option",
+      "nest": "exists",
+      "nestNote": "`OrdersController.list`; `name` option",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A circuit decorator on a method that returns no promise fails at its first call with a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.circuit.not-async`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "Wrong circuit options on a decorator fail when the class is defined",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "Retry and circuit decorators combine so every try goes through the circuit",
+      "leyyo": "exists",
+      "leyyoNote": "`@Retryable` written above `@CircuitBreaker`",
+      "nest": "exists",
+      "nestNote": "stages always compose in one canonical order, whatever order they are written in",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "An open circuit is never waited on by the retry around it",
+      "leyyo": "partial",
+      "leyyoNote": "the developer keeps `CircuitOpenError` out with `isRetryable`; `retryOn: [ServiceUnavailableError]` would wait on it",
+      "nest": "exists",
+      "nestNote": "rejections (`CircuitOpenError`, `BulkheadFullError`, `OutboundRateLimitError`) are never retried, whatever `retryIf` returns",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The circuits are reset between tests",
+      "leyyo": "exists",
+      "leyyoNote": "`circuits.$testReset()`",
+      "nest": "exists",
+      "nestNote": "`CircuitBreakerPolicy.reset()`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A circuit can be opened by hand, e.g. from a health check",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`CircuitBreakerPolicy.trip()`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A circuit can be closed by hand in production code",
+      "leyyo": "absent",
+      "leyyoNote": "only the test-only `$testReset`",
+      "nest": "exists",
+      "nestNote": "`CircuitBreakerPolicy.reset()`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The window of a circuit can be read (calls, failures, failure rate)",
+      "leyyo": "absent",
+      "leyyoNote": "only `state`",
+      "nest": "exists",
+      "nestNote": "`CircuitBreakerPolicy.stats`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "All circuits of the process can be listed for health checks and metrics",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`ResilienceService.circuitBreakers()`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The text of the circuit error is translatable",
+      "leyyo": "exists",
+      "leyyoNote": "`assets/i18n` of util-circuit, `@ErrorDef` message with params",
+      "nest": "absent",
+      "nestNote": "a fixed generic message",
+      "source": "util-mono/workspaces/circuit/src/errors/circuit-open.error.ts"
+    },
+    {
+      "group": "Resilience stages NestJS has beside retry and circuit",
+      "feature": "A bulkhead limits how many calls of one kind run at the same time, with a bounded queue and a queue time limit",
+      "leyyo": "absent",
+      "leyyoNote": "no bulkhead in util-mono",
+      "nest": "exists",
+      "nestNote": "`@Bulkhead({ maxConcurrent, maxQueue, queueTimeout })`, `BulkheadPolicy` with `active` and `queued`",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces"
+    },
+    {
+      "group": "Resilience stages NestJS has beside retry and circuit",
+      "feature": "An outbound rate limit keeps calls to one dependency within its quota (a token bucket)",
+      "leyyo": "absent",
+      "leyyoNote": "not in util-mono",
+      "nest": "exists",
+      "nestNote": "`outboundRateLimit: { limit, interval, maxWait }`, `OutboundRateLimitPolicy`",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces"
+    },
+    {
+      "group": "Resilience stages NestJS has beside retry and circuit",
+      "feature": "A fallback decorator returns another result instead of failing",
+      "leyyo": "partial",
+      "leyyoNote": "in code only: `enveloper.swallow(fn, { fallback })` and `enveloper.handle`; no decorator",
+      "nest": "exists",
+      "nestNote": "`@Fallback(methodName | fn, { handleIf })`, `FallbackPolicy`",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces"
+    },
+    {
+      "group": "Resilience stages NestJS has beside retry and circuit",
+      "feature": "A time budget per try as a decorator, with an `AbortSignal` handed to the handler",
+      "leyyo": "partial",
+      "leyyoNote": "no time-limit decorator in util-mono; time limits live on the clients (`timeoutMs` of `@RemoteService`) and on the incoming call (core)",
+      "nest": "exists",
+      "nestNote": "`@Timeout(duration)` with `@Signal()`; `ResilienceContext.signal` anywhere below",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces"
+    },
+    {
+      "group": "Resilience stages NestJS has beside retry and circuit",
+      "feature": "Named presets bundle retry, timeout, breaker, bulkhead and rate limit and are applied by name",
+      "leyyo": "partial",
+      "leyyoNote": "`@RemoteService` bundles time limit, retry and circuit per called service; no general presets",
+      "nest": "exists",
+      "nestNote": "`ResilienceModule.forRoot({ presets })`, `@Resilience(name)`, `ResilienceService.preset(name)`",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces"
+    },
+    {
+      "group": "Resilience stages NestJS has beside retry and circuit",
+      "feature": "Module-wide defaults fill the fields of every stage",
+      "leyyo": "absent",
+      "leyyoNote": "each package has fixed defaults",
+      "nest": "exists",
+      "nestNote": "`ResilienceModuleOptions.defaults`",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces"
+    },
+    {
+      "group": "Resilience stages NestJS has beside retry and circuit",
+      "feature": "Policies are composed by hand in any order",
+      "leyyo": "partial",
+      "leyyoNote": "decorators stack in the order written; `retryTool.run(() => circuit.run(work))` in code",
+      "nest": "exists",
+      "nestNote": "`ResiliencePolicy.wrap(...)`",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces"
+    },
+    {
+      "group": "Resilience stages NestJS has beside retry and circuit",
+      "feature": "Every retry, timeout, breaker change and rejection is an event on one stream and on `node:diagnostics_channel`",
+      "leyyo": "partial",
+      "leyyoNote": "log lines, and `onRetry` for retries; no event stream",
+      "nest": "exists",
+      "nestNote": "`ResilienceEvents.events$`, channels `nestjs:resilience:<type>`",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces"
+    },
+    {
+      "group": "Resilience stages NestJS has beside retry and circuit",
+      "feature": "Resilience errors are turned into the right error of each transport (HTTP 503/504, RPC, WebSocket, GraphQL)",
+      "leyyo": "partial",
+      "leyyoNote": "`CircuitOpenError` is a 503 of the core error model on every transport; util-mono has no timeout or bulkhead errors",
+      "nest": "exists",
+      "nestNote": "`mapErrors`, `TransportErrorMapper`",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "A service this one calls is defined once on an empty class: address, token, time limit, retry and circuit",
+      "leyyo": "exists",
+      "leyyoNote": "`@RemoteService({ ... })`",
+      "nest": "partial",
+      "nestNote": "a preset of `@nestjs/resilience` holds retry, timeout and breaker by name; the address and token are wired per `HttpModule.register` by hand. Source: use-cases.md, \"nothing ties the clients of one service together\"",
+      "source": "util-mono/docs/use-cases.md, The services a service calls"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "Every client of that service (HTTP class client, plain HTTP client, gRPC client) takes those values unless it gives its own",
+      "leyyo": "exists",
+      "leyyoNote": "`@Remote(Cls)`, `new HttpClient({ service })`, `GrpcClient` `.options({ remoteService })`",
+      "nest": "absent",
+      "nestNote": "each module registers its own client and options",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "One circuit per called service, whatever client or transport makes the call",
+      "leyyo": "exists",
+      "leyyoNote": "`circuit` option; named after the FQN of the class",
+      "nest": "partial",
+      "nestNote": "a preset's breaker is shared under the preset name by everything that uses the preset; the clients must be wired to it",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "Each called service can carry its own token provider, or none for a third party",
+      "leyyo": "exists",
+      "leyyoNote": "`token: TokenProvider`",
+      "nest": "absent",
+      "nestNote": "an axios interceptor per `HttpModule`, written by the team",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "The token is cached and refreshed by its provider; a client never stores it",
+      "leyyo": "exists",
+      "leyyoNote": "`TokenProvider` contract",
+      "nest": "absent",
+      "nestNote": "written by the team",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "The HTTP address may be a function read after the config is loaded",
+      "leyyo": "exists",
+      "leyyoNote": "`baseUrl: () => config.get(...)`",
+      "nest": "exists",
+      "nestNote": "`HttpModule.registerAsync({ useFactory })` of `@nestjs/axios`",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "A service may give a gRPC address beside its HTTP one; each transport takes its own",
+      "leyyo": "exists",
+      "leyyoNote": "`grpcTarget` (util-t207)",
+      "nest": "absent",
+      "nestNote": "gRPC client options are separate (`ClientsModule`)",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "The name of the service on the service hub is set once",
+      "leyyo": "exists",
+      "leyyoNote": "`remote`, lowercase kebab-case",
+      "nest": "absent",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "A time limit for every call of the service is set once",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs`",
+      "nest": "partial",
+      "nestNote": "`timeout` of a preset, or of `HttpModule.register`; not shared across transports",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "The retry of a called service is set once, and each transport decides which calls are safe to repeat",
+      "leyyo": "exists",
+      "leyyoNote": "`retry`; an HTTP `POST` is not repeated",
+      "nest": "partial",
+      "nestNote": "a preset's retry in a service policy repeats a POST too (nvl-t1091)",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "The definition of a called service can be read by its class",
+      "leyyo": "exists",
+      "leyyoNote": "`remoteServices.get(cls)`, `find(cls)`, `baseUrlOf(cls)`, `grpcTargetOf(cls)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "Asking for a class that is not a remote service fails with a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.remote.not-a-service`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "Wrong options of a called service fail when the class is defined, including its retry and circuit options",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.remote.invalid-options`",
+      "nest": "unknown",
+      "nestNote": "when presets are checked was not read",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Remote services defined once",
+      "feature": "The class name (FQN) of the called service names it in logs, the hub and the circuit",
+      "leyyo": "exists",
+      "leyyoNote": "`RemoteServiceDef.fqn`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/remote/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "A callback runs and its error is replaced by a fallback value",
+      "leyyo": "exists",
+      "leyyoNote": "`enveloper.swallow(fn, { fallback })`",
+      "nest": "partial",
+      "nestNote": "`FallbackPolicy` of `@nestjs/resilience` for async calls; otherwise `try`/`catch`",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "A callback runs and its error is handed to a handler whose answer is returned",
+      "leyyo": "exists",
+      "leyyoNote": "`enveloper.handle(fn, onError, { fallback })`",
+      "nest": "partial",
+      "nestNote": "`FallbackHandler(error, context)` for async calls",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "If the error handler throws too, the fallback is answered",
+      "leyyo": "exists",
+      "leyyoNote": "`handle`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "A callback runs and both its answer and its error are dropped (best-effort work such as deleting a cache key)",
+      "leyyo": "exists",
+      "leyyoNote": "`enveloper.ignore(fn)`",
+      "nest": "absent",
+      "nestNote": "plain `try`/`catch`; neverthrow for result types (use-cases.md)",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "Expected errors pass, known errors are thrown as they are, any other error is mapped to another class",
+      "leyyo": "exists",
+      "leyyoNote": "`enveloper.propagate(fn, { fallback, onOther })`",
+      "nest": "absent",
+      "nestNote": "plain `try`/`catch`; neverthrow for result types (use-cases.md)",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "A callback returns a result or its error as a value, without `try`/`catch`",
+      "leyyo": "exists",
+      "leyyoNote": "`enveloper.either(fn)` gives `Either<R, BaseError>`",
+      "nest": "package",
+      "nestNote": "neverthrow (not installed here); richer than `Either`, per use-cases.md",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "Every method has an async twin for callbacks that return a promise",
+      "leyyo": "exists",
+      "leyyoNote": "`swallowAsync`, `handleAsync`, `ignoreAsync`, `propagateAsync`, `eitherAsync`",
+      "nest": "absent",
+      "nestNote": "plain `try`/`catch`; neverthrow for result types (use-cases.md)",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "A swallowed or ignored error is logged once",
+      "leyyo": "exists",
+      "leyyoNote": "logger `leyyo.util.Enveloper`",
+      "nest": "absent",
+      "nestNote": "the team logs in the `catch` block",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "Errors that are passed on are not logged here, so an error is logged once, where it is handled",
+      "leyyo": "exists",
+      "leyyoNote": "`propagate` and `either` never log (util-t200)",
+      "nest": "absent",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "Expected errors are never logged",
+      "leyyo": "exists",
+      "leyyoNote": "`ignored: [NotFoundError]` (util-t103)",
+      "nest": "absent",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "Logging can be switched off for one call",
+      "leyyo": "exists",
+      "leyyoNote": "`log: false`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "A sync method still catches the rejection when its callback returns a promise",
+      "leyyo": "exists",
+      "leyyoNote": "`swallow`, `handle`, `ignore`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "A sync `either` given an async callback is refused, so a promise is never taken for a result",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.enveloper.async-callback`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "A sync `propagate` with an async error mapper is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.enveloper.async-on-other`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "A callback or mapper that is not a function is refused with a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.enveloper.not-function`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "The shared settings (logging, expected errors, known errors, the mapper of other errors) are set once",
+      "leyyo": "exists",
+      "leyyoNote": "`enveloper.configure({ log, ignored, known, onOther })`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "Unknown errors are cast to the base error class of the platform by default",
+      "leyyo": "exists",
+      "leyyoNote": "`BaseError.cast`",
+      "nest": "absent",
+      "nestNote": "an exception filter maps unknown errors to a 500 at the edge only",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "A copy of the enveloper with other settings leaves the shared one unchanged",
+      "leyyo": "exists",
+      "leyyoNote": "`enveloper.fork({ log: false })`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Enveloper: deciding what an error becomes",
+      "feature": "The current settings can be read",
+      "leyyo": "exists",
+      "leyyoNote": "`enveloper.options`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/enveloper/README.md"
+    },
+    {
+      "group": "Either: a value with one of two choices",
+      "feature": "A value holds one of two choices, e.g. a result or the error that stopped it",
+      "leyyo": "exists",
+      "leyyoNote": "`Either.first(value)`, `Either.second(value)`",
+      "nest": "package",
+      "nestNote": "neverthrow `Result` (not installed here), per use-cases.md",
+      "source": "util-mono/workspaces/either/README.md"
+    },
+    {
+      "group": "Either: a value with one of two choices",
+      "feature": "Which choice it holds can be asked",
+      "leyyo": "exists",
+      "leyyoNote": "`isFirst`, `isSecond`, `status`",
+      "nest": "package",
+      "nestNote": "neverthrow `Result` (not installed here), per use-cases.md",
+      "source": "util-mono/workspaces/either/README.md"
+    },
+    {
+      "group": "Either: a value with one of two choices",
+      "feature": "The value of the held choice is read; the other is `undefined`",
+      "leyyo": "exists",
+      "leyyoNote": "`first`, `second`",
+      "nest": "package",
+      "nestNote": "neverthrow `Result` (not installed here), per use-cases.md",
+      "source": "util-mono/workspaces/either/README.md"
+    },
+    {
+      "group": "Either: a value with one of two choices",
+      "feature": "The plain form of an either, for JSON",
+      "leyyo": "exists",
+      "leyyoNote": "`fold()` gives `{ status, first }` or `{ status, second }`",
+      "nest": "unknown",
+      "nestNote": "not checked in neverthrow",
+      "source": "util-mono/workspaces/either/README.md"
+    },
+    {
+      "group": "Either: a value with one of two choices",
+      "feature": "An either is made only through its two factories; the constructor is private",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "neverthrow `Result` (not installed here), per use-cases.md",
+      "source": "util-mono/workspaces/either/README.md"
+    },
+    {
+      "group": "Either: a value with one of two choices",
+      "feature": "Results chain with `map`, `andThen`, `match`",
+      "leyyo": "absent",
+      "leyyoNote": "`Either` has no combinators",
+      "nest": "package",
+      "nestNote": "neverthrow, \"richer than Leyyo's `Either`\" (use-cases.md)",
+      "source": "util-mono/docs/use-cases.md, Deciding what an error becomes"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "A value of an interface is built with a typed chain, one setter per property",
+      "leyyo": "exists",
+      "leyyoNote": "`builder.build<T>().name(...).age(...).$finalize()`",
+      "nest": "absent",
+      "nestNote": "no builder in `@nestjs/common` or the installed packages (`ConfigurableModuleBuilder` builds modules only); an object literal or a hand-written builder",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "A chain can start from default values",
+      "leyyo": "exists",
+      "leyyoNote": "`builder.build<T>(defaults)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "A chain can start from `[key, value]` pairs",
+      "leyyo": "exists",
+      "leyyoNote": "`builder.build<T>(tuples)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "An instance of a class is built by a chain",
+      "leyyo": "exists",
+      "leyyoNote": "`builder.build(Cls)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "The class can be constructed with arguments",
+      "leyyo": "exists",
+      "leyyoNote": "`builder.build(Cls, args)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "A chain can continue on an existing instance",
+      "leyyo": "exists",
+      "leyyoNote": "`builder.build(Cls, instance)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "A class chain can start from default values",
+      "leyyo": "exists",
+      "leyyoNote": "`builder.build(Cls, defaults)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "A lambda builds the value in one call; a chain it returns is finalized",
+      "leyyo": "exists",
+      "leyyoNote": "`builder.retrieve(lambda, ...)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "A callback gets the built value when the chain ends",
+      "leyyo": "exists",
+      "leyyoNote": "`$callback(fn)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "A callback hears every setter with its key and value",
+      "leyyo": "exists",
+      "leyyoNote": "`$setItem(fn)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "The controls start with `$`, so a property named `finalize` or `callback` is still a setter",
+      "leyyo": "exists",
+      "leyyoNote": "util-t196",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "A finished chain cannot be used again",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.builder.finalized`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "A chain is never taken for a promise or serialized by accident",
+      "leyyo": "exists",
+      "leyyoNote": "symbols, `then`, `toJSON` and `Object.prototype` members are not setters (util-t21)",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Builder: fluent setters",
+      "feature": "A `__proto__` key in defaults or as a setter never replaces the prototype (prototype pollution)",
+      "leyyo": "exists",
+      "leyyoNote": "util-t22",
+      "nest": "absent",
+      "source": "util-mono/workspaces/builder/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Incremental integer ids are shown outside in another form, so records cannot be counted or the next id guessed",
+      "leyyo": "exists",
+      "leyyoNote": "`cloak.base62(pattern).encode(id)` / `decode(text)`",
+      "nest": "package",
+      "nestNote": "sqids (formerly hashids), wired by the team; not installed here (use-cases.md)",
+      "source": "util-mono/docs/use-cases.md, Masked ids"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Masked ids of digits only",
+      "leyyo": "exists",
+      "leyyoNote": "`cloak.integer(pattern)`",
+      "nest": "package",
+      "nestNote": "sqids takes any alphabet",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Masked ids of hex digits",
+      "leyyo": "exists",
+      "leyyoNote": "`cloak.hex(pattern)`",
+      "nest": "package",
+      "nestNote": "sqids takes any alphabet",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Masked ids of lowercase letters",
+      "leyyo": "exists",
+      "leyyoNote": "`cloak.lower(pattern)`",
+      "nest": "package",
+      "nestNote": "sqids takes any alphabet",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Masked ids of uppercase letters",
+      "leyyo": "exists",
+      "leyyoNote": "`cloak.upper(pattern)`",
+      "nest": "package",
+      "nestNote": "sqids takes any alphabet",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Masked ids of letters of both cases",
+      "leyyo": "exists",
+      "leyyoNote": "`cloak.letter(pattern)`",
+      "nest": "package",
+      "nestNote": "sqids takes any alphabet",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Masked ids of digits and lowercase letters (base36)",
+      "leyyo": "exists",
+      "leyyoNote": "`cloak.base36(pattern)`",
+      "nest": "package",
+      "nestNote": "sqids takes any alphabet",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Masked ids of digits and letters (base62)",
+      "leyyo": "exists",
+      "leyyoNote": "`cloak.base62(pattern)`",
+      "nest": "package",
+      "nestNote": "sqids takes any alphabet",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Masked ids shaped like a UUID, so an integer key looks like a UUID outside",
+      "leyyo": "exists",
+      "leyyoNote": "`cloak.uuid(pattern, { hasHyphens })`; id 0 is the nil UUID",
+      "nest": "unknown",
+      "nestNote": "not checked whether sqids has a UUID shape",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Masked ids of a custom alphabet of 2 to 62 characters",
+      "leyyo": "exists",
+      "leyyoNote": "`cloak.custom(pattern)`",
+      "nest": "package",
+      "nestNote": "sqids `alphabet`",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Masked ids are padded to a minimum length",
+      "leyyo": "exists",
+      "leyyoNote": "`minLength`, 1 to 32",
+      "nest": "package",
+      "nestNote": "sqids `minLength`",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A new secret pattern is generated by a call",
+      "leyyo": "exists",
+      "leyyoNote": "`cloak.random('base62')`, `cloak.random('custom', 20)`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "The pattern is kept as a sealed secret of the config",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret()` field of a `@Config` class",
+      "nest": "partial",
+      "nestNote": "`@nestjs/config` reads the value; nothing marks it secret",
+      "source": "util-mono/docs/use-cases.md, Masked ids"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A text the codec did not write decodes to `undefined`, so a tampered id reads like a missing record",
+      "leyyo": "exists",
+      "leyyoNote": "unknown characters, extra padding, misplaced hyphens, spaces",
+      "nest": "unknown",
+      "nestNote": "sqids behaviour for non-canonical ids was not checked",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A text over 64 characters is refused without decoding (hostile input)",
+      "leyyo": "exists",
+      "leyyoNote": "`decode` answers `undefined`",
+      "nest": "unknown",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Ids beyond the safe integer range are encoded and decoded as bigint",
+      "leyyo": "exists",
+      "leyyoNote": "`encode(bigint)` below base^64, `decodeBigint(text)`",
+      "nest": "unknown",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A decoded id above the safe integer range is not returned as a wrong number",
+      "leyyo": "exists",
+      "leyyoNote": "`decode` answers `undefined`",
+      "nest": "unknown",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A negative, fractional or unsafe id is refused at encoding",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.cloak.invalid-id`",
+      "nest": "unknown",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A codec never shows its pattern when logged, inspected or serialized",
+      "leyyo": "exists",
+      "leyyoNote": "shows only `kind`, `base`, `minLength` (util-t39)",
+      "nest": "absent",
+      "nestNote": "a library object prints its fields; the team hides it",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Developer errors about a pattern never carry the pattern; wrong characters go only into the sensitive part",
+      "leyyo": "exists",
+      "leyyoNote": "`$sensitive` (util-t49, util-t197)",
+      "nest": "absent",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A pattern that is not a string is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.cloak.invalid-pattern`",
+      "nest": "unknown",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A pattern of the wrong length is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.cloak.pattern-length`",
+      "nest": "unknown",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A pattern with a repeated character is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.cloak.duplicate-chars`",
+      "nest": "unknown",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A pattern with a character outside the alphabet is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.cloak.unknown-chars`",
+      "nest": "unknown",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A minimum length out of range is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.cloak.invalid-min-length`",
+      "nest": "unknown",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "A random custom pattern of a length out of range, or of an unknown kind, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.cloak.custom-length`, `.invalid-kind`",
+      "nest": "unknown",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "The kinds of masked ids are a list with a type and translatable texts",
+      "leyyo": "exists",
+      "leyyoNote": "`CloakKindItems`, `CloakKind`, `assets/i18n/en.json`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Masked ids equal those of the legacy `@leyyo/mask-id` for the same pattern, so ids already given out stay valid",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "not applicable to another stack",
+      "source": "util-mono/workspaces/cloak/README.md"
+    },
+    {
+      "group": "Masked ids",
+      "feature": "Several numbers are encoded into one id",
+      "leyyo": "absent",
+      "leyyoNote": "one id per text",
+      "nest": "package",
+      "nestNote": "sqids encodes a list of numbers (own knowledge of the library was not checked here)",
+      "source": "util-mono/docs/use-cases.md, Masked ids"
+    },
+    {
+      "group": "Collections",
+      "feature": "Items without repeats; the first of each key stays",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.unique(items, by?)`",
+      "nest": "package",
+      "nestNote": "`uniqBy`. lodash 4 / es-toolkit 1.53 (installed)",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Whether a key repeats in a list",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.isDuplicated(items, by?)`",
+      "nest": "package",
+      "nestNote": "composed from `uniqBy` and a length check",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "The items of one list whose key is also in another",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.intersection(first, second, by?)`",
+      "nest": "package",
+      "nestNote": "`intersectionBy`",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "The items of one list whose key is not in another",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.difference(first, second, by?)`",
+      "nest": "package",
+      "nestNote": "`differenceBy`",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "The items of several lists without repeats",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.union(lists, by?)`",
+      "nest": "package",
+      "nestNote": "`unionBy`",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Whether a list holds at least one of some items",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.includesAny(items, seeds, by?)`",
+      "nest": "package",
+      "nestNote": "composed from `intersectionBy`",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Whether a list holds every one of some items",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.includesEvery(items, seeds, by?)`",
+      "nest": "package",
+      "nestNote": "composed from `differenceBy`",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "A map of items by their key",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.toMap(items, by?)`",
+      "nest": "package",
+      "nestNote": "`keyBy` gives an object, not a `Map`",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Items in a random order",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.shuffle(items)`",
+      "nest": "package",
+      "nestNote": "`shuffle`",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Records loaded by ids come back in the order of the ids; the others follow",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.orderByKeys(items, keys, by?)`",
+      "nest": "absent",
+      "nestNote": "no single function; composed from `keyBy` and a map by hand",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "The value at a path such as `a.b[0].c`",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.get(value, path)`",
+      "nest": "package",
+      "nestNote": "`get`",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Plain objects with their keys in order, deep by default (stable JSON for hashes and diffs)",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.sortKeys(value, { isDeep })`",
+      "nest": "absent",
+      "nestNote": "not in lodash; a small package such as sort-keys (not installed) or by hand",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Inputs are never changed; every answer is a new array or object",
+      "leyyo": "exists",
+      "leyyoNote": "util-t198",
+      "nest": "package",
+      "nestNote": "lodash `uniqBy`, `sortBy` return new arrays; `sort` of JavaScript mutates",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "A class says once how its items are told apart, and every set operation uses it",
+      "leyyo": "exists",
+      "leyyoNote": "`@ItemKey('id')` or `@ItemKey(fn)`",
+      "nest": "absent",
+      "nestNote": "the key is given at every call (`uniqBy(items, (p) => p.id)`), per use-cases.md",
+      "source": "util-mono/docs/use-cases.md, Items compared by their key"
+    },
+    {
+      "group": "Collections",
+      "feature": "A class says once how its items are ordered",
+      "leyyo": "exists",
+      "leyyoNote": "`@ItemOrder('name')` or a compare function",
+      "nest": "absent",
+      "nestNote": "the order is given at every `sortBy` call",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Subclasses inherit the key and the order, or override them",
+      "leyyo": "exists",
+      "leyyoNote": "through the registry of `@leyyo/core`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "A mixed list of a class and its subclasses sorts by the order of their nearest common class, so the list keeps one order",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "A wrong item key or order is refused with a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.collection.invalid-item-key`, `.invalid-item-order`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Items without a declared key are compared by themselves (`SameValueZero`), so `NaN` equals `NaN`",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "lodash uses `SameValueZero` too",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Sorting without a compare function follows a fixed natural order: numbers and bigints, texts, dates, booleans, others, then `NaN` and invalid dates, `undefined` last",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.sort(items)`",
+      "nest": "partial",
+      "nestNote": "`sortBy` of lodash sorts mixed values by its own rules; `Array.prototype.sort` compares as text",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Texts sort by code point unless a collator is given, so the order is the same on every machine",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.sort(names, { collator: new Intl.Collator('tr') })`",
+      "nest": "absent",
+      "nestNote": "the team passes `collator.compare` to `sort` by hand",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "The declared order of a class follows the collator too",
+      "leyyo": "exists",
+      "leyyoNote": "`@ItemOrder('name')` with `{ collator }`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Any other order is a compare function",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.sort(items, fn)`",
+      "nest": "exists",
+      "nestNote": "`Array.prototype.toSorted(fn)` of JavaScript",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Deep equality of plain objects, arrays, maps, sets, dates, typed arrays and class instances",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.isEqual(first, second)`",
+      "nest": "package",
+      "nestNote": "`isEqual`. lodash 4 / es-toolkit 1.53 (installed)",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Deep equality compares instances of a keyed class by their key",
+      "leyyo": "exists",
+      "leyyoNote": "`@ItemKey` instances inside `isEqual`",
+      "nest": "absent",
+      "nestNote": "`isEqualWith` and a customizer written by the team",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "A number and a bigint of the same value can count as equal",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldMatchBigint`",
+      "nest": "absent",
+      "nestNote": "a customizer by hand",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Class instances can be equal only when they are the same object",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldCompareInstancesByReference`",
+      "nest": "absent",
+      "nestNote": "a customizer by hand",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "A custom compare decides two values first, nested ones too",
+      "leyyo": "exists",
+      "leyyoNote": "`compare` option; a value and itself are never asked (util-t72, util-t199)",
+      "nest": "package",
+      "nestNote": "`isEqualWith(a, b, customizer)`",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Set operations can compare items deeply in one pass",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.unique(items, collection.deepKey())`",
+      "nest": "package",
+      "nestNote": "`uniqWith(items, isEqual)`, which compares pairs",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Grouping, first and last items, and slices are left to JavaScript itself",
+      "leyyo": "exists",
+      "leyyoNote": "README points to `Object.groupBy`, `at`, `slice`",
+      "nest": "exists",
+      "nestNote": "the same JavaScript",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Collections",
+      "feature": "Chunking, partitioning, debounce, throttle, deep clone, merge and the rest of a general utility library",
+      "leyyo": "absent",
+      "leyyoNote": "the package has 14 methods; applications import es-toolkit themselves",
+      "nest": "package",
+      "nestNote": "lodash 4 / es-toolkit 1.53 (installed)",
+      "source": "util-mono/workspaces/collection/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Date arithmetic gives the same answer whatever the time zone of the process",
+      "leyyo": "exists",
+      "leyyoNote": "`dateTool`, always UTC",
+      "nest": "package",
+      "nestNote": "date-fns 4.4.0 with `@date-fns/utc` 2.1.1, dayjs 1.11 or luxon 3.7 (installed), each set to UTC by the team (use-cases.md)",
+      "source": "util-mono/docs/use-cases.md, Dates in UTC"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "An ISO text without an offset is read as UTC, not as local time",
+      "leyyo": "exists",
+      "leyyoNote": "`'2026-01-31T10:00'`",
+      "nest": "absent",
+      "nestNote": "`new Date(text)` and date-fns `parseISO` read it as local time; luxon needs `{ zone: 'utc' }`",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Inputs may be a `Date`, milliseconds since the epoch or an ISO text",
+      "leyyo": "exists",
+      "leyyoNote": "`DateInput`",
+      "nest": "package",
+      "nestNote": "date-fns takes `Date`, number or string arguments",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Every answer is a new `Date`; inputs are not changed",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "date-fns is immutable too",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Add an amount of a unit to a date",
+      "leyyo": "exists",
+      "leyyoNote": "`dateTool.add(date, amount, unit)`",
+      "nest": "package",
+      "nestNote": "date-fns `add`",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Subtract an amount of a unit from a date",
+      "leyyo": "exists",
+      "leyyoNote": "`dateTool.subtract(date, amount, unit)`",
+      "nest": "package",
+      "nestNote": "date-fns `sub`",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Adding months keeps the day inside the month (Jan 31 plus a month is Feb 28 or 29)",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "date-fns `addMonths` does the same",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "The first millisecond of the year, quarter, month, week, day, hour, minute or second that holds a date",
+      "leyyo": "exists",
+      "leyyoNote": "`dateTool.startOf(date, unit)`",
+      "nest": "package",
+      "nestNote": "date-fns `startOfMonth`, `startOfISOWeek`, ...: one function per unit",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "The last millisecond of a unit that holds a date",
+      "leyyo": "exists",
+      "leyyoNote": "`dateTool.endOf(date, unit)`",
+      "nest": "package",
+      "nestNote": "date-fns `endOfMonth`, ...",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Weeks are ISO weeks, starting on Monday, on every machine",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "date-fns `startOfISOWeek`; plain `startOfWeek` follows the locale (Sunday by default)",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "A part of a date by name: year, quarter, month, month of quarter, ISO week, week of month, day, ISO day of week, day of year, hour, minute, second, millisecond",
+      "leyyo": "exists",
+      "leyyoNote": "`dateTool.part(date, part)` with 13 parts",
+      "nest": "package",
+      "nestNote": "date-fns `getQuarter`, `getISOWeek`, `getISODay`, `getDayOfYear`, ...; month of quarter by hand",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Months, quarters and days count from 1",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "date-fns `getMonth` counts from 0, like `Date`",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "A relative time is plain data that can sit in config or a rule (\"30 days ago\", \"tomorrow at the start of the day\")",
+      "leyyo": "exists",
+      "leyyoNote": "`RelativeTime`: `{ amount, unit, edge: ['start', 'day'] }`",
+      "nest": "absent",
+      "nestNote": "date-fns `Duration` has no edge; the team writes the resolver",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "A relative time is resolved from now or from a given time",
+      "leyyo": "exists",
+      "leyyoNote": "`dateTool.resolve(relative, from?)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Whether a date is later than a relative time",
+      "leyyo": "exists",
+      "leyyoNote": "`dateTool.isAfter(date, relative, from?)`",
+      "nest": "partial",
+      "nestNote": "date-fns `isAfter` compares two dates",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Whether a date is earlier than a relative time",
+      "leyyo": "exists",
+      "leyyoNote": "`dateTool.isBefore(date, relative, from?)`",
+      "nest": "partial",
+      "nestNote": "date-fns `isBefore` compares two dates",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Units, parts and edges are lists with types and translatable texts",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeUnitItems`, `DatePartItems`, `TimeEdgeItems`; `assets/i18n/en.json`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "The same unit and part names are used by the date validators, so a rule and the code read alike",
+      "leyyo": "exists",
+      "leyyoNote": "`@After`, `@Before`, `@InRange` of leyyo/rule-mono",
+      "nest": "absent",
+      "nestNote": "class-validator date rules take `Date` values",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "A date that cannot be read is refused with a named developer error instead of giving `Invalid Date`",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.date.invalid-date`",
+      "nest": "absent",
+      "nestNote": "date-fns returns `Invalid Date`",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "An amount that is not an integer is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.date.invalid-amount`",
+      "nest": "unknown",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "An unknown unit, part or edge is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.date.invalid-unit`, `.invalid-part`, `.invalid-edge`",
+      "nest": "absent",
+      "nestNote": "function names are checked by TypeScript only",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "A move past the range of a `Date` is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.util.date.out-of-range`",
+      "nest": "absent",
+      "nestNote": "gives `Invalid Date`",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "Dates in UTC",
+      "feature": "Formatting, parsing by pattern, time zones other than UTC, differences and durations",
+      "leyyo": "absent",
+      "leyyoNote": "the package does arithmetic, edges and parts only",
+      "nest": "package",
+      "nestNote": "date-fns `format`, `parse`, `differenceIn*`; luxon zones",
+      "source": "util-mono/workspaces/date/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "A random UUID (v4)",
+      "leyyo": "exists",
+      "leyyoNote": "`uuidTool.v4()`",
+      "nest": "package",
+      "nestNote": "uuid 8.3.2 (installed) `v4`; `crypto.randomUUID()` of Node.js",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "A time-ordered UUID (v7), so database keys sort by creation time and indexes stay compact",
+      "leyyo": "exists",
+      "leyyoNote": "`uuidTool.v7()`",
+      "nest": "partial",
+      "nestNote": "the installed uuid 8.3.2 exports v1, v3, v4, v5, no v7; a newer uuid is needed",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "Whether a value is a UUID of any version, nil and max included, in any letter case",
+      "leyyo": "exists",
+      "leyyoNote": "`uuidTool.isValid(x)`",
+      "nest": "exists",
+      "nestNote": "`ParseUUIDPipe` of `@nestjs/common` for request parameters; uuid `validate` in code",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "The version of a UUID, `undefined` when it is not one",
+      "leyyo": "exists",
+      "leyyoNote": "`uuidTool.versionOf(x)`",
+      "nest": "package",
+      "nestNote": "uuid `version` throws for a non-UUID",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "The nil and the max UUID as constants",
+      "leyyo": "exists",
+      "leyyoNote": "`uuidTool.nil`, `uuidTool.max`",
+      "nest": "partial",
+      "nestNote": "uuid 8.3.2 has `NIL`, no max",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "A project names its fixed seed records with reserved UUIDs that no generator ever makes",
+      "leyyo": "exists",
+      "leyyoNote": "`uuidTool.reserved(1)` gives `00000000-0000-0000-0000-000000000001`",
+      "nest": "absent",
+      "nestNote": "the team hard-codes ids",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "Whether a UUID is a reserved one",
+      "leyyo": "exists",
+      "leyyoNote": "`uuidTool.isReserved(x)`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "How many hex digits the reserved range uses is a config value",
+      "leyyo": "exists",
+      "leyyoNote": "`UUID_RESERVED_DIGITS` (1 to 12, 5 by default), `UuidConfig`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "A generated id that falls in the reserved range is made again, at most 5 times, then a named error is thrown",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.uuid.reserved-only`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "A reserved number out of range is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.uuid.reserved-out-of-range`",
+      "nest": "absent",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "Name-based UUIDs (v3, v5) and time-based v1",
+      "leyyo": "absent",
+      "leyyoNote": "v4 and v7 only",
+      "nest": "package",
+      "nestNote": "uuid `v1`, `v3`, `v5`",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "Short URL-safe random ids",
+      "leyyo": "absent",
+      "leyyoNote": "not in util-mono",
+      "nest": "package",
+      "nestNote": "nanoid 3.3 (installed)",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "UUIDs",
+      "feature": "A UUID route parameter is validated by a pipe with a chosen version",
+      "leyyo": "partial",
+      "leyyoNote": "validation of request fields is `@IsUuid` of leyyo/rule-mono, outside this package",
+      "nest": "exists",
+      "nestNote": "`ParseUUIDPipe({ version })`",
+      "source": "util-mono/workspaces/uuid/README.md"
+    },
+    {
+      "group": "HTML in user text",
+      "feature": "Whether a text holds HTML tags; comments, doctypes and a lone `1 < 2` are not tags",
+      "leyyo": "exists",
+      "leyyoNote": "`htmlTool.hasTags(text)`",
+      "nest": "absent",
+      "nestNote": "a regular expression by the team; class-validator has no such rule checked here",
+      "source": "util-mono/workspaces/html/README.md"
+    },
+    {
+      "group": "HTML in user text",
+      "feature": "Every tag is stripped from a text",
+      "leyyo": "exists",
+      "leyyoNote": "`htmlTool.strip(text)`",
+      "nest": "package",
+      "nestNote": "sanitize-html, the library Leyyo wraps, called directly (not installed here)",
+      "source": "util-mono/workspaces/html/README.md"
+    },
+    {
+      "group": "HTML in user text",
+      "feature": "The content of `script`, `style` and similar tags is removed with the tag",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "sanitize-html, the library Leyyo wraps, called directly (not installed here)",
+      "source": "util-mono/workspaces/html/README.md"
+    },
+    {
+      "group": "HTML in user text",
+      "feature": "Chosen tags can stay",
+      "leyyo": "exists",
+      "leyyoNote": "`allowedTags`",
+      "nest": "package",
+      "nestNote": "sanitize-html, the library Leyyo wraps, called directly (not installed here)",
+      "source": "util-mono/workspaces/html/README.md"
+    },
+    {
+      "group": "HTML in user text",
+      "feature": "Chosen attributes can stay; all others (`onclick`, ...) go",
+      "leyyo": "exists",
+      "leyyoNote": "`allowedAttributes`",
+      "nest": "package",
+      "nestNote": "sanitize-html, the library Leyyo wraps, called directly (not installed here)",
+      "source": "util-mono/workspaces/html/README.md"
+    },
+    {
+      "group": "HTML in user text",
+      "feature": "The stripped text is escaped (`&`, `<`, `>`), so it can be shown as element content as it is",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "sanitize-html, the library Leyyo wraps, called directly (not installed here)",
+      "source": "util-mono/workspaces/html/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "Utility types ship with no code and no dependencies, so the backend and a front end share them",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/util-types`",
+      "nest": "package",
+      "nestNote": "type-fest 5.10 (installed); the usual choice and richer, per use-cases.md",
+      "source": "util-mono/docs/use-cases.md, Utility types"
+    },
+    {
+      "group": "Utility types",
+      "feature": "A type with its `readonly` properties made writable",
+      "leyyo": "exists",
+      "leyyoNote": "`Mutable<T>`",
+      "nest": "package",
+      "nestNote": "`Writable`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "One value or a list of them",
+      "leyyo": "exists",
+      "leyyoNote": "`OneOrMore<T>`",
+      "nest": "package",
+      "nestNote": "`Arrayable`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "The property types of an object as a union",
+      "leyyo": "exists",
+      "leyyoNote": "`ValueOf<T>`",
+      "nest": "package",
+      "nestNote": "`ValueOf`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "Only the string keys of a type",
+      "leyyo": "exists",
+      "leyyoNote": "`StrKey<T>`",
+      "nest": "package",
+      "nestNote": "`StringKeyOf` of type-fest (not checked in this version)",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "The keys whose property type fits a type",
+      "leyyo": "exists",
+      "leyyoNote": "`KeysOfType<T, M>`",
+      "nest": "package",
+      "nestNote": "`ConditionalKeys`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "The keys whose property type does not fit a type",
+      "leyyo": "exists",
+      "leyyoNote": "`KeysNotOfType<T, M>`",
+      "nest": "package",
+      "nestNote": "composed from `ConditionalKeys` and `Exclude`",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "The properties whose type fits a type; an optional one stays optional",
+      "leyyo": "exists",
+      "leyyoNote": "`PickByType<T, M>`",
+      "nest": "package",
+      "nestNote": "`ConditionalPick`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "The properties whose type does not fit a type",
+      "leyyo": "exists",
+      "leyyoNote": "`OmitByType<T, M>`",
+      "nest": "package",
+      "nestNote": "`ConditionalExcept`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "A type with the properties of one type changed to another",
+      "leyyo": "exists",
+      "leyyoNote": "`ReplaceType<T, O, N>`",
+      "nest": "unknown",
+      "nestNote": "not checked in type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "The properties of one type or of another, never of both",
+      "leyyo": "exists",
+      "leyyoNote": "`Xor<A, B>`",
+      "nest": "package",
+      "nestNote": "`MergeExclusive`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "Exactly one property of a type; none or two are refused, `undefined` for the others too",
+      "leyyo": "exists",
+      "leyyoNote": "`ExactlyOne<T>`",
+      "nest": "package",
+      "nestNote": "`RequireExactlyOne`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "At most one property of a type",
+      "leyyo": "exists",
+      "leyyoNote": "`AtMostOne<T>`",
+      "nest": "package",
+      "nestNote": "`RequireOneOrNone`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "Any JSON value; dates, functions and bigints are refused",
+      "leyyo": "exists",
+      "leyyoNote": "`JsonValue`, `JsonPrimitive`, `JsonArray`, `JsonObject`",
+      "nest": "package",
+      "nestNote": "`JsonValue`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "The keys of a type changed from camelCase to snake_case",
+      "leyyo": "exists",
+      "leyyoNote": "`CamelToSnake<T>`",
+      "nest": "package",
+      "nestNote": "`SnakeCasedProperties`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "The keys of a type changed from snake_case to camelCase",
+      "leyyo": "exists",
+      "leyyoNote": "`SnakeToCamel<T>`",
+      "nest": "package",
+      "nestNote": "`CamelCasedProperties`. type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "The keys of a type changed between camelCase and CONSTANT_CASE, as environment variables are named",
+      "leyyo": "exists",
+      "leyyoNote": "`CamelToConst<T>`, `ConstToCamel<T>`",
+      "nest": "package",
+      "nestNote": "`ScreamingSnakeCase` for one key; the properties form is composed by hand",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "A run of capitals counts as one word in key conversions (`userID` gives `user_id`)",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "not checked in type-fest",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "A value, a function that gives it, or an async function that gives it",
+      "leyyo": "exists",
+      "leyyoNote": "`ValueOrCallback<T>`, `ValueCallback<T>`, `ValueCallbackAsync<T>`",
+      "nest": "partial",
+      "nestNote": "`Promisable` of type-fest covers value or promise; the callback forms are written by hand",
+      "source": "util-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Utility types",
+      "feature": "Types that combine, pick and omit DTO classes at runtime for validation and API documents",
+      "leyyo": "absent",
+      "leyyoNote": "util-types holds compile-time types only",
+      "nest": "exists",
+      "nestNote": "`PartialType`, `PickType`, `OmitType`, `IntersectionType` of `@nestjs/mapped-types`",
+      "source": "vs-nest-mono/node_modules/@nestjs/mapped-types"
+    },
+    {
+      "group": "Redis failure kinds",
+      "feature": "An error of node-redis is sorted into one kind, once for every driver on Redis, so each driver maps it to its own error class",
+      "leyyo": "exists",
+      "leyyoNote": "`redisErrors.classOf(e, { authentication, quota, query, timeout, unavailable })`",
+      "nest": "unknown",
+      "nestNote": "no error classifier for node-redis was found among the installed NestJS packages; not checked further",
+      "source": "util-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Redis failure kinds",
+      "feature": "A wrong password or a missing permission is told apart as an authentication failure",
+      "leyyo": "exists",
+      "leyyoNote": "replies `WRONGPASS`, `NOAUTH`, `NOPERM`",
+      "nest": "unknown",
+      "nestNote": "no error classifier for node-redis was found among the installed NestJS packages; not checked further",
+      "source": "util-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Redis failure kinds",
+      "feature": "An out-of-memory reply is told apart as a quota failure",
+      "leyyo": "exists",
+      "leyyoNote": "reply `OOM`",
+      "nest": "unknown",
+      "nestNote": "no error classifier for node-redis was found among the installed NestJS packages; not checked further",
+      "source": "util-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Redis failure kinds",
+      "feature": "Any other error reply is a query failure",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorReply`, `SimpleError`, `BlobError`, `MultiErrorReply`, or a message `ERR`, `WRONGTYPE`, `TSDB`",
+      "nest": "unknown",
+      "nestNote": "no error classifier for node-redis was found among the installed NestJS packages; not checked further",
+      "source": "util-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Redis failure kinds",
+      "feature": "A command that timed out while the connection stayed is a timeout",
+      "leyyo": "exists",
+      "leyyoNote": "`TimeoutError`, `CommandTimeoutDuringMaintenanceError`",
+      "nest": "unknown",
+      "nestNote": "no error classifier for node-redis was found among the installed NestJS packages; not checked further",
+      "source": "util-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Redis failure kinds",
+      "feature": "A closed or offline client, a socket error or a network code in the cause chain is \"unavailable\"",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "no error classifier for node-redis was found among the installed NestJS packages; not checked further",
+      "source": "util-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Redis failure kinds",
+      "feature": "A failed transaction is read by its first failed reply",
+      "leyyo": "exists",
+      "leyyoNote": "`MultiErrorReply`",
+      "nest": "unknown",
+      "nestNote": "no error classifier for node-redis was found among the installed NestJS packages; not checked further",
+      "source": "util-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Redis failure kinds",
+      "feature": "An unknown error gives `undefined`, so the driver's own default applies",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "no error classifier for node-redis was found among the installed NestJS packages; not checked further",
+      "source": "util-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Redis failure kinds",
+      "feature": "The classifier depends on no Redis library: it reads the class name, the message and the network code only",
+      "leyyo": "exists",
+      "leyyoNote": "experimental package",
+      "nest": "unknown",
+      "nestNote": "no error classifier for node-redis was found among the installed NestJS packages; not checked further",
+      "source": "util-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Conventions of every utility package",
+      "feature": "Each utility is a package of its own with its own version, so a service installs only what it uses",
+      "leyyo": "exists",
+      "leyyoNote": "13 packages `@leyyo/util-*`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/resilience` is one package; the other utilities are separate community libraries",
+      "source": "util-mono/README.md"
+    },
+    {
+      "group": "Conventions of every utility package",
+      "feature": "A process holds one copy of each package; a second copy is refused at import",
+      "leyyo": "exists",
+      "leyyoNote": "`./leyyo/guard.ts` (`packageGuard`), `@leyyo/core` as a peer dependency",
+      "nest": "absent",
+      "nestNote": "npm may install two copies; nothing checks it",
+      "source": "util-mono/workspaces/retry/src/index.ts"
+    },
+    {
+      "group": "Conventions of every utility package",
+      "feature": "Mistakes in the use of a utility are developer errors with a dotted key, told apart from runtime failures",
+      "leyyo": "exists",
+      "leyyoNote": "`DeveloperError` keys `leyyo.util.<package>.<case>`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/resilience` has an option error; the libraries throw `TypeError` or `Error`",
+      "source": "util-mono/README.md"
+    },
+    {
+      "group": "Conventions of every utility package",
+      "feature": "Each package states its stability (stable or experimental)",
+      "leyyo": "exists",
+      "leyyoNote": "README header",
+      "nest": "unknown",
+      "source": "util-mono/README.md"
+    },
+    {
+      "group": "Conventions of every utility package",
+      "feature": "Value lists of the utilities (kinds, units, parts) ship English texts for translation",
+      "leyyo": "exists",
+      "leyyoNote": "`dist/assets/i18n/en.json`",
+      "nest": "absent",
+      "source": "util-mono/README.md"
+    }
+  ]
+}

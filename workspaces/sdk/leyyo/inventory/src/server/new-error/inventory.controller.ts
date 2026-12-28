@@ -10,7 +10,7 @@ import {
   type Reserve,
   type Sku,
   type Stock,
-} from '@leyyo/nest-vs-leyyo-sdk-leyyo-inventory-sdk/new-error';
+} from '@leyyo/vs-nest-sdk-leyyo-inventory-sdk/new-error';
 import { StockBook } from '../../stock/stock-book.service.ts';
 
 /** Serves the contract of the inventory service, after reservations gained `SkuRetiredError`. */

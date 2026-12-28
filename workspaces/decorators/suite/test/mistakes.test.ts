@@ -11,7 +11,7 @@ const requests = LOOKUPS;
 const UNBUILT = (name: string): string => `unbuilt/${name}/assets/unbuilt/${name}/main`;
 
 /**
- * Puts the records of leyyo gen next to what tsc emitted for an unbuilt Leyyo scenario: a Leyyo
+ * Puts the records of leyyo extract next to what tsc emitted for an unbuilt Leyyo scenario: a Leyyo
  * application reads them from the `assets` folder beside its entry and, in production, refuses to
  * start without them (`leyyo.core.di.records.missing`, since @leyyo/core 2.0.29x).
  */

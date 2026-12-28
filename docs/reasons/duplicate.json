@@ -1,0 +1,14 @@
+{
+  "duplicate-one-copy": {
+    "kind": "same",
+    "why": "With one copy of the framework the error class of the other team's package is the application's own class, so both answer its 404 as a 404.",
+    "verdict": "equal",
+    "source": "workspaces/duplicate/README.md, nvl-t1006"
+  },
+  "duplicate-second-copy": {
+    "kind": "design",
+    "why": "`@leyyo/core` registers itself when it loads and refuses a second copy at the import, naming the folder of each and the command to find them. NestJS starts without a word; the `NotFoundException` of the second copy is another class than the application's, so the filter does not know it and answers 500.",
+    "verdict": "leyyo",
+    "source": "workspaces/duplicate/README.md, nvl-t1007; workspaces/mistakes/README.md, 10: a second copy of the framework"
+  }
+}

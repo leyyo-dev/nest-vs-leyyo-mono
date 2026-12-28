@@ -49,14 +49,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-abort-leyyo
+# @leyyo/vs-nest-abort-leyyo
 
 The client leaves mid-request: the Leyyo application of the topic: Leyyo on the `node:http`
 server, the warehouse called through `HttpClient` of `@leyyo/http` on the fetch provider.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-abort-leyyo
-npm start -w @leyyo/nest-vs-leyyo-abort-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-abort-leyyo
+npm start -w @leyyo/vs-nest-abort-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                                  | What it does                                                                           |

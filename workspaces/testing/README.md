@@ -11,9 +11,9 @@ the type check there; and it starts both built applications from `dist/` to see 
 tests should find.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-testing
-npm test -w @leyyo/nest-vs-leyyo-testing-leyyo   # the Leyyo team's own tests
-npm test -w @leyyo/nest-vs-leyyo-testing-nest    # the NestJS team's own tests
+npm test -w @leyyo/vs-nest-testing
+npm test -w @leyyo/vs-nest-testing-leyyo   # the Leyyo team's own tests
+npm test -w @leyyo/vs-nest-testing-nest    # the NestJS team's own tests
 ```
 
 It needs no container. No time is reported: only counts and outcomes.

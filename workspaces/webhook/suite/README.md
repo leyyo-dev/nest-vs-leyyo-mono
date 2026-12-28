@@ -41,7 +41,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-webhook
+# @leyyo/vs-nest-webhook
 
 Webhook signatures, NestJS next to Leyyo: A13: the raw body next to the parsed JSON for a
 signature. A GitHub `push`, signed with HMAC-SHA256 over the bytes it is sent as (indented JSON,
@@ -52,7 +52,7 @@ each from its build in a process of its own on a free port, and send both the sa
 secret is made for the run.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-webhook
+npm test -w @leyyo/vs-nest-webhook
 ```
 
 It needs no container.

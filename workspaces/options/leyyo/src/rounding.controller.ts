@@ -1,8 +1,8 @@
 import { Field, Fqn, Inject, Input, Output } from '@leyyo/core';
 import { Get, Path } from '@leyyo/common-http';
 import { Controller } from '@leyyo/server';
-import { RoundedPrices } from '@leyyo/nest-vs-leyyo-options-prices-leyyo';
-import { FQN } from './namespace.ts';
+import { RoundedPrices } from '@leyyo/vs-nest-options-prices-leyyo';
+import { FQN } from './leyyo/namespace.ts';
 
 /** The model in the path of `GET /rounded/:model`. */
 @Fqn(FQN.of('RoundedPath'))

@@ -45,7 +45,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-history
+# @leyyo/vs-nest-history
 
 The history of a record, NestJS next to Leyyo: who changed a bike, when, and what.
 
@@ -55,7 +55,7 @@ and assert what it answered and what it wrote to the database. The schema is dro
 
 ```sh
 SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... \
-  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/nest-vs-leyyo-history
+  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/vs-nest-history
 ```
 
 It needs a PostgreSQL; without `SQL_POSTGRES_HOST` every test is skipped.

@@ -1,0 +1,84 @@
+{
+  "history-entry-timing": {
+    "kind": "chosen",
+    "why": "Leyyo writes the event of a change in the transaction of the change, into the outbox, and a relay hands it to the reader that keeps the history; the entry is there when the relay passes. The NestJS subscriber writes the entry itself in the transaction of the change, so the next read has it.",
+    "buys": "A history store that is down or slow never fails or slows the write; the event waits in the outbox until it is delivered.",
+    "protects": "The write of the record does not depend on the history store. With the entry in the transaction, an error or a lock in the history table fails or holds every write of the record.",
+    "nestProtects": "The entry and the change commit together: a read right after the write always finds the entry.",
+    "decision": "workspaces/history/README.md, Left as it is, on purpose (The entry follows the change through the outbox); ~/.claude/orgs/leyyo/base/product.md, prd.11.1",
+    "verdict": "none",
+    "verdictWhy": "Both keep the entry with the change (the event is in the transaction on both); the wait buys a write that does not depend on the history store, the other side a read that is never behind.",
+    "source": "workspaces/history/README.md, nvl-t655, nvl-t647"
+  },
+  "history-past-state": {
+    "kind": "chosen",
+    "why": "A Leyyo entry names the changed fields with their values before and after, so the state at a time is the entries laid over each other; the one field the sample marks `@IgnoreHistory` is named without its values. Each NestJS entry keeps the whole row, so one entry is the state of its time.",
+    "buys": "Small entries, and a field whose values must not be kept (a frame number, a secret) stays out of the history by one mark.",
+    "decision": "workspaces/history/README.md, Left as it is, on purpose (An entry holds what changed, not the whole row)",
+    "verdict": "none",
+    "verdictWhy": "The field that is missing is the one the developer marked to be left out; the whole row per entry and the change per entry are two shapes of the same history, and neither side has a read of a past state.",
+    "source": "workspaces/history/README.md, nvl-t645, nvl-t654"
+  },
+  "history-transaction": {
+    "kind": "behind",
+    "why": "When the row was measured, the repository of `@leyyo/entity` had no transaction over the writes of two records, so the first write stayed when the second failed. NestJS wraps both in `manager.transaction` of TypeORM and the first is rolled back, with its entry. The history itself was right on both: Leyyo's entry tells truthfully what stayed.",
+    "pending": "`repositories.transaction` of `@leyyo/entity` (entity-778, entity-t990) now puts the writes of several records into one transaction and rolls back their outbox events with them. The sample was measured on 2.0.94, before it, and its Leyyo side does not use it; run again with it.",
+    "verdict": "nest",
+    "source": "workspaces/history/README.md, Two writes that must happen together, Findings 5, nvl-t647; entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+  },
+  "history-noop-change": {
+    "kind": "same",
+    "why": "Both compare the change with the record and write nothing when no field differs: no new revision, no entry.",
+    "verdict": "equal",
+    "source": "workspaces/history/README.md, nvl-t659"
+  },
+  "history-schema": {
+    "kind": "same",
+    "why": "Neither needs a table of the framework made by hand: TypeORM's `synchronize` makes the NestJS tables at the start, and `leyyo run entity.schema` makes Leyyo's, the key ring's table included, as a task with a `--dry-run` that shows the plan first. The table of the history itself is the team's own 12 lines of SQL on Leyyo, since the store is the product's.",
+    "verdict": "equal",
+    "source": "workspaces/history/README.md, Where NestJS is ahead or equal, nvl-t657"
+  },
+  "history-own-statement": {
+    "kind": "same",
+    "why": "A statement the service writes itself goes past the repository on both sides, and nobody's history sees SQL it did not run.",
+    "verdict": "equal",
+    "source": "workspaces/history/README.md, What silently breaks, nvl-t652"
+  },
+  "history-past-time-read": {
+    "kind": "same",
+    "why": "Neither side has a read of a record as it was at a past time; on both it is built from the entries by hand. On Leyyo a reader is the product's by decision (prd.11.3).",
+    "verdict": "equal",
+    "source": "workspaces/history/README.md, nvl-t654"
+  },
+  "history-job-user": {
+    "kind": "more-work",
+    "why": "A job has no user on either side. The NestJS entries carry `userId: null`; Leyyo's carry what wrote instead of a user, `by: { kind: 'app', source: 'ready' }`, taken from the context of the call with no code.",
+    "buys": "A change made by a job can be told from a change with a lost user, and names the hook or job that made it.",
+    "verdict": "equal",
+    "source": "workspaces/history/README.md, Results, nvl-t646"
+  },
+  "history-refused-write": {
+    "kind": "same",
+    "why": "A write the database refuses leaves no entry on either side: the entry (NestJS) or the event (Leyyo) is in the transaction of the write and goes with it. The answers differ in the sample, 409 from Leyyo and 500 from the NestJS rows; the row does not score that.",
+    "verdict": "equal",
+    "source": "workspaces/history/README.md, Results, nvl-t648"
+  },
+  "history-record-who": {
+    "kind": "design",
+    "why": "Every Leyyo record carries `createdBy` and `updatedBy` (the user, the kind of call, the route), filled from the context of the call with no code on the entity. `@nestjs/typeorm` gives `createdAt`, `updatedAt` and a version; the user is a column and a subscriber the team writes, with `nestjs-cls` to carry it.",
+    "verdict": "leyyo",
+    "source": "workspaces/history/README.md, Results, nvl-t642"
+  },
+  "history-writes-added-later": {
+    "kind": "design",
+    "why": "A Leyyo repository has one way to write a record, and every write leaves its event with the user and the route. A TypeORM subscriber sees only writes that load the entity and `save` or `remove` it: `repository.update(id)` and `repository.delete(id)` change the row and leave no entry, with no error and no warning.",
+    "verdict": "leyyo",
+    "source": "workspaces/history/README.md, What silently breaks, nvl-t650, nvl-t651"
+  },
+  "history-owner-email": {
+    "kind": "design",
+    "why": "The field is marked `@Pii` once; the entity store keeps it protected and the event carries the protected payload, so no clear address reaches the entry, the table or the outbox. The NestJS subscriber as written keeps every column in clear; masking is more code in it.",
+    "verdict": "leyyo",
+    "source": "workspaces/history/README.md, Secrets and personal data, nvl-t653"
+  }
+}

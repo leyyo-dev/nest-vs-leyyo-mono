@@ -4,7 +4,7 @@
 // alive after the answer, as the connections of a gateway or a load balancer are.
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 const TEST_TIMEOUT_MS = 40_000;

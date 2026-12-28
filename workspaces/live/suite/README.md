@@ -33,14 +33,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-live
+# @leyyo/vs-nest-live
 
 Changes while running, NestJS next to Leyyo: the suite builds both applications, starts two
 processes of each, plays the sender (a fake central application, a fake text server, files and
 routes) and asserts what both processes do.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-live
+npm test -w @leyyo/vs-nest-live
 ```
 
 The Leyyo processes run as `DEPLOY_ENV=staging` (`test/pods.ts`) with no database and no

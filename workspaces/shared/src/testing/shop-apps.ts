@@ -1,5 +1,7 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
+import { readdirSync, statSync } from 'node:fs';
 import { createConnection, createServer } from 'node:net';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -28,6 +30,20 @@ export interface ShopExit {
 
 /** The shared workspace, built before the applications that import it. */
 const SHARED = fileURLToPath(new URL('../..', import.meta.url));
+
+/** The newest change of a file below a folder of the shared workspace; `0` when there is none. */
+const newestOf = (folder: string): number => {
+  try {
+    return Math.max(
+      0,
+      ...readdirSync(join(SHARED, folder), { recursive: true, withFileTypes: true })
+        .filter((i) => i.isFile())
+        .map((i) => statSync(join(i.parentPath, i.name)).mtimeMs),
+    );
+  } catch {
+    return 0;
+  }
+};
 const START_TIMEOUT_MS = 20_000;
 const STOP_TIMEOUT_MS = 5_000;
 const run = promisify(execFile);
@@ -167,11 +183,14 @@ export class ShopApps {
   }
 
   /**
-   * Builds the shared workspace, then both applications with their own `npm run build`, as a
-   * developer would.
+   * Builds the shared workspace, unless its last build is newer than its sources (suites that run
+   * side by side start applications on it), then both applications with their own `npm run build`,
+   * as a developer would.
    */
   async build(): Promise<void> {
-    await run('npm', ['run', 'build'], { cwd: SHARED });
+    if (newestOf('dist') <= newestOf('src')) {
+      await run('npm', ['run', 'build'], { cwd: SHARED });
+    }
     await Promise.all(
       (['leyyo', 'nest'] as const).map((f) =>
         run('npm', ['run', 'build'], { cwd: this.folderOf(f) }),

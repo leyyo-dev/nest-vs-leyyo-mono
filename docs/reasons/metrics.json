@@ -1,0 +1,51 @@
+{
+  "metrics-process-families": {
+    "kind": "same",
+    "why": "Both run on the same Prometheus client (`@prometheus-io/client` 0.16.1), which makes these 29 families itself; the row tells nothing about either framework. On NestJS it is the community module `@willsoto/nestjs-prometheus` that turns them on.",
+    "verdict": "equal",
+    "source": "workspaces/metrics/README.md, Where NestJS is ahead or equal; nvl-t765, nvl-t771"
+  },
+  "metrics-hand-written": {
+    "kind": "same",
+    "why": "Written by hand on the community module, the HTTP metrics of NestJS come out with the same names, the route template as the label and a stable series count. The result is equal; the 114 lines are the row metrics-code.",
+    "verdict": "equal",
+    "source": "workspaces/metrics/README.md, nvl-t774, nvl-t775"
+  },
+  "metrics-made-up-requests": {
+    "kind": "chosen",
+    "why": "Leyyo's server counts every request, also one no route took, in one series per method and status with an empty `route` and every unknown method as `_OTHER`. The NestJS interceptor runs only for a route, so a request no route took is in no metric.",
+    "buys": "A scan or a broken client shows as a rise of `route=\"\"`, `status=\"404\"`, which a dashboard and an alert can see.",
+    "protects": "The count is bounded: no path a client makes up adds a series (twenty more paths added none), so a flood cannot grow the scrape.",
+    "decision": "workspaces/metrics/README.md, \"Both kept as they are (decided 2026-12-26, nvl-1050)\"",
+    "verdict": "none",
+    "verdictWhy": "Fewer series here means requests that are in no metric; the extra series are bounded and bought on purpose.",
+    "source": "workspaces/metrics/README.md, \"Both kept as they are\", The made-up requests are counted on purpose; nvl-t766"
+  },
+  "metrics-shop-families": {
+    "kind": "design",
+    "why": "Every Leyyo package that does I/O registers its own metric families at its first use (server, broker, queue, SQL, cache, scheduler), and `@leyyo/app-infra` serves them. NestJS has no metrics of its own and no Prometheus chapter; with the community module registered the scrape holds the process metrics only. `@nestjs/observe` names all six parts with 11 lines, as batches pushed to its hosted collector, not as series to scrape.",
+    "verdict": "leyyo",
+    "source": "workspaces/metrics/README.md, The headline; Part by part; nvl-t762, nvl-t770, nvl-t771, nvl-t776"
+  },
+  "metrics-written-coverage": {
+    "kind": "design",
+    "why": "An interceptor reaches HTTP and Kafka handlers only; a queue job, a cron run, a query and a cache call each need a counter and a timer of their own on NestJS. On Leyyo the package that does the work counts it.",
+    "verdict": "leyyo",
+    "source": "workspaces/metrics/README.md, What the developer writes for the rest; nvl-t762, nvl-t773"
+  },
+  "metrics-code": {
+    "kind": "design",
+    "why": "One import against four metric providers, an interceptor, a guard and a controller written on the community module; the 114 lines cover HTTP and Kafka only.",
+    "sameWork": "for the HTTP and Kafka metrics alone: 1 line vs 114 lines in 4 files",
+    "sameWorkAhead": "leyyo",
+    "verdict": "leyyo",
+    "source": "workspaces/metrics/README.md, Code counted; nvl-t773"
+  },
+  "metrics-scrape-access": {
+    "kind": "design",
+    "why": "`/infra/metrics` of Leyyo asks for `INFRA_METRICS_TOKEN` and is closed for every caller in production without it. `PrometheusModule.register()` serves `/metrics` to anyone until the team writes a guard. The closed default risks a scrape that fails until the token is set; the open one shows route names and traffic to every caller.",
+    "protects": "The metrics of a service are not public by oversight.",
+    "verdict": "leyyo",
+    "source": "workspaces/metrics/README.md, The token; nvl-t768, nvl-t771"
+  }
+}

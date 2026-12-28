@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework } from '@leyyo/vs-nest-shared/testing';
 import { appliedSteps, Journey, logLines, type BikeRow, type Ended } from './journey.ts';
 
 const HOST = process.env['SQL_POSTGRES_HOST'];
@@ -251,7 +251,7 @@ describe.skipIf(HOST === undefined)('migration', () => {
       const first = await journey.command('leyyo', schema, bin, [
         'migrate',
         '-w',
-        '@leyyo/nest-vs-leyyo-migration-leyyo',
+        '@leyyo/vs-nest-migration-leyyo',
       ]);
       assert.equal(first.code, 0, first.output);
       assert.deepEqual(appliedSteps(first.output), [2]);
@@ -266,7 +266,7 @@ describe.skipIf(HOST === undefined)('migration', () => {
       assert.deepEqual(await history(schema), [1, 2]);
       // `leyyo generate migration` (since `@leyyo/cli` of 2026-12-24) names the next file of a
       // connection; what the step does is still written by hand.
-      const kinds = await journey.command('leyyo', schema, bin, ['generate', 'help']);
+      const kinds = await journey.command('leyyo', schema, bin, ['generate']);
       assert.match(kinds.output, /controller/);
       assert.match(
         kinds.output,
@@ -739,7 +739,7 @@ describe.skipIf(HOST === undefined)('migration', () => {
       const dry = await journey.command('leyyo', schema, bin, [
         'migrate',
         '-w',
-        '@leyyo/nest-vs-leyyo-migration-leyyo',
+        '@leyyo/vs-nest-migration-leyyo',
         '--dry-run',
       ]);
       assert.equal(dry.code, 0, dry.output);
@@ -818,10 +818,10 @@ describe.skipIf(HOST === undefined)('migration', () => {
       assert.match(ended.output, /leyyo\.cli\.start\.which-app/);
       assert.match(ended.output, /Several applications; pick one with -w: /);
       // The fix names a package of the monorepo, not the application of the folder it was typed in.
-      assert.match(ended.output, /Name one with -w: leyyo run -w @leyyo\/nest-vs-leyyo-[a-z-]+\./);
+      assert.match(ended.output, /Name one with -w: leyyo run -w @leyyo\/vs-nest-[a-z-]+\./);
       assert.doesNotMatch(
         ended.output,
-        /Name one with -w: leyyo run -w @leyyo\/nest-vs-leyyo-migration-leyyo\./,
+        /Name one with -w: leyyo run -w @leyyo\/vs-nest-migration-leyyo\./,
       );
       assert.deepEqual(await history(schema), [1]);
     },

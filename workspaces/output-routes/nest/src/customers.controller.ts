@@ -1,5 +1,5 @@
 import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
-import type { CustomerRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { CustomerRecord } from '@leyyo/vs-nest-shared';
 import { ShopStore } from './shop-store.ts';
 
 /** The customers of the web shop. */

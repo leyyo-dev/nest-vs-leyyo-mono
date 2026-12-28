@@ -1,0 +1,888 @@
+{
+  "area": "HTTP basics",
+  "summary": "`@leyyo/common-http` is the HTTP contract shared by the server and the typed client: routes, the source of each input field, body limits, lists with paging and filters, event streams, versions and the headers of a call.",
+  "features": [
+    {
+      "group": "One contract for server and client",
+      "feature": "One class describes an API; the server serves it and the typed client calls it, so the two cannot drift",
+      "leyyo": "exists",
+      "leyyoNote": "`@HttpApi(path)` contract class; `contract(input)` as the method body",
+      "nest": "package",
+      "nestNote": "route decorators are server metadata no client reads; nestia's SDK generation ties the two from outside (use-cases.md, One HTTP contract for the server and the client)",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "Routes for GET, POST, PUT, PATCH, DELETE",
+      "leyyo": "exists",
+      "leyyoNote": "`@Get`, `@Post`, `@Put`, `@Patch`, `@Delete`",
+      "nest": "exists",
+      "nestNote": "same names in @nestjs/common",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "An explicit HEAD route answers without a body and wins over the fall-back to the GET route",
+      "leyyo": "exists",
+      "leyyoNote": "`@Head(path)`",
+      "nest": "exists",
+      "nestNote": "`@Head()`",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "An explicit OPTIONS route wins over the automatic 204 with `Allow`; a CORS preflight is still answered first",
+      "leyyo": "exists",
+      "leyyoNote": "`@Options(path)`",
+      "nest": "exists",
+      "nestNote": "`@Options()`",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "Routes for every method at once and for WebDAV methods",
+      "leyyo": "absent",
+      "leyyoNote": "only the seven methods of `HttpMethod`",
+      "nest": "exists",
+      "nestNote": "`@All`, `@Search`, `@Propfind`, `@Copy`, `@Move`, `@Lock` ... of @nestjs/common 12",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "The input and output types of a route are declared on it and checked on both sides",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(Dto)`, `@Output(Dto)` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "input by `ValidationPipe` on parameter types; output is not checked unless a serializer is added",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "A route without declared types takes them from the handler's TypeScript signature",
+      "leyyo": "exists",
+      "leyyoNote": "read from `types.json` of `leyyo extract`",
+      "nest": "partial",
+      "nestNote": "`emitDecoratorMetadata` gives the parameter class; the @nestjs/swagger CLI plugin reads return types for the document only",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "A route lists the errors it can answer with, for the document and the client",
+      "leyyo": "exists",
+      "leyyoNote": "`@Throws(...errors)`",
+      "nest": "partial",
+      "nestNote": "`@ApiResponse` per status in @nestjs/swagger; the client learns no error class",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "The success status of a route is set when not the default",
+      "leyyo": "exists",
+      "leyyoNote": "`@Status(code)`",
+      "nest": "exists",
+      "nestNote": "`@HttpCode`",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "The routes of a class and their metadata are readable by any tool",
+      "leyyo": "exists",
+      "leyyoNote": "`routesOf(cls)`, `HttpRoute`",
+      "nest": "partial",
+      "nestNote": "`DiscoveryService` and `Reflector` with internal metadata keys",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "A route is described for an API document without depending on the document package",
+      "leyyo": "exists",
+      "leyyoNote": "`@RouteDoc({ summary, description, params, leyyo })`",
+      "nest": "absent",
+      "nestNote": "`@ApiOperation` needs @nestjs/swagger",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "Paths are joined in one place",
+      "leyyo": "exists",
+      "leyyoNote": "`joinPath`",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "The contract decorators are limited to the HTTP server and HTTP client contexts",
+      "leyyo": "exists",
+      "leyyoNote": "`HTTP_CONTEXTS`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "A second copy of the contract package in one process fails before it defines anything",
+      "leyyo": "exists",
+      "leyyoNote": "`src/leyyo/guard.ts`",
+      "nest": "absent",
+      "nestNote": "two copies of a Nest package break silently (use-cases.md, One copy of each package per process)",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "Redirect and template-render decorators on a route",
+      "leyyo": "absent",
+      "leyyoNote": "a handler sets status and `Location` through `HTTP_RESPONSE`",
+      "nest": "exists",
+      "nestNote": "`@Redirect`, `@Render` of @nestjs/common",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "One contract for server and client",
+      "feature": "A route or controller bound to a host name",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`@Controller({ host })`, `@HostParam`",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "Where each input field comes from",
+      "feature": "One input DTO holds fields from the path, query, headers, cookies and body, each marked with its source",
+      "leyyo": "exists",
+      "leyyoNote": "`@Path`, `@Query`, `@Header(name?)`, `@Cookie`, `@Body`",
+      "nest": "partial",
+      "nestNote": "`@Param`, `@Query`, `@Body`, `@Headers` are separate method parameters, each validated on its own; a client knows none of it (use-cases.md, One input DTO with a source per field)",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "Where each input field comes from",
+      "feature": "A field without a source goes to the path when the path names it, else to the query for GET and DELETE and the body for the others",
+      "leyyo": "exists",
+      "leyyoNote": "`sourcesOf(route, cls)`, `declaredSourcesOf`",
+      "nest": "absent",
+      "nestNote": "every parameter is decorated by hand",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "Where each input field comes from",
+      "feature": "A field can be the whole body (an array or a scalar) while the others come from elsewhere",
+      "leyyo": "exists",
+      "leyyoNote": "`@Body({ whole: true })`",
+      "nest": "exists",
+      "nestNote": "`@Body()` beside `@Param()`",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "Where each input field comes from",
+      "feature": "A whole-body field beside another body field is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.whole-body-conflict`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "Where each input field comes from",
+      "feature": "Where each field goes is computed once, for the server and the client alike",
+      "leyyo": "exists",
+      "leyyoNote": "`inputShapes.of(route)`",
+      "nest": "absent",
+      "nestNote": "route decorators are server metadata no client reads; nestia's SDK generation ties the two from outside (use-cases.md, One HTTP contract for the server and the client)",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "Where each input field comes from",
+      "feature": "An interface input marks a field as a header or a cookie in its type",
+      "leyyo": "exists",
+      "leyyoNote": "`InHeader<T, \"Name\">`, `InCookie<T, \"name\">` of `@leyyo/rule-types`",
+      "nest": "absent",
+      "nestNote": "interfaces carry no runtime metadata",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "Where each input field comes from",
+      "feature": "Source marks of inherited fields count, also through `Omit` or an alias",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "class inheritance keeps decorators; mapped types keep validation metadata",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "Where each input field comes from",
+      "feature": "A route takes another input type for a body in another media type (JSON Patch beside merge patch)",
+      "leyyo": "exists",
+      "leyyoNote": "`@InputFor(mediaType, type)`; `route.inputFor`",
+      "nest": "absent",
+      "nestNote": "one handler, a union body and a hand-written switch on `Content-Type` (use-cases.md, A JSON Patch beside a merge patch)",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "Where each input field comes from",
+      "feature": "An API document lists each media type of a route with its own schema",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/doc-openapi` reads `route.inputFor`",
+      "nest": "partial",
+      "nestNote": "`@ApiConsumes` and `@ApiBody` written by hand",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "Where each input field comes from",
+      "feature": "Access to the raw body, client IP and session as handler parameters",
+      "leyyo": "partial",
+      "leyyoNote": "through `HTTP_REQUEST` (raw bytes, addresses); no parameter decorators",
+      "nest": "exists",
+      "nestNote": "`@RawBody`, `@Ip`, `@Session`, `@SignedCookies` of @nestjs/common 12",
+      "source": "common-mono/workspaces/http/README.md, intro"
+    },
+    {
+      "group": "Path parameters",
+      "feature": "A path parameter takes one part of the path",
+      "leyyo": "exists",
+      "leyyoNote": "`:orderId`",
+      "nest": "exists",
+      "source": "common-mono/workspaces/http/README.md, path parameters"
+    },
+    {
+      "group": "Path parameters",
+      "feature": "A path parameter is limited by a pattern, so `/orders/:orderId(\\\\d+)` and `/orders/:slug` live side by side",
+      "leyyo": "exists",
+      "leyyoNote": "`:orderId(\\\\d+)`",
+      "nest": "unknown",
+      "nestNote": "depends on the platform's router; not checked",
+      "source": "common-mono/workspaces/http/README.md, path parameters"
+    },
+    {
+      "group": "Path parameters",
+      "feature": "A route with a pattern is matched before the one without it",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, path parameters"
+    },
+    {
+      "group": "Path parameters",
+      "feature": "A rest-of-path parameter as the last part",
+      "leyyo": "exists",
+      "leyyoNote": "`*path`",
+      "nest": "unknown",
+      "nestNote": "wildcard syntax of the platform; not checked",
+      "source": "common-mono/workspaces/http/README.md, path parameters"
+    },
+    {
+      "group": "Path parameters",
+      "feature": "A parameter pattern is checked when the route is declared: no slash, group or backreference, at most 100 characters, must compile",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.invalid-path`; it runs on what a client sends",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, path parameters"
+    },
+    {
+      "group": "Path parameters",
+      "feature": "One reader knows the path syntax for servers, clients and documents",
+      "leyyo": "exists",
+      "leyyoNote": "`routePath.parse`, `problemOf`, `plain`, `patternOf`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, path parameters"
+    },
+    {
+      "group": "Path parameters",
+      "feature": "A partial parameter (`:name.ext`, `:from-:to`) is listed apart, so the server closes such a route and the client refuses it",
+      "leyyo": "exists",
+      "leyyoNote": "`route.params`, `route.partialParams`",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, path parameters"
+    },
+    {
+      "group": "Body limits and uploads",
+      "feature": "A route or a class sets its own largest body, larger or smaller than the server's",
+      "leyyo": "exists",
+      "leyyoNote": "`@BodyLimit(bytes)`; the method's wins",
+      "nest": "absent",
+      "nestNote": "no such decorator in @nestjs/common or the platforms 12 (types searched); the limit is the body parser's, per application or per hand-mounted middleware",
+      "source": "common-mono/workspaces/http/README.md, `@BodyLimit`"
+    },
+    {
+      "group": "Body limits and uploads",
+      "feature": "The body limit of a route covers JSON, text, bytes, streams and forms with files together",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "the body parser and multer `limits` are separate",
+      "source": "common-mono/workspaces/http/README.md, `@BodyLimit`"
+    },
+    {
+      "group": "Body limits and uploads",
+      "feature": "The body limit lives in the contract, so the client and the API document read the same number",
+      "leyyo": "exists",
+      "leyyoNote": "`route.bodyLimitBytes`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, `@BodyLimit`"
+    },
+    {
+      "group": "Body limits and uploads",
+      "feature": "A body limit that is no whole number from 1 is refused when the class is decorated",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.invalid-body-limit`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, `@BodyLimit`"
+    },
+    {
+      "group": "Body limits and uploads",
+      "feature": "An upload field declares its largest file; a larger one is a 413",
+      "leyyo": "exists",
+      "leyyoNote": "`@Upload({ maxSizeBytes })`",
+      "nest": "exists",
+      "nestNote": "`MaxFileSizeValidator` of `ParseFilePipe`, multer `limits.fileSize`",
+      "source": "common-mono/workspaces/http/README.md, `@BodyLimit`"
+    },
+    {
+      "group": "Body limits and uploads",
+      "feature": "An upload field declares the media types it takes; others are a 422",
+      "leyyo": "exists",
+      "leyyoNote": "`@Upload({ types })`",
+      "nest": "exists",
+      "nestNote": "`FileTypeValidator`",
+      "source": "common-mono/workspaces/http/README.md, `@BodyLimit`"
+    },
+    {
+      "group": "Body limits and uploads",
+      "feature": "An upload field declares the most files it takes",
+      "leyyo": "exists",
+      "leyyoNote": "`@Upload({ maxCount })`",
+      "nest": "exists",
+      "nestNote": "`FilesInterceptor(field, maxCount)`",
+      "source": "common-mono/workspaces/http/README.md, `@BodyLimit`"
+    },
+    {
+      "group": "Body limits and uploads",
+      "feature": "An uploaded file is one small interface, readable whole or as a stream",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpFile` (`name`, `type`, `size`, `arrayBuffer()`, `stream()`); `isHttpFile`",
+      "nest": "exists",
+      "nestNote": "`Express.Multer.File`; platform-specific",
+      "source": "common-mono/workspaces/http/README.md, `@BodyLimit`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "Every list takes the same paging input",
+      "leyyo": "exists",
+      "leyyoNote": "`PageQuery`: `limit` 1 to 100 (20), `offset`",
+      "nest": "package",
+      "nestNote": "nothing built in; each team writes its paging DTO, envelope and filter parser (use-cases.md, Lists with paging and filters by contract); nestjs-paginate 16 gives `page`/`limit` and a cursor",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "A paging value out of range is corrected into range, never refused",
+      "leyyo": "exists",
+      "leyyoNote": "`PAGE_LIMITS`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate clamps `limit` to `maxLimit`",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "Every list answers the same envelope",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpList<T>`: `{ items, pagination }`; `HttpList.of(items, paging)`, `HttpList.type(Dto)`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate `Paginated<T>` (`data`, `meta`, `links`), tied to TypeORM",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "Paging numbers are bounded as 32-bit integers in the schema",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpPagination`",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "A list that is not counted says whether more follows",
+      "leyyo": "exists",
+      "leyyoNote": "`pagination.more`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate cursor mode",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "Token paging: an opaque token for the next page, absent on the last",
+      "leyyo": "exists",
+      "leyyoNote": "`nextPageToken`, `pageToken` (Google AIP-158)",
+      "nest": "package",
+      "nestNote": "nestjs-paginate `cursor`",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "The query names only the framework gives a meaning are reserved; a route that takes one as its own fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`SystemParamItems`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "A filter request has one shape: search text, conditions and sort in the body, paging in the query",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpFilterRequest` (`query`, `where`, `orderBy`), `POST .../filter`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate: `filter.<col>=$op:value`, `sortBy`, `search` in the query string",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "Conditions are joined with AND; a group joins its conditions with OR",
+      "leyyo": "exists",
+      "leyyoNote": "`{ or: [...] }`: two at least, no group in a group",
+      "nest": "package",
+      "nestNote": "nestjs-paginate `$or` comparator",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "Operators for equality, order, ranges, sets, text matching and null or missing checks, each checked against the field's type",
+      "leyyo": "exists",
+      "leyyoNote": "`eq`, `gt`, `between`, `in`, `starts`, `contains`, `null`, `undefined`, ... with `not-` forms",
+      "nest": "package",
+      "nestNote": "nestjs-paginate: `$eq`, `$not`, `$null`, `$in`, `$gt`, `$gte`, `$lt`, `$lte`, `$btw`, `$ilike`, `$sw`, `$contains`",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "Only the fields a list allows are filtered and sorted; nothing from the caller reaches a query unchecked",
+      "leyyo": "exists",
+      "leyyoNote": "`fields` of `httpListFilter.apply`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate `filterableColumns`, `sortableColumns`",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "Every refusal of a filter is one item of a single 422, at its path in the body",
+      "leyyo": "exists",
+      "leyyoNote": "`$.where[0].name`, `$.orderBy[0].direction`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate ignores or refuses invalid filters by an option; no path per item",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "A refused name or operator names the allowed ones (the first ten)",
+      "leyyo": "exists",
+      "leyyoNote": "`ChoiceMismatchError`",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "Values of a wrong type or count say what the operator takes",
+      "leyyo": "exists",
+      "leyyoNote": "`between of id takes 2 values of type number`",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "A list in memory is filtered, sorted and cut into a page by the same contract",
+      "leyyo": "exists",
+      "leyyoNote": "`httpListFilter.apply(records, input, fields)`, `page(...)`",
+      "nest": "absent",
+      "nestNote": "nestjs-paginate works on TypeORM repositories and query builders only",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "The filter request of one list has its field names, operators and directions as enums in the API document",
+      "leyyo": "exists",
+      "leyyoNote": "`httpListFilter.requestOf(fqn, fields)`",
+      "nest": "partial",
+      "nestNote": "nestjs-paginate has Swagger decorators",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "The API document gets an example body the route really takes",
+      "leyyo": "exists",
+      "leyyoNote": "`httpListFilter.exampleOf(request)`",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "The names of a filter are written once, in the contract; the handler repeats nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`apply(records, input)` without `fields`; dotted names read nested values",
+      "nest": "absent",
+      "nestNote": "use-cases.md, The names of a filter are written once",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "Filtering with a request the contract did not make and no fields is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.filter.no-fields`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Lists, paging and filters",
+      "feature": "A list says what the caller may do with it (create)",
+      "leyyo": "exists",
+      "leyyoNote": "`actions` of `HttpList.of(items, paging, actions)`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, `PageQuery`"
+    },
+    {
+      "group": "Event streams",
+      "feature": "A route answers server-sent events, one per item",
+      "leyyo": "exists",
+      "leyyoNote": "`@EventStream(options)`; an async iterable",
+      "nest": "exists",
+      "nestNote": "`@Sse()`; an Observable",
+      "source": "common-mono/workspaces/http/README.md, event stream"
+    },
+    {
+      "group": "Event streams",
+      "feature": "Each event is checked against the declared output type",
+      "leyyo": "exists",
+      "leyyoNote": "`@Output`",
+      "nest": "absent",
+      "nestNote": "events are sent as given",
+      "source": "common-mono/workspaces/http/README.md, event stream"
+    },
+    {
+      "group": "Event streams",
+      "feature": "The event id comes from a field of each item, and every event is named",
+      "leyyo": "exists",
+      "leyyoNote": "`id: \"seq\"`, `event: \"order-changed\"`",
+      "nest": "exists",
+      "nestNote": "`MessageEvent.id`, `.type` set per event",
+      "source": "common-mono/workspaces/http/README.md, event stream"
+    },
+    {
+      "group": "Event streams",
+      "feature": "Clients are told how long to wait before connecting again",
+      "leyyo": "exists",
+      "leyyoNote": "`retryMs`",
+      "nest": "exists",
+      "nestNote": "`MessageEvent.retry`",
+      "source": "common-mono/workspaces/http/README.md, event stream"
+    },
+    {
+      "group": "Event streams",
+      "feature": "A keep-alive comment is sent after a quiet time, so proxies keep the stream open",
+      "leyyo": "exists",
+      "leyyoNote": "`keepAliveMs` (15 s); `EVENT_STREAM_DEFAULTS`",
+      "nest": "unknown",
+      "nestNote": "no keep-alive option found in @nestjs/common or core 12 types; a comment event can be sent by hand",
+      "source": "common-mono/workspaces/http/README.md, event stream"
+    },
+    {
+      "group": "Event streams",
+      "feature": "A pull source is held by backpressure, so a slow reader gets every event",
+      "leyyo": "exists",
+      "leyyoNote": "`source: \"pull\"`",
+      "nest": "partial",
+      "nestNote": "an Observable cannot be paused; events wait in memory",
+      "source": "common-mono/workspaces/http/README.md, event stream"
+    },
+    {
+      "group": "Event streams",
+      "feature": "A push source is queued by bytes and a reader that falls too far behind is cut",
+      "leyyo": "exists",
+      "leyyoNote": "`source: \"push\"`; `eventStreamMaxQueuedBytes` of `@leyyo/server`",
+      "nest": "exists",
+      "nestNote": "`maxPendingDataLength` of `@Sse` (4M characters)",
+      "source": "common-mono/workspaces/http/README.md, event stream"
+    },
+    {
+      "group": "Event streams",
+      "feature": "A client that reconnects resumes from the last id it saw",
+      "leyyo": "exists",
+      "leyyoNote": "`@Header(\"Last-Event-ID\")` on the input",
+      "nest": "partial",
+      "nestNote": "`@Headers(\"last-event-id\")` read by hand",
+      "source": "common-mono/workspaces/http/README.md, event stream"
+    },
+    {
+      "group": "Event streams",
+      "feature": "An abort signal of the stream as a handler parameter",
+      "leyyo": "partial",
+      "leyyoNote": "the abort signal is on `HTTP_REQUEST` and the call's context",
+      "nest": "exists",
+      "nestNote": "`sse-signal` decorator of @nestjs/common 12",
+      "source": "common-mono/workspaces/http/README.md, event stream"
+    },
+    {
+      "group": "The answer and the request of a call",
+      "feature": "A handler or middleware sets the status, a header, the content type or a cookie of the answer without the platform's response object",
+      "leyyo": "exists",
+      "leyyoNote": "`HTTP_RESPONSE`: `setStatus`, `setHeader`, `setContentType`, `setCookie`",
+      "nest": "partial",
+      "nestNote": "`@Res({ passthrough: true })` gives the Express or Fastify object; `@Header` is static",
+      "source": "common-mono/workspaces/http/README.md, The answer of a call: `HTTP_RESPONSE`"
+    },
+    {
+      "group": "The answer and the request of a call",
+      "feature": "Cookie options include HttpOnly, Secure, SameSite, Partitioned and Priority",
+      "leyyo": "exists",
+      "leyyoNote": "`CookieOptions`",
+      "nest": "exists",
+      "nestNote": "the platform's `res.cookie`",
+      "source": "common-mono/workspaces/http/README.md, The answer of a call: `HTTP_RESPONSE`"
+    },
+    {
+      "group": "The answer and the request of a call",
+      "feature": "A library sets an answer header by depending on the contract only, not on the server",
+      "leyyo": "exists",
+      "leyyoNote": "token in `@leyyo/common-http`",
+      "nest": "partial",
+      "nestNote": "depends on the platform's types",
+      "source": "common-mono/workspaces/http/README.md, The answer of a call: `HTTP_RESPONSE`"
+    },
+    {
+      "group": "The answer and the request of a call",
+      "feature": "The request of the running call is read from the context anywhere: method, path, parameters, query, headers, body, files, raw bytes, addresses, abort signal",
+      "leyyo": "exists",
+      "leyyoNote": "`HTTP_REQUEST`, `HttpRequest`",
+      "nest": "partial",
+      "nestNote": "`@Req()` in the handler; elsewhere a request-scoped provider or nestjs-cls",
+      "source": "common-mono/workspaces/http/README.md, The request of a call: `HTTP_REQUEST`"
+    },
+    {
+      "group": "The answer and the request of a call",
+      "feature": "The request token is one object whichever package imports it; a second is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.fqn.duplicated`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, The request of a call: `HTTP_REQUEST`"
+    },
+    {
+      "group": "The answer and the request of a call",
+      "feature": "A request shape for function platforms",
+      "leyyo": "exists",
+      "leyyoNote": "`FaasRequest`",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, The request of a call: `HTTP_REQUEST`"
+    },
+    {
+      "group": "The answer and the request of a call",
+      "feature": "A transport without one answer per handler (GraphQL) still carries headers packages write, such as rate-limit headers",
+      "leyyo": "exists",
+      "leyyoNote": "`httpAnswerHeaders.open()`, `set`, `read`, `isOpen`",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, src/answer-headers.ts"
+    },
+    {
+      "group": "The answer and the request of a call",
+      "feature": "The media type of a `Content-Type` is read without its parameters, in lower case",
+      "leyyo": "exists",
+      "leyyoNote": "`httpMediaType`",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, The answer of a call: `HTTP_RESPONSE`"
+    },
+    {
+      "group": "Prefer and Via",
+      "feature": "The `Prefer` header (RFC 7240) is read on every call and a package asks for its own preference",
+      "leyyo": "exists",
+      "leyyoNote": "`httpPrefer.valueOf(\"view\")`",
+      "nest": "absent",
+      "nestNote": "no `Prefer` handling in @nestjs/* 12 (types searched); read by hand (use-cases.md, One list, the fields each screen needs)",
+      "source": "common-mono/workspaces/http/README.md, `Prefer`"
+    },
+    {
+      "group": "Prefer and Via",
+      "feature": "Only applied preferences are answered in `Preference-Applied`",
+      "leyyo": "exists",
+      "leyyoNote": "`httpPrefer.apply(\"view\")`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, `Prefer`"
+    },
+    {
+      "group": "Prefer and Via",
+      "feature": "At most 16 preferences are read and the first of a name wins",
+      "leyyo": "exists",
+      "leyyoNote": "`fromInbound`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, `Prefer`"
+    },
+    {
+      "group": "Prefer and Via",
+      "feature": "The `Via` hops of a request are kept (the last 32) and sent on by outgoing calls with this service added, so a loop shows in the logs",
+      "leyyo": "exists",
+      "leyyoNote": "`viaHeader.fromInbound`, `parse`, `format` (RFC 9110 7.6.3)",
+      "nest": "absent",
+      "nestNote": "no `Via` handling in @nestjs/* 12 (types searched)",
+      "source": "common-mono/workspaces/http/README.md, `Via`"
+    },
+    {
+      "group": "Prefer and Via",
+      "feature": "Looking for these headers costs nothing on a request without them: names are told by length first",
+      "leyyo": "exists",
+      "leyyoNote": "0.47 µs for both, neither present",
+      "nest": "absent",
+      "source": "common-mono/CONTRIBUTING.md, Notes on what a call and a start cost"
+    },
+    {
+      "group": "Headers of virtual calls",
+      "feature": "A call run inside another request (a bulk entry, an HTTP message over WebSocket) shares one set of header rules",
+      "leyyo": "exists",
+      "leyyoNote": "`virtualCallHeaders`",
+      "nest": "absent",
+      "nestNote": "no bulk or virtual calls in NestJS; not applicable until the team builds them",
+      "source": "common-mono/workspaces/http/README.md, Headers of virtual calls"
+    },
+    {
+      "group": "Headers of virtual calls",
+      "feature": "Such a call can never set identity or routing headers: authorization, cookie, host, forwarded, caller, trace and correlation headers",
+      "leyyo": "exists",
+      "leyyoNote": "`neverSet`, `neverSetPrefixes`, `isNeverSet(name, denied?)`",
+      "nest": "absent",
+      "nestNote": "no bulk or virtual calls in NestJS; not applicable until the team builds them",
+      "source": "common-mono/workspaces/http/README.md, Headers of virtual calls"
+    },
+    {
+      "group": "Headers of virtual calls",
+      "feature": "An alias of a forbidden header is forbidden too",
+      "leyyo": "exists",
+      "leyyoNote": "`headerAliases` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "no bulk or virtual calls in NestJS; not applicable until the team builds them",
+      "source": "common-mono/workspaces/http/README.md, Headers of virtual calls"
+    },
+    {
+      "group": "Headers of virtual calls",
+      "feature": "Settings that would let a call change its caller stop the start",
+      "leyyo": "exists",
+      "leyyoNote": "`refused(allowed, denied)`",
+      "nest": "absent",
+      "nestNote": "no bulk or virtual calls in NestJS; not applicable until the team builds them",
+      "source": "common-mono/workspaces/http/README.md, Headers of virtual calls"
+    },
+    {
+      "group": "Headers of virtual calls",
+      "feature": "Too many or too large headers of a call are a 431; a header not allowed is a 400",
+      "leyyo": "exists",
+      "leyyoNote": "`check(headers, limits)`",
+      "nest": "absent",
+      "nestNote": "no bulk or virtual calls in NestJS; not applicable until the team builds them",
+      "source": "common-mono/workspaces/http/README.md, Headers of virtual calls"
+    },
+    {
+      "group": "Headers of virtual calls",
+      "feature": "A call gets all, some or none of the carrier's cookies",
+      "leyyo": "exists",
+      "leyyoNote": "`cookies(header, names)`",
+      "nest": "absent",
+      "nestNote": "no bulk or virtual calls in NestJS; not applicable until the team builds them",
+      "source": "common-mono/workspaces/http/README.md, Headers of virtual calls"
+    },
+    {
+      "group": "Headers of virtual calls",
+      "feature": "The answer of a call keeps only result headers; a `Set-Cookie` never reaches a JSON body where an HttpOnly cookie would be readable",
+      "leyyo": "exists",
+      "leyyoNote": "`resultHeaders`, `ofResult(headers)`",
+      "nest": "absent",
+      "nestNote": "no bulk or virtual calls in NestJS; not applicable until the team builds them",
+      "source": "common-mono/workspaces/http/README.md, Headers of virtual calls"
+    },
+    {
+      "group": "Versions",
+      "feature": "A route gets a new version beside the old one, as another method with the same path",
+      "leyyo": "exists",
+      "leyyoNote": "`@Version(2)`; version 1 without it",
+      "nest": "exists",
+      "nestNote": "`@Version(\"2\")`",
+      "source": "common-mono/workspaces/http/README.md, Versions"
+    },
+    {
+      "group": "Versions",
+      "feature": "The version travels in the media type",
+      "leyyo": "exists",
+      "leyyoNote": "`Accept: application/json; version=2`; `mediaVersion`",
+      "nest": "exists",
+      "nestNote": "`VersioningType.MEDIA_TYPE` with a `key`",
+      "source": "common-mono/workspaces/http/README.md, Versions"
+    },
+    {
+      "group": "Versions",
+      "feature": "The version in the URI, in a custom header or by a custom function",
+      "leyyo": "absent",
+      "leyyoNote": "media type only, decided 2026-11-06",
+      "nest": "exists",
+      "nestNote": "`VersioningType.URI`, `HEADER`, `CUSTOM`; Nest offers more strategies (use-cases.md, API versions in the media type)",
+      "source": "common-mono/workspaces/http/README.md, Versions"
+    },
+    {
+      "group": "Versions",
+      "feature": "A route that serves every version, and a default version for the application",
+      "leyyo": "partial",
+      "leyyoNote": "no version means version 1; no neutral route",
+      "nest": "exists",
+      "nestNote": "`VERSION_NEUTRAL`, `defaultVersion`",
+      "source": "common-mono/workspaces/http/README.md, Versions"
+    },
+    {
+      "group": "Versions",
+      "feature": "A client that names no version gets version 1, so old clients never break",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "only with `defaultVersion` set",
+      "source": "common-mono/workspaces/http/README.md, Versions"
+    },
+    {
+      "group": "Versions",
+      "feature": "`Accept` may offer several versions with weights; the best the route has wins and `q=0` refuses one",
+      "leyyo": "exists",
+      "leyyoNote": "`VersionChoice`",
+      "nest": "unknown",
+      "nestNote": "q-values in media type versioning not checked",
+      "source": "common-mono/workspaces/http/README.md, Versions"
+    },
+    {
+      "group": "Versions",
+      "feature": "The version of a request body is named in `Content-Type` and must exist, else 415",
+      "leyyo": "exists",
+      "leyyoNote": "`UnsupportedVersionError`",
+      "nest": "absent",
+      "nestNote": "media type versioning reads `Accept` only",
+      "source": "common-mono/workspaces/http/README.md, Versions"
+    },
+    {
+      "group": "Versions",
+      "feature": "A version the route does not have is a 406",
+      "leyyo": "exists",
+      "leyyoNote": "`UnacceptableVersionError`",
+      "nest": "partial",
+      "nestNote": "an unmatched version is a 404",
+      "source": "common-mono/workspaces/http/README.md, Versions"
+    },
+    {
+      "group": "Versions",
+      "feature": "The answer names its version in `Content-Type`; version 1 answers stay byte for byte as before",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, Versions"
+    },
+    {
+      "group": "Versions",
+      "feature": "The `version` parameter of another format's media type (Prometheus) is left alone",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/http/README.md, Versions"
+    },
+    {
+      "group": "Versions",
+      "feature": "Error answers have no version: one error body for every version",
+      "leyyo": "exists",
+      "nest": "exists",
+      "source": "common-mono/workspaces/http/README.md, Versions"
+    },
+    {
+      "group": "Errors in the manifest",
+      "feature": "Every error class of the package is listed in its build manifest with name, status and message, so a client or a catalog finds it",
+      "leyyo": "exists",
+      "leyyoNote": "`dist/leyyo.manifest.json`",
+      "nest": "absent",
+      "source": "common-mono/workspaces/http/README.md, Errors in the manifest"
+    }
+  ]
+}

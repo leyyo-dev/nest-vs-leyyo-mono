@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-first-minute",
-  "version": "1.0.5",
+  "name": "@leyyo/vs-nest-first-minute",
+  "version": "1.0.6",
   "private": true,
   "description": "The first minute of a serverless function, NestJS next to Leyyo: the waking request and the first minute of twenty feature areas, plain and bundled into one file",
   "keywords": [
@@ -14,13 +14,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/first-minute/suite"
   },
   "license": "ISC",
@@ -37,7 +37,7 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "esbuild": "^0.28.2"
   }
 }

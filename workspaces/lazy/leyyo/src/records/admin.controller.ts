@@ -3,9 +3,9 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { AdminService } from '../admin/admin.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
-/** `GET /admin`: the bikes as a spreadsheet. Lazy: its file, the service and the package load on the first call; `leyyo gen` records its routes. */
+/** `GET /admin`: the bikes as a spreadsheet. Lazy: its file, the service and the package load on the first call; `leyyo extract` records its routes. */
 @Controller({ path: '/admin' })
 @Fqn(FQN)
 @Lazy()

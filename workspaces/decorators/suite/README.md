@@ -41,7 +41,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-decorators
+# @leyyo/vs-nest-decorators
 
 Decorator utilities, NestJS next to Leyyo: three decorators of the team, the lookups of the start, and four mistakes with them.
 
@@ -50,7 +50,7 @@ each entry point from its build in a process of its own on a free port, and asse
 what it printed and what its lookups answered.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-decorators
+npm test -w @leyyo/vs-nest-decorators
 ```
 
 It needs no container.

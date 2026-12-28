@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-context",
-  "version": "1.0.5",
+  "name": "@leyyo/vs-nest-context",
+  "version": "1.0.6",
   "private": true,
   "description": "The context of a call, NestJS next to Leyyo: the correlation id, the caller and the language without passing the request, followed across two services and every transport",
   "keywords": [
@@ -14,13 +14,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/context/suite"
   },
   "license": "ISC",
@@ -37,7 +37,7 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@types/pg": "^8.23.1",
     "@types/ws": "^8.18.2",
     "kafkajs": "^2.2.4",

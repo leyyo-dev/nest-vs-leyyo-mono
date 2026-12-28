@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import PDFDocument from 'pdfkit';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The monthly rentals report, as a PDF made with PDFKit. */
 @Fqn(FQN)

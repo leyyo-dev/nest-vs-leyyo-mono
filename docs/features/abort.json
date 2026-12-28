@@ -1,0 +1,81 @@
+[
+  {
+    "feature": "A signal in every handler that aborts when the client is gone",
+    "leyyo": "exists",
+    "leyyoNote": "`ctx.signal`",
+    "nest": "partial",
+    "nestNote": "`@SseSignal()` for `@Sse()` handlers only; a plain route needs a hand-written decorator (15 lines in the sample)",
+    "source": "workspaces/abort/README.md, What each side writes"
+  },
+  {
+    "feature": "An outgoing HTTP call is canceled with its caller, with nothing written",
+    "leyyo": "exists",
+    "leyyoNote": "an awaited call takes the signal of the call",
+    "nest": "partial",
+    "nestNote": "only for an `HttpService` observable the handler returns; an awaited call runs on",
+    "source": "workspaces/abort/README.md, nvl-t543, nvl-t551, nvl-t552"
+  },
+  {
+    "feature": "An outgoing call that goes on after its caller left, with nothing written",
+    "leyyo": "absent",
+    "leyyoNote": "one line: a signal of its own that never aborts",
+    "nest": "exists",
+    "nestNote": "the awaited call without a signal",
+    "source": "workspaces/abort/README.md, nvl-t543, nvl-t551"
+  },
+  {
+    "feature": "A time limit on a handler as one decorator",
+    "leyyo": "exists",
+    "leyyoNote": "`@Timeout(ms)`, 504",
+    "nest": "exists",
+    "nestNote": "`@Timeout()` of `@nestjs/resilience`; the documentation's `TimeoutInterceptor` (408) is written by hand",
+    "source": "common-mono/docs/use-cases.md, Time limits on every call; nvl-1070 note, item 29"
+  },
+  {
+    "feature": "The time limit aborts the same signal the handler already passes on",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@Signal()` of `@nestjs/resilience` aborts on the time limit only, not when the client leaves; the two are joined by hand",
+    "source": "workspaces/abort/README.md; @nestjs/resilience, dist/decorators/signal.decorator.d.ts"
+  },
+  {
+    "feature": "The caller's deadline (`Request-Timeout`) read, applied to the call and sent on to the next service",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/abort/README.md, The caller's deadline, nvl-t548, nvl-t559"
+  },
+  {
+    "feature": "The client's signal is right for a request with a body (watches the response, not the request)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the team's decorator decides; the request's `close` answers 500 to a client that stays",
+    "source": "workspaces/abort/README.md, nvl-t546, nvl-t555"
+  },
+  {
+    "feature": "A client that left is not logged as an error",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "nothing for a returned observable; an `ERROR` record (about 550 lines for a canceled axios call) for the awaited forms, until an exception filter is written",
+    "source": "workspaces/abort/README.md, What is logged, nvl-t549, nvl-t560"
+  },
+  {
+    "feature": "A time limit that passed is logged with the limit and the call",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "a 408 is an `HttpException`, nothing is logged",
+    "source": "workspaces/abort/README.md, What is logged, nvl-t547, nvl-t557"
+  },
+  {
+    "feature": "Slow calls classified and logged before they time out (`@Duration`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, Time limits on every call"
+  },
+  {
+    "feature": "The same time limit on every transport (HTTP, events, jobs)",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@Timeout()` of `@nestjs/resilience`, on every transport",
+    "source": "common-mono/docs/use-cases.md, Time limits on every call; @nestjs/resilience, signal.decorator.d.ts"
+  }
+]

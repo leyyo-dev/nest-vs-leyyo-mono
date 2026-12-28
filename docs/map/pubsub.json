@@ -1,0 +1,2072 @@
+{
+  "area": "Pub/sub",
+  "summary": "Signals every pod must see and that may be lost (clearing a local cache, a changed setting): named connections on Redis, core NATS and PostgreSQL LISTEN / NOTIFY behind one API, at most once, with bounded memory, time limits, health, metrics and a memory connection for tests.",
+  "features": [
+    {
+      "group": "Delivery model",
+      "feature": "A message published to a channel reaches every subscriber that listens at that moment, on every pod",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub.publish(channel, { data })`, `pubsub.subscribe({ channels, handler })`",
+      "nest": "exists",
+      "nestNote": "`ClientProxy.emit` and `@EventPattern` on the Redis and NATS transports (@nestjs/microservices 12.7.6)",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Delivery model",
+      "feature": "The guarantee is stated and the same on every system: at most once, nothing kept, nothing tried again",
+      "leyyo": "exists",
+      "leyyoNote": "tested by every driver (`pubsubSuite`); the README sends work that must not be lost to a broker",
+      "nest": "partial",
+      "nestNote": "events are fire-and-forget on Redis and NATS, but whether a message is lost or kept is left to each transport (pubsub-mono/docs/use-cases.md, \"Signals every pod must see\")",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Delivery model",
+      "feature": "One API on every system, so a signal moves from Redis to NATS or PostgreSQL without a change in the handlers",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubBase`; drivers `PubsubRedis`, `PubsubNats`, `PubsubPostgres`",
+      "nest": "partial",
+      "nestNote": "`ClientProxy` and `@EventPattern` are shared, but options, contexts (`RedisContext`, `NatsContext`) and wildcard rules differ per transport",
+      "source": "pubsub-mono/docs/design.md, 1"
+    },
+    {
+      "group": "Delivery model",
+      "feature": "Several connections live side by side under their names, and one is the default",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubRedis.named('events')`, `pubsubs.get(name)`, `main` by default",
+      "nest": "exists",
+      "nestNote": "`ClientsModule.register([{ name, transport }])`, `@Inject(name)`",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Delivery model",
+      "feature": "A connection is looked up without throwing when it may be missing",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsubs.find(name)`; `pubsubs.get(name)` throws `leyyo.pubsub.not-found`",
+      "nest": "partial",
+      "nestNote": "`@Optional() @Inject(name)` of the container; no pool of clients",
+      "source": "pubsub-mono/workspaces/base/src/pool.ts"
+    },
+    {
+      "group": "Delivery model",
+      "feature": "A failing handler never stops its subscription: the failure is logged with the message's correlation id and the message is dropped",
+      "leyyo": "exists",
+      "leyyoNote": "line `a pub/sub message could not be handled`, in the message's `event` context",
+      "nest": "partial",
+      "nestNote": "Nest logs a failing event handler (`Server.handleEvent`, `propagatesEventHandlerErrors` false on Redis and NATS); no correlation id on the line",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Delivery model",
+      "feature": "An error thrown by a handler that is not an error class of the framework is logged wrapped, with the original as its cause",
+      "leyyo": "exists",
+      "leyyoNote": "logged as a `BaseError` with the cause",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Delivery model",
+      "feature": "Messages that arrive before the application finished its start are dropped and counted, never handled by a half-started application",
+      "leyyo": "exists",
+      "leyyoNote": "`activationOutcome`; counted `dropped`, one warning `messages were discarded before activation`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Delivery model",
+      "feature": "A subscriber is known before it starts, so a pause or a close that comes during its start still reaches it",
+      "leyyo": "exists",
+      "leyyoNote": "registered before the listen call",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "Channel names are checked: `<domain>.<event-name>` in kebab-case, else a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.invalid-channel`",
+      "nest": "absent",
+      "nestNote": "a pattern is any string or object in a decorator (pubsub-mono/docs/use-cases.md, \"Channel policies\")",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "A subscriber may listen to a pattern where `*` stands for one segment",
+      "leyyo": "exists",
+      "leyyoNote": "`channels: 'orders.*'`",
+      "nest": "exists",
+      "nestNote": "Redis: `wildcards: true` (`psubscribe`); NATS subjects with `*`",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "`*` means one segment on every system, also on Redis where the server would match across dots",
+      "leyyo": "exists",
+      "leyyoNote": "the base filters what the Redis glob matched",
+      "nest": "absent",
+      "nestNote": "with `wildcards` Redis's glob is used as it is: `*` matches a run of any length (`ServerRedis` d.ts)",
+      "source": "pubsub-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "A pattern can match several trailing segments",
+      "leyyo": "absent",
+      "leyyoNote": "only `*` for one segment; no `>` or `**`",
+      "nest": "exists",
+      "nestNote": "NATS `>` (`ServerNats.matchNatsSubject`), Redis glob",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "Publishing to a pattern is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.invalid-channel` (\"without *\")",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "A driver that has no patterns refuses a pattern at subscribe instead of never delivering",
+      "leyyo": "exists",
+      "leyyoNote": "`hasPatterns`; `leyyo.pubsub.no-patterns` (PostgreSQL)",
+      "nest": "absent",
+      "nestNote": "no such transport in the package; a custom transport decides alone",
+      "source": "pubsub-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "A prefix is written before every channel on the wire, so several environments share one server, and handlers never see it",
+      "leyyo": "exists",
+      "leyyoNote": "`channelPrefix`, `PUBSUB_{DRIVER}_CHANNEL_PREFIX`",
+      "nest": "absent",
+      "nestNote": "no channel prefix in `RedisOptions` or `NatsOptions` (`inboxPrefix` is for replies only); the team builds the names",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "The channel prefix is checked to be kebab-case",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.invalid-prefix`",
+      "nest": "absent",
+      "nestNote": "no prefix option",
+      "source": "pubsub-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "One subscription may take several channels and patterns at once",
+      "leyyo": "exists",
+      "leyyoNote": "`channels` takes a name, a pattern, a policy or a list",
+      "nest": "exists",
+      "nestNote": "one `@EventPattern` per pattern; several decorators on one method",
+      "source": "pubsub-mono/workspaces/base/README.md, Reading channels as an async iterator"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "Two methods of one subscriber class that handle the same channel stop the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.duplicate-channel`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "A subscriber without a channel is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.no-channels`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Channels and patterns",
+      "feature": "A breaking change of a payload stays on the same channel with a raised data version; only one that cannot be read side by side moves to a channel ending in `v2`",
+      "leyyo": "exists",
+      "leyyoNote": "convention `nam.9.2`; `dataVersion` of `publish`",
+      "nest": "absent",
+      "nestNote": "no payload version; a convention of the team",
+      "source": "pubsub-mono/CONTRIBUTING.md, Code"
+    },
+    {
+      "group": "Order and back-pressure",
+      "feature": "Messages of one subscription are handled one after the other, in the order they came",
+      "leyyo": "exists",
+      "leyyoNote": "a chain per subscriber",
+      "nest": "absent",
+      "nestNote": "handlers are started as messages come; a slow one does not hold the next (pubsub-mono/docs/use-cases.md, \"Bounded memory\")",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Order and back-pressure",
+      "feature": "A subscriber holds a bounded number of waiting messages; one more is dropped and counted, so a slow handler never fills the memory",
+      "leyyo": "exists",
+      "leyyoNote": "`maxPending`, 1000 by default, 1 to 100000, `PUBSUB_{DRIVER}_MAX_PENDING`",
+      "nest": "absent",
+      "nestNote": "no bound per subscriber; the backlog lives in the event loop (pubsub-mono/docs/use-cases.md, \"Bounded memory\")",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Order and back-pressure",
+      "feature": "An overflow of waiting messages is warned about once per overflow, not once per message",
+      "leyyo": "exists",
+      "leyyoNote": "one warning per overflow; each drop counted as `dropped`",
+      "nest": "absent",
+      "nestNote": "no bound, so no warning",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Order and back-pressure",
+      "feature": "When the bound is reached the newest message is dropped, the same rule for subscribers and iterators",
+      "leyyo": "exists",
+      "leyyoNote": "decision 6 of the design",
+      "nest": "absent",
+      "source": "pubsub-mono/docs/design.md, 10"
+    },
+    {
+      "group": "Order and back-pressure",
+      "feature": "The pending limit, the stop timeout and the baggage trust can change while the application runs",
+      "leyyo": "exists",
+      "leyyoNote": "tuning fields are not `@Sealed()`",
+      "nest": "absent",
+      "nestNote": "transport options are read once at bootstrap; a change needs a restart (pubsub-mono/docs/use-cases.md, \"Connection fields\")",
+      "source": "pubsub-mono/docs/design.md, 3"
+    },
+    {
+      "group": "Order and back-pressure",
+      "feature": "The fields that say where and as whom a connection connects cannot change while running, so a pushed value never swaps the server under running subscribers",
+      "leyyo": "exists",
+      "leyyoNote": "`@Sealed()` on servers, URL, credentials, channel prefix; checked by each driver's `setup.test.ts`",
+      "nest": "exists",
+      "nestNote": "options are read once at bootstrap",
+      "source": "pubsub-mono/docs/design.md, 10 (13)"
+    },
+    {
+      "group": "Time limit of a handler",
+      "feature": "A handler has a time limit per message",
+      "leyyo": "exists",
+      "leyyoNote": "`handlerTimeoutMs`, 60000 by default, 1 to 3600000, `PUBSUB_{DRIVER}_HANDLER_TIMEOUT_MS`",
+      "nest": "absent",
+      "nestNote": "no time limit; a team adds a timeout operator in an interceptor (pubsub-mono/docs/use-cases.md, \"A time limit for every handler\")",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Time limit of a handler",
+      "feature": "Each message carries an abort signal the handler passes to its calls; it aborts at the timeout with a typed error",
+      "leyyo": "exists",
+      "leyyoNote": "`message.signal`, `HandlerTimeoutError` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "no signal reaches an event handler (pubsub-mono/docs/use-cases.md)",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Time limit of a handler",
+      "feature": "After the timeout the subscriber waits a short grace for the handler to end, then takes the next message",
+      "leyyo": "exists",
+      "leyyoNote": "`handlerGraceMs`: 5 % of the timeout, at least 1000 ms; 0 to 600000",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Time limit of a handler",
+      "feature": "A hung handler is logged and left behind after its grace, so one hung handler never blocks its subscriber",
+      "leyyo": "exists",
+      "leyyoNote": "error line `a timed-out handler did not end within its grace`",
+      "nest": "absent",
+      "nestNote": "handlers are not serial, so nothing blocks; nothing ends or reports a hung handler either",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Time limit of a handler",
+      "feature": "A message whose handler timed out is counted as failed",
+      "leyyo": "exists",
+      "leyyoNote": "result `failed` of `pubsub_messages_received_total`",
+      "nest": "absent",
+      "nestNote": "no metrics",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Time limit of a handler",
+      "feature": "Outgoing calls a handler makes without a signal of their own are cut when the handler's time is over",
+      "leyyo": "exists",
+      "leyyoNote": "`callSignal` of `@leyyo/core`; `@leyyo/http` reads it",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro (behaviour change 2026-12-25)"
+    },
+    {
+      "group": "Time limit of a handler",
+      "feature": "A stop of the application does not cut the outgoing calls of a running handler, so a deploy never cuts a payment in flight",
+      "leyyo": "exists",
+      "leyyoNote": "the call signal aborts at the timeout only; `message.signal` aborts at a stop too",
+      "nest": "partial",
+      "nestNote": "a close cuts nothing, since handlers have no signal; with `gracefulShutdown` it waits `gracePeriod` (@nestjs/microservices 12.7.6, `RedisOptions`, `NatsOptions`)",
+      "source": "pubsub-mono/workspaces/base/README.md, intro (behaviour change 2026-12-25)"
+    },
+    {
+      "group": "Time limit of a handler",
+      "feature": "Each message has a signal of its own that nothing aborts once its handler ended",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadline of a message",
+      "feature": "A publisher gives a message a deadline after which no subscriber handles it",
+      "leyyo": "exists",
+      "leyyoNote": "`deadline` of `publish` (a `Date` or epoch ms); `EmitOptions.deadline`",
+      "nest": "absent",
+      "nestNote": "no deadline; the handler compares a time the team put into the payload (pubsub-mono/docs/use-cases.md, \"A signal that is worth nothing after a time\")",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadline of a message",
+      "feature": "The deadline travels in a standard header, ISO 8601 in UTC, on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`Deadline` header, `callDeadline.toMessage`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadline of a message",
+      "feature": "The deadline is checked when the message's turn comes, so the wait behind a slow handler counts",
+      "leyyo": "exists",
+      "leyyoNote": "read in `_handle`",
+      "nest": "absent",
+      "source": "pubsub-mono/docs/design.md, 10 (20)"
+    },
+    {
+      "group": "Deadline of a message",
+      "feature": "A message past its deadline is dropped with a warning and a counter of its own, apart from other drops",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub_messages_expired_total`; also counted `dropped`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadline of a message",
+      "feature": "A message in time runs with the time left as the deadline of the calls it makes, which send it on",
+      "leyyo": "exists",
+      "leyyoNote": "`callDeadline.remainingMs`, `callDeadline.signal`, `Request-Timeout`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadline of a message",
+      "feature": "The deadline is never taken from the request that publishes, so a signal outlives the request that sent it",
+      "leyyo": "exists",
+      "leyyoNote": "given per publish only",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadline of a message",
+      "feature": "A deadline that is no time is refused before anything is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.call-deadline.invalid-time`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadline of a message",
+      "feature": "A deadline header that cannot be read is treated as no deadline, never as a failure",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadline of a message",
+      "feature": "Deadlines hold for pushed messages, iterators and isolated subscribers alike",
+      "leyyo": "exists",
+      "leyyoNote": "`deliver` answers `dropped`; an expired message starts no worker",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "Every publish writes the correlation id of the publishing call into a header",
+      "leyyo": "exists",
+      "leyyoNote": "`correlation-id`, `correlation.toEvent`",
+      "nest": "partial",
+      "nestNote": "nothing is written by default; `ClientProxy.setOnDispatchHook` lets a team attach `packet.metadata` (@nestjs/microservices 12.7.6); the messaging sample shows no id reaching the consumer (vs-nest-mono/workspaces/messaging/README.md, A23)",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "Every received message runs in a context of its own with the publisher's correlation id, so its log lines carry it",
+      "leyyo": "exists",
+      "leyyoNote": "`event` context of `@leyyo/core`, with `messaging` fields `system`, `destination`, `attempt` 1",
+      "nest": "partial",
+      "nestNote": "`Server.setOnProcessingStartHook` can open an `AsyncLocalStorage` scope and `RedisContext.getMetadata()` reads the metadata; the team wires both sides",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "Context fields marked for propagation travel in the W3C `baggage` header",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "packet metadata can carry it through the dispatch hook; nothing writes it",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "Received baggage is set in the context only when the connection is trusted, since whoever can publish could set it",
+      "leyyo": "exists",
+      "leyyoNote": "`isBaggageTrusted`, `PUBSUB_{DRIVER}_IS_BAGGAGE_TRUSTED`, else `PROPAGATION_TRUSTED_KINDS`; off by default",
+      "nest": "absent",
+      "nestNote": "not a decision the framework makes (pubsub-mono/docs/use-cases.md, \"Correlation id, data version and baggage\")",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "A publisher may add its own headers to a message",
+      "leyyo": "exists",
+      "leyyoNote": "`headers` of `publish`",
+      "nest": "exists",
+      "nestNote": "NATS: `NatsRecordBuilder.setHeaders`; Redis: `packet.metadata` through the dispatch hook",
+      "source": "pubsub-mono/workspaces/base/src/base.ts, PublishInput"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "A header the connection writes itself cannot be set by the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.reserved-header`, `RESERVED_HEADERS`",
+      "nest": "absent",
+      "nestNote": "on header transports a header set on the record wins over metadata (`ClientProxy.setOnDispatchHook` docs)",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "A message carries the version of its payload's shape in a header",
+      "leyyo": "exists",
+      "leyyoNote": "`dataVersion` of `publish`, header `data-version`; `message.dataVersion`",
+      "nest": "absent",
+      "nestNote": "nothing carries a payload version (pubsub-mono/docs/use-cases.md)",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "A publish with a data version that is not a positive integer is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.invalid-data-version`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "A received message without a data version is version 1; one with a bad version is dropped with a warning and counted as invalid",
+      "leyyo": "exists",
+      "leyyoNote": "result `invalid`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "On servers without headers a message travels as a small JSON envelope of headers and value",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsubEnvelope` (`{ h, v }`), exported for drivers",
+      "nest": "exists",
+      "nestNote": "the packet `{ pattern, data, metadata }` on Redis (`ReadPacket`)",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "Only text header values are kept when an envelope is unpacked",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsubEnvelope.unpack`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "A message that is not JSON is dropped and logged with its channel and size, never with the parser's text, which quotes the payload",
+      "leyyo": "exists",
+      "leyyoNote": "counted `invalid`",
+      "nest": "absent",
+      "nestNote": "`ServerRedis.parseMessage` hands the raw text on to the deserializer and the handler",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Headers, envelope and data version",
+      "feature": "A handler reads the channel and the headers of its message",
+      "leyyo": "exists",
+      "leyyoNote": "`message.channel`, `message.headers`; `ctx.get(CHANNEL_MESSAGE)` in a `@Subscriber`",
+      "nest": "exists",
+      "nestNote": "`@Ctx() RedisContext.getChannel()`, `NatsContext.getSubject()`, `getHeaders()`",
+      "source": "pubsub-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Payload limits",
+      "feature": "A message over the limit of the system fails the publish with a typed 413 error that names the size and the limit",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubMessageTooLargeError` (`bytes`, `limitBytes`)",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Payload limits",
+      "feature": "A received message over a size limit is skipped before it is decoded, to protect the heap",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository: sizes are checked on publish (NATS, PostgreSQL); no receive-side limit is documented",
+      "nest": "exists",
+      "nestNote": "`maxMessageSize` of `RedisOptions`, 16 MiB by default (@nestjs/microservices 12.7.6)",
+      "source": "node_modules/@nestjs/microservices/interfaces/microservice-configuration.interface.d.ts"
+    },
+    {
+      "group": "Time limit of a call",
+      "feature": "Every call of a connection (connect, publish, subscribe, resume, ping) has one ceiling, so none waits forever",
+      "leyyo": "exists",
+      "leyyoNote": "`callTimeoutMs`, 120000 by default, 0 to 3600000, 0 turns it off, `PUBSUB_{DRIVER}_CALL_TIMEOUT_MS`",
+      "nest": "partial",
+      "nestNote": "the libraries' own options (`commandTimeout` of ioredis, `timeout` of NATS), each different; the framework adds none (pubsub-mono/docs/use-cases.md, \"Every call has a ceiling\")",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Time limit of a call",
+      "feature": "A call past the ceiling fails with a typed 504 error and leaves the connection up",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubTimeoutError`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Time limit of a call",
+      "feature": "A listener that starts after its subscribe call timed out is stopped, so no handler runs for a subscription nobody holds",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Time limit of a call",
+      "feature": "An open that never ends is aborted and replaced by a new one, so a server that accepts and stays silent does not hold the connection until a restart",
+      "leyyo": "exists",
+      "leyyoNote": "a `connect` 50 s after it was given up aborts it; `connect(signal?)`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, intro (behaviour change 2026-12-24)"
+    },
+    {
+      "group": "Time limit of a call",
+      "feature": "Concurrent first calls share one open of the connection",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`connectionPromise` of `ClientRedis` and `ClientNats`",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Stop, drain and close",
+      "feature": "A caller can wait for the messages received so far to be handled",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub.drain()`",
+      "nest": "absent",
+      "nestNote": "no drain call on a server or client",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Stop, drain and close",
+      "feature": "A close stops the subscribers, waits for their messages and then closes the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub.close()`; done by `PubsubHost` at shutdown",
+      "nest": "partial",
+      "nestNote": "opt-in: `gracefulShutdown: true` on Redis and NATS stops receiving and waits for handlers in flight; off by default (@nestjs/microservices 12.7.6)",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Stop, drain and close",
+      "feature": "The wait for running handlers at a stop is bounded",
+      "leyyo": "exists",
+      "leyyoNote": "`stopTimeoutMs`, 10000 by default, 0 to 600000, `PUBSUB_{DRIVER}_STOP_TIMEOUT_MS`",
+      "nest": "exists",
+      "nestNote": "`gracePeriod`, 10000 by default, with `gracefulShutdown`",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Stop, drain and close",
+      "feature": "A stop tells the running handler and the held messages through their signals, so a shutdown is as short as the handlers allow",
+      "leyyo": "exists",
+      "leyyoNote": "aborted with `PubsubUnavailableError` (`op: 'stop'`)",
+      "nest": "absent",
+      "nestNote": "handlers get no signal",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Stop, drain and close",
+      "feature": "A handler that fails after a stop aborted it is counted as dropped, not logged as a failure",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Stop, drain and close",
+      "feature": "A handler that ignores its signal is no longer waited for after the stop timeout",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "the wait ends after `gracePeriod`",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Stop, drain and close",
+      "feature": "The close of the connection itself has a time limit, so a half-open socket never holds the shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "given up past `callTimeoutMs` or half of `close(timeoutMs)`, with one warning",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Stop, drain and close",
+      "feature": "One subscription can be stopped alone",
+      "leyyo": "exists",
+      "leyyoNote": "`Subscription.stop()` returned by `subscribe`",
+      "nest": "absent",
+      "nestNote": "handlers are bound at start; none is removed while running",
+      "source": "pubsub-mono/workspaces/base/src/base.ts, Subscription"
+    },
+    {
+      "group": "Stop, drain and close",
+      "feature": "A handler may stop its own subscription, or drain or close its own connection, without a deadlock",
+      "leyyo": "exists",
+      "leyyoNote": "the base knows the calling subscriber from an `AsyncLocalStorage`; held messages are still handled after it",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Stop, drain and close",
+      "feature": "Subscribers stop at shutdown through the application lifecycle, with no code in the service",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubHost`, `subscribers.stop()`",
+      "nest": "exists",
+      "nestNote": "`app.close()` closes the microservices and `ClientsModule` clients",
+      "source": "pubsub-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The config of every connection is read and checked at bootstrap, also for a connection that opens later, so a wrong value stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubHost` at bootstrap",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection with a subscriber opens at bootstrap, before its subscribers subscribe",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`startAllMicroservices()` or `app.listen()` of a microservice",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A publish-only connection opens on its first publish, so a service that never publishes never connects",
+      "leyyo": "exists",
+      "leyyoNote": "also on a first `subscribe`, `iterate` or `ping`",
+      "nest": "exists",
+      "nestNote": "a `ClientProxy` connects on its first `emit` unless `connect()` is called (pubsub-mono/docs/use-cases.md, \"A publish-only service\")",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "One setting opens a connection at bootstrap anyway, to catch a wrong secret at start",
+      "leyyo": "exists",
+      "leyyoNote": "`eager: true`, `PUBSUB_{DRIVER}_EAGER`",
+      "nest": "partial",
+      "nestNote": "the team calls `client.connect()` in `onApplicationBootstrap`, per client in code",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "One environment variable decides eager or lazy for every connection of the process",
+      "leyyo": "exists",
+      "leyyoNote": "`PUBSUB_EAGER` (`PubsubConfig`, `PUBSUB_CONFIG`); wins over driver keys and code",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Environment variables"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A driver's client library is loaded only when its connection opens",
+      "leyyo": "exists",
+      "leyyoNote": "NATS: `await import('@nats-io/transport-node')` in `open()`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A required connection whose first open fails fails that call only and is tried again on its next use",
+      "leyyo": "exists",
+      "leyyoNote": "not marked down",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection attached after the bootstrap hook (in a later hook, or while the application runs) joins the lifecycle: config, health check, subscribers, shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubHost.connectLate` at `ready` and `verify`",
+      "nest": "partial",
+      "nestNote": "a client registered late is connected by hand (pubsub-mono/docs/use-cases.md, \"A publish-only service\")",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A failure of a late-attached connection during the start stops the start; after the start it is logged and the next call fails with it",
+      "leyyo": "exists",
+      "leyyoNote": "line `A pub/sub connection attached after the start failed`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A subscriber or publisher class whose connection never gets attached stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.not-found` at `verify`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "In a one-off task of the CLI no subscriber is mounted, so a task never takes messages meant for the service",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run`, `tasks.isTask`",
+      "nest": "partial",
+      "nestNote": "a standalone application (`createApplicationContext`) starts no microservice; the team chooses the bootstrap",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The native client of a connection is at hand for what the API does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub.native`; `.native(...)` of the setup passes the library's own options",
+      "nest": "exists",
+      "nestNote": "`unwrap<T>()` of servers and clients; library options in `options`",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Reading the native client of a connection that is not open is a developer error that says how to fix it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.not-open`",
+      "nest": "exists",
+      "nestNote": "`unwrap()` throws \"Not initialized\" (`server-redis.js`)",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A caller can ask what the settings decided for a connection",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub.$leyyo.isEager()`, `pubsub.$leyyo.isListening()`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A driver declares whether it reads, writes or both, and a subscriber on a write-only driver stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`static direction`; `leyyo.core.connections.inbound-on-outbound`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Web pods and worker pods",
+      "feature": "One setting holds every subscriber back, so one image runs web pods without subscribers and worker pods with them",
+      "leyyo": "exists",
+      "leyyoNote": "`PUBSUB_LISTENERS=off`, `PUBSUB_{DRIVER}_LISTENERS=off`, `listeners: false`",
+      "nest": "absent",
+      "nestNote": "a second bootstrap file or an environment check around `connectMicroservice` (pubsub-mono/docs/use-cases.md, \"Web pods and worker pods\")",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Web pods and worker pods",
+      "feature": "Held-back subscribers are still compiled and checked at bootstrap, so a mistake shows on every pod",
+      "leyyo": "exists",
+      "leyyoNote": "`subscribers.prepare`; logged once at `info`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Web pods and worker pods",
+      "feature": "Held-back subscribers can be started later, of one connection or of all",
+      "leyyo": "exists",
+      "leyyoNote": "`subscribers.start(connection?)`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Web pods and worker pods",
+      "feature": "The classes still held back can be listed, and show in the health details",
+      "leyyo": "exists",
+      "leyyoNote": "`subscribers.held(connection?)`; `held` in the check",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A connection says how long its client lives: for the process or for one request (for runtimes that forbid reusing a socket)",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope` exists as an option and type; every driver runs `process` only today, `request` is refused",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A scope a driver cannot run is a developer error, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.unsupported-scope`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A per-request connection asked to open at start is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.eager-request`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A listening subscriber or iterator on a per-request connection is refused, since it would end with the request",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.request-inbound`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Reading as an async iterator",
+      "feature": "A channel can be read in a `for await` loop instead of a handler, for a GraphQL subscription or a stream to a client",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub.iterate(channels, { signal })`, `PubsubIterator`",
+      "nest": "package",
+      "nestNote": "`graphql-subscriptions` (`asyncIterableIterator`), in-process only; `graphql-redis-subscriptions` adds Redis (pubsub-mono/docs/use-cases.md, \"Reading a channel in a loop\"); neither is installed here",
+      "source": "pubsub-mono/workspaces/base/README.md, Reading channels as an async iterator"
+    },
+    {
+      "group": "Reading as an async iterator",
+      "feature": "The iterator subscribes before its promise resolves, so no message published after the await is missed",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Reading channels as an async iterator"
+    },
+    {
+      "group": "Reading as an async iterator",
+      "feature": "An iterator holds a bounded number of messages; a loop that falls behind loses the newest ones, never memory",
+      "leyyo": "exists",
+      "leyyoNote": "`maxHeld`, 1 to 100000, the connection's `maxPending` by default",
+      "nest": "absent",
+      "nestNote": "the iterator has no bound; a slow client lets its queue grow (pubsub-mono/docs/use-cases.md)",
+      "source": "pubsub-mono/workspaces/base/README.md, Reading channels as an async iterator"
+    },
+    {
+      "group": "Reading as an async iterator",
+      "feature": "An iterator ends quietly on an abort signal, a `break`, `stop()`, the end of an `await using` block or the close of the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`IterateOptions.signal`, `events.stop()`, `Symbol.asyncDispose`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Reading channels as an async iterator"
+    },
+    {
+      "group": "Reading as an async iterator",
+      "feature": "A waiting loop never hangs on a closed connection",
+      "leyyo": "exists",
+      "leyyoNote": "a stop or close ends the iterator (`onEnd`)",
+      "nest": "unknown",
+      "source": "pubsub-mono/CONTRIBUTING.md, Code"
+    },
+    {
+      "group": "Reading as an async iterator",
+      "feature": "Iterators are counted in the metrics and listed in the health check like subscribers",
+      "leyyo": "exists",
+      "leyyoNote": "`ok` when taken, `dropped` when held at the end",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Reading channels as an async iterator"
+    },
+    {
+      "group": "Push delivery (edge runtimes)",
+      "feature": "Where nothing can listen between requests, the platform hands messages in and the same subscribers handle them",
+      "leyyo": "exists",
+      "leyyoNote": "`subscribe({ mode: 'push' })`, `pubsub.deliver(channel, messages)`",
+      "nest": "absent",
+      "nestNote": "a pushed message is an HTTP request handled by a controller; context and metrics are rebuilt by hand (pubsub-mono/docs/use-cases.md, \"Messages a platform pushes\")",
+      "source": "pubsub-mono/workspaces/base/README.md, Push delivery"
+    },
+    {
+      "group": "Push delivery (edge runtimes)",
+      "feature": "Every decorated subscriber can be switched to push mode with one call before the start",
+      "leyyo": "exists",
+      "leyyoNote": "`subscribers.useMode('push')`, `subscribers.mode`, `subscribers.mount({ mode })`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Push delivery"
+    },
+    {
+      "group": "Push delivery (edge runtimes)",
+      "feature": "A push delivery answers one result per message, in order, the worst of its subscribers",
+      "leyyo": "exists",
+      "leyyoNote": "`DeliverResult`: `ok`, `failed`, `invalid`, `dropped`, `unmatched`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Push delivery"
+    },
+    {
+      "group": "Push delivery (edge runtimes)",
+      "feature": "A pushed channel no subscriber reads, or one read only by listening subscribers, is refused, so a message never comes twice",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.no-push-subscriber`, `leyyo.pubsub.not-push`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Push delivery"
+    },
+    {
+      "group": "Push delivery (edge runtimes)",
+      "feature": "Pushed messages get the same context, order, pending bound, time limit, metrics and pauses as received ones",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Push delivery"
+    },
+    {
+      "group": "Push delivery (edge runtimes)",
+      "feature": "After a shutdown every pushed message answers dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`subscribers.deliver` after `subscribers.stop()`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Push delivery"
+    },
+    {
+      "group": "Push delivery (edge runtimes)",
+      "feature": "A push subscriber never opens a connection",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Subscriber and publisher classes",
+      "feature": "A subscriber is a class with one method per channel, found and subscribed by the lifecycle",
+      "leyyo": "exists",
+      "leyyoNote": "`@Subscriber({ pubsub? })`, `@OnChannel(...channels)`",
+      "nest": "exists",
+      "nestNote": "`@EventPattern(pattern)` on a controller",
+      "source": "pubsub-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Subscriber and publisher classes",
+      "feature": "The payload of a received message is validated before the handler; data that fails is logged and dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(Dto)` on the method",
+      "nest": "partial",
+      "nestNote": "`ValidationPipe` on the handler; in a hybrid application the global pipe is not applied without `inheritAppConfig` (vs-nest-mono/workspaces/messaging/README.md, A22)",
+      "source": "pubsub-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Subscriber and publisher classes",
+      "feature": "A publisher is a class with one typed method per channel; the framework writes the method body",
+      "leyyo": "exists",
+      "leyyoNote": "`@Publisher()`, `@Emit(channel)`, `emitted(data, options)`",
+      "nest": "absent",
+      "nestNote": "the team writes a service around `ClientProxy.emit`",
+      "source": "pubsub-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Subscriber and publisher classes",
+      "feature": "The payload of a publisher method is validated before it is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(Dto)` on the `@Emit` method",
+      "nest": "absent",
+      "nestNote": "nothing validates what `emit` is given",
+      "source": "pubsub-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Subscriber and publisher classes",
+      "feature": "A publisher method takes plain values for format types while project ids keep their brands",
+      "leyyo": "exists",
+      "leyyoNote": "`Unbranded<Dto>` of `@leyyo/rule-types`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Subscriber and publisher classes",
+      "feature": "A publisher class without a publishing method, or a publishing method outside a publisher class, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.no-emit`, `leyyo.pubsub.not-a-publisher`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Subscriber and publisher classes",
+      "feature": "Subscriber and publisher classes are injectable and have their own stereotypes",
+      "leyyo": "exists",
+      "leyyoNote": "stereotypes `subscriber`, `publisher`",
+      "nest": "exists",
+      "nestNote": "controllers and providers of the container",
+      "source": "pubsub-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Subscriber and publisher classes",
+      "feature": "Subscribers run inside the HTTP application without a second server object",
+      "leyyo": "exists",
+      "leyyoNote": "a connection attaches to any application; `PubsubHost` joins its lifecycle",
+      "nest": "exists",
+      "nestNote": "hybrid application: `app.connectMicroservice(options)` and `startAllMicroservices()`",
+      "source": "pubsub-mono/docs/use-cases.md, \"Signals every pod must see\""
+    },
+    {
+      "group": "Subscriber and publisher classes",
+      "feature": "Channel names and payload types are tied in one type map, checked at compile time",
+      "leyyo": "partial",
+      "leyyoNote": "a channel policy constant and an `@Input` DTO per method; no type map of channels to payloads in this repository",
+      "nest": "exists",
+      "nestNote": "`EventPattern<TEventTypes>(topic)` types the handler's data from the map (@nestjs/microservices 12.7.6, event-pattern.decorator.d.ts)",
+      "source": "node_modules/@nestjs/microservices/decorators/event-pattern.decorator.d.ts"
+    },
+    {
+      "group": "Subscriber and publisher classes",
+      "feature": "Guards, interceptors and exception filters run around an event handler",
+      "leyyo": "partial",
+      "leyyoNote": "not in this repository: `@Input` and the handler pipeline of `@leyyo/core` run; guards and interceptors on a subscriber are not described here",
+      "nest": "exists",
+      "nestNote": "guards, pipes and interceptors run on microservice handlers (nvl-1070 note, row 20)",
+      "source": "~/.claude/orgs/leyyo/notes/nvl-1070-nestjs-none-2026-12-26.md"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A rare, heavy subscriber subscribes at start but its file is imported only when its first message comes",
+      "leyyo": "exists",
+      "leyyoNote": "`subscribers.lazy(fqn, { channels, pubsub })` with a unit of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "`LazyModuleLoader` loads a module only from code that calls it; an `@EventPattern` class loads with its module (pubsub-mono/docs/use-cases.md, \"A rarely used subscriber\")",
+      "source": "pubsub-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A lazy subscriber can be declared on its class alone; a generated record lets the start know it without importing it",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy() @Subscriber()`, `leyyo extract` writes `src/leyyo/gen/lazy.ts`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, A subscriber marked @Lazy()"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A lazy declaration is checked at once: a malformed name, no channel, a second declaration, a declaration after the start",
+      "leyyo": "exists",
+      "leyyoNote": "`invalid-subscriber`, `no-channels`, `duplicate-subscriber`, `lazy-after-start`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A lazy subscriber that no unit lists stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.lazy-without-unit`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "Concurrent first messages share one load of the class, and the load time is logged",
+      "leyyo": "exists",
+      "leyyoNote": "line `lazy subscriber loaded` with `loadMs`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A load that fails fails that message only; the subscription stays and the next message loads again",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.lazy-load-failed` with its cause",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A loaded class that is no subscriber, or handles other channels than declared, fails with an error that names the difference",
+      "leyyo": "exists",
+      "leyyoNote": "`lazy-not-a-subscriber`, `lazy-channels-mismatch` (`unhandled`, `undeclared`)",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A class declared lazily that other code imported early is still subscribed once, never twice",
+      "leyyo": "exists",
+      "leyyoNote": "`lazy-declared-twice` when it also has options on the class",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A generated record that no longer fits its class is a warning; a message of a channel the class dropped fails instead of passing unhandled",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.lazy.stale.record`; `leyyo extract --check`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, A subscriber marked @Lazy()"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "Handlers inherited from a base class are part of a lazy subscriber's record",
+      "leyyo": "exists",
+      "leyyoNote": "`lazyRecords.hostDataOf`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, A subscriber marked @Lazy()"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "Lazy loading can be turned off for tests, so every class loads before the start",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_LAZY=off`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, A subscriber marked @Lazy()"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A heavy subscriber can handle each message in a worker thread of its own that ends after the message and frees its memory",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy() @Isolated() @Subscriber()`; invoker `leyyo.pubsub.message`",
+      "nest": "absent",
+      "nestNote": "a worker thread has none of the application's providers (pubsub-mono/docs/use-cases.md, \"A job in an isolated worker\")",
+      "source": "pubsub-mono/workspaces/base/README.md, An isolated subscriber"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The worker handles the message in the same context: correlation id, messaging fields, validation, time left of its deadline",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, An isolated subscriber"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The handler timeout terminates the worker after an abort grace; a stop only tells it, so it may finish its work",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.signal`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, An isolated subscriber"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "An error thrown in the worker comes back as its own class and fails the message as on the main thread",
+      "leyyo": "exists",
+      "leyyoNote": "revived by FQN",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, An isolated subscriber"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "Code in a worker thread publishes through the main thread's open connection, so a worker opens no client of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.relay`, relay `leyyo.pubsub.publish`",
+      "nest": "absent",
+      "nestNote": "the team creates a client in the worker or posts its own messages (pubsub-mono/docs/use-cases.md)",
+      "source": "pubsub-mono/workspaces/base/README.md, Publishers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A publish relayed from a worker carries the worker's correlation id, trace and propagated fields",
+      "leyyo": "exists",
+      "leyyoNote": "span `relay leyyo.pubsub.publish`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Publishers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The publishes of one worker leave in the order it made them",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Publishers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A relayed publish waits for the main thread and fails with its error, as its own class",
+      "leyyo": "exists",
+      "leyyoNote": "stack ends with `at <isolated main thread> (relay leyyo.pubsub.publish)`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Publishers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "In a worker a connection taken by name answers a relaying connection, also for publish and ping, with nothing attached there",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsubs.get(name)`, `pubsubs.find(name)`; relay `leyyo.pubsub.ping`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Publishers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "Subscribing or iterating inside a worker is refused, since the subscription would end with the worker",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.subscribe-in-worker`; `native` there is `leyyo.pubsub.worker-connection`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Publishers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The cost of the relay is measured by a benchmark in the repository",
+      "leyyo": "exists",
+      "leyyoNote": "`bench/relay.bench.ts`, `npm run bench`; about 27 to 30 µs against 1.5 µs",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Publishers in an isolated worker"
+    },
+    {
+      "group": "Channel policies and endpoints",
+      "feature": "A channel can be given by a policy object that names its owner and who may read it, wherever a name is taken",
+      "leyyo": "exists",
+      "leyyoNote": "`MessagingPolicy` of `@leyyo/core` in `subscribe`, `publish`, `declare`, `@OnChannel`, `@Emit`",
+      "nest": "absent",
+      "nestNote": "patterns are strings; no check of who may read or write (pubsub-mono/docs/use-cases.md, \"Channel policies\")",
+      "source": "pubsub-mono/workspaces/base/README.md, Channel policies"
+    },
+    {
+      "group": "Channel policies and endpoints",
+      "feature": "A subscriber or declared publisher outside the policy is a developer error; a message published outside it still goes, with one warning",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.messaging.not-allowed`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Channel policies"
+    },
+    {
+      "group": "Channel policies and endpoints",
+      "feature": "Every subscribed channel and every published channel is reported once per process as an endpoint, so there is an inventory of who reads and writes what",
+      "leyyo": "exists",
+      "leyyoNote": "hook events `pubsub.endpoint-declared`, `pubsub.endpoint-observed`; again every 7 days",
+      "nest": "absent",
+      "nestNote": "no inventory (pubsub-mono/docs/use-cases.md)",
+      "source": "pubsub-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Channel policies and endpoints",
+      "feature": "A publisher can be declared before it publishes; every publisher method is declared at bootstrap",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub.declare(channel)`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Channel policies and endpoints",
+      "feature": "A subscription can carry a reason that goes to the central application with its endpoint",
+      "leyyo": "exists",
+      "leyyoNote": "`reason` of `subscribe` and `iterate`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Channel policies and endpoints",
+      "feature": "A hook attached late still learns the living subscribers and declared publishers, once",
+      "leyyo": "exists",
+      "leyyoNote": "`messagingHookTool.registerSource`; nothing is kept while no hook is attached",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Channel policies and endpoints",
+      "feature": "The memory of published channels is bounded; past the bound the least recently used marker is dropped with one warning",
+      "leyyo": "exists",
+      "leyyoNote": "`maxChannels`, 1000 by default, 1 to 1000000, `PUBSUB_{DRIVER}_MAX_CHANNELS`",
+      "nest": "absent",
+      "nestNote": "no endpoint markers are kept, so nothing to bound",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Channel policies and endpoints",
+      "feature": "Declared publishers are kept apart from that bounded memory, so publishing to many channels never drops a declared one",
+      "leyyo": "exists",
+      "leyyoNote": "a map of at most 10000",
+      "nest": "absent",
+      "source": "pubsub-mono/docs/design.md, 7"
+    },
+    {
+      "group": "Pausing subscribers",
+      "feature": "Subscribers can be paused and resumed from a central hub while the service runs, by service, pod, connection and channel",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_MESSAGING_COMMANDS=pubsub` (`@leyyo/app-hub`); commands `pubsub.pause-reader`, `pubsub.resume-reader`",
+      "nest": "absent",
+      "nestNote": "no runtime control of handlers; a feature flag in every handler or a redeploy (pubsub-mono/docs/use-cases.md, \"Pausing subscribers\")",
+      "source": "pubsub-mono/workspaces/base/README.md, Pausing subscribers"
+    },
+    {
+      "group": "Pausing subscribers",
+      "feature": "A pod that starts takes the pauses that already hold, and a subscriber subscribed later starts paused",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Pausing subscribers"
+    },
+    {
+      "group": "Pausing subscribers",
+      "feature": "The new state of a paused or resumed subscriber is reported with the reason and who asked",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub.endpoint-paused`, `pubsub.endpoint-resumed`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Pausing subscribers"
+    },
+    {
+      "group": "Pausing subscribers",
+      "feature": "A resume that cannot start a subscriber is logged and tried again in the background while the other subscribers resume",
+      "leyyo": "exists",
+      "leyyoNote": "waits of `@leyyo/util-retry`: 1 s doubled up to 30 s, ±20 %",
+      "nest": "absent",
+      "source": "pubsub-mono/CONTRIBUTING.md, Rules shared by the messaging areas"
+    },
+    {
+      "group": "Pausing subscribers",
+      "feature": "A pause aborts no running handler",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Connection hooks",
+      "feature": "A hook is told when a connection opens and closes, with its driver, name and resolved options",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsubs.hook({ opened, closed })`, `PubsubHook`; events `pubsub.opened`, `pubsub.closed` (`openMs`)",
+      "nest": "partial",
+      "nestNote": "`status` observable and `on('ready' | 'end' | ...)` per client or server; no report of options (@nestjs/microservices 12.7.6, redis.events.d.ts)",
+      "source": "pubsub-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Connection hooks",
+      "feature": "Hooks attach at three levels: every data source, the pub/sub area, one connection; a default can be forced over a connection's own",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `pubsubs.hook`, `.hook(h)` of the setup, `override: true`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Connection hooks",
+      "feature": "A hook can be a transport that sends the events out, not only a function",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsubs.hook(httpHookTransport(client), { digestKey })`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Connection hooks",
+      "feature": "A secret of the config goes to a hook only as a keyed digest, or is left out and named as omitted; never in clear",
+      "leyyo": "exists",
+      "leyyoNote": "HMAC-SHA256 with `digestKey`; `omitted`",
+      "nest": "absent",
+      "nestNote": "a team logging the options must take care of the password itself (pubsub-mono/docs/use-cases.md, \"Connection hooks\")",
+      "source": "pubsub-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Connection hooks",
+      "feature": "A hook never slows or breaks the work: it runs after it, is not awaited, and a failing hook is logged and dropped",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Connection hooks",
+      "feature": "Only the application may attach hooks, not a library",
+      "leyyo": "exists",
+      "leyyoNote": "`attachGuard`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Connection hooks",
+      "feature": "A connection shared with the cache or the database says so in its opened event",
+      "leyyo": "exists",
+      "leyyoNote": "`sharedWith`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Connection hooks",
+      "feature": "The connection state is exposed as a stream of status changes",
+      "leyyo": "partial",
+      "leyyoNote": "`isConnected`, the health details and the `opened` / `closed` hooks; no status stream",
+      "nest": "exists",
+      "nestNote": "`ClientProxy.status` and `Server.status` observables (`connected`, `reconnecting`, `disconnected`)",
+      "source": "node_modules/@nestjs/microservices/client/client-proxy.d.ts"
+    },
+    {
+      "group": "Connection hooks",
+      "feature": "Library events of the client (error, reconnecting, warning) can be listened to through the framework",
+      "leyyo": "partial",
+      "leyyoNote": "through `pubsub.native` only",
+      "nest": "exists",
+      "nestNote": "`client.on(event, cb)`, `server.on(event, cb)` with typed `RedisEvents`, `NatsEvents`",
+      "source": "node_modules/@nestjs/microservices/events/redis.events.d.ts"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A connection the application can run without is marked so; the start does not fail when it cannot open",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()` of the setup",
+      "nest": "absent",
+      "nestNote": "a microservice that cannot connect fails the start; optional means catching and retrying by hand (pubsub-mono/docs/use-cases.md, \"Optional connections\")",
+      "source": "pubsub-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A connection that is down is logged once, fails its calls at once with a typed 503 error, and is opened again in the background",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubUnavailableError`; `connections` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "Redis: `retryAttempts`, `retryDelay`; NATS: the client's reconnect options; calls are not failed fast by the framework",
+      "source": "pubsub-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Only an unreachable server marks a connection down; a quota, a timeout or refused credentials fail that call only",
+      "leyyo": "exists",
+      "leyyoNote": "`errorClassOf` per driver",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "The subscribers of an optional connection subscribe by themselves once it is back, retried with backoff",
+      "leyyo": "exists",
+      "leyyoNote": "`ConnectionSpec.restore`; 1 s doubling up to 30 s",
+      "nest": "partial",
+      "nestNote": "ioredis resubscribes on reconnect (`autoResubscribe`); nothing for a connection that never opened",
+      "source": "pubsub-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "While subscribers wait for their connection the health check says so and names them",
+      "leyyo": "exists",
+      "leyyoNote": "`DOWN`, `waiting`, `connection: 'restoring'`; `required: false`, `usedBy`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Errors",
+      "feature": "Library errors are mapped to five typed errors with HTTP statuses: unavailable 503, quota 429, timeout 504, too large 413, authentication 500",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubUnavailableError`, `PubsubQuotaError`, `PubsubTimeoutError`, `PubsubMessageTooLargeError`, `PubsubAuthenticationError`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every typed error names the connection and the operation",
+      "leyyo": "exists",
+      "leyyoNote": "params `connection`, `op`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Mistakes of the setup are developer errors with a stable code and a text that says how to fix them",
+      "leyyo": "exists",
+      "leyyoNote": "33 codes `leyyo.pubsub.*`, each with a `fix`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Errors",
+      "feature": "A setup without options, a duplicate connection name or a name that is not kebab-case is refused at attach",
+      "leyyo": "exists",
+      "leyyoNote": "`missing-options`, `duplicate-name`, `invalid-name`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Errors",
+      "feature": "An option out of its range is refused with the range in the message",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.invalid-options`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Errors",
+      "feature": "A config reference a driver cannot read is the same developer error in every area, with the expected and actual config classes",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "options are plain objects",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Errors",
+      "feature": "Error messages are texts of a language file, not strings in code",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/i18n/en.json`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/base/src/assets"
+    },
+    {
+      "group": "Health",
+      "feature": "Every connection gets a health check by itself, with no code in the service",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub-<name>`, non-critical, through `healthChecks` of `@leyyo/core`; shown on `/infra/ready` with `@leyyo/app-infra`",
+      "nest": "partial",
+      "nestNote": "`MicroserviceHealthIndicator.pingCheck(key, options)` of `@nestjs/terminus`, written per transport in a health controller",
+      "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The check asks the server one cheap question within the call time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub.ping()`: Redis `PING`, NATS PING/PONG, PostgreSQL `SELECT 1`",
+      "nest": "exists",
+      "nestNote": "`pingCheck(...).withTimeout(ms)` opens a client to the transport",
+      "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "An optional connection nobody used yet reads UP without asking the server, so it never takes a pod out of traffic",
+      "leyyo": "exists",
+      "leyyoNote": "`connection: 'idle'`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "A required lazy connection is opened by its check, so a server that is down shows before the first call",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The check lists the subscribers of the pod with their channels, status and whether a handler runs",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub.subscribers()`; `SubscriberStatus`: `running`, `starting`, `paused`, `down`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "A subscriber whose subscriptions were lost and not restored makes the check DOWN and the service DEGRADED, while it keeps its traffic",
+      "leyyo": "exists",
+      "leyyoNote": "`WireListener.isRunning` per driver",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "A paused subscriber does not count as a failure of the check",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Published messages are counted per connection and channel",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub_messages_published_total`",
+      "nest": "package",
+      "nestNote": "`@willsoto/nestjs-prometheus` and hand-written counters (pubsub-mono/docs/use-cases.md, \"At parity with NestJS\"); not installed here",
+      "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Received messages are counted with their result: ok, failed, invalid or dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub_messages_received_total{result}`",
+      "nest": "package",
+      "nestNote": "hand-written counters with `@willsoto/nestjs-prometheus`",
+      "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The time a handler takes is measured per connection and channel",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub_message_duration_seconds`",
+      "nest": "package",
+      "nestNote": "hand-written histogram with `@willsoto/nestjs-prometheus`",
+      "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "A pattern subscriber is labelled with its pattern, never the matched channel, so label values stay bounded",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Without a metrics package nothing is measured and nothing is paid",
+      "leyyo": "exists",
+      "leyyoNote": "metrics are created at first use through `metricFactory`; `pubsubMetrics` is exported",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Tracing",
+      "feature": "A publish writes the active trace into the message, and the subscriber's work continues that trace",
+      "leyyo": "exists",
+      "leyyoNote": "`traceparent` header; span `process <channel>` (`CONSUMER`) with `@leyyo/app-otel`",
+      "nest": "partial",
+      "nestNote": "no tracing of its own; `setOnDispatchHook` and `setOnProcessingStartHook` exist for instrumentation to carry a trace id (@nestjs/microservices 12.7.6; pubsub-mono/docs/use-cases.md, \"A signal's span\")",
+      "source": "pubsub-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Tracing",
+      "feature": "The span of a message carries messaging attributes and ends with the handler's error when it fails",
+      "leyyo": "exists",
+      "leyyoNote": "`messaging.system`, `messaging.destination.name`, `messaging.message.id`, `ctx.correlationId`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Tracing",
+      "feature": "Log lines written after a failed handler still carry the trace ids",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Tracing",
+      "feature": "The trace of a message is read whether or not its baggage is trusted",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Sharing connections and config",
+      "feature": "A pub/sub connection on Redis or PostgreSQL falls back to the config of the cache or the database for every key that is not set, secrets excepted",
+      "leyyo": "exists",
+      "leyyoNote": "`PUBSUB_REDIS_*` falls back to `CACHE_REDIS_*`, `PUBSUB_POSTGRES_*` to `SQL_POSTGRES_*`",
+      "nest": "absent",
+      "nestNote": "the transport and the cache module are configured separately (pubsub-mono/docs/use-cases.md, \"Sharing the connection\")",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Sharing connections and config",
+      "feature": "An attached cache or database connection with the same parameters is shared instead of opening another",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubBase.shareOf`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Sharing connections and config",
+      "feature": "Several connections that fit the same parameters are a developer error, not a silent pick",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.ambiguous-share`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Sharing connections and config",
+      "feature": "A connection reads its settings from typed environment variables with documented defaults and ranges",
+      "leyyo": "exists",
+      "leyyoNote": "`PUBSUB_{DRIVER}_*`, `PUBSUB_{DRIVER}_{NAME}_*` for a named one; `Pubsub{Driver}Config`",
+      "nest": "partial",
+      "nestNote": "options are given in code; `AsyncMicroserviceOptions` and `ClientsModule.registerAsync` can read `@nestjs/config`",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Sharing connections and config",
+      "feature": "A driver is set up in one chain, the same shape for every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(options | config)`, `.native(...)`, `.optional()`, `.hook(...)`, `.attach()`",
+      "nest": "exists",
+      "nestNote": "`{ transport, options }` for every transport",
+      "source": "pubsub-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Tests",
+      "feature": "A memory pub/sub with the same behaviour as the drivers, for tests of code that publishes or subscribes",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubMemory` of `@leyyo/pubsub/testing`; opens at bootstrap by default",
+      "nest": "absent",
+      "nestNote": "tests mock `ClientProxy`; no in-memory transport (pubsub-mono/docs/use-cases.md, \"A memory pub/sub\")",
+      "source": "pubsub-mono/workspaces/base/README.md, Tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "A test reads every message that was published",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsub.native` of `PubsubMemory` (`MemoryChannels`)",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/README.md, Tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "A test can end a channel's listeners as if their subscriptions were lost, to test the health check",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubMemory.$testEnd(channel)`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Tests",
+      "feature": "A test resets the pool of connections and its hooks",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsubs.$testReset()`",
+      "nest": "partial",
+      "nestNote": "each `Test.createTestingModule` builds a new container",
+      "source": "pubsub-mono/CONTRIBUTING.md, Code"
+    },
+    {
+      "group": "Tests",
+      "feature": "One shared test suite states the behaviour every driver must have, and each driver runs it against a real server",
+      "leyyo": "exists",
+      "leyyoNote": "`pubsubSuite(n, factory, timeoutMs)` of `@leyyo/pubsub-testing`; `PubsubSuiteFactory`, `PubsubSuiteTarget`",
+      "nest": "absent",
+      "nestNote": "no shared suite for transports (pubsub-mono/docs/use-cases.md)",
+      "source": "pubsub-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "Each run of the suite uses a channel prefix of its own, so runs share one server",
+      "leyyo": "exists",
+      "leyyoNote": "prefix `t{pid}x{ms}n{count}`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "The test helpers that need Vitest live in a package of their own, so production installs carry no test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/pubsub-testing` is a dev dependency; `@leyyo/pubsub/testing` loads without Vitest",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "A driver suite is skipped when its server is not given, and a full run against real servers is recorded",
+      "leyyo": "exists",
+      "leyyoNote": "`vitestKit.useRealRun`, `LEYYO_REAL_RUNS=1`, `docs/real-runs.json`",
+      "nest": "absent",
+      "source": "pubsub-mono/CONTRIBUTING.md, Tests"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A new system is added by extending one base class with an open and a disconnect; the base gives lifecycle, limits, context, metrics and health",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubBase` (`open()`, `disconnect()`), `WireListener`, `WireMessage`, `errorClassOf`",
+      "nest": "exists",
+      "nestNote": "`CustomTransportStrategy` (extend `Server`) and a `ClientProxy` subclass; they give patterns and handlers, not limits or health",
+      "source": "pubsub-mono/CONTRIBUTING.md, Code"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "Every package registers itself, so two copies of it in one process are caught",
+      "leyyo": "exists",
+      "leyyoNote": "`packageGuard`, `src/leyyo/guard.ts`",
+      "nest": "absent",
+      "source": "pubsub-mono/CONTRIBUTING.md, Code"
+    },
+    {
+      "group": "Provider: Redis",
+      "feature": "Provider: Redis",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/pubsub-redis` on the node-redis of `@leyyo/cache-redis`; shares an attached `CacheRedis`; one client publishes, one listens; experimental",
+      "nest": "exists",
+      "nestNote": "`Transport.REDIS` on ioredis (`ServerRedis`, `ClientRedis`)",
+      "source": "pubsub-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Provider: Redis",
+      "feature": "Redis: commands fail at once while the connection is down, instead of waiting in an offline queue",
+      "leyyo": "exists",
+      "leyyoNote": "no offline queue",
+      "nest": "partial",
+      "nestNote": "ioredis option `enableOfflineQueue` can be set by the team; not the default",
+      "source": "pubsub-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Provider: Redis",
+      "feature": "Redis: a command without an answer in 5 seconds fails and the client is replaced",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubUnavailableError`, reason `no-answer`",
+      "nest": "partial",
+      "nestNote": "`commandTimeout` of ioredis when the team sets it",
+      "source": "pubsub-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Provider: Redis",
+      "feature": "Redis: the listening client pings every 10 seconds and reconnects after 20 seconds of silence, so a server that fell silent does not stop the messages for good",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Provider: Redis",
+      "feature": "Redis: a cluster, a proxy or a wrong topology is refused when the connection opens, since pub/sub does not span shards",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.redis.not-single-server`, `leyyo.cache.redis.wrong-topology`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Provider: Redis",
+      "feature": "Redis: messages of other publishers on the channel (no envelope) are logged and dropped",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "raw content is handed on (`ServerRedis.parseMessage`)",
+      "source": "pubsub-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Provider: Redis",
+      "feature": "Redis: a subscription whose pattern part fails leaves its channels again, so no handler runs for a subscription that was never returned",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Provider: Redis",
+      "feature": "Redis: a server limit (OOM, max clients) is a 429 error and a command timeout a 504; neither marks the connection down",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubQuotaError`, `PubsubTimeoutError`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Provider: Redis",
+      "feature": "Redis: a close given up past its limit force-closes the clients",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Provider: Redis",
+      "feature": "Redis Sentinel is followed on a failover",
+      "leyyo": "absent",
+      "leyyoNote": "said plainly: not supported; node-redis through `@leyyo/cache-redis` does not follow a failover",
+      "nest": "exists",
+      "nestNote": "ioredis options `sentinels`, `sentinelRetryStrategy` in `IORedisOptions`",
+      "source": "pubsub-mono/workspaces/redis/README.md, One server only"
+    },
+    {
+      "group": "Provider: Redis",
+      "feature": "Redis: reconnect attempts and delay are options of the transport",
+      "leyyo": "partial",
+      "leyyoNote": "through `.native(...)` and `@leyyo/cache-redis`; no pub/sub key of its own",
+      "nest": "exists",
+      "nestNote": "`retryAttempts`, `retryDelay`, `retryStrategy`",
+      "source": "node_modules/@nestjs/microservices/interfaces/microservice-configuration.interface.d.ts"
+    },
+    {
+      "group": "Provider: NATS",
+      "feature": "Provider: NATS",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/pubsub-nats`: core NATS on `@nats-io/transport-node`; channels are subjects, headers travel as NATS headers; experimental",
+      "nest": "exists",
+      "nestNote": "`Transport.NATS` (`ServerNats`, `ClientNats`)",
+      "source": "pubsub-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Provider: NATS",
+      "feature": "NATS: off loopback a server without verified TLS is refused at attach, in every environment",
+      "leyyo": "exists",
+      "leyyoNote": "`transportPolicy` of `@leyyo/core`; `leyyo.core.transport.refused`",
+      "nest": "absent",
+      "nestNote": "`tls` is an option the team sets; nothing refuses plain text",
+      "source": "pubsub-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Provider: NATS",
+      "feature": "NATS: an exception to the TLS rule needs a written reason, is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }`, `PUBSUB_NATS_INSECURE_REASON`, `TRANSPORT_TRUSTED_HOSTS`; `transport-exceptions`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Provider: NATS",
+      "feature": "NATS: the client reconnects without end by default",
+      "leyyo": "exists",
+      "leyyoNote": "`maxReconnectAttempts: -1`",
+      "nest": "partial",
+      "nestNote": "`maxReconnectAttempts`, `reconnectTimeWait`, `reconnectJitter` are options; the default is the library's",
+      "source": "pubsub-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Provider: NATS",
+      "feature": "NATS: a connection that closed for good is opened anew with a growing, jittered wait, and every running subscriber listens on it again",
+      "leyyo": "exists",
+      "leyyoNote": "1 s doubled up to 30 s, ±20 %",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Provider: NATS",
+      "feature": "NATS: while the client reconnects the connection reads as down and a publish fails at once, instead of sitting in the client's buffer",
+      "leyyo": "exists",
+      "leyyoNote": "`PubsubUnavailableError`; `isConnected` false",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Provider: NATS",
+      "feature": "NATS: a message over the server's payload limit fails before it is sent, with the limit in the error",
+      "leyyo": "exists",
+      "leyyoNote": "`max_payload` of the server info",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Provider: NATS",
+      "feature": "NATS: giving no server is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.nats.missing-servers`",
+      "nest": "unknown",
+      "source": "pubsub-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Provider: NATS",
+      "feature": "NATS queue groups share a subject out among the members of a group",
+      "leyyo": "absent",
+      "leyyoNote": "said plainly: queue groups share out messages, which is broker work (leyyo/broker-mono)",
+      "nest": "exists",
+      "nestNote": "`queue` of `NatsOptions`, and per handler in the `extras` of `@EventPattern`",
+      "source": "pubsub-mono/docs/design.md, 10 (3)"
+    },
+    {
+      "group": "Provider: PostgreSQL",
+      "feature": "Provider: PostgreSQL",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/pubsub-postgres`: LISTEN / NOTIFY on a database of `@leyyo/sql-postgres`, for services without Redis; shares an attached `SqlPostgres`; experimental",
+      "nest": "package",
+      "nestNote": "no PostgreSQL transport; `nestjs-pg-notify` as a custom transport (pubsub-mono/docs/use-cases.md, \"Pub/sub on PostgreSQL\"); not installed here",
+      "source": "pubsub-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Provider: PostgreSQL",
+      "feature": "PostgreSQL: when the listening client breaks another is taken with a growing, jittered wait and listens on the same channels again",
+      "leyyo": "exists",
+      "leyyoNote": "0.5 s doubled up to 30 s, ±20 %",
+      "nest": "absent",
+      "nestNote": "by hand, or the community package",
+      "source": "pubsub-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Provider: PostgreSQL",
+      "feature": "PostgreSQL: only one client ever listens, so a message never comes twice",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Provider: PostgreSQL",
+      "feature": "PostgreSQL: the listening client is probed every 30 seconds; a silent server stops the messages for about 40 seconds at most",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Provider: PostgreSQL",
+      "feature": "PostgreSQL: a statement without an answer in time has its connection taken out of the pool, also of a shared pool",
+      "leyyo": "exists",
+      "leyyoNote": "within `callTimeoutMs`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Provider: PostgreSQL",
+      "feature": "PostgreSQL: a channel over 63 bytes and a message of 8000 bytes or more are refused with their own errors",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.pubsub.postgres.channel-too-long`, `PubsubMessageTooLargeError`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Provider: PostgreSQL",
+      "feature": "PostgreSQL: a message published inside a transaction is delivered only when the transaction commits",
+      "leyyo": "exists",
+      "leyyoNote": "`pg_notify` through the pool",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Provider: PostgreSQL",
+      "feature": "PostgreSQL: off loopback the connection needs verified TLS or a written exception",
+      "leyyo": "exists",
+      "leyyoNote": "`transportPolicy`; `PUBSUB_POSTGRES_INSECURE_REASON`",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Provider: PostgreSQL",
+      "feature": "PostgreSQL: server limits and statement timeouts are mapped to 429 and 504 errors by SQLSTATE",
+      "leyyo": "exists",
+      "leyyoNote": "53300, 53400, 53200, 54000; 57014, 55P03",
+      "nest": "absent",
+      "source": "pubsub-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "What NestJS has here and this repository does not",
+      "feature": "Request and response over the same channels: a caller sends a message and awaits a reply",
+      "leyyo": "partial",
+      "leyyoNote": "not in this repository: pub/sub is one way by design; calls belong to other Leyyo repositories",
+      "nest": "exists",
+      "nestNote": "`ClientProxy.send`, `@MessagePattern` on Redis and NATS",
+      "source": "node_modules/@nestjs/microservices/client/client-proxy.d.ts"
+    },
+    {
+      "group": "What NestJS has here and this repository does not",
+      "feature": "In-process events between classes of one application, without a server",
+      "leyyo": "partial",
+      "leyyoNote": "not in this repository: `PubsubMemory` is in-process but is a test connection of `@leyyo/pubsub/testing`",
+      "nest": "exists",
+      "nestNote": "`EventEmitterModule.forRoot()`, `@OnEvent`, `EventEmitter2.emit` (@nestjs/event-emitter 12.0.4)",
+      "source": "node_modules/@nestjs/event-emitter/dist"
+    },
+    {
+      "group": "What NestJS has here and this repository does not",
+      "feature": "In-process listeners with namespaces, a configurable delimiter and multi-level wildcards",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository's API: `*` for one segment only",
+      "nest": "exists",
+      "nestNote": "`wildcard`, `delimiter` of `EventEmitterModuleOptions` (eventemitter2)",
+      "source": "node_modules/eventemitter2/eventemitter2.d.ts"
+    },
+    {
+      "group": "What NestJS has here and this repository does not",
+      "feature": "A publisher awaits its listeners and gets their results",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository's API: `publish` answers nothing of the subscribers",
+      "nest": "exists",
+      "nestNote": "`emitAsync` of eventemitter2, in process",
+      "source": "node_modules/eventemitter2/eventemitter2.d.ts"
+    },
+    {
+      "group": "What NestJS has here and this repository does not",
+      "feature": "Listeners run in a set order: a priority or a prepend per listener",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository's API",
+      "nest": "exists",
+      "nestNote": "`priority`, `prependListener` of `OnEventOptions`",
+      "source": "node_modules/@nestjs/event-emitter/dist/interfaces/on-event-options.interface.d.ts"
+    },
+    {
+      "group": "What NestJS has here and this repository does not",
+      "feature": "A listener can choose that its errors propagate to the emitter instead of being suppressed",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository's API: a handler's failure is always logged and dropped",
+      "nest": "exists",
+      "nestNote": "`suppressErrors: false` of `OnEventOptions`",
+      "source": "node_modules/@nestjs/event-emitter/dist/interfaces/on-event-options.interface.d.ts"
+    },
+    {
+      "group": "What NestJS has here and this repository does not",
+      "feature": "Code can wait until every event listener is registered before it emits",
+      "leyyo": "partial",
+      "leyyoNote": "subscribers are mounted by the lifecycle (`@OnServe`) and `iterate` subscribes before it resolves; no watcher object",
+      "nest": "exists",
+      "nestNote": "`EventEmitterReadinessWatcher.waitUntilReady()`",
+      "source": "node_modules/@nestjs/event-emitter/dist/event-emitter-readiness.watcher.d.ts"
+    },
+    {
+      "group": "What NestJS has here and this repository does not",
+      "feature": "A listener for every event, and a promise that waits for one event",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository's API",
+      "nest": "exists",
+      "nestNote": "`onAny`, `waitFor` of eventemitter2",
+      "source": "node_modules/eventemitter2/eventemitter2.d.ts"
+    },
+    {
+      "group": "What NestJS has here and this repository does not",
+      "feature": "The wire format can be replaced by a serializer and a deserializer",
+      "leyyo": "absent",
+      "leyyoNote": "JSON only; a message that is not JSON is dropped",
+      "nest": "exists",
+      "nestNote": "`serializer`, `deserializer` of `RedisOptions` and `NatsOptions`",
+      "source": "node_modules/@nestjs/microservices/interfaces/microservice-configuration.interface.d.ts"
+    },
+    {
+      "group": "What NestJS has here and this repository does not",
+      "feature": "Binary payloads reach the handler as buffers",
+      "leyyo": "absent",
+      "leyyoNote": "JSON only",
+      "nest": "exists",
+      "nestNote": "`returnBuffers` (Redis client), `preserveBuffers` (NATS)",
+      "source": "node_modules/@nestjs/microservices/interfaces/microservice-configuration.interface.d.ts"
+    },
+    {
+      "group": "What NestJS has here and this repository does not",
+      "feature": "The same handler style covers other transports too (TCP, Kafka, RabbitMQ, MQTT, gRPC)",
+      "leyyo": "partial",
+      "leyyoNote": "not in this repository: brokers, queues, MQTT and gRPC are other Leyyo repositories with their own decorators",
+      "nest": "exists",
+      "nestNote": "`Transport` enum; `@EventPattern(pattern, transport)`",
+      "source": "~/.claude/orgs/leyyo/notes/nvl-1070-nestjs-none-2026-12-26.md"
+    }
+  ]
+}

@@ -42,16 +42,16 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-lazy-nest
+# @leyyo/vs-nest-lazy-nest
 
 Lazy loading: the NestJS applications of the topic, NestJS 12 on Express, both on the same five
 area services (`src/areas`): `dist/eager-main.js` imports the areas as modules (`src/eager`),
 `dist/lazy-main.js` loads them with `LazyModuleLoader` as its documentation shows (`src/lazy`).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-lazy-nest
-npm start -w @leyyo/nest-vs-leyyo-lazy-nest              # eager modules; PORT, 7262 by default
-npm run start:lazy -w @leyyo/nest-vs-leyyo-lazy-nest     # LazyModuleLoader
+npm run build -w @leyyo/vs-nest-lazy-nest
+npm start -w @leyyo/vs-nest-lazy-nest              # eager modules; PORT, 7262 by default
+npm run start:lazy -w @leyyo/vs-nest-lazy-nest     # LazyModuleLoader
 ```
 
 The `import()` calls of `src/lazy` name the built `.js` files, as `nest new` writes its imports:

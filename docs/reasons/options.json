@@ -1,0 +1,20 @@
+{
+  "options-two-feature-modules": {
+    "kind": "same",
+    "why": "As the NestJS documentation writes it (configured once in a core module that exports it) there is one instance and one connection, as on Leyyo, where a package reads its own `@Config` and is imported into nothing. First written with `forRootAsync` in each feature module, NestJS builds two with no log line (nvl-t1009); that row does not score.",
+    "verdict": "equal",
+    "source": "workspaces/options/README.md, What each answers; nvl-t1128, nvl-t1009"
+  },
+  "options-code-value": {
+    "kind": "same",
+    "why": "A value that is code cannot come from the environment. NestJS passes it to `forRoot`; a Leyyo package exports a typed token and the application provides it. One line more in the application, four fewer in the package.",
+    "verdict": "equal",
+    "source": "workspaces/options/README.md, A code value; nvl-t1142"
+  },
+  "options-code-value-missing": {
+    "kind": "design",
+    "why": "Leyyo's missing provider names the token, the accessor that needs it and the line that provides it. NestJS names the class and a key of the module builder with a random id (`CONFIGURABLE_MODULE_OPTIONS[...]`); `forRoot`, the call that was left out, is not named.",
+    "verdict": "leyyo",
+    "source": "workspaces/options/README.md, nvl-t1143; common-mono/docs/use-cases.md, Developer errors that guide"
+  }
+}

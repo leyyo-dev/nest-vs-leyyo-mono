@@ -51,13 +51,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-idempotency-leyyo
+# @leyyo/vs-nest-idempotency-leyyo
 
 Idempotency: the Leyyo application of the topic: the charges of the Velo web shop, each route idempotent by the `Idempotency-Key` header with `@Idempotent()` of `@leyyo/caller-idempotency`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-idempotency-leyyo
-npm start -w @leyyo/nest-vs-leyyo-idempotency-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-idempotency-leyyo
+npm start -w @leyyo/vs-nest-idempotency-leyyo   # dist/main.js; PORT, 8040 by default
 node dist/secured.main.js                             # in this folder: any other variant
 ```
 

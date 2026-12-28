@@ -3,7 +3,7 @@
 // scrapes `/infra/metrics` with the token after each round, as Prometheus would.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { runName, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import {
   isRuntime,
@@ -24,8 +24,8 @@ const METRICS = '/infra/metrics';
 const SETUP_TIMEOUT_MS = 150_000;
 const TEST_TIMEOUT_MS = 90_000;
 /** The consumer group Leyyo names after the service and the listener's purpose. */
-const GROUP = 'nest-vs-leyyo-metrics-leyyo.stock';
-const SERVICE = 'nest-vs-leyyo-metrics-leyyo';
+const GROUP = 'vs-nest-metrics-leyyo.stock';
+const SERVICE = 'vs-nest-metrics-leyyo';
 
 const fixtures = new Fixtures(runName());
 const isOwn = (name: string): boolean => !isRuntime(name);

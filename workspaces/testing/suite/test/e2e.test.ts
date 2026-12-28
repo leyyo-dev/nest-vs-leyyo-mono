@@ -4,7 +4,7 @@
 // to see what the tests should have found.
 import { strict as assert } from 'node:assert';
 import { randomBytes } from 'node:crypto';
-import type { Framework, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopReply } from '@leyyo/vs-nest-shared/testing';
 import { SignJWT } from 'jose';
 import { describe, test } from 'vitest';
 import { apps } from './apps.ts';

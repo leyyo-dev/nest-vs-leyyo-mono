@@ -57,16 +57,16 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-cold-start-leyyo
+# @leyyo/vs-nest-cold-start-leyyo
 
 Cold start: the Leyyo application of the topic, on the `node:http` server of
 `@leyyo/server-node`. Forty resources of the bike shop (`src/resources/<plural>/`), each with the
 same five routes, a service that keeps its rows in memory and four DTOs; `GET /ping` beside them.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-cold-start-leyyo        # tsc into dist/, then the bundles into dist-bundle/
-npm start -w @leyyo/nest-vs-leyyo-cold-start-leyyo            # dist/main-50.js; PORT, 8040 by default
-npm run start:200 -w @leyyo/nest-vs-leyyo-cold-start-leyyo    # dist/main-200.js
+npm run build -w @leyyo/vs-nest-cold-start-leyyo        # tsc into dist/, then the bundles into dist-bundle/
+npm start -w @leyyo/vs-nest-cold-start-leyyo            # dist/main-50.js; PORT, 8040 by default
+npm run start:200 -w @leyyo/vs-nest-cold-start-leyyo    # dist/main-200.js
 ```
 
 | Entry                      | What it loads at the start                                   |

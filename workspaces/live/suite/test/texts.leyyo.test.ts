@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { until, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { webhookSignature } from '@leyyo/webhook-signature';
 import { apps } from './apps.ts';
 import { HookServer } from './hook-server.ts';
@@ -57,7 +57,7 @@ describe('texts changed through the webhook of the text server: Leyyo', () => {
   test(
     '[nvl-t290] Leyyo: the processes start as staging with no store and no stated reason for the webhook, which keeps no ids and writes no memory line; the text server changes an error text and a validation text and tells one process; its next answers carry them in the language of the caller, a notice repeated with the same id runs again, and the other process keeps the old texts until it is told too',
     async () => {
-      // The pods run as `DEPLOY_ENV=staging` (`pods.ts`) and are up. `textWebhookApi` keeps no ids
+      // The pods run as `DEPLOY_ENV=staging` (`pods.ts`) and are up. `i18nWebhookApi` keeps no ids
       // by default (`ids: false`): a notice only clears caches, so there is nothing to keep in
       // memory, to refuse outside development and test or to warn of.
       for (const pod of PODS) {
@@ -146,14 +146,14 @@ describe('texts changed through the webhook of the text server: Leyyo', () => {
       );
       assert.equal(tr[0], 'Bu sipariş kilitli');
       assert.equal((await messagesOf(a, 'en'))[0], 'This order is locked {{orderNo}}');
-      assert.deepEqual(recordsOf(a, 'leyyo.common-i18n.Texts'), []);
+      assert.deepEqual(recordsOf(a, 'leyyo.common-i18n.I18n'), []);
       // A change that cannot be read: the webhook still answers 204, the load is refused.
       text.set(ERRORS, { OrderLockedError: { en: 7, tr: 'Sipariş {{orderId}} kilitli' } });
       assert.equal((await text.notify(a.url, [ERRORS])).status, 204);
       const output = await a.outputMatching(/remote texts could not be loaded again/, 5_000);
       assert.match(
         output,
-        /"level":"error","logger":"leyyo\.common-i18n\.Texts","message":"remote texts could not be loaded again","fields":\{"source":"text server velo\.shop\.texts"\},"error":\{"name":"leyyo\.core\.DeveloperError","code":"leyyo\.i18n\.invalid-file".*"message":"text server velo\.shop\.texts: velo\.shop\.error\.OrderLockedError is not a text"/,
+        /"level":"error","logger":"leyyo\.common-i18n\.I18n","message":"remote texts could not be loaded again","fields":\{"source":"text server velo\.shop\.texts"\},"error":\{"name":"leyyo\.core\.DeveloperError","code":"leyyo\.i18n\.invalid-file".*"message":"text server velo\.shop\.texts: velo\.shop\.error\.OrderLockedError is not a text"/,
       );
       assert.equal((await messagesOf(a, 'tr'))[0], 'Bu sipariş kilitli');
       assert.equal((await messagesOf(a, 'en'))[0], 'This order is locked {{orderNo}}');

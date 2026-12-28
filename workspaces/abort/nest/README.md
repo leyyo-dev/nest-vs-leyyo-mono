@@ -48,15 +48,15 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-abort-nest
+# @leyyo/vs-nest-abort-nest
 
 The client leaves mid-request: the NestJS application of the topic: NestJS 12 with
 `HttpService` of `@nestjs/axios`, two hand-written signal decorators and the `TimeoutInterceptor`
 of the documentation.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-abort-nest
-npm start -w @leyyo/nest-vs-leyyo-abort-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-abort-nest
+npm start -w @leyyo/vs-nest-abort-nest   # dist/main.js; PORT, 7262 by default
 ```
 
 | Entry point (`src/*main.ts`) | What it is                             |

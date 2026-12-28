@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-rate-limit",
-  "version": "1.0.4",
+  "name": "@leyyo/vs-nest-rate-limit",
+  "version": "1.0.5",
   "private": true,
   "description": "Rate limit, NestJS next to Leyyo: the same limit on HTTP, GraphQL, WebSocket and gRPC",
   "keywords": [
@@ -13,13 +13,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/rate-limit/suite"
   },
   "license": "ISC",
@@ -38,7 +38,7 @@
   "devDependencies": {
     "@grpc/grpc-js": "^1.14.7",
     "@grpc/proto-loader": "^0.8.1",
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@types/ws": "^8.18.2",
     "ws": "^8.23.0"
   }

@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-migration-leyyo",
-  "version": "1.0.3",
+  "name": "@leyyo/vs-nest-migration-leyyo",
+  "version": "1.0.4",
   "private": true,
   "description": "A migration after a schema change: the Leyyo application of the topic",
   "keywords": [
@@ -12,13 +12,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/migration/leyyo"
   },
   "license": "ISC",
@@ -36,15 +36,15 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/common-http": "^2.0.57",
-    "@leyyo/core": "^2.0.160",
-    "@leyyo/lock": "^2.0.1",
-    "@leyyo/migrate": "^2.0.24",
-    "@leyyo/security": "^2.0.19",
-    "@leyyo/server": "^2.0.112",
-    "@leyyo/server-node": "^2.0.8",
-    "@leyyo/sql": "^2.0.33",
-    "@leyyo/sql-migrate": "^2.0.19",
-    "@leyyo/sql-postgres": "^2.0.23"
+    "@leyyo/common-http": "^2.0.103",
+    "@leyyo/core": "^2.0.323",
+    "@leyyo/lock": "^2.0.11",
+    "@leyyo/migrate": "^2.0.37",
+    "@leyyo/security": "^2.0.64",
+    "@leyyo/server": "^2.0.172",
+    "@leyyo/server-node": "^2.0.49",
+    "@leyyo/sql": "^2.0.63",
+    "@leyyo/sql-migrate": "^2.0.40",
+    "@leyyo/sql-postgres": "^2.0.45"
   }
 }

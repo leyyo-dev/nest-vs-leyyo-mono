@@ -2,7 +2,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { request } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { until, type Framework, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until, type Framework, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** What the warehouse saw of the request of a run. */

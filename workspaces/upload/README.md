@@ -8,7 +8,7 @@ and what does the developer write (nvl-8)? Each side is one application, built w
 compiler settings and started from `dist/` as a real process.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-upload
+npm test -w @leyyo/vs-nest-upload
 ```
 
 It needs no container. The suite writes only into a `.run-*` folder of this topic (ignored by

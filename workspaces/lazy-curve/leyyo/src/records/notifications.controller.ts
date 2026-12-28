@@ -3,7 +3,7 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { NotificationsService } from '../areas/notifications.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** `GET /notifications`: the notifications area (nodemailer). Lazy: mounted from its record; this file, the service and the package load on the first call. */
 @Controller({ path: '/notifications' })

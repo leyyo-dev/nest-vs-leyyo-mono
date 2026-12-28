@@ -40,13 +40,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-ide-nest
+# @leyyo/vs-nest-ide-nest
 
 The IDE experience: the NestJS application of the topic: NestJS 12 on Express, in the setup its documentation gives, one entry point.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-ide-nest
-npm start -w @leyyo/nest-vs-leyyo-ide-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-ide-nest
+npm start -w @leyyo/vs-nest-ide-nest   # dist/main.js; PORT, 7262 by default
 ```
 
 | File (`src/`)                                               | What the editor is asked about                                                      |

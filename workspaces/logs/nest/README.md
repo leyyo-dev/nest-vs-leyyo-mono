@@ -44,15 +44,15 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-logs-nest
+# @leyyo/vs-nest-logs-nest
 
 Log fields in Elasticsearch: the two NestJS services of the topic, on Express, one entry point
 per service and logger, started with the auto-instrumentations of OpenTelemetry.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-logs-nest
-npm start -w @leyyo/nest-vs-leyyo-logs-nest            # dist/orders.main.js; PORT, 7262 by default
-npm run start:stock -w @leyyo/nest-vs-leyyo-logs-nest  # dist/stock.main.js; give it another PORT
+npm run build -w @leyyo/vs-nest-logs-nest
+npm start -w @leyyo/vs-nest-logs-nest            # dist/orders.main.js; PORT, 7262 by default
+npm run start:stock -w @leyyo/vs-nest-logs-nest  # dist/stock.main.js; give it another PORT
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                                                                                                                                                       |

@@ -7,7 +7,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import type pg from 'pg';
-import { until } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until } from '@leyyo/vs-nest-shared/testing';
 import { exitOf, Stage } from './stage.ts';
 
 const HOST = process.env['SQL_POSTGRES_HOST'];

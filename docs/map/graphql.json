@@ -1,0 +1,2117 @@
+{
+  "area": "GraphQL",
+  "summary": "Resolvers on the framework's container with the DTOs, rules and middleware of REST; a schema built from them; limits on hostile operations; the endpoint over HTTP, subscriptions over WebSocket, and an opt-in Apollo Federation 2 subgraph.",
+  "features": [
+    {
+      "group": "Resolvers",
+      "feature": "A resolver is a class of the dependency injection container, its fields are its methods",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlResolver(Type?)`",
+      "nest": "exists",
+      "nestNote": "`@Resolver()`",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "A query field is declared by a decorator; its name is the method name unless given",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlQuery(name?)`",
+      "nest": "exists",
+      "nestNote": "`@Query()`",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "A mutation field is declared by a decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlMutation(name?)`",
+      "nest": "exists",
+      "nestNote": "`@Mutation()`",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "A subscription field is a method that returns an async iterable; each item is one event",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlSubscription()` on an `async *` method",
+      "nest": "exists",
+      "nestNote": "`@Subscription()` returning an async iterator",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "A method resolves one field of an object type",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlField()` in `@GraphqlResolver(Type)`",
+      "nest": "exists",
+      "nestNote": "`@ResolveField()`",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "Arguments and results use the same DTO classes, validation rules and output cast as a REST route",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input` / `@Output` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "arguments pass pipes (`@Args(...pipes)`, `ValidationPipe` with class-validator); GraphQL types are declared again with `@ObjectType`, `@InputType`, `@Field`, and a result is not cast (graphql-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "A resolver is typed by the plain TypeScript interface of its signature, with no DTO class",
+      "leyyo": "exists",
+      "leyyoNote": "the signature recorded by `leyyo extract` in `types.json`; the class needs an FQN",
+      "nest": "absent",
+      "nestNote": "an interface leaves no trace at run time; code-first needs a class per type (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "Field types are read from the TypeScript source at build time, so fewer type decorators are written",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo extract`",
+      "nest": "exists",
+      "nestNote": "the CLI plugin of `@nestjs/graphql` (`typeFileNameSuffix`, `introspectComments`), for classes",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "The arguments of a field are the fields of its input DTO",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(Dto)`; an input that is no DTO is one argument `input`",
+      "nest": "exists",
+      "nestNote": "`@ArgsType()` with `@Args()`, or one `@Args(name)` per argument",
+      "source": "graphql-mono/docs/design.md, Schema names 7"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "A field name that is not a GraphQL name is refused where the decorator is written",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.invalid-name`",
+      "nest": "partial",
+      "nestNote": "the schema is checked when it is built at start (`skipCheck` of `BuildSchemaOptions` turns it off), not at the decorator",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "Two methods for one field are refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.name-repeated`",
+      "nest": "partial",
+      "nestNote": "`noDuplicatedFields` of `BuildSchemaOptions`, off unless set",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "A subscription method that answers once instead of a stream is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.subscription-not-iterable`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "A method that has only one of query, mutation, subscription or field kind",
+      "leyyo": "exists",
+      "leyyoNote": "the four decorators are aliases of one endpoint",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "A field resolver without arguments says so, and a resolver whose input has no type is refused at start",
+      "leyyo": "exists",
+      "leyyoNote": "`@NoInput()`; `leyyo.core.handler.untyped-input`",
+      "nest": "partial",
+      "nestNote": "every argument has a schema type; checking it with class-validator is opt-in (`ValidationPipe`)",
+      "source": "graphql-mono/workspaces/base/README.md, Batch fields"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "Every resolver can read an abort signal that fires when its operation ends or its client leaves",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.get(GRAPHQL_SIGNAL)`",
+      "nest": "absent",
+      "nestNote": "no `AbortSignal` reaches a handler (nvl-1070 note, row 29)",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "A client that stops a subscription ends a pending wait for the next event at once",
+      "leyyo": "exists",
+      "leyyoNote": "`return()` of the stream; graphql-t265",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "A subscription source that ignores the abort signal is left after one second, so it never holds the transport or the drain",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t71",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers"
+    },
+    {
+      "group": "Resolvers",
+      "feature": "Decorator names never clash with those of REST in a service that serves both",
+      "leyyo": "exists",
+      "leyyoNote": "every decorator has the `Graphql` prefix",
+      "nest": "partial",
+      "nestNote": "`@Query` of `@nestjs/graphql` and `@Query` of `@nestjs/common` share a name; one is imported under an alias",
+      "source": "graphql-mono/docs/design.md, Resolvers"
+    },
+    {
+      "group": "Lazy resolvers",
+      "feature": "The file of a resolver is imported on the first call of one of its fields, not at start",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy()` of `@leyyo/core`; root fields only",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Lazy resolvers",
+      "feature": "The schema holds the fields of a lazy resolver before its class is loaded",
+      "leyyo": "exists",
+      "leyyoNote": "the record `leyyo extract` writes (`src/leyyo/gen/lazy.ts`)",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Lazy resolvers",
+      "feature": "Calls that arrive while a lazy resolver loads share one load",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t244, graphql-t249",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Lazy resolvers",
+      "feature": "A lazy load that fails answers a hidden error, is logged, and the next call loads again",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.lazy-load-failed`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Lazy resolvers",
+      "feature": "A lazy resolver whose record is older than its class is warned of",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.lazy.stale.record`; `graphqlLazy.verify`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Lazy resolvers",
+      "feature": "A field the loaded class no longer has fails with a named error until the next start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.lazy-field-missing`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Lazy resolvers",
+      "feature": "A lazy field never skips the security middleware: a public lazy resolver fails its load",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.lazy-public`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Lazy resolvers",
+      "feature": "A field resolver written in a lazy record is refused at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.lazy-field-resolver`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Lazy resolvers",
+      "feature": "Lazy loading can be switched off, and the class is then only compared with its record",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_LAZY=off`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Schema",
+      "feature": "The schema is built from the code (code-first)",
+      "leyyo": "exists",
+      "leyyoNote": "`schemaBuilder.build(resolvers)`",
+      "nest": "exists",
+      "nestNote": "`autoSchemaFile`; more mature (graphql-mono/docs/use-cases.md, \"At parity\")",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "The schema is written first as SDL files and resolvers are bound to it (schema-first)",
+      "leyyo": "absent",
+      "leyyoNote": "code-first only",
+      "nest": "exists",
+      "nestNote": "`typePaths`, `typeDefs` of `GqlModuleOptions`",
+      "source": "@nestjs/graphql 14.3.0, GqlModuleOptions"
+    },
+    {
+      "group": "Schema",
+      "feature": "TypeScript classes or interfaces are generated from SDL files, also in watch mode",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository",
+      "nest": "exists",
+      "nestNote": "`definitions` of `GqlModuleOptions`, `GraphQLDefinitionsFactory.generate({ watch })`",
+      "source": "@nestjs/graphql 14.3.0, graphql-definitions.factory.d.ts"
+    },
+    {
+      "group": "Schema",
+      "feature": "An existing schema or a map of plain resolvers is merged into the served schema",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`schema`, `resolvers` of `GqlModuleOptions`",
+      "source": "@nestjs/graphql 14.3.0, GqlModuleOptions"
+    },
+    {
+      "group": "Schema",
+      "feature": "A type is named after its DTO class without the `Dto` ending",
+      "leyyo": "exists",
+      "leyyoNote": "the last segment of the FQN: `shop.order.OrderDto` is `Order`",
+      "nest": "partial",
+      "nestNote": "the class name, or the name given to `@ObjectType(name)`",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "One DTO class gives both an output type and an input type",
+      "leyyo": "exists",
+      "leyyoNote": "`Order` and `OrderInput`",
+      "nest": "partial",
+      "nestNote": "an `@InputType` class of its own; the type helpers derive it (`PartialType(Order, InputType)`)",
+      "source": "graphql-mono/docs/design.md, Schema names 2"
+    },
+    {
+      "group": "Schema",
+      "feature": "A generic type gets a stable name from its type arguments",
+      "leyyo": "exists",
+      "leyyoNote": "`Page<OrderDto>` is `OrderPage`, `Page<string | boolean>` is `StringOrBooleanPage`",
+      "nest": "absent",
+      "nestNote": "a factory function written by hand names each produced class (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "Two types with one name are a developer error that names both; a name is never numbered",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.contract.name-clash`",
+      "nest": "exists",
+      "nestNote": "the clash fails the schema build (graphql-mono/docs/use-cases.md, \"In NestJS\")",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "A class without a qualified name is still named, with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.fqn.missing`",
+      "nest": "exists",
+      "nestNote": "the class name is the default",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "A type keeps a name given by hand, as an input too",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlName('OrderFilter')`",
+      "nest": "exists",
+      "nestNote": "`@ObjectType(name)`, `@InputType(name)`",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "A TypeScript union of object types is a GraphQL union",
+      "leyyo": "exists",
+      "leyyoNote": "`variants` of `@leyyo/core`; named after its members (`BikeOrPart`)",
+      "nest": "exists",
+      "nestNote": "`createUnionType({ name, types })`",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "A union gets a name of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlUnions.name('SearchResult', [BikeDto, PartDto])`; one set one name (`leyyo.graphql.union-name-conflict`)",
+      "nest": "exists",
+      "nestNote": "`name` of `createUnionType`",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "The member of a union is found from a discriminator field or `__typename`, with no resolve function written",
+      "leyyo": "exists",
+      "leyyoNote": "`variants.define(...)`; text, number and boolean discriminators",
+      "nest": "partial",
+      "nestNote": "`resolveType` of `createUnionType` is written by hand (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "A DTO class is a GraphQL interface",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlInterface()`",
+      "nest": "exists",
+      "nestNote": "`@InterfaceType()`",
+      "source": "graphql-mono/docs/design.md, Interfaces"
+    },
+    {
+      "group": "Schema",
+      "feature": "Every type whose class extends an interface class implements it, with no list written",
+      "leyyo": "exists",
+      "leyyoNote": "by class inheritance, the interfaces of interfaces too",
+      "nest": "partial",
+      "nestNote": "`implements: () => [...]` on each `@ObjectType` (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/docs/design.md, Interfaces"
+    },
+    {
+      "group": "Schema",
+      "feature": "The resolver fields of an interface are fields of the types that implement it",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlResolver(LookupDto)`",
+      "nest": "exists",
+      "nestNote": "`inheritResolversFromInterfaces` of `GqlModuleOptions`",
+      "source": "graphql-mono/docs/design.md, Interfaces"
+    },
+    {
+      "group": "Schema",
+      "feature": "A value of an interface type finds its type by its class or its `__typename`",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "`resolveType` of `@InterfaceType`, written by hand (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/docs/design.md, Interfaces"
+    },
+    {
+      "group": "Schema",
+      "feature": "Maps, records and values of unknown shape are a `JSON` scalar",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no JSON scalar among its scalars (`Int`, `Float`, `ID`, `GraphQLISODateTime`, `GraphQLTimestamp`); one is written with `@Scalar`",
+      "source": "graphql-mono/docs/design.md, Schema names 6"
+    },
+    {
+      "group": "Schema",
+      "feature": "A type without `undefined` is non-null; `T | undefined` is nullable",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`nullable` of the field options; the CLI plugin reads `?`",
+      "source": "graphql-mono/docs/design.md, Schema names 9"
+    },
+    {
+      "group": "Schema",
+      "feature": "A field with a resolver is nullable at its top, so its failure nulls only that field",
+      "leyyo": "exists",
+      "leyyoNote": "on purpose, for partial results",
+      "nest": "partial",
+      "nestNote": "`nullable: true` written per field",
+      "source": "graphql-mono/docs/design.md, Schema names 9"
+    },
+    {
+      "group": "Schema",
+      "feature": "An input field with an initializer carries it as its GraphQL default",
+      "leyyo": "exists",
+      "leyyoNote": "`limit = 20` is `limit: Int! = 20`",
+      "nest": "exists",
+      "nestNote": "`defaultValue` of the field and argument options",
+      "source": "graphql-mono/docs/design.md, Schema names 10"
+    },
+    {
+      "group": "Schema",
+      "feature": "Paging arguments and the list answer come from shared DTOs",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(PageQuery)`, `@Output(generic(HttpList, OrderDto))` give `limit`, `offset`, `{ items, pagination }`",
+      "nest": "absent",
+      "nestNote": "a `Paginated<T>` factory every team writes (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/docs/design.md, Schema names 11"
+    },
+    {
+      "group": "Schema",
+      "feature": "The type of every resolver class is in the schema, also one no field returns",
+      "leyyo": "partial",
+      "leyyoNote": "the type of each `@GraphqlResolver(Type)`; no list of extra types",
+      "nest": "exists",
+      "nestNote": "`orphanedTypes` of `BuildSchemaOptions`",
+      "source": "graphql-mono/docs/design.md, Federation"
+    },
+    {
+      "group": "Schema",
+      "feature": "The printed schema is sorted by name",
+      "leyyo": "absent",
+      "leyyoNote": "the order of fields and types is the builder's own",
+      "nest": "exists",
+      "nestNote": "`sortSchema`",
+      "source": "@nestjs/graphql 14.3.0, GqlModuleOptions"
+    },
+    {
+      "group": "Schema",
+      "feature": "The built schema is changed by a function before it is served",
+      "leyyo": "partial",
+      "leyyoNote": "`graphqlEngine.extend(extension)` adds to every runtime made afterwards",
+      "nest": "exists",
+      "nestNote": "`transformSchema`, `transformResolvers`, `transformAutoSchemaFile`",
+      "source": "@nestjs/graphql 14.3.0, GqlModuleOptions"
+    },
+    {
+      "group": "Schema",
+      "feature": "Every type and field of the schema names the class, field or method it came from",
+      "leyyo": "exists",
+      "leyyoNote": "`originOf` (`extensions.leyyo`)",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Federation"
+    },
+    {
+      "group": "Schema",
+      "feature": "Custom schema directives are put on types, fields and resolvers",
+      "leyyo": "absent",
+      "leyyoNote": "none but the federation ones; graphql-js does not print directives of a schema made in code",
+      "nest": "exists",
+      "nestNote": "`@Directive(sdl)`, `directives` of `BuildSchemaOptions`, applied with `transformSchema`",
+      "source": "@nestjs/graphql 14.3.0, directive.decorator.d.ts"
+    },
+    {
+      "group": "Schema",
+      "feature": "Free data is attached to the `extensions` of a type or field",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`@Extensions(value)`",
+      "source": "@nestjs/graphql 14.3.0, extensions.decorator.d.ts"
+    },
+    {
+      "group": "Schema",
+      "feature": "An input type takes exactly one of its fields (`@oneOf`)",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`isOneOf` of `@InputType`",
+      "source": "@nestjs/graphql 14.3.0, input-type.decorator.d.ts"
+    },
+    {
+      "group": "Schema",
+      "feature": "A new type is derived from another: partial, pick, omit, intersection",
+      "leyyo": "exists",
+      "leyyoNote": "`PartialType`, `PickType`, `OmitType` of `@leyyo/core`; not GraphQL-specific",
+      "nest": "exists",
+      "nestNote": "`PartialType`, `PickType`, `OmitType`, `IntersectionType` of `@nestjs/graphql`",
+      "source": "common-mono/workspaces/core/src/index.ts"
+    },
+    {
+      "group": "Schema",
+      "feature": "A base class holds shared fields without being a type of the schema",
+      "leyyo": "absent",
+      "leyyoNote": "not documented here",
+      "nest": "exists",
+      "nestNote": "`isAbstract` of `@ObjectType`, `@InputType`, `@InterfaceType`",
+      "source": "@nestjs/graphql 14.3.0, object-type.decorator.d.ts"
+    },
+    {
+      "group": "Schema",
+      "feature": "A type, enum or union belongs to one module, so each of several schemas has only its own",
+      "leyyo": "partial",
+      "leyyoNote": "a runtime per list of resolvers or per container; types follow the resolvers",
+      "nest": "exists",
+      "nestNote": "`registerIn`, `include` of `GqlModuleOptions`",
+      "source": "@nestjs/graphql 14.3.0, object-type.decorator.d.ts"
+    },
+    {
+      "group": "Schema checked against an SDL",
+      "feature": "The schema of the code is compared with an SDL and the changes that break a client are listed",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlSdl.breakingChanges(sdl, schema)`; leaves out the nullable resolver fields and the federation definitions",
+      "nest": "absent",
+      "nestNote": "graphql-js's own functions, called by hand",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Schema checked against an SDL",
+      "feature": "An SDL of a subgraph is read without checking it",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlSdl.schemaOf(sdl)`",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Schema checked against an SDL",
+      "feature": "The TypeScript type of a scalar is read back from its name",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlScalars.typeOf('Long')` is `bigint`; `undefined` for an unknown one",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Scalars",
+      "feature": "A date is a `DateTime` scalar, ISO 8601 in UTC",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`GraphQLISODateTime`, `dateScalarMode: 'isoDate'`",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Scalars",
+      "feature": "A date can be sent as a timestamp number instead",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`GraphQLTimestamp`, `dateScalarMode: 'timestamp'`",
+      "source": "@nestjs/graphql 14.3.0, BuildSchemaOptions"
+    },
+    {
+      "group": "Scalars",
+      "feature": "A `bigint` is a `Long` scalar, sent and read as decimal text",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "a custom scalar written by hand (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Scalars",
+      "feature": "An integer is `Int` only when its limits fit 32 bits, so a large amount never fails in the answer",
+      "leyyo": "exists",
+      "leyyoNote": "from the limits of the type or the field's rules (`Port`, `@Max`)",
+      "nest": "absent",
+      "nestNote": "`@Field(() => Int)` chosen by hand; `numberScalarMode` sets one default for every number",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Scalars",
+      "feature": "A safe integer within 2^53 is `Float`, a larger or unlimited one `Long`",
+      "leyyo": "exists",
+      "leyyoNote": "one rule for types and field rules (graphql-203)",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Scalars",
+      "feature": "A format with a scalar of its own shows as that scalar with its specification URL",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.Email` is `scalar Email @specifiedBy(url:)`",
+      "nest": "partial",
+      "nestNote": "a scalar class written by hand (`@Scalar`, `scalarsMap`)",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Scalars",
+      "feature": "An id of text or integer is the `ID` scalar",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityId`",
+      "nest": "exists",
+      "nestNote": "`ID`",
+      "source": "graphql-mono/docs/design.md, Schema names 8"
+    },
+    {
+      "group": "Scalars",
+      "feature": "A validator named as a type without a primitive is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.format.no-primitive`",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Schema names 8"
+    },
+    {
+      "group": "Scalars",
+      "feature": "A custom scalar is written as a class with its own parse and serialize",
+      "leyyo": "partial",
+      "leyyoNote": "a scalar comes from a format of `@leyyo/core` that names it; no scalar class API in this package",
+      "nest": "exists",
+      "nestNote": "`@Scalar(name)` with `CustomScalar`",
+      "source": "@nestjs/graphql 14.3.0, scalar.decorator.d.ts"
+    },
+    {
+      "group": "Rules and documents in the schema",
+      "feature": "The description of a type, a field and a resolver field comes from one decorator shared with OpenAPI",
+      "leyyo": "exists",
+      "leyyoNote": "`@Description`",
+      "nest": "partial",
+      "nestNote": "`description` of the GraphQL options, written apart from `@ApiProperty`; the CLI plugin reads comments (`introspectComments`)",
+      "source": "graphql-mono/docs/design.md, Rules and documents"
+    },
+    {
+      "group": "Rules and documents in the schema",
+      "feature": "The validation rules of a field are written into its description in words",
+      "leyyo": "exists",
+      "leyyoNote": "`Length 3 to 50; Format email`, from the JSON Schema of `@leyyo/doc`",
+      "nest": "absent",
+      "nestNote": "the class-validator rules are invisible in the schema (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/docs/design.md, Rules and documents"
+    },
+    {
+      "group": "Rules and documents in the schema",
+      "feature": "The JSON Schema of a field is in its `extensions` for tools",
+      "leyyo": "exists",
+      "leyyoNote": "`extensions.jsonSchema`",
+      "nest": "absent",
+      "source": "graphql-mono/docs/design.md, Rules and documents"
+    },
+    {
+      "group": "Rules and documents in the schema",
+      "feature": "A deprecated field or argument carries `@deprecated(reason)`",
+      "leyyo": "exists",
+      "leyyoNote": "`@Deprecated({ since, removeIn, use })` of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "`deprecationReason`",
+      "source": "graphql-mono/docs/design.md, Rules and documents"
+    },
+    {
+      "group": "Rules and documents in the schema",
+      "feature": "The default a pipe gives is the default of the input field",
+      "leyyo": "exists",
+      "leyyoNote": "`Default(...)`",
+      "nest": "partial",
+      "nestNote": "`defaultValue` written by hand",
+      "source": "graphql-mono/docs/design.md, Rules and documents"
+    },
+    {
+      "group": "Rules and documents in the schema",
+      "feature": "A field whose pipe changes its type on the wire has that scalar on that side",
+      "leyyo": "exists",
+      "leyyoNote": "`ToJsonString`: `String!` in the type, `JSON!` in the input",
+      "nest": "absent",
+      "source": "graphql-mono/docs/design.md, Rules and documents"
+    },
+    {
+      "group": "Enum names",
+      "feature": "A TypeScript string enum is a GraphQL enum",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`registerEnumType`",
+      "source": "graphql-mono/workspaces/base/README.md, Enum names"
+    },
+    {
+      "group": "Enum names",
+      "feature": "A list of string literals is a GraphQL enum",
+      "leyyo": "exists",
+      "leyyoNote": "the literal lists of `@leyyo/core` (`defineLiteral`)",
+      "nest": "absent",
+      "nestNote": "string literal unions are not supported (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/workspaces/base/README.md, Enum names"
+    },
+    {
+      "group": "Enum names",
+      "feature": "Kebab-case values are published under valid names, one to one, and resolvers keep the real values",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlEnum.from('in-progress', '2fa')` gives `IN_PROGRESS`, `_2FA`",
+      "nest": "absent",
+      "nestNote": "the keys of the enum are published",
+      "source": "graphql-mono/workspaces/base/README.md, Enum names"
+    },
+    {
+      "group": "Enum names",
+      "feature": "Enum names are turned back into values, checked against the list",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlEnum.to(items, ...names)`; `UnknownEnumNameError` (400)",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Enum names"
+    },
+    {
+      "group": "Enum names",
+      "feature": "Values fixed by a standard keep their form (country codes, `SET NULL`, `always_on`)",
+      "leyyo": "exists",
+      "leyyoNote": "a space becomes `_`",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Enum names"
+    },
+    {
+      "group": "Enum names",
+      "feature": "A value that fits no allowed form is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.enum.invalid-value`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Enum names"
+    },
+    {
+      "group": "Enum names",
+      "feature": "Two values of one list that give the same name are a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.enum.name-clash`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Enum names"
+    },
+    {
+      "group": "Enum names",
+      "feature": "Each enum value has its own description and deprecation reason",
+      "leyyo": "absent",
+      "leyyoNote": "not found in the schema builder",
+      "nest": "exists",
+      "nestNote": "`valuesMap` of `registerEnumType`",
+      "source": "@nestjs/graphql 14.3.0, register-enum-type.factory.d.ts"
+    },
+    {
+      "group": "Running operations",
+      "feature": "An operation is run in-process and never throws",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlEngine.create(...)`, `runtime.execute(request)`",
+      "nest": "partial",
+      "nestNote": "`GraphQLSchemaHost` gives the schema and `getApolloServer(app)` the server; run by hand",
+      "source": "graphql-mono/workspaces/base/README.md, Running operations"
+    },
+    {
+      "group": "Running operations",
+      "feature": "A runtime serves the resolvers of one container, so an application serves only what it lists",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlEngine.create({ container })`, `resolverClasses(container)`",
+      "nest": "exists",
+      "nestNote": "the modules of the application; `include`",
+      "source": "graphql-mono/workspaces/base/README.md, Running operations"
+    },
+    {
+      "group": "Running operations",
+      "feature": "Each operation has a context of its own with its type, name and current field",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlCall` (`operationType`, `operationName`, `field`), in an async context",
+      "nest": "partial",
+      "nestNote": "`@Context()`, `@Info()`, `GqlExecutionContext`: an object passed along, not an async context",
+      "source": "graphql-mono/docs/design.md, Middleware and context"
+    },
+    {
+      "group": "Running operations",
+      "feature": "Each resolver call runs in a fork of the operation's context, so what it sets never leaks to siblings",
+      "leyyo": "exists",
+      "leyyoNote": "`asl.fork`",
+      "nest": "absent",
+      "nestNote": "one shared context object per request",
+      "source": "graphql-mono/docs/design.md, Middleware and context"
+    },
+    {
+      "group": "Running operations",
+      "feature": "A field resolver reads its parent object",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlEngine.parentOf(ctx)`",
+      "nest": "exists",
+      "nestNote": "`@Parent()`, `@Root()`",
+      "source": "graphql-mono/workspaces/base/README.md, Running operations"
+    },
+    {
+      "group": "Running operations",
+      "feature": "A parent is what its DTO sent; reading a field the DTO lacks throws a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.parent-field-unknown`",
+      "nest": "absent",
+      "nestNote": "the parent is the object the resolver returned",
+      "source": "graphql-mono/docs/design.md, Batch fields"
+    },
+    {
+      "group": "Running operations",
+      "feature": "The transport's request object reaches middleware without living in the shared context",
+      "leyyo": "exists",
+      "leyyoNote": "`HTTP_REQUEST`, `CALL_REQUEST` as locals",
+      "nest": "exists",
+      "nestNote": "`context` function; `GqlExecutionContext.getContext().req`",
+      "source": "graphql-mono/docs/design.md, Middleware and context"
+    },
+    {
+      "group": "Running operations",
+      "feature": "The application's middleware runs once per operation, not once per field",
+      "leyyo": "exists",
+      "leyyoNote": "enrichers, request checks, interceptors of the `graphql` context",
+      "nest": "partial",
+      "nestNote": "guards and interceptors run per resolver call; request hooks (`ResolverDecoratorHost`) and Apollo plugins run once (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/docs/design.md, Middleware and context"
+    },
+    {
+      "group": "Running operations",
+      "feature": "The middleware of a resolver class and method runs on every call of that resolver",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "guards, interceptors, pipes, filters; for `@ResolveField` only with `fieldResolverEnhancers`",
+      "source": "graphql-mono/docs/design.md, Middleware and context"
+    },
+    {
+      "group": "Running operations",
+      "feature": "A middleware runs around the value of any field, also a plain property",
+      "leyyo": "partial",
+      "leyyoNote": "middleware runs on resolver methods only; a plain property runs none",
+      "nest": "exists",
+      "nestNote": "`@UseFieldMiddleware`, `middleware` of `@Field`, global `fieldMiddleware`",
+      "source": "@nestjs/graphql 14.3.0, field-middleware.interface.d.ts"
+    },
+    {
+      "group": "Running operations",
+      "feature": "The security middleware is skipped only when every resolver the operation selects is public",
+      "leyyo": "exists",
+      "leyyoNote": "`@Public`; one private field resolver and it runs",
+      "nest": "absent",
+      "nestNote": "`@Public()` is metadata the team's own guard reads per resolver (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/docs/design.md, Execution"
+    },
+    {
+      "group": "Running operations",
+      "feature": "A public operation that carries credentials still reads its caller, so field rules see the roles",
+      "leyyo": "exists",
+      "leyyoNote": "`ReadCaller` of `@leyyo/security` (graphql-210)",
+      "nest": "absent",
+      "nestNote": "the team's guard decides",
+      "source": "graphql-mono/docs/design.md, Execution"
+    },
+    {
+      "group": "Running operations",
+      "feature": "An application check that needs one input is refused at start, since an operation has none",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.app-input-check`",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Execution"
+    },
+    {
+      "group": "Running operations",
+      "feature": "The whole operation is timed and classified by the application's duration limits",
+      "leyyo": "exists",
+      "leyyoNote": "`onDuration`, target `graphql.{name or kind}`",
+      "nest": "partial",
+      "nestNote": "the request start and end hooks let a team measure it; Apollo's usage reporting plugin",
+      "source": "graphql-mono/docs/design.md, Execution"
+    },
+    {
+      "group": "Running operations",
+      "feature": "Each resolver call reports its own duration",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Execution"
+    },
+    {
+      "group": "Running operations",
+      "feature": "A time limit ends the whole operation",
+      "leyyo": "exists",
+      "leyyoNote": "the app's `@Timeout`: a 504, hidden to the client",
+      "nest": "exists",
+      "nestNote": "an interceptor with rxjs `timeout` (graphql-mono/docs/use-cases.md, \"At parity\")",
+      "source": "graphql-mono/docs/design.md, Execution"
+    },
+    {
+      "group": "Running operations",
+      "feature": "A resolver's own time limit ends only its field",
+      "leyyo": "exists",
+      "leyyoNote": "`@Timeout` on the resolver",
+      "nest": "exists",
+      "nestNote": "an interceptor on the resolver",
+      "source": "graphql-mono/docs/design.md, Execution"
+    },
+    {
+      "group": "Running operations",
+      "feature": "Request lifecycle hooks per phase (parse, validate, execute, send) as plugins",
+      "leyyo": "partial",
+      "leyyoNote": "middleware around the operation and schema extensions; no hook per phase",
+      "nest": "exists",
+      "nestNote": "`plugins` of Apollo Server, `@Plugin()` providers",
+      "source": "@nestjs/apollo 14.3.0, plugin.decorator.d.ts"
+    },
+    {
+      "group": "Running operations",
+      "feature": "Hooks at the start and end of every operation carry state between them",
+      "leyyo": "exists",
+      "leyyoNote": "an interceptor of the `graphql` context",
+      "nest": "exists",
+      "nestNote": "`ResolverDecoratorHost.onRequestStart` / `onRequestEnd`",
+      "source": "@nestjs/graphql 14.3.0, resolver-decorator-host.d.ts"
+    },
+    {
+      "group": "Running operations",
+      "feature": "The GraphQL server engine is chosen by a driver, or a driver is written",
+      "leyyo": "absent",
+      "leyyoNote": "graphql-js with its own endpoint; no Yoga, Mercurius or Apollo Server",
+      "nest": "exists",
+      "nestNote": "`driver`: Apollo, Mercurius (named in the package description, not installed here), `AbstractGraphQLDriver`",
+      "source": "@nestjs/graphql 14.3.0, GqlModuleOptions"
+    },
+    {
+      "group": "Errors",
+      "feature": "A failed resolver nulls only its field and the rest of the answer stays",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "GraphQL's own behaviour",
+      "source": "graphql-mono/workspaces/base/README.md, Running operations"
+    },
+    {
+      "group": "Errors",
+      "feature": "An error is told apart by the name of its class, with its status, params and correlation id",
+      "leyyo": "exists",
+      "leyyoNote": "`extensions: { name, status, params, correlation }`, never a code",
+      "nest": "partial",
+      "nestNote": "`extensions.code`: `HttpException` 400, 401, 403, 422 are mapped (`autoTransformHttpErrors`), the rest is `INTERNAL_SERVER_ERROR`",
+      "source": "graphql-mono/workspaces/base/README.md, Running operations"
+    },
+    {
+      "group": "Errors",
+      "feature": "A client revives an error class it does not know from the reserved params",
+      "leyyo": "exists",
+      "leyyoNote": "`$status` in `params`, as in an HTTP body",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Running operations"
+    },
+    {
+      "group": "Errors",
+      "feature": "A 5xx hides its message and details unless its class is marked as shown",
+      "leyyo": "exists",
+      "leyyoNote": "`Internal error`, `leyyo.core.InternalError`; `@ErrorDef({ isShown: true })`",
+      "nest": "partial",
+      "nestNote": "`INTERNAL_SERVER_ERROR`, with a stack trace unless `NODE_ENV` is `production` or `test` (nvl-t5; `includeStacktraceInErrorResponses`)",
+      "source": "graphql-mono/workspaces/base/README.md, Running operations"
+    },
+    {
+      "group": "Errors",
+      "feature": "An outage answers a named 503, not a bare internal error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.ServiceUnavailableError`, params hidden",
+      "nest": "absent",
+      "nestNote": "answered `INTERNAL_SERVER_ERROR` (nvl-t5)",
+      "source": "vs-nest-mono/workspaces/graphql/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A refused call and a failed call are logged at different levels",
+      "leyyo": "exists",
+      "leyyoNote": "the 404 a `debug` line, the 503 an `error` line",
+      "nest": "partial",
+      "nestNote": "an `HttpException` is not logged; another error is logged with its stack (nvl-t5, nvl-t1108)",
+      "source": "vs-nest-mono/workspaces/graphql/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "The errors every transport answers are changed by a filter",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlErrors.addFilter(filter)`",
+      "nest": "exists",
+      "nestNote": "`formatError`, `GqlExceptionFilter`",
+      "source": "graphql-mono/workspaces/base/README.md, Running operations"
+    },
+    {
+      "group": "Errors",
+      "feature": "A filter that throws is logged and skipped",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t252, graphql-t253",
+      "nest": "partial",
+      "nestNote": "a `formatError` that throws is answered as `Internal server error`",
+      "source": "graphql-mono/workspaces/base/README.md, Running operations"
+    },
+    {
+      "group": "Errors",
+      "feature": "Error messages are in the caller's language, each item of a multiple error too",
+      "leyyo": "exists",
+      "leyyoNote": "`errorI18n.localize`; `extensions.items`",
+      "nest": "absent",
+      "nestNote": "`formatError` work the team writes (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/docs/design.md, Execution"
+    },
+    {
+      "group": "Errors",
+      "feature": "An application middleware that refuses ends the operation with no data",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Execution"
+    },
+    {
+      "group": "Errors",
+      "feature": "Ready error classes for unauthenticated, forbidden and bad input",
+      "leyyo": "exists",
+      "leyyoNote": "the error classes of `@leyyo/core`, the same on every transport",
+      "nest": "exists",
+      "nestNote": "`AuthenticationError`, `ForbiddenError`, `UserInputError`, `ValidationError` of `@nestjs/apollo`",
+      "source": "@nestjs/apollo 14.3.0, errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Schema details (field suggestions) are kept out of validation errors",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`hideSchemaDetailsFromClientErrors` of Apollo Server",
+      "source": "@apollo/server 5.5.5, constructor.d.ts"
+    },
+    {
+      "group": "Batch fields (N+1)",
+      "feature": "A field resolver is called once for all the parents of an operation, not once per parent",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlField({ isBatch: true })`, `graphqlEngine.parentsOf(ctx)`; 1 + 1 reads for 50 orders",
+      "nest": "package",
+      "nestNote": "`dataloader`: a loader of two files and its context wiring, still 50 resolver calls (nvl-t1, nvl-t2); Mercurius has loaders",
+      "source": "graphql-mono/workspaces/base/README.md, Batch fields"
+    },
+    {
+      "group": "Batch fields (N+1)",
+      "feature": "The middleware of a batch field runs once per batch",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "guards run per resolver call",
+      "source": "graphql-mono/docs/design.md, Batch fields"
+    },
+    {
+      "group": "Batch fields (N+1)",
+      "feature": "Calls of one batch field with other arguments are batched apart",
+      "leyyo": "exists",
+      "leyyoNote": "by the JSON of their arguments",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Batch fields"
+    },
+    {
+      "group": "Batch fields (N+1)",
+      "feature": "A batch that returns another number of results than parents is a logged developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.batch-length`",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Batch fields"
+    },
+    {
+      "group": "Batch fields (N+1)",
+      "feature": "A batch field whose output is not a list is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.batch-output`",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Batch fields"
+    },
+    {
+      "group": "Batch fields (N+1)",
+      "feature": "The output cast checks every result of a batch",
+      "leyyo": "exists",
+      "leyyoNote": "`@Output('CustomerDto[]')`",
+      "nest": "absent",
+      "source": "graphql-mono/docs/design.md, Batch fields"
+    },
+    {
+      "group": "Field rules and the output pipeline",
+      "feature": "A field the caller may not see is `null` with no error, also under a public root",
+      "leyyo": "exists",
+      "leyyoNote": "`@CanView`, `@DenyView` on the DTO field",
+      "nest": "partial",
+      "nestNote": "a guard on the field resolver never runs by default; with `fieldResolverEnhancers: ['guards']` it answers one `FORBIDDEN` per item (nvl-t3, nvl-t4)",
+      "source": "graphql-mono/workspaces/base/README.md, Field rules"
+    },
+    {
+      "group": "Field rules and the output pipeline",
+      "feature": "A field resolver named like a hidden field never runs for that caller",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t75 to graphql-t78; left out of a batch",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Field rules"
+    },
+    {
+      "group": "Field rules and the output pipeline",
+      "feature": "The events of a subscription follow the field rules of the caller who subscribed",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t230, graphql-t236",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Field rules"
+    },
+    {
+      "group": "Field rules and the output pipeline",
+      "feature": "A field sent only in some views is nullable, one type per DTO",
+      "leyyo": "exists",
+      "leyyoNote": "`@Expose`, `@Output({ view })`",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Schema names 5"
+    },
+    {
+      "group": "Field rules and the output pipeline",
+      "feature": "A secret or excluded field is in no output type, so selecting it is a validation error",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret`, `@Exclude`",
+      "nest": "exists",
+      "nestNote": "only properties with `@Field` are in the schema; `@HideField()` with the CLI plugin",
+      "source": "graphql-mono/workspaces/base/README.md, Field rules"
+    },
+    {
+      "group": "Field rules and the output pipeline",
+      "feature": "A property the output DTO does not declare is dropped before a field resolver reads the parent",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t236, graphql-t237",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Field rules"
+    },
+    {
+      "group": "Field rules and the output pipeline",
+      "feature": "A personal-data field is sent as it is and masked only in logs",
+      "leyyo": "exists",
+      "leyyoNote": "`@Pii`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Field rules"
+    },
+    {
+      "group": "Resolvers without security",
+      "feature": "Every resolver that names neither a security middleware nor public is warned of at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.resolver.unsecured`, also in `.TODO.md` on a developer machine",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers without security"
+    },
+    {
+      "group": "Resolvers without security",
+      "feature": "Such a resolver is closed in production and staging",
+      "leyyo": "exists",
+      "leyyoNote": "a hidden 500, `leyyo.graphql.unsecured-resolver`; the log names it",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers without security"
+    },
+    {
+      "group": "Resolvers without security",
+      "feature": "An environment that is not stated counts as production",
+      "leyyo": "exists",
+      "leyyoNote": "`DEPLOY_ENV`, else `NODE_ENV`",
+      "nest": "absent",
+      "nestNote": "an unset `NODE_ENV` is not production: introspection and GraphiQL are on",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers without security"
+    },
+    {
+      "group": "Resolvers without security",
+      "feature": "The closing can be switched off by configuration, keeping the warning",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHQL_SHOULD_CLOSE_UNSECURED_HANDLERS=false`",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers without security"
+    },
+    {
+      "group": "Resolvers without security",
+      "feature": "One resolver is exempted with a written reason",
+      "leyyo": "exists",
+      "leyyoNote": "`@Suppress('leyyo.graphql.resolver.unsecured', reason)`",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Resolvers without security"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "An operation nested deeper than a limit is refused (10 by default)",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHQL_MAX_DEPTH`; `QueryTooDeepError`",
+      "nest": "package",
+      "nestNote": "`graphql-depth-limit` as a validation rule; nothing on by default (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/workspaces/base/README.md, Limits"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "An operation with more fields than a limit is refused, aliases and expanded fragments counted (500)",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHQL_MAX_FIELDS`; `QueryTooLargeError`; stops an alias flood",
+      "nest": "partial",
+      "nestNote": "`maxRecursiveSelections` of Apollo Server, off unless set (10,000,000 when `true`); not applied over WebSocket",
+      "source": "graphql-mono/workspaces/base/README.md, Limits"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "An operation text longer than a token limit is refused while it is parsed (10 000)",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHQL_MAX_TOKENS`",
+      "nest": "partial",
+      "nestNote": "`parseOptions` of Apollo Server passed by hand; no default",
+      "source": "graphql-mono/workspaces/base/README.md, Limits"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "The refusal for a too long text is a named error, not a bare syntax error",
+      "leyyo": "exists",
+      "leyyoNote": "`QueryTooLongError` (`maxTokens`)",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Limits"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "An operation whose cost is above a limit is refused (10 000)",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHQL_MAX_COST`; `QueryTooCostlyError`",
+      "nest": "partial",
+      "nestNote": "`complexity` of `@Field` and `@ResolveField` is metadata; `graphql-query-complexity` in a plugin the team writes enforces it",
+      "source": "graphql-mono/workspaces/base/README.md, Limits"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "A resolver gives its own cost weight",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlQuery({ cost: 50 })`, `@GraphqlField({ cost: 5 })`",
+      "nest": "exists",
+      "nestNote": "`complexity: number`",
+      "source": "graphql-mono/workspaces/base/README.md, Limits"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "The cost of a field is computed by a function of its arguments and its children",
+      "leyyo": "partial",
+      "leyyoNote": "a whole number per resolver, plus the list multipliers; no function",
+      "nest": "exists",
+      "nestNote": "`ComplexityEstimator` of `complexity`",
+      "source": "@nestjs/graphql 14.3.0, complexity.interface.d.ts"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "A `first`, `last` or `limit` argument multiplies the cost of what is asked below it, also through a page",
+      "leyyo": "exists",
+      "leyyoNote": "a literal, a variable or its default",
+      "nest": "partial",
+      "nestNote": "an estimator written per field",
+      "source": "graphql-mono/workspaces/base/README.md, Limits"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "Introspection is off unless a developer machine or a stated development environment",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHQL_INTROSPECTION`; `IntrospectionOffError`",
+      "nest": "partial",
+      "nestNote": "`introspection`: off only when `NODE_ENV` is `production`, on when it is unset",
+      "source": "graphql-mono/workspaces/base/README.md, Limits"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "A refused operation runs nothing: no middleware, no resolver, no `data`",
+      "leyyo": "exists",
+      "leyyoNote": "400 over HTTP, with the measured value and the limit in `params`",
+      "nest": "partial",
+      "nestNote": "a validation error (`GRAPHQL_VALIDATION_FAILED`) for the rules that are set",
+      "source": "graphql-mono/workspaces/base/README.md, Limits"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "The limits are read for every operation, so a change at run time counts",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphqlConfig`",
+      "nest": "absent",
+      "nestNote": "options are fixed when the module starts",
+      "source": "graphql-mono/docs/design.md, Limits and introspection"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "The schema's own fields count for the field limit but not for depth, so a client's introspection query fits",
+      "leyyo": "exists",
+      "leyyoNote": "`__typename` is always allowed",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Limits and introspection"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "Each fragment is measured once and the walk stops at the first limit passed",
+      "leyyo": "exists",
+      "leyyoNote": "a document of many spreads costs no more than its size",
+      "nest": "unknown",
+      "source": "graphql-mono/docs/design.md, Limits and introspection"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "The same limits hold over WebSocket",
+      "leyyo": "exists",
+      "leyyoNote": "one runtime for both transports",
+      "nest": "partial",
+      "nestNote": "`validationRules` and `introspection` are applied to graphql-ws; plugins and `maxRecursiveSelections` are not (@nestjs/apollo 14.3.0, ApolloDriverConfig)",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Limits on hostile operations",
+      "feature": "Several operations are sent in one HTTP request as an array",
+      "leyyo": "absent",
+      "leyyoNote": "one operation per request; the gateway's bulk covers it",
+      "nest": "exists",
+      "nestNote": "`allowBatchedHttpRequests` of Apollo Server, off by default",
+      "source": "graphql-mono/docs/design.md, Callers"
+    },
+    {
+      "group": "Persisted queries",
+      "feature": "A client sends the SHA-256 hash of a query instead of its text (automatic persisted queries)",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHQL_PERSISTED_QUERIES`, on by default; `PersistedQueryNotFoundError`",
+      "nest": "exists",
+      "nestNote": "`persistedQueries` of Apollo Server, on by default",
+      "source": "graphql-mono/workspaces/base/README.md, Persisted queries"
+    },
+    {
+      "group": "Persisted queries",
+      "feature": "A hash that is not the hash of the sent text is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`PersistedQueryMismatchError`",
+      "nest": "exists",
+      "nestNote": "`provided sha does not match query`",
+      "source": "graphql-mono/workspaces/base/README.md, Persisted queries"
+    },
+    {
+      "group": "Persisted queries",
+      "feature": "A text is kept only once it is found valid and within the limits, so a caller cannot fill the memory",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t268",
+      "nest": "exists",
+      "nestNote": "stored after the operation is resolved (@apollo/server 5.5.5, requestPipeline.js)",
+      "source": "graphql-mono/workspaces/base/README.md, Persisted queries"
+    },
+    {
+      "group": "Persisted queries",
+      "feature": "The kept queries are bounded by count and by bytes, the least used forgotten first",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHQL_PERSISTED_MAX_QUERIES` (1000), `GRAPHQL_PERSISTED_MAX_BYTES` (10 MiB)",
+      "nest": "exists",
+      "nestNote": "a bounded in-memory LRU cache by default (`cache: 'bounded'`)",
+      "source": "graphql-mono/workspaces/base/README.md, Persisted queries"
+    },
+    {
+      "group": "Persisted queries",
+      "feature": "A very large text runs but is not kept",
+      "leyyo": "exists",
+      "leyyoNote": "more than a tenth of the byte limit (graphql-t267)",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Persisted queries"
+    },
+    {
+      "group": "Persisted queries",
+      "feature": "A `GET` of the hash alone is short and can be cached in front of the service",
+      "leyyo": "exists",
+      "leyyoNote": "`?extensions={...}`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Persisted queries"
+    },
+    {
+      "group": "Persisted queries",
+      "feature": "Persisted queries can be switched off; a hash alone then gets a named answer",
+      "leyyo": "exists",
+      "leyyoNote": "`PersistedQueryNotSupportedError`",
+      "nest": "exists",
+      "nestNote": "`persistedQueries: false`",
+      "source": "graphql-mono/workspaces/base/README.md, Persisted queries"
+    },
+    {
+      "group": "Persisted queries",
+      "feature": "The kept queries are shared by all pods through an outside cache",
+      "leyyo": "absent",
+      "leyyoNote": "each process keeps its own; a client sent to another pod sends the text once more",
+      "nest": "exists",
+      "nestNote": "`persistedQueries.cache` (a `KeyValueCache`)",
+      "source": "@apollo/server 5.5.5, constructor.d.ts"
+    },
+    {
+      "group": "Persisted queries",
+      "feature": "A kept query expires after a time to live",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`persistedQueries.ttl`",
+      "source": "@apollo/server 5.5.5, requestPipeline.js"
+    },
+    {
+      "group": "Persisted queries",
+      "feature": "A transport of your own resolves persisted queries with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`persistedQueries.resolve`, `persistedHash` of `GraphqlRequest`",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/base/README.md, Persisted queries"
+    },
+    {
+      "group": "Answers in parts (@defer, @stream)",
+      "feature": "The schema has `@defer` and `@stream`, and later parts of an answer come after the first",
+      "leyyo": "exists",
+      "leyyoNote": "`runtime.subscribe(request)` gives `pending`, `incremental`, `completed`, `hasNext`",
+      "nest": "partial",
+      "nestNote": "Apollo Server has it as experimental; `@nestjs/graphql` does not set it up (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/workspaces/base/README.md, Running operations"
+    },
+    {
+      "group": "Answers in parts (@defer, @stream)",
+      "feature": "Over HTTP the parts are sent as `multipart/mixed` to a client that accepts it",
+      "leyyo": "exists",
+      "leyyoNote": "`deferSpec=20220824`, as Apollo and urql read it",
+      "nest": "partial",
+      "nestNote": "Apollo Server writes `multipart/mixed` when the experimental execution is there",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Answers in parts (@defer, @stream)",
+      "feature": "A client that does not accept parts gets an error, not half an answer",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "406 of Apollo Server",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Answers in parts (@defer, @stream)",
+      "feature": "A client that stops reading a streamed answer is cut after a stall limit (60 s)",
+      "leyyo": "exists",
+      "leyyoNote": "`streamWriteStallMs`, `SERVER_STREAM_WRITE_STALL_MS` of `@leyyo/server`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Answers in parts (@defer, @stream)",
+      "feature": "Over WebSocket each part is a message",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Answers in parts (@defer, @stream)",
+      "feature": "The later parts run in the operation's context",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "The endpoint is mounted by one call or by a host class of the lifecycle",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlHttp.mount(runtime, { path })`, `GraphqlHttpHost`",
+      "nest": "exists",
+      "nestNote": "`GraphQLModule.forRoot(...)`",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "The endpoint runs on every HTTP provider of the framework",
+      "leyyo": "exists",
+      "leyyoNote": "through `httpServer.addRoute`: Express, Fastify, Node and the others of `@leyyo/server`",
+      "nest": "partial",
+      "nestNote": "Express, Node and Fastify with Apollo; Mercurius on Fastify only (@nestjs/apollo 14.3.0, apollo-base.driver.js)",
+      "source": "graphql-mono/docs/design.md, HTTP endpoint"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "The path is set, and the service's context path comes before it",
+      "leyyo": "exists",
+      "leyyoNote": "`path`; `/orders-api/graphql`",
+      "nest": "exists",
+      "nestNote": "`path`, `useGlobalPrefix`",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "The host mounts after every bootstrap hook, so no ordering is written",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnReady({ before: [HttpServerHost] })`",
+      "nest": "exists",
+      "nestNote": "on module init",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "An application with resolvers but no GraphQL transport loaded is warned of at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.host.missing`; `leyyo doctor` reports it from the source",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "A missing HTTP server under the host is a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.no-server`",
+      "nest": "exists",
+      "nestNote": "`No support for current HttpAdapter`",
+      "source": "graphql-mono/docs/design.md, HTTP endpoint"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "`POST` for every operation, `GET` for queries only; a mutation over `GET` is 405",
+      "leyyo": "exists",
+      "leyyoNote": "`MutationOverGetError`, `Allow: POST`",
+      "nest": "exists",
+      "nestNote": "Apollo Server (graphql-mono/docs/use-cases.md, \"At parity\")",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "A form, multipart or text body is refused, so another site cannot run a mutation with the user's cookies",
+      "leyyo": "exists",
+      "leyyoNote": "415 `UnsupportedMediaTypeError` (graphql-t173)",
+      "nest": "exists",
+      "nestNote": "`csrfPrevention` of Apollo Server, on by default",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "Answers are `application/graphql-response+json` with the status of the first error",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "the media type is served; the status of an execution error is reset to 200 unless `preserveHttpStatusForExecutionErrors: false`",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "A client that asks only for `application/json` gets 200 for every operation",
+      "leyyo": "exists",
+      "nest": "exists",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "A refused call sends the headers its error asks for",
+      "leyyo": "exists",
+      "leyyoNote": "`Retry-After` and `RateLimit` of `@leyyo/caller-limit` (graphql-t261)",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "A request GraphQL cannot run is answered in the error envelope with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`OperationInvalidError` 400 (`field`, `expected`), 405, 415",
+      "nest": "partial",
+      "nestNote": "`BAD_REQUEST` codes of Apollo Server",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "The correlation id of the request comes back in the answer",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "The trace context of the caller is read into the operation",
+      "leyyo": "exists",
+      "leyyoNote": "`traceparent`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "The caller's baggage is read only from a trusted caller",
+      "leyyo": "exists",
+      "leyyoNote": "`isBaggageTrusted`, `SERVER_IS_BAGGAGE_TRUSTED`, `PROPAGATION_TRUSTED_KINDS`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "The answer names the language of its texts only when it carries such texts",
+      "leyyo": "exists",
+      "leyyoNote": "`Content-Language` with `Vary: Accept-Language`; `graphqlLanguage.of`",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "The endpoint answers the service's in-process bulk like any route",
+      "leyyo": "exists",
+      "leyyoNote": "`httpServer.dispatch`, `@leyyo/app-bulk`",
+      "nest": "absent",
+      "source": "graphql-mono/docs/design.md, HTTP endpoint"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "A browser IDE is served at the endpoint outside production",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "GraphiQL (`graphiql`, the old `playground` alias)",
+      "source": "@nestjs/apollo 14.3.0, ApolloDriverConfig"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "Cache hints per field set the cache headers of an answer",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "the cache control plugin of Apollo Server",
+      "source": "@apollo/server 5.5.5, plugin/cacheControl"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "Usage, traces and the schema are reported to a schema registry service",
+      "leyyo": "absent",
+      "leyyoNote": "OpenTelemetry of the framework instead; the SDL file is published by hand",
+      "nest": "exists",
+      "nestNote": "the usage reporting, inline trace and schema reporting plugins of Apollo Server",
+      "source": "@apollo/server 5.5.5, plugin"
+    },
+    {
+      "group": "HTTP endpoint",
+      "feature": "In-flight HTTP operations are finished before the server closes at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "the endpoint is a route of `@leyyo/server`, which drains its requests",
+      "nest": "exists",
+      "nestNote": "`ApolloServerPluginDrainHttpServer` (10 s grace), `stopOnApplicationShutdown`",
+      "source": "graphql-mono/docs/design.md, HTTP endpoint"
+    },
+    {
+      "group": "Subscriptions over HTTP",
+      "feature": "A subscription is streamed over HTTP to a client that accepts `multipart/mixed`, one per request",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "refused with 400 over HTTP; WebSocket only (@nestjs/apollo 14.3.0, apollo-base.driver.js)",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Subscriptions over HTTP",
+      "feature": "The number of subscriptions an endpoint streams at once is limited (1000)",
+      "leyyo": "exists",
+      "leyyoNote": "`maxSubscriptions`; 429 `SubscriptionLimitError` before it runs",
+      "nest": "absent",
+      "nestNote": "no subscriptions over HTTP",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Subscriptions over HTTP",
+      "feature": "When the client goes away its source is stopped at once, also while it waits for an event",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t262, graphql-t263",
+      "nest": "absent",
+      "nestNote": "no subscriptions over HTTP",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Subscriptions over HTTP",
+      "feature": "`execute` refuses a subscription, so a transport that answers once never hangs",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t69",
+      "nest": "exists",
+      "nestNote": "the reject plugin of the driver",
+      "source": "graphql-mono/workspaces/base/README.md, Running operations"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "Subscriptions run over graphql-transport-ws on the port and path of the HTTP server",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlWs.mount(runtime)`, `GraphqlWsHost`",
+      "nest": "exists",
+      "nestNote": "`subscriptions: { 'graphql-ws': true }`",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "The host takes upgrades only when the schema has a subscription",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "Queries and mutations run over the socket through the same middleware",
+      "leyyo": "exists",
+      "leyyoNote": "`runtime.subscribe`",
+      "nest": "exists",
+      "nestNote": "guards, interceptors, pipes and filters run; Apollo plugins do not",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "Each event runs with the caller, tenant and language of its subscriber",
+      "leyyo": "exists",
+      "leyyoNote": "a fork of the operation's context per event (graphql-t230, graphql-t231)",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "Each event has call-scoped instances of its own, released when it is answered",
+      "leyyo": "exists",
+      "leyyoNote": "`callRunner.run(..., { isForked: true })`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "The call-scoped instances of the subscription live as long as the stream and are released when it ends",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/base/README.md, Lazy resolvers"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "Events are filtered or reshaped per subscriber by an option of the decorator",
+      "leyyo": "absent",
+      "leyyoNote": "written in the generator method",
+      "nest": "exists",
+      "nestNote": "`filter`, `resolve` of `@Subscription`",
+      "source": "@nestjs/graphql 14.3.0, subscription.decorator.d.ts"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "The token of the `connection_init` payload reaches the security middleware",
+      "leyyo": "exists",
+      "leyyoNote": "`credentialHeaders` (`['authorization']`); `@Authenticate` reads it",
+      "nest": "partial",
+      "nestNote": "`onConnect` hook the team writes (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "The payload sets only listed headers and never replaces one the gateway set",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t186",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "The caller's request of every operation is the upgrade request, with its address",
+      "leyyo": "exists",
+      "leyyoNote": "`CALL_REQUEST`: headers, query, `ip`, `peer`; a form no runtime owns",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "A browser of another origin is refused; without a list only the same origin connects",
+      "leyyo": "exists",
+      "leyyoNote": "`allowedOrigins`; 403",
+      "nest": "partial",
+      "nestNote": "a `ws` server of your own with `verifyClient` (`server` option)",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "A connection that does not initialise in time is closed (3 s)",
+      "leyyo": "exists",
+      "leyyoNote": "`connectionInitWaitTimeoutMs`",
+      "nest": "exists",
+      "nestNote": "`connectionInitWaitTimeout`",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "The operations of one connection are limited (100 at once)",
+      "leyyo": "exists",
+      "leyyoNote": "`maxOperations`; one more is answered with an error",
+      "nest": "absent",
+      "nestNote": "an `onSubscribe` hook written by hand",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "An operation the client completed counts until its work has ended",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t266",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "The size of an incoming message is limited (1 MB)",
+      "leyyo": "exists",
+      "leyyoNote": "`maxPayloadBytes`",
+      "nest": "partial",
+      "nestNote": "a `ws` server of your own with `maxPayload` (`server` option)",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "A slow client cannot make the server buffer without end: past a limit the connection is closed (4 MB)",
+      "leyyo": "exists",
+      "leyyoNote": "`maxBufferedBytes`; close 1013 `too much buffered`",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "A broken link is noticed by a ping and the connection is cut without a pong (12 s)",
+      "leyyo": "exists",
+      "leyyoNote": "in the source, not in the README",
+      "nest": "exists",
+      "nestNote": "the keep-alive of graphql-ws (12 s)",
+      "source": "graphql-mono/workspaces/ws/src/graphql-ws.ts"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "The connections are closed when the application drains",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnDrain` of `GraphqlWsHost`",
+      "nest": "exists",
+      "nestNote": "the graphql-ws server is closed on shutdown",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "A client that does not answer the close is cut after a time limit (5 s)",
+      "leyyo": "exists",
+      "leyyoNote": "`closeTimeoutMs`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "A 5xx never leaves through the socket, also when the source throws after its first event",
+      "leyyo": "exists",
+      "leyyoNote": "a last `next` with `errors`, then `complete`",
+      "nest": "partial",
+      "nestNote": "`formatError` is applied to the socket's errors when it is set",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "The close reason never carries an error message, whatever the environment",
+      "leyyo": "exists",
+      "leyyoNote": "`Internal server error` (graphql-t194)",
+      "nest": "partial",
+      "nestNote": "masked only in production (`nodeEnv`, else `NODE_ENV`)",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "Socket, message and server failures go to the framework's logger",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-ws bound by its `makeServer`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "A payload names the language of its texts",
+      "leyyo": "exists",
+      "leyyoNote": "`extensions.language`",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "The abort signal fires for every operation of a connection that closes",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHQL_SIGNAL` (graphql-t195)",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/ws/README.md"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "Hooks of the socket protocol are set (connect, disconnect, subscribe, next, error)",
+      "leyyo": "partial",
+      "leyyoNote": "the middleware of the `graphql` context instead; no protocol hooks",
+      "nest": "exists",
+      "nestNote": "`onConnect`, `onDisconnect`, `onClose`, `onSubscribe`, `onNext`, `onError`, `validate`",
+      "source": "@nestjs/graphql 14.3.0, gql-subscription.service.d.ts"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "An upgrade for another path is left to other listeners for a set time",
+      "leyyo": "absent",
+      "leyyoNote": "not documented",
+      "nest": "exists",
+      "nestNote": "`unclaimedUpgradeTimeout` (1 s)",
+      "source": "@nestjs/graphql 14.3.0, gql-subscription.service.d.ts"
+    },
+    {
+      "group": "Subscriptions over WebSocket",
+      "feature": "A server that cannot upgrade is a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.upgrade-unsupported`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/ws/src/graphql-ws.ts"
+    },
+    {
+      "group": "Federation",
+      "feature": "A service is a subgraph of Apollo Federation 2 that answers its SDL",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlFederation.enable()`; `_service { sdl }`; experimental",
+      "nest": "exists",
+      "nestNote": "`ApolloFederationDriver`; mature",
+      "source": "graphql-mono/workspaces/federation/README.md"
+    },
+    {
+      "group": "Federation",
+      "feature": "An entity is resolved from its key through the input pipeline, the middleware and the output cast",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlReference(keys?)`; `_entities`",
+      "nest": "partial",
+      "nestNote": "`@ResolveReference()`; guards and pipes are bypassed unless wired again (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/workspaces/federation/README.md"
+    },
+    {
+      "group": "Federation",
+      "feature": "A key is declared by a typed decorator, also a stub of another subgraph's entity",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlKey(fields, { resolvable })`",
+      "nest": "partial",
+      "nestNote": "`@Directive('@key(fields: \"id\")')` as a text",
+      "source": "graphql-mono/workspaces/federation/README.md, Decorators"
+    },
+    {
+      "group": "Federation",
+      "feature": "`@shareable` by a typed decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlShareable()`",
+      "nest": "partial",
+      "nestNote": "`@Directive` text",
+      "source": "graphql-mono/workspaces/federation/README.md, Decorators"
+    },
+    {
+      "group": "Federation",
+      "feature": "`@external` by a typed decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlExternal()`",
+      "nest": "partial",
+      "nestNote": "`@Directive` text",
+      "source": "graphql-mono/workspaces/federation/README.md, Decorators"
+    },
+    {
+      "group": "Federation",
+      "feature": "`@requires` by a typed decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlRequires(fields)`",
+      "nest": "partial",
+      "nestNote": "`@Directive` text",
+      "source": "graphql-mono/workspaces/federation/README.md, Decorators"
+    },
+    {
+      "group": "Federation",
+      "feature": "`@provides` by a typed decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlProvides(fields)`",
+      "nest": "partial",
+      "nestNote": "`@Directive` text",
+      "source": "graphql-mono/workspaces/federation/README.md, Decorators"
+    },
+    {
+      "group": "Federation",
+      "feature": "`@inaccessible` by a typed decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlInaccessible()`",
+      "nest": "partial",
+      "nestNote": "`@Directive` text",
+      "source": "graphql-mono/workspaces/federation/README.md, Decorators"
+    },
+    {
+      "group": "Federation",
+      "feature": "`@tag` by a typed, repeatable decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlTag(name)`",
+      "nest": "partial",
+      "nestNote": "`@Directive` text",
+      "source": "graphql-mono/workspaces/federation/README.md, Decorators"
+    },
+    {
+      "group": "Federation",
+      "feature": "The other federation directives: `@override`, `@interfaceObject`, `@composeDirective`, `@authenticated`, `@requiresScopes`, `@policy`, `@cost`, `@listSize`, `@context`, `@fromContext`",
+      "leyyo": "absent",
+      "leyyoNote": "eight decorators only",
+      "nest": "exists",
+      "nestNote": "imported by default (`Federation2Config.directives`), written with `@Directive`",
+      "source": "@nestjs/graphql 14.3.0, schema-file-config.interface.d.ts"
+    },
+    {
+      "group": "Federation",
+      "feature": "The federation spec version and the imported directives are set",
+      "leyyo": "absent",
+      "leyyoNote": "fixed at v2.5",
+      "nest": "exists",
+      "nestNote": "`importUrl` (v2.14 by default), `directives`",
+      "source": "@nestjs/graphql 14.3.0, schema-file-config.interface.d.ts"
+    },
+    {
+      "group": "Federation",
+      "feature": "Federation 1 subgraphs",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`federation: 1`, `federationV1Directives`",
+      "source": "@nestjs/graphql 14.3.0, federation"
+    },
+    {
+      "group": "Federation",
+      "feature": "A type served by several subgraphs as plain data is shareable on its own",
+      "leyyo": "exists",
+      "leyyoNote": "`@GraphqlValueType()`; lookups of `@leyyo/entity-graphql`",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/federation/README.md, Value types"
+    },
+    {
+      "group": "Federation",
+      "feature": "The paging types are value types with no marker written",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpPagination`, `HttpList` of `@leyyo/common-http`, by their FQN",
+      "nest": "absent",
+      "source": "graphql-mono/workspaces/federation/README.md, Value types"
+    },
+    {
+      "group": "Federation",
+      "feature": "An interface never gets `@shareable`, which composition would refuse",
+      "leyyo": "exists",
+      "leyyoNote": "graphql-t155",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/federation/README.md, Value types"
+    },
+    {
+      "group": "Federation",
+      "feature": "A key that names a field the type lacks is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphql.federation.unknown-key-field`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/federation/README.md, Value types"
+    },
+    {
+      "group": "Federation",
+      "feature": "A reference resolver without a type, or a second one for a type, is a developer error",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/federation/README.md, Value types"
+    },
+    {
+      "group": "Federation",
+      "feature": "A representation that fails is `null` with its error; the others stay",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/federation/README.md"
+    },
+    {
+      "group": "Federation",
+      "feature": "The other fields of a representation reach the field resolver as its parent",
+      "leyyo": "exists",
+      "leyyoNote": "the `@external` fields a `@requires` asked for",
+      "nest": "exists",
+      "nestNote": "the representation is the argument of `@ResolveReference()`",
+      "source": "graphql-mono/workspaces/federation/README.md"
+    },
+    {
+      "group": "Federation",
+      "feature": "The router is a caller like any other: `_service` and `_entities` never skip the security middleware",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "guards are not run for the reference resolver unless wired (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/workspaces/federation/README.md"
+    },
+    {
+      "group": "Federation",
+      "feature": "The entity references of one call are resolved in one batch",
+      "leyyo": "absent",
+      "leyyoNote": "once per representation, no batching yet",
+      "nest": "package",
+      "nestNote": "`dataloader`, by hand",
+      "source": "graphql-mono/docs/design.md, Federation"
+    },
+    {
+      "group": "Federation",
+      "feature": "The subgraph SDL is produced without a running application",
+      "leyyo": "exists",
+      "leyyoNote": "`graphqlFederation.sdl(resolvers?)`; lazy resolvers from their records (graphql-t251)",
+      "nest": "partial",
+      "nestNote": "`autoSchemaFile: { federation: 2, path }` writes it when the application starts",
+      "source": "graphql-mono/workspaces/federation/README.md, The SDL as a file"
+    },
+    {
+      "group": "Federation",
+      "feature": "Composition of the subgraph SDL is checked in tests, in-process",
+      "leyyo": "partial",
+      "leyyoNote": "a private workspace checks Leyyo's own printer with `@apollo/composition`; an application composes its own subgraphs itself",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/federation-compose/README.md"
+    },
+    {
+      "group": "Federation",
+      "feature": "A gateway that composes subgraphs is run inside the framework",
+      "leyyo": "absent",
+      "leyyoNote": "no router or gateway of its own; an existing router is used",
+      "nest": "exists",
+      "nestNote": "`ApolloGatewayDriver`, `ApolloGatewayDriverConfig`",
+      "source": "@nestjs/apollo 14.3.0, apollo-gateway-driver-config"
+    },
+    {
+      "group": "Federation",
+      "feature": "Without federation each service serves its own schema and a client calls several through one bulk request",
+      "leyyo": "exists",
+      "leyyoNote": "`POST /bulk` of the gateway; entries pass the same checks",
+      "nest": "absent",
+      "source": "graphql-mono/docs/design.md, Callers"
+    },
+    {
+      "group": "Build and tools",
+      "feature": "The SDL is written as a file at build time, without starting the service",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo-build schema` of `@leyyo/build` writes `dist/schema.graphql`",
+      "nest": "partial",
+      "nestNote": "`autoSchemaFile` writes it when the application starts; CI boots the application (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/workspaces/base/README.md, Schema"
+    },
+    {
+      "group": "Build and tools",
+      "feature": "A command adds a GraphQL transport package and its import to the application",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo add @leyyo/graphql-http`",
+      "nest": "unknown",
+      "source": "graphql-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Build and tools",
+      "feature": "The standard queries and mutations of an entity come from one line",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityResolver(Bike)` of `@leyyo/entity-graphql`, in leyyo/entity-mono",
+      "nest": "absent",
+      "nestNote": "written by hand (graphql-mono/docs/use-cases.md)",
+      "source": "graphql-mono/docs/design.md, Entity resolvers"
+    },
+    {
+      "group": "Build and tools",
+      "feature": "Options are built from other providers at start",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphqlConfig` from the configuration of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "`GraphQLModule.forRootAsync`",
+      "source": "@nestjs/graphql 14.3.0, GqlModuleAsyncOptions"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { texts } from '@leyyo/common-i18n';
+import { i18n } from '@leyyo/common-i18n';
 import { callLanguage, Input, Output } from '@leyyo/core';
 import { InjectEmail, type EmailBase } from '@leyyo/email';
 import { OnJob, Worker } from '@leyyo/queue';
@@ -23,7 +23,7 @@ export class SetLanguageMailWorker {
     const html = await mailTemplates.render('emails/welcome', { name: data.name });
     await this._email.send({
       to: { address: data.email, name: data.name },
-      subject: texts.show('velo.shop.WelcomeMail', 'subject', { params: { name: data.name } }),
+      subject: i18n.show('velo.shop.WelcomeMail', 'subject', { params: { name: data.name } }),
       html,
     });
   }

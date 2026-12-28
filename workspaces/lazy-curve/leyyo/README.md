@@ -57,7 +57,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-lazy-curve-leyyo
+# @leyyo/vs-nest-lazy-curve-leyyo
 
 Where lazy loading pays: the Leyyo applications of the topic, Leyyo on the `node:http` server.
 
@@ -71,10 +71,10 @@ Where lazy loading pays: the Leyyo applications of the topic, Leyyo on the `node
   and its package, at the top.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-lazy-curve-leyyo
-npm start -w @leyyo/nest-vs-leyyo-lazy-curve-leyyo              # the areas; PORT, 8040 by default
-npm run start:jobs -w @leyyo/nest-vs-leyyo-lazy-curve-leyyo     # the jobs on units
-npm run start:jobs-plain -w @leyyo/nest-vs-leyyo-lazy-curve-leyyo
+npm run build -w @leyyo/vs-nest-lazy-curve-leyyo
+npm start -w @leyyo/vs-nest-lazy-curve-leyyo              # the areas; PORT, 8040 by default
+npm run start:jobs -w @leyyo/vs-nest-lazy-curve-leyyo     # the jobs on units
+npm run start:jobs-plain -w @leyyo/vs-nest-lazy-curve-leyyo
 ```
 
 The jobs attach `ManualSchedulerProvider` of `@leyyo/scheduler/testing`, which times nothing: under

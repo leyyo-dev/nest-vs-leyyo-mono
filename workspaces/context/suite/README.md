@@ -42,12 +42,12 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-context
+# @leyyo/vs-nest-context
 
 The context of a call, NestJS next to Leyyo: the scenarios of the topic.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-context
+npm test -w @leyyo/vs-nest-context
 ```
 
 It needs `ly-kafka-test` (`BROKER_KAFKA_BROKERS`) and `ly-postgres` (`SQL_POSTGRES_HOST`,
@@ -71,6 +71,6 @@ What the suite makes on the shared servers starts with `nvl-context` or `nvl_con
 topics `nvl-context-{run}-{row}.stock-reserved` (Leyyo adds its `.dlq`), the consumer groups of
 the NestJS rows `nvl-context-{run}-{row}-server` and the PostgreSQL schemas
 `nvl_context_{run}_{row}` of the two queues. `afterAll` deletes them, and the group of the Leyyo
-listener, `nest-vs-leyyo-context-leyyo.orders`, whose name the application does not choose.
+listener, `vs-nest-context-leyyo.orders`, whose name the application does not choose.
 
 The results, the lines and what was not measured are in `../README.md`.

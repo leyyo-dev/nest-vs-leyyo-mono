@@ -10,7 +10,7 @@ twice on NestJS 12, and each asserted on the built processes (nvl-22):
 4. a job that runs outside a request, and a request that names no shop.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-tenancy
+npm test -w @leyyo/vs-nest-tenancy
 ```
 
 It needs no container.

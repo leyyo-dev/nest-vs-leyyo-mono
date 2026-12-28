@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-options-nest",
-  "version": "1.0.3",
+  "name": "@leyyo/vs-nest-options-nest",
+  "version": "1.0.4",
   "private": true,
   "description": "Module options: the NestJS application of the topic",
   "keywords": [
@@ -12,13 +12,13 @@
     "x-nest-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/options/nest"
   },
   "license": "ISC",
@@ -36,8 +36,8 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/nest-vs-leyyo-options-prices-nest": "*",
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-options-prices-nest": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@nestjs/common": "^12.7.6",
     "@nestjs/config": "^12.1.2",
     "@nestjs/core": "^12.7.6",

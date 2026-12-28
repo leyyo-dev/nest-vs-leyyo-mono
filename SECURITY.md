@@ -6,7 +6,7 @@ Please do not open a public issue for a security problem. Report it privately, i
 
 - by email to [security@leyyo.dev](mailto:security@leyyo.dev);
 - through GitHub's private vulnerability reporting:
-  [report a vulnerability in nest-vs-leyyo-mono](https://github.com/leyyo-dev/nest-vs-leyyo-mono/security/advisories/new).
+  [report a vulnerability in vs-nest-mono](https://github.com/leyyo-dev/vs-nest-mono/security/advisories/new).
 
 You get a first reply within 3 working days. Please include the package and its version, what an
 attacker can do, and the steps to reproduce it.

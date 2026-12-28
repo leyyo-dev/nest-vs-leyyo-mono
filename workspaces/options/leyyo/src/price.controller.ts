@@ -1,8 +1,8 @@
 import { Field, Fqn, Inject, Input, NoInput, Output } from '@leyyo/core';
 import { Get, Path } from '@leyyo/common-http';
 import { Controller } from '@leyyo/server';
-import { PriceService, pricesConnections } from '@leyyo/nest-vs-leyyo-options-prices-leyyo';
-import { FQN } from './namespace.ts';
+import { PriceService, pricesConnections } from '@leyyo/vs-nest-options-prices-leyyo';
+import { FQN } from './leyyo/namespace.ts';
 
 /** The model in the path of `GET /prices/:model`. */
 @Fqn(FQN.of('PricePath'))

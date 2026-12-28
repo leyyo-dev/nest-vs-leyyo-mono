@@ -48,13 +48,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-rate-limit-nest
+# @leyyo/vs-nest-rate-limit-nest
 
 Rate limit: the NestJS application of the topic: the stock of the Velo web shop on HTTP, GraphQL, WebSocket and gRPC as a hybrid NestJS 12 application, limited to 5 calls in 10 seconds per caller by `@nestjs/throttler`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-rate-limit-nest
-npm start -w @leyyo/nest-vs-leyyo-rate-limit-nest   # dist/main.js; PORT 7262, GRPC_PORT 7264 by default
+npm run build -w @leyyo/vs-nest-rate-limit-nest
+npm start -w @leyyo/vs-nest-rate-limit-nest   # dist/main.js; PORT 7262, GRPC_PORT 7264 by default
 node dist/global.main.js                            # in this folder: any other variant
 ```
 

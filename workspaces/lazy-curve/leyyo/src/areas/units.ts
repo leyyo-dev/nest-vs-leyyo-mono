@@ -1,5 +1,5 @@
 import { defineUnit } from '@leyyo/core';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 // The twenty areas as units: each service, with its package, is imported by the first request
 // that asks for it.

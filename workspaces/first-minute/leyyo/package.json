@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-first-minute-leyyo",
-  "version": "1.0.2",
+  "name": "@leyyo/vs-nest-first-minute-leyyo",
+  "version": "1.0.3",
   "private": true,
   "description": "The first minute of a serverless function: the Leyyo application of the topic, the twenty feature areas of lazy-curve built again here and bundled into one file",
   "keywords": [
@@ -12,13 +12,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/first-minute/leyyo"
   },
   "license": "ISC",
@@ -30,7 +30,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "cd ../../lazy-curve/leyyo && leyyo gen && cd - && rimraf dist dist-bundle dist-split && tsc -p tsconfig.build.json && node -e \"require('node:fs').cpSync('../../lazy-curve/leyyo/src/assets','dist/assets',{recursive:true})\" && node commands/bundle.cjs",
+    "build": "cd ../../lazy-curve/leyyo && leyyo extract && cd - && rimraf dist dist-bundle dist-split && tsc -p tsconfig.build.json && node -e \"require('node:fs').cpSync('../../lazy-curve/leyyo/src/assets','dist/assets',{recursive:true})\" && node commands/bundle.cjs",
     "clean": "rimraf dist dist-bundle dist-split",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "start:units": "node --env-file-if-exists=.env dist/units-main.js",
@@ -39,10 +39,10 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/nest-vs-leyyo-lazy-curve-leyyo": "*"
+    "@leyyo/vs-nest-lazy-curve-leyyo": "*"
   },
   "devDependencies": {
-    "@leyyo/cli-runner": "^2.0.104",
+    "@leyyo/cli-runner": "^2.0.120",
     "esbuild": "^0.28.2"
   }
 }

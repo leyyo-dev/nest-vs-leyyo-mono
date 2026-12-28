@@ -28,7 +28,7 @@
 
 🟥 x-bare-app x-mr-child
 
-# @leyyo/nest-vs-leyyo-sdk
+# @leyyo/vs-nest-sdk
 
 Two microservices, one using the SDK of the other, NestJS next to Leyyo: what the caller writes, what a remote error is in its catch, and what an old SDK sees after the service changed.
 
@@ -40,7 +40,7 @@ held and what the processes printed; for the compile time they type-check the un
 source against another version of the SDK.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-sdk
+npm test -w @leyyo/vs-nest-sdk
 ```
 
 It needs no container.

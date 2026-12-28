@@ -1,0 +1,95 @@
+[
+  {
+    "feature": "Undeclared fields of an input dropped by default",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`whitelist: true` of `ValidationPipe`; off by default, so the handler gets them",
+    "source": "workspaces/input/README.md, nvl-t208, nvl-t212"
+  },
+  {
+    "feature": "A warning with the keys that were dropped",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/input/README.md, nvl-t208; common-mono/docs/use-cases.md, Input that cannot hurt the service"
+  },
+  {
+    "feature": "Undeclared fields refused or kept, chosen per DTO",
+    "leyyo": "exists",
+    "leyyoNote": "`@Strict()`, `@AllowExtraProperties()`, `INPUT_EXTRA`",
+    "nest": "partial",
+    "nestNote": "`forbidNonWhitelisted` for the whole pipe; per route with a pipe of its own",
+    "source": "common-mono/docs/use-cases.md, Input that cannot hurt the service"
+  },
+  {
+    "feature": "A limit on the body size",
+    "leyyo": "exists",
+    "leyyoNote": "1 MiB by default",
+    "nest": "exists",
+    "nestNote": "100 KB by default on Express",
+    "source": "workspaces/input/README.md, nvl-t216"
+  },
+  {
+    "feature": "A limit on the items of an array, on by default",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@ArrayMaxSize` per field, checked after the body was parsed and transformed",
+    "source": "workspaces/input/README.md, nvl-t218"
+  },
+  {
+    "feature": "A limit on the keys of an object, refused before parsing",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/input/README.md, nvl-t221; nvl-1070 note, item 10"
+  },
+  {
+    "feature": "A limit on the depth of a JSON body, answered as a client error",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "a deep body overflows the stack and is answered 500",
+    "source": "workspaces/input/README.md, nvl-t219, nvl-t220; nvl-1070 note, item 10"
+  },
+  {
+    "feature": "At most a hundred problems collected for one input",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`stopAtFirstError` stops at one per field; with `forbidNonWhitelisted` one message per key, 0.97 MB here",
+    "source": "common-mono/docs/use-cases.md, One input, at most a hundred problems; workspaces/input/README.md, nvl-t221"
+  },
+  {
+    "feature": "Who may write a field, declared on the field and asked before the handler",
+    "leyyo": "exists",
+    "leyyoNote": "`@CanUpdate`, `@CanSet`, `@CanClear` and their `Deny` forms of `@leyyo/security`",
+    "nest": "package",
+    "nestNote": "CASL (`@casl/ability`), which the authorization chapter points to; the loop that asks it per field is the application's",
+    "source": "workspaces/input/README.md, nvl-t209, nvl-t213"
+  },
+  {
+    "feature": "Fields without a rule closed until a rule opens them",
+    "leyyo": "partial",
+    "leyyoNote": "`@FieldAccess({ default: 'deny' })` or `SECURITY_FIELD_ACCESS_DEFAULT=deny`; open is the default",
+    "nest": "package",
+    "nestNote": "CASL's ability is an allow-list; it lacks nothing here",
+    "source": "workspaces/input/README.md, nvl-t1137, nvl-t215"
+  },
+  {
+    "feature": "A protected field sent with the value it already has passes",
+    "leyyo": "absent",
+    "nest": "partial",
+    "nestNote": "the check in the handler is the application's own line and can compare with the record; CASL's loop as written refuses it",
+    "source": "workspaces/input/README.md, A role that does not change"
+  },
+  {
+    "feature": "The field rules also asked by the entity repositories before a write",
+    "leyyo": "exists",
+    "leyyoNote": "`authorizeWrite`; not run in this sample",
+    "nest": "absent",
+    "source": "workspaces/input/README.md, Not measured; security-mono/workspaces/base/README.md"
+  },
+  {
+    "feature": "Who may read a field (the answer hides it)",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@Expose({ groups })` of class-transformer with `ClassSerializerInterceptor`, the groups set by hand per call",
+    "source": "security-mono/workspaces/base/README.md, Fields (`@CanView`, `@DenyView`); workspaces/input/README.md, Not measured"
+  }
+]

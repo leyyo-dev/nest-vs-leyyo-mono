@@ -43,10 +43,10 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
     await rm(work, { recursive: true, force: true });
   });
 
-  test('[nvl-t887] the watch command of each scaffold answers the starting state: `leyyo gen --watch --run` on tsx for Leyyo, `nest start --watch` for NestJS, and the SWC builder with and without its type check', () => {
+  test('[nvl-t887] the watch command of each scaffold answers the starting state: `leyyo extract --watch --run` on tsx for Leyyo, `nest start --watch` for NestJS, and the SWC builder with and without its type check', () => {
     assert.equal(
       watched.loops.leyyo.script,
-      'leyyo gen --watch --run "node --env-file-if-exists=.env --import tsx src/main.ts"',
+      'leyyo extract --watch --run "node --env-file-if-exists=.env --import tsx src/main.ts"',
     );
     assert.equal(watched.loops.nest.script, 'nest start --watch');
     for (const row of ROW_NAMES) {
@@ -217,7 +217,7 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
     assert.match(seen('nest-swc', 'syntax-error').log, /src\/bikes\/bikes\.service\.ts:\d+:\d+/);
   });
 
-  test('[nvl-t900] Leyyo: the watcher keeps the generated files current, so `leyyo gen --check` passes after the loop; a route saved with no watcher fails that check by name until `leyyo gen` runs', () => {
+  test('[nvl-t900] Leyyo: the watcher keeps the generated files current, so `leyyo extract --check` passes after the loop; a route saved with no watcher fails that check by name until `leyyo extract` runs', () => {
     assert.equal(watched.leyyo.checkAfterLoop.code, 0, watched.leyyo.checkAfterLoop.output);
     assert.notEqual(watched.leyyo.checkStale.code, 0);
     assert.match(
@@ -234,7 +234,7 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
     assert.equal(watched.leyyo.checkAfterGen.code, 0, watched.leyyo.checkAfterGen.output);
   });
 
-  test('[nvl-t901] Leyyo: the new route served without `leyyo gen` (the application started by hand, the generated file of before) answers 500, and the log names the missing type record', () => {
+  test('[nvl-t901] Leyyo: the new route served without `leyyo extract` (the application started by hand, the generated file of before) answers 500, and the log names the missing type record', () => {
     assert.equal(watched.leyyo.staleRoute.status, 500);
     assert.match(watched.leyyo.staleRoute.body, /"name":"leyyo\.core\.InternalError"/);
     assert.match(watched.leyyo.staleLog, /"code":"leyyo\.core\.handler\.untyped-output"/);

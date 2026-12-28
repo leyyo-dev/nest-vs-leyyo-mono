@@ -40,15 +40,15 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-list-nest
+# @leyyo/vs-nest-list-nest
 
 A list endpoint with paging, filters and sort: the NestJS application of the topic, on Express.
 The 25 customers of the shop are kept in memory; the `nestjs-paginate` row keeps them in SQLite
 in memory (sql.js), with no file and no server.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-list-nest
-npm start -w @leyyo/nest-vs-leyyo-list-nest   # dist/main.js; PORT
+npm run build -w @leyyo/vs-nest-list-nest
+npm start -w @leyyo/vs-nest-list-nest   # dist/main.js; PORT
 node dist/paginate.main.js                    # in this folder: another row
 ```
 

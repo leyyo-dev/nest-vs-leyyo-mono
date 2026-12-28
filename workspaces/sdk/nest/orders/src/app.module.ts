@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { InventoryClientModule } from '@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk';
+import { InventoryClientModule } from '@leyyo/vs-nest-sdk-nest-inventory-sdk';
 import { OrdersController } from './orders/orders.controller.ts';
 
 /** The orders service; the inventory service is at `INVENTORY_REMOTE_BASE_URL`. */

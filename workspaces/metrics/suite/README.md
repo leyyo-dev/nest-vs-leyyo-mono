@@ -42,7 +42,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-metrics
+# @leyyo/vs-nest-metrics
 
 Prometheus metrics out of the box, NestJS next to Leyyo: which metric families fill with no
 developer code, their names and labels, the series count, and what the developer writes for the
@@ -56,7 +56,7 @@ and scrape it over HTTP as Prometheus would.
 export SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=leyyo_test
 export SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=...
 export BROKER_KAFKA_BROKERS=localhost:39095 CACHE_REDIS_URL=... QUEUE_BULLMQ_URL=...
-npm test -w @leyyo/nest-vs-leyyo-metrics
+npm test -w @leyyo/vs-nest-metrics
 ```
 
 It needs the containers `ly-postgres`, `ly-kafka-test` and `ly-redis` of the leyyo catalog; without

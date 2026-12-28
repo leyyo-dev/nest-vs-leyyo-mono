@@ -1,0 +1,115 @@
+[
+  {
+    "feature": "A time limit on an outgoing call that cancels the request",
+    "leyyo": "exists",
+    "leyyoNote": "`timeoutMs` of `HttpClient`",
+    "nest": "exists",
+    "nestNote": "`{ timeout }` of axios; `timeout` of a `@nestjs/resilience` preset",
+    "source": "workspaces/hung-downstream/README.md, nvl-t904, nvl-t913, nvl-t1089"
+  },
+  {
+    "feature": "A call with no time limit is refused, with a message that says where to give it",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "no default in axios nor in `@nestjs/resilience`: the call waits as long as the downstream",
+    "source": "workspaces/hung-downstream/README.md, nvl-t903, nvl-t912, nvl-t1090"
+  },
+  {
+    "feature": "A call that ran out of time is answered 504 with a name, with nothing written",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/resilience`; with `HttpService` alone a 500 until a filter maps the `AxiosError`",
+    "source": "workspaces/hung-downstream/README.md, nvl-t904, nvl-t913, nvl-t1089"
+  },
+  {
+    "feature": "Retries with full jitter and a time limit per try, as one option",
+    "leyyo": "exists",
+    "leyyoNote": "`retry: { times, delayMs }`",
+    "nest": "exists",
+    "nestNote": "`@nestjs/resilience`; 20 lines of rxjs without it",
+    "source": "workspaces/hung-downstream/README.md, Code; nvl-t905, nvl-t907, nvl-t1091"
+  },
+  {
+    "feature": "The retry repeats only what is safe: no `POST`, no client error",
+    "leyyo": "exists",
+    "leyyoNote": "on the HTTP client, where the method is known",
+    "nest": "partial",
+    "nestNote": "`@Retry()` on a handler skips a `POST`; a policy run in a service repeats it",
+    "source": "workspaces/hung-downstream/README.md, nvl-t906, nvl-t1091"
+  },
+  {
+    "feature": "A retry asked for a `POST` is reported when the application starts",
+    "leyyo": "absent",
+    "leyyoNote": "refused at the call, with a 500",
+    "nest": "exists",
+    "nestNote": "`@Retry()` of `@nestjs/resilience`: a `WARN` that names the handler",
+    "source": "workspaces/hung-downstream/README.md, nvl-t906, nvl-t1091"
+  },
+  {
+    "feature": "A circuit breaker that counts tries, with trial calls when half open",
+    "leyyo": "exists",
+    "leyyoNote": "`circuit: { ... }` of `HttpClient`, `@Remote` and `@RemoteService`",
+    "nest": "exists",
+    "nestNote": "`circuitBreaker` of a `@nestjs/resilience` preset, `@CircuitBreaker()`",
+    "source": "workspaces/hung-downstream/README.md, nvl-t908, nvl-t909, nvl-t1092"
+  },
+  {
+    "feature": "The 503 of an open breaker tells the caller when to come back (`Retry-After`)",
+    "leyyo": "absent",
+    "leyyoNote": "the time is in the log only",
+    "nest": "exists",
+    "nestNote": "`@nestjs/resilience`",
+    "source": "workspaces/hung-downstream/README.md, Findings on the Leyyo side, 2; nvl-t1092"
+  },
+  {
+    "feature": "The breaker's opening and closing are logged",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`ResilienceEvents` gives the events; a listener writes the line",
+    "source": "workspaces/hung-downstream/README.md, nvl-t908, nvl-t909, nvl-t1092"
+  },
+  {
+    "feature": "A timed-out call is logged as one line with its error and stack",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the whole `AxiosError` (about 17.7 KB a call) with `HttpService`; nothing with `@nestjs/resilience`",
+    "source": "workspaces/hung-downstream/README.md, Memory and log of the shop; nvl-t1089"
+  },
+  {
+    "feature": "A try that was repeated leaves a log line",
+    "leyyo": "partial",
+    "leyyoNote": "`@Retryable` warns per try; the `retry` of `HttpClient` writes none",
+    "nest": "absent",
+    "source": "workspaces/hung-downstream/README.md, Findings on the Leyyo side, 1; nvl-t1091"
+  },
+  {
+    "feature": "The same options once for every client of a downstream service",
+    "leyyo": "exists",
+    "leyyoNote": "`@RemoteService` of `@leyyo/util-remote`",
+    "nest": "exists",
+    "nestNote": "named presets of `ResilienceModule.forRoot`",
+    "source": "workspaces/hung-downstream/README.md, The rows"
+  },
+  {
+    "feature": "Retry and breaker as decorators on any service method",
+    "leyyo": "exists",
+    "leyyoNote": "`@Retryable`, `@CircuitBreaker`",
+    "nest": "partial",
+    "nestNote": "the decorators of `@nestjs/resilience` stand on routes and resolvers; in a service the policy is called (`ResilienceService.preset(name).execute`)",
+    "source": "common-mono/docs/use-cases.md, Retries, breakers, transactions and caching on methods; @nestjs/resilience, package.json; workspaces/hung-downstream/README.md"
+  },
+  {
+    "feature": "The HTTP client library is a choice: fetch, `node:http`, axios, undici, got, ky, superagent behind one client",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@nestjs/axios`, axios only",
+    "source": "http-mono/workspaces; nvl-1070 note, item 23"
+  },
+  {
+    "feature": "Config keys of the client typed and checked at the start (`2s` for a number stops it)",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@nestjs/config` with a validation schema; the sample's `Number(...)` gives `NaN`",
+    "source": "workspaces/hung-downstream/README.md, Left as it is, on purpose"
+  }
+]

@@ -13,7 +13,7 @@ kept and logged, and what goes wrong without a word when a step is forgotten.
 
 ```sh
 SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... SQL_POSTGRES_USER=... \
-  SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/nest-vs-leyyo-nightly-job
+  SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/vs-nest-nightly-job
 ```
 
 It needs the container `ly-postgres` of the leyyo catalog; without `SQL_POSTGRES_HOST` every test

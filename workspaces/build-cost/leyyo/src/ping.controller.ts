@@ -2,7 +2,7 @@ import { Fqn, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** `GET /ping`: answers without touching a feature area. */
 @Controller({ path: '/ping' })

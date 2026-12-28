@@ -1,0 +1,1212 @@
+{
+  "area": "Log providers",
+  "summary": "The writers, schemas, levels and stack shaping of the logger of @leyyo/core: stdout, console, pino and OTLP writers that neither crash nor fill the memory, Elastic Common Schema with its index template, levels per logger name and per call changed while running, and shorter stacks. The logger itself (named loggers, masking, limits) is in the core map.",
+  "features": [
+    {
+      "group": "Providers of the logger",
+      "feature": "The writer of the log lines is a package that is attached, so stdout, the console, pino and OTLP are swapped without touching a log call",
+      "leyyo": "exists",
+      "leyyoNote": "`XWriterProvider.create().attach()`",
+      "nest": "partial",
+      "nestNote": "`app.useLogger(...)` takes a custom `LoggerService`; each replacement is a different logger with its own line shape (ConsoleLogger, nestjs-pino)",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Providers of the logger",
+      "feature": "The schema of a line (field names) is a package of its own, apart from the writer, so every writer writes the same fields",
+      "leyyo": "exists",
+      "leyyoNote": "schema providers such as `@leyyo/log-ecs`; `logger.attachSchema`",
+      "nest": "absent",
+      "nestNote": "the line shape belongs to the logger in use; ConsoleLogger and nestjs-pino write different fields",
+      "source": "log-mono/docs/use-cases.md, log-u5"
+    },
+    {
+      "group": "Providers of the logger",
+      "feature": "Several writers run side by side (for example stdout and OTLP)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/log-otel` attaches next to the other writers",
+      "nest": "package",
+      "nestNote": "pino `transport.targets` through nestjs-pino; ConsoleLogger writes to one place",
+      "source": "log-mono/workspaces/otel/README.md"
+    },
+    {
+      "group": "Providers of the logger",
+      "feature": "Without any provider the logger still writes to the console in its own shape",
+      "leyyo": "exists",
+      "leyyoNote": "default of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "ConsoleLogger is the default",
+      "source": "log-mono/README.md"
+    },
+    {
+      "group": "Providers of the logger",
+      "feature": "Every line is built and masked before it reaches a writer, so no writer can leak what the masking hides",
+      "leyyo": "exists",
+      "leyyoNote": "writers only write finished lines",
+      "nest": "partial",
+      "nestNote": "ConsoleLogger masks with `redact` (not string messages, error messages or stacks); with nestjs-pino masking is pino's `redact` paths. @nestjs/common 12.7.6, ConsoleLoggerOptions",
+      "source": "log-mono/docs/use-cases.md, log-u5"
+    },
+    {
+      "group": "Providers of the logger",
+      "feature": "Text lines of any writer can be built by a formatter of the application",
+      "leyyo": "exists",
+      "leyyoNote": "`.writer({ textFormatter })`",
+      "nest": "partial",
+      "nestNote": "subclass `ConsoleLogger` and override its protected format methods",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Providers of the logger",
+      "feature": "Each provider package refuses to load twice in one process",
+      "leyyo": "exists",
+      "leyyoNote": "`./leyyo/guard.ts` imported first by every package",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/stdout/src/index.ts"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "One line per record, JSON or text, to stdout",
+      "leyyo": "exists",
+      "leyyoNote": "`StdoutWriterProvider`",
+      "nest": "exists",
+      "nestNote": "ConsoleLogger, `json: true` for JSON",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "Lines are buffered and written together on the next turn of the event loop, so a log call does not pay a write each",
+      "leyyo": "exists",
+      "leyyoNote": "default of `@leyyo/log-stdout`",
+      "nest": "package",
+      "nestNote": "ConsoleLogger writes each line with `process.stdout.write`; pino asynchronous destination through nestjs-pino (\"Asynchronous logging\" in its README)",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "The buffer is written early when it passes 64 KB",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "package",
+      "nestNote": "pino `minLength` of `pino.destination`",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "The lines can go to another stream than stdout",
+      "leyyo": "exists",
+      "leyyoNote": "`.stdout({ stream })`",
+      "nest": "partial",
+      "nestNote": "not an option of ConsoleLogger (subclass it); pino destination through nestjs-pino",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "The buffer can be turned off, so each line is written at once",
+      "leyyo": "exists",
+      "leyyoNote": "`.stdout({ isBuffered: false })`",
+      "nest": "exists",
+      "nestNote": "ConsoleLogger is unbuffered",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "A flush waits until the buffered lines are written: until the stream drains, fails or closes",
+      "leyyo": "exists",
+      "leyyoNote": "`logger.flush()`",
+      "nest": "package",
+      "nestNote": "nestjs-pino README, \"Flushing on shutdown\"; ConsoleLogger has nothing to flush",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "A flush has a time limit (5 s), so a stuck stream cannot hold the shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`.stdout({ flushTimeoutMs })`, `LOG_STDOUT_FLUSH_TIMEOUT_MS`; `0` waits without limit",
+      "nest": "unknown",
+      "nestNote": "not found in the nestjs-pino README or types",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "Lines still buffered are written when the process exits",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "package",
+      "nestNote": "pino flushes its synchronous-at-exit destination; nestjs-pino README",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "A failing stream (EPIPE of `node app | head`, a full disk) does not crash the process: the writer stops writing",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "unknown",
+      "nestNote": "not checked for ConsoleLogger or pino",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "A stream error other than EPIPE is reported once on stderr",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "unknown",
+      "nestNote": "",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "When the stream does not keep up (a blocked log agent, a slow pipe), lines wait in a backlog and are written on drain",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "partial",
+      "nestNote": "Node.js buffers the writes of ConsoleLogger in the stream itself, without a limit",
+      "source": "log-mono/workspaces/stdout/README.md, A stream that does not keep up"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "The backlog has a size limit (16 MiB); lines beyond it are dropped instead of piling up in memory",
+      "leyyo": "exists",
+      "leyyoNote": "`.stdout({ maxBacklogBytes })`, `LOG_STDOUT_MAX_BACKLOG_BYTES`",
+      "nest": "absent",
+      "nestNote": "ConsoleLogger has no limit on what waits in the stream; left to the team (use-cases.md, log-u4)",
+      "source": "log-mono/workspaces/stdout/README.md, A stream that does not keep up"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "Dropped lines are counted, in lines and bytes",
+      "leyyo": "exists",
+      "leyyoNote": "`writer.dropped`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/stdout/README.md, A stream that does not keep up"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "Drops are reported on stderr: the first at once, later ones at most once a minute with the count since the last report",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/stdout/README.md, A stream that does not keep up"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "Writers created again (tests, hot reload) share one error listener per stream, so no listeners pile up on `process.stdout`",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "unknown",
+      "nestNote": "",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Stdout writer",
+      "feature": "An option given in code wins over the same setting of the environment",
+      "leyyo": "exists",
+      "leyyoNote": "`.stdout({...})` over `LOG_STDOUT_*`",
+      "nest": "exists",
+      "nestNote": "options are code only",
+      "source": "log-mono/workspaces/stdout/README.md"
+    },
+    {
+      "group": "Console writer (edge runtimes)",
+      "feature": "A writer that uses nothing of Node.js, for runtimes without `process.stdout` (Cloudflare Workers, Deno Deploy, Vercel Edge, a browser)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/log-console`, `ConsoleWriterProvider`; experimental",
+      "nest": "partial",
+      "nestNote": "`forceConsole: true` makes ConsoleLogger use `console.log`/`console.error`; NestJS itself targets Node.js. @nestjs/common 12.7.6, ConsoleLoggerOptions",
+      "source": "log-mono/workspaces/console/README.md"
+    },
+    {
+      "group": "Console writer (edge runtimes)",
+      "feature": "The console writer keeps no buffer, so nothing is lost when the runtime stops the isolate",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "exists",
+      "nestNote": "ConsoleLogger is unbuffered",
+      "source": "log-mono/workspaces/console/README.md"
+    },
+    {
+      "group": "Console writer (edge runtimes)",
+      "feature": "A line goes to the console method of its level (`error`, `warn`, `info`, `debug`), so the platform shows its severity",
+      "leyyo": "exists",
+      "leyyoNote": "default; `debug` and `trace` go to `console.debug`, never `console.trace`",
+      "nest": "partial",
+      "nestNote": "with `forceConsole` only `console.log` and `console.error`",
+      "source": "log-mono/workspaces/console/README.md, Levels"
+    },
+    {
+      "group": "Console writer (edge runtimes)",
+      "feature": "A console that lacks a method gets the line through `log`",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/console/README.md, Levels"
+    },
+    {
+      "group": "Console writer (edge runtimes)",
+      "feature": "Every line can be sent to `console.log` regardless of its level",
+      "leyyo": "exists",
+      "leyyoNote": "`.console({ shouldSplitLevels: false })`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/console/README.md, Levels"
+    },
+    {
+      "group": "Console writer (edge runtimes)",
+      "feature": "A JSON line can be handed over as an object instead of text, for platforms that index the fields of a logged object",
+      "leyyo": "exists",
+      "leyyoNote": "`.console({ shouldPassObjects: true })`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/console/README.md, Objects"
+    },
+    {
+      "group": "Console writer (edge runtimes)",
+      "feature": "The lines can go to another console object: the console of a worker, or a recorder in a test",
+      "leyyo": "exists",
+      "leyyoNote": "`.console({ target })`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/console/README.md, Another console"
+    },
+    {
+      "group": "pino writer",
+      "feature": "pino's fast asynchronous destination writes the lines",
+      "leyyo": "exists",
+      "leyyoNote": "`PinoWriterProvider.create().attach()`; experimental, JSON only",
+      "nest": "package",
+      "nestNote": "nestjs-pino 5.3.2",
+      "source": "log-mono/workspaces/pino/README.md"
+    },
+    {
+      "group": "pino writer",
+      "feature": "pino transports: several targets at once, in worker threads",
+      "leyyo": "exists",
+      "leyyoNote": "`.pino({ transport: { targets } })`",
+      "nest": "package",
+      "nestNote": "`pinoHttp.transport` of nestjs-pino",
+      "source": "log-mono/workspaces/pino/README.md"
+    },
+    {
+      "group": "pino writer",
+      "feature": "A stream of the application can be the destination",
+      "leyyo": "exists",
+      "leyyoNote": "`.pino({ ... })` with an own stream",
+      "nest": "package",
+      "nestNote": "`pinoHttp: [options, stream]` of nestjs-pino",
+      "source": "log-mono/workspaces/pino/README.md"
+    },
+    {
+      "group": "pino writer",
+      "feature": "The lines pino writes are built and masked by the platform (by field and type), not by a list of redact paths",
+      "leyyo": "exists",
+      "leyyoNote": "Leyyo builds the line, pino writes it as it is",
+      "nest": "absent",
+      "nestNote": "nestjs-pino uses pino's logger; masking is pino's `redact` paths (use-cases.md, log-u5)",
+      "source": "log-mono/docs/use-cases.md, log-u5"
+    },
+    {
+      "group": "pino writer",
+      "feature": "Switching stdout for pino changes nothing in the lines",
+      "leyyo": "exists",
+      "leyyoNote": "one schema for every writer",
+      "nest": "absent",
+      "nestNote": "ConsoleLogger and nestjs-pino write different field names unless `NativeLogger` with `nativeLoggerOptions` is used (nestjs-pino README, \"Drop-in replacement\")",
+      "source": "log-mono/docs/use-cases.md, log-u5"
+    },
+    {
+      "group": "pino writer",
+      "feature": "pino is installed once by the writer package and re-exported, so the application never installs its own version",
+      "leyyo": "exists",
+      "leyyoNote": "`import { pino } from '@leyyo/log-pino'`",
+      "nest": "absent",
+      "nestNote": "the application installs pino or pino-http next to nestjs-pino",
+      "source": "log-mono/workspaces/pino/README.md"
+    },
+    {
+      "group": "pino writer",
+      "feature": "What waits in memory for a pino destination is bounded (16 MiB); a write past it is dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`.pino({ maxBufferBytes })`, `LOG_PINO_MAX_BUFFER_BYTES`; SonicBoom `maxLength`",
+      "nest": "partial",
+      "nestNote": "pino's `maxLength` exists but is set by hand; no default bound",
+      "source": "log-mono/workspaces/pino/README.md, A destination that does not keep up"
+    },
+    {
+      "group": "pino writer",
+      "feature": "What waits in memory for a pino transport is bounded too: bytes written after backpressure are counted and dropped beyond the limit",
+      "leyyo": "exists",
+      "leyyoNote": "thread-stream alone keeps the overflow without a limit",
+      "nest": "absent",
+      "nestNote": "left to the team (use-cases.md, log-u4)",
+      "source": "log-mono/workspaces/pino/README.md, A destination that does not keep up"
+    },
+    {
+      "group": "pino writer",
+      "feature": "Lines dropped by the pino writer are counted and reported on stderr, at most once a minute after the first",
+      "leyyo": "exists",
+      "leyyoNote": "`writer.dropped`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/pino/README.md, A destination that does not keep up"
+    },
+    {
+      "group": "pino writer",
+      "feature": "A flush of a pino transport has a time limit (10 s), so a worker that never answers cannot hold the stop of the application",
+      "leyyo": "exists",
+      "leyyoNote": "`.pino({ flushTimeoutMs })`, `LOG_PINO_FLUSH_TIMEOUT_MS`; `0` without a limit",
+      "nest": "absent",
+      "nestNote": "left to the team (use-cases.md, log-u4)",
+      "source": "log-mono/workspaces/pino/README.md, A destination that does not keep up"
+    },
+    {
+      "group": "pino writer",
+      "feature": "A flush that timed out is reported on stderr",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/pino/README.md, A destination that does not keep up"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "Every log line is sent as an OpenTelemetry log record over OTLP",
+      "leyyo": "exists",
+      "leyyoNote": "`OtelWriterProvider.create().attach()`; experimental, Node.js only",
+      "nest": "package",
+      "nestNote": "`@opentelemetry/instrumentation-pino` with nestjs-pino, or the OpenTelemetry SDK by hand",
+      "source": "log-mono/workspaces/otel/README.md"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "The level becomes the severity number and text of the record",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "package",
+      "nestNote": "instrumentation-pino",
+      "source": "log-mono/workspaces/otel/README.md, What a line becomes"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "The logger name becomes the instrumentation scope",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "unknown",
+      "nestNote": "",
+      "source": "log-mono/workspaces/otel/README.md, What a line becomes"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "Fields and call attributes become record attributes, dates as ISO text",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "package",
+      "nestNote": "instrumentation-pino sends the pino fields",
+      "source": "log-mono/workspaces/otel/README.md, What a line becomes"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "An error becomes `exception.type`, `exception.message` and `exception.stacktrace`, with its code and params",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.error.code`, `leyyo.error.params`",
+      "nest": "unknown",
+      "nestNote": "",
+      "source": "log-mono/workspaces/otel/README.md, What a line becomes"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "When a line reports an error created in another call, the record names that call (kind, context id, correlation id, trace id)",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.error.origin.*`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/otel/README.md, What a line becomes"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "The record carries the trace and span of the call, so the Collector joins the line to its span",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "package",
+      "nestNote": "instrumentation-pino injects `trace_id` and `span_id` (vs-nest-mono/workspaces/logs/README.md)",
+      "source": "log-mono/workspaces/otel/README.md, What a line becomes"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "The record carries the correlation id and the kind of the call (request, event, job)",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.correlation_id`, `leyyo.context.kind`",
+      "nest": "absent",
+      "nestNote": "the correlation id is passed and logged by hand (vs-nest-mono/workspaces/logs/README.md)",
+      "source": "log-mono/workspaces/otel/README.md, What a line becomes"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "Duration and tags of a line are record attributes",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.duration_ms`, `leyyo.tags`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/otel/README.md, What a line becomes"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "The resource of the log records is the same service the spans carry (name, version, instance, environment, host)",
+      "leyyo": "exists",
+      "leyyoNote": "shared with `@leyyo/app-otel`",
+      "nest": "partial",
+      "nestNote": "the OpenTelemetry SDK resource, when set up by the team",
+      "source": "log-mono/workspaces/otel/README.md"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "Log records go out in batches (512 lines, after 1 s at most)",
+      "leyyo": "exists",
+      "leyyoNote": "`LOG_OTEL_BATCH_SIZE`, `LOG_OTEL_DELAY_MS`",
+      "nest": "package",
+      "nestNote": "BatchLogRecordProcessor of the OpenTelemetry SDK",
+      "source": "log-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "The queue of records waiting for an export has a limit (2048); more are dropped and counted",
+      "leyyo": "exists",
+      "leyyoNote": "`LOG_OTEL_MAX_QUEUE_SIZE`, `dropped`",
+      "nest": "partial",
+      "nestNote": "the SDK queue has a limit; what it drops is not counted for the application",
+      "source": "log-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "Lines dropped by a full queue or a failed export are reported on stderr with the reason, the first at once, then at most once a minute",
+      "leyyo": "exists",
+      "leyyoNote": "since 2026-12-24",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/otel/README.md"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "An export has a time limit (10 s), which is also the longest wait of a flush",
+      "leyyo": "exists",
+      "leyyoNote": "`LOG_OTEL_TIMEOUT_MS`",
+      "nest": "package",
+      "nestNote": "exporter timeout of the SDK",
+      "source": "log-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "At the stop, what is held is exported and the losses not told yet are reported at once",
+      "leyyo": "exists",
+      "leyyoNote": "`flush()`",
+      "nest": "partial",
+      "nestNote": "SDK shutdown flushes; losses are not reported",
+      "source": "log-mono/workspaces/otel/README.md"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "Lines logged before the config is loaded wait (at most 1000) and go out once it is there",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/otel/README.md"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "Headers of the export (an API key) are a secret setting, with percent-encoded values",
+      "leyyo": "exists",
+      "leyyoNote": "`LOG_OTEL_HEADERS`",
+      "nest": "partial",
+      "nestNote": "`OTEL_EXPORTER_OTLP_HEADERS` of the SDK; not treated as a secret by NestJS",
+      "source": "log-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "Logs can go to another OTLP endpoint than the spans",
+      "leyyo": "exists",
+      "leyyoNote": "own `LOG_OTEL_*` keys, not the `OTEL_*` keys",
+      "nest": "package",
+      "nestNote": "`OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` of the SDK",
+      "source": "log-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "A plain `http://` endpoint outside loopback is refused at the first line unless a reason is written down",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused`; `LOG_OTEL_INSECURE_REASON`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "Options in code win over the settings of the environment",
+      "leyyo": "exists",
+      "leyyoNote": "`.otel({ endpoint, headers, timeoutMs, maxQueueSize, batchSize, delayMs })`",
+      "nest": "exists",
+      "nestNote": "SDK constructor options",
+      "source": "log-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry writer (OTLP)",
+      "feature": "Test helper: every line is exported at once into memory, and the writer is closed by the test",
+      "leyyo": "exists",
+      "leyyoNote": "`.otel({ exporter: new InMemoryLogRecordExporter(), isImmediate: true })`, `$testClose()`",
+      "nest": "partial",
+      "nestNote": "`InMemoryLogRecordExporter` of the SDK, wired by hand",
+      "source": "log-mono/workspaces/otel/README.md, Tests"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "Log lines are written in Elastic Common Schema (`@timestamp`, `log.level`, `service.*`, `error.*`, `event.duration`)",
+      "leyyo": "exists",
+      "leyyoNote": "`EcsSchemaProvider.create().attach()`; experimental",
+      "nest": "package",
+      "nestNote": "`@elastic/ecs-pino-format` with nestjs-pino (use-cases.md, log-u3); its README names pino 6 to 8 (vs-nest-mono/workspaces/logs/README.md)",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "The Elasticsearch component template of the written fields is generated, so no field is mapped dynamically by surprise",
+      "leyyo": "exists",
+      "leyyoNote": "`ecs.buildTemplate()`, `ECS_FIELDS`",
+      "nest": "absent",
+      "nestNote": "the index template is the team's own (use-cases.md, log-u3)",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "The template types the call fields of the packages that are loaded where it is built",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "The template always types the Kafka fields of a listener line (partition, offset), also when built without the Kafka package",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "The template maps every label as a keyword through a dynamic template",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "Values of the call (user, tenant) are mapped to ECS fields or labels in one place",
+      "leyyo": "exists",
+      "leyyoNote": "`.schema({ context: (read, to) => { to.field(...); to.label(...) } })`",
+      "nest": "package",
+      "nestNote": "`customProps` of pino-http through nestjs-pino",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "A value marked as personal data is masked when mapped into the schema",
+      "leyyo": "exists",
+      "leyyoNote": "`read(key)` gives `[Redacted]`",
+      "nest": "absent",
+      "nestNote": "`customProps` writes what it is given; `redact` paths must list it",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "One mapping can read a personal value in clear (an opaque user id), while the same value elsewhere on the line stays masked",
+      "leyyo": "exists",
+      "leyyoNote": "`read(key, { isClear: true })`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "Call fields that name an OpenTelemetry attribute (`http.route`, `url.path`, `rpc.method`, ...) are written under that name without a mapping, the same name the span carries",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "partial",
+      "nestNote": "`convertReqRes` of ecs-pino-format maps the request and response to ECS names; other fields by hand",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "Mapping such a field a second time is refused and noted on the line",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.log.attribute-mapped`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "A line written in a span carries `trace.id` and `span.id`, so Kibana joins the logs of a call with its trace",
+      "leyyo": "exists",
+      "leyyoNote": "with `@leyyo/app-otel`",
+      "nest": "package",
+      "nestNote": "`@opentelemetry/instrumentation-pino` (vs-nest-mono/workspaces/logs/README.md)",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "The group of an error goes to `event.category` (security to authentication, connection to network)",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/docs/use-cases.md, log-u3"
+    },
+    {
+      "group": "Elastic Common Schema",
+      "feature": "The line of a developer error, the items of a multiple error and the call an error was created in have their own typed fields",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.errorWhere`, `ctx.errorItems`, `ctx.errorOrigin.*`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/ecs/README.md"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "A level per logger name or name prefix, so one class logs at `debug` without the debug lines of every library",
+      "leyyo": "exists",
+      "leyyoNote": "`logLevels.install()`; rules `*`, a name, or a prefix ending with `.*`",
+      "nest": "partial",
+      "nestNote": "nestjs-pino: one level per logger instance; ConsoleLogger: one set of levels for the application (use-cases.md, log-u1)",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "The longest matching rule wins",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "Rules come in layers, a later layer winning on the same key: default, environment, code, over the air",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "Levels per name are set from the environment",
+      "leyyo": "exists",
+      "leyyoNote": "`LOG_LEVELS_RULES=velo.orders.*=debug;...`",
+      "nest": "partial",
+      "nestNote": "`NEST_LOG_LEVEL` sets the levels of the whole application (`warn`, `>=debug`, `warn,error`). @nestjs/common 12.7.6, ConsoleLoggerOptions",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "A `*` rule of any layer replaces the general level",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "exists",
+      "nestNote": "`logLevels` option, `Logger.overrideLogger(levels)`",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "An invalid key in the level rules of the environment is skipped with a warning, once per key",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "unknown",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "Levels per name are changed in code while running, and a layer is reset as a whole",
+      "leyyo": "exists",
+      "leyyoNote": "`logLevels.setLevels(...)`, `logLevels.resetLevels('code')`",
+      "nest": "partial",
+      "nestNote": "`setLogLevels(levels)` changes the levels of the whole application; per pino instance with nestjs-pino (\"Change pino params at runtime\")",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "Levels are changed over the air on every pod, without a deploy, with the actor and the reason of the change",
+      "leyyo": "exists",
+      "leyyoNote": "`logLevels.ota.setLevels(patch, { actor, reason })`; fed by the logger area of `@leyyo/app-hub`",
+      "nest": "absent",
+      "nestNote": "the team's own endpoint and broadcast (use-cases.md, log-u1)",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "A level set over the air stays after a restart of the pod",
+      "leyyo": "exists",
+      "leyyoNote": "the pod asks the hub at start",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/docs/use-cases.md, log-u1"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "The logger tells which level a name has and which rule gave it",
+      "leyyo": "exists",
+      "leyyoNote": "`logLevels.match(name)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "The rules in effect can be listed, with the end of each",
+      "leyyo": "exists",
+      "leyyoNote": "`logLevels.levels()`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "A level that is off costs one empty function call per line",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "partial",
+      "nestNote": "ConsoleLogger checks `isLevelEnabled` per call; pino uses no-op functions",
+      "source": "log-mono/docs/use-cases.md, log-u1"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "A level set over the air can end by itself at a moment (`debug` for an hour), on every pod, also while the hub is away",
+      "leyyo": "exists",
+      "leyyoNote": "`{ level, expiresAt }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "The end is a moment, not a duration, so a pod that starts late does not extend it",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "A rule whose end has already passed is not set and removes the rule of its key",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "The end of a rule is written to the audit log",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.audit.LogLevels`, `log levels ended`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "The over-the-air layer holds at most 1000 rules and 1000 masked keys of 256 characters; entries past the limit are rejected, returned and logged",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "Keys to mask in logs can be added over the air",
+      "leyyo": "exists",
+      "leyyoNote": "`logLevels.ota.setPiiKeys(patch, change)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "Over-the-air changes never reach the audit loggers; only the environment and the code set their levels",
+      "leyyo": "exists",
+      "leyyoNote": "`AUDIT_LOGGER` (`leyyo.audit` and below)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per logger name",
+      "feature": "An over-the-air change of levels is written to the audit log before it applies, so a `*: silent` cannot hide itself or the changes after it",
+      "leyyo": "exists",
+      "leyyoNote": "at `warn` through `leyyo.audit.LogLevels`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Rules"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "A more verbose level only for the calls whose context matches (`debug` for the calls of tenant 42)",
+      "leyyo": "exists",
+      "leyyoNote": "`logLevels.setCallLevels([{ when, level, ttlMs }])`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "A condition names a context field or a field of a DTO in it by a dotted path; all conditions must hold, a list of values means one of them",
+      "leyyo": "exists",
+      "leyyoNote": "`when: { 'user.id': ['7', '8'], tenant: '42' }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "A call rule can be kept to some loggers, matched over whole name parts",
+      "leyyo": "exists",
+      "leyyoNote": "`logger: 'velo.orders.*'`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "Of several matching call rules the most verbose counts",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "Call rules are set from the environment, with sampling and a logger",
+      "leyyo": "exists",
+      "leyyoNote": "`LOG_LEVELS_CALL=tenant:42|44=debug;user.id:7,tenant:42=trace@0.5`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "Call rules set in code or over the air must have a time to live, at most one day, and are dropped when it ends",
+      "leyyo": "exists",
+      "leyyoNote": "`ttlMs`, `MAX_CALL_RULE_TTL_MS`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "Call rules are set over the air with actor and reason, and the hub feeds them",
+      "leyyo": "exists",
+      "leyyoNote": "`logLevels.ota.setCallLevels(...)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "A call is matched once and keeps the result in its context; it is matched again when a field it needs is set later",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "A call rule only makes a logger more verbose, never silent, and leaves the audit loggers out",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "Without call rules a log line takes no extra step",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "Values of a personal-data field in a rule are kept as their hash, so the rules and their audit line hold no personal data",
+      "leyyo": "exists",
+      "leyyoNote": "`sha256:...`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "A secret field can never be a condition of a call rule",
+      "leyyo": "exists",
+      "leyyoNote": "the rule is left out",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "A call rule can hold for a sampled part of the matching calls",
+      "leyyo": "exists",
+      "leyyoNote": "`sample: 0.1`, `=debug@0.1`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "The sampling decision travels with the call in `baggage`, so every service after it takes the same decision",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.log.Call.levelRoll`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "A service that receives no valid sampling roll makes its own; a call that logs nothing is rolled when it leaves",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "The doctor command warns about a call rule on a field that does not travel between services",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo doctor`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "The call rules in effect can be listed, and are counted in the limit of 1000 over-the-air rules",
+      "leyyo": "exists",
+      "leyyoNote": "`logLevels.callLevels()`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/README.md, Levels per call"
+    },
+    {
+      "group": "Levels per call",
+      "feature": "Tests reset the level rules through the shared test reset",
+      "leyyo": "exists",
+      "leyyoNote": "`testResets`, `logLevels.$testReset()`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/levels/src/index.ts"
+    },
+    {
+      "group": "Shorter stacks",
+      "feature": "Stack traces in log lines are shortened: project paths as `~/`, `node_modules/` as `$/`, `dist` and `src` dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`logStack.install()`",
+      "nest": "absent",
+      "nestNote": "stacks are written as they are; a custom formatter (use-cases.md, log-u2)",
+      "source": "log-mono/workspaces/stack/README.md"
+    },
+    {
+      "group": "Shorter stacks",
+      "feature": "Node.js internal frames are left out of stacks",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/stack/README.md"
+    },
+    {
+      "group": "Shorter stacks",
+      "feature": "npm scopes in stacks are written as a letter, and the application adds its own",
+      "leyyo": "exists",
+      "leyyoNote": "`logStack.addShortcut('m', 'mercedes')`, `LOG_STACK_SHORTCUTS`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/stack/README.md"
+    },
+    {
+      "group": "Shorter stacks",
+      "feature": "A legend of the short forms is logged once at start, so every short path can be read back",
+      "leyyo": "exists",
+      "leyyoNote": "`logStack.legend()`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/stack/README.md"
+    },
+    {
+      "group": "Shorter stacks",
+      "feature": "More project paths can be written as `~/`",
+      "leyyo": "exists",
+      "leyyoNote": "`LOG_STACK_PREFIXES`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/stack/README.md"
+    },
+    {
+      "group": "Shorter stacks",
+      "feature": "The shortening of `node_modules/` can be turned off",
+      "leyyo": "exists",
+      "leyyoNote": "`LOG_STACK_COMPACT=false`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/stack/README.md"
+    },
+    {
+      "group": "Shorter stacks",
+      "feature": "The folders dropped from paths are a setting; `bin` is never dropped (skipped with a warning)",
+      "leyyo": "exists",
+      "leyyoNote": "`LOG_STACK_STRIP_DIRS`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "log-mono/workspaces/stack/README.md"
+    },
+    {
+      "group": "Shorter stacks",
+      "feature": "Without the stack package stacks are written unchanged, so the core stays small",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "exists",
+      "nestNote": "stacks are written unchanged",
+      "source": "log-mono/workspaces/stack/README.md"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "Colored text lines on a developer machine",
+      "leyyo": "absent",
+      "leyyoNote": "no colors found in the text log of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "`colors`. @nestjs/common 12.7.6, ConsoleLoggerOptions",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "The time since the previous line is printed on each text line",
+      "leyyo": "absent",
+      "leyyoNote": "",
+      "nest": "exists",
+      "nestNote": "`timestamp: true`. @nestjs/common 12.7.6, ConsoleLoggerOptions",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "A prefix for every text line",
+      "leyyo": "absent",
+      "leyyoNote": "",
+      "nest": "exists",
+      "nestNote": "`prefix`. @nestjs/common 12.7.6, ConsoleLoggerOptions",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "Inspect options for logged objects in text mode: depth, sorted keys, maximum array and string length, break length, hidden properties",
+      "leyyo": "partial",
+      "leyyoNote": "lines have size limits (`logger.setLimits`), not the inspect options",
+      "nest": "exists",
+      "nestNote": "`depth`, `sorted`, `maxArrayLength`, `maxStringLength`, `breakLength`, `showHidden`, `compact`. @nestjs/common 12.7.6, ConsoleLoggerOptions",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "A JSON record is cut at about 1,000,000 characters",
+      "leyyo": "exists",
+      "leyyoNote": "size limits of a line in `@leyyo/core` (`LOG_LIMITS`, `logger.setLimits`)",
+      "nest": "exists",
+      "nestNote": "`json` option, \"[Truncated]\". @nestjs/common 12.7.6, ConsoleLoggerOptions",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "Lines logged during start are buffered until the application's logger is attached",
+      "leyyo": "exists",
+      "leyyoNote": "`logger.hold()` / `release()` of `@leyyo/core`; the OTLP writer holds 1000 lines until the config loads",
+      "nest": "exists",
+      "nestNote": "`bufferLogs`, `autoFlushLogs`, `Logger.attachBuffer()`, `Logger.flush()`",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "The logger is injected through dependency injection, with the class name as its context",
+      "leyyo": "partial",
+      "leyyoNote": "a logger is a module constant named after the class (`logger.named(...)`), not an injected provider",
+      "nest": "exists",
+      "nestNote": "`new Logger(MyService.name)`; `@InjectPinoLogger()` of nestjs-pino",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "One line per served request with method, URL, status and response time, without code",
+      "leyyo": "partial",
+      "leyyoNote": "not found in `@leyyo/core`; a failed call is logged once (`handler failed`), with duration fields on lines that have one",
+      "nest": "package",
+      "nestNote": "pino-http through nestjs-pino (`request completed`), with `forRoutes` and `exclude`",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "Fields are added to every later line of the current request",
+      "leyyo": "exists",
+      "leyyoNote": "the call context of `@leyyo/core`; `logger.child(fields)`",
+      "nest": "package",
+      "nestNote": "`PinoLogger.assign()`, `assignResponse` of nestjs-pino",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "Plain objects after the message are structured fields of the line",
+      "leyyo": "exists",
+      "leyyoNote": "fields as the second argument, also as a function built only when the line is written",
+      "nest": "exists",
+      "nestNote": "`structuredParams`, `flattenParams`. @nestjs/common 12.7.6, ConsoleLoggerOptions",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "Properties are masked by key name or dotted path",
+      "leyyo": "exists",
+      "leyyoNote": "built-in sensitive keys and `LOG_PII_KEYS`; masking by field and type (`@Pii`, `@Secret`)",
+      "nest": "exists",
+      "nestNote": "`redact` of ConsoleLogger (not string messages, error messages, stacks). @nestjs/common 12.7.6, ConsoleLoggerOptions",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "The logger is replaced by any class with `log`, `error`, `warn`",
+      "leyyo": "partial",
+      "leyyoNote": "writers and schemas are replaced; the logger itself is the core's",
+      "nest": "exists",
+      "nestNote": "`LoggerService`, `app.useLogger()`",
+      "source": "log-mono READMEs; common-mono/workspaces/core/src/log"
+    },
+    {
+      "group": "What the NestJS loggers give",
+      "feature": "pino's own logger API (interpolation, custom levels, serializers, child bindings) is the application's logger",
+      "leyyo": "absent",
+      "leyyoNote": "`@leyyo/log-pino` uses pino's writing only; `pino` is re-exported for other uses",
+      "nest": "package",
+      "nestNote": "`PinoLogger` of nestjs-pino 5.3.2",
+      "source": "log-mono/workspaces/pino/README.md"
+    }
+  ]
+}

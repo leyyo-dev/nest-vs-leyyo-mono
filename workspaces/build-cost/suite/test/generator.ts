@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import type { Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework } from '@leyyo/vs-nest-shared/testing';
 
 /** What `commands/generate.cjs` of the topic exports; the suite and `measure.cjs` share it. */
 interface Generator {

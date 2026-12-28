@@ -50,7 +50,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-first-minute
+# @leyyo/vs-nest-first-minute
 
 The first minute of a serverless function, NestJS next to Leyyo: the scenario suite of the topic.
 It builds both applications (`../leyyo`, `../nest`), starts their built entries and their
@@ -59,8 +59,8 @@ waking request answers and loads, what the first minute's traffic keeps loaded, 
 needs to work and what is logged.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-first-minute                          # nvl-t855 to nvl-t868
-NVL_FIRST_MINUTE_FULL=1 npm test -w @leyyo/nest-vs-leyyo-first-minute  # and nvl-t869, about two minutes
+npm test -w @leyyo/vs-nest-first-minute                          # nvl-t855 to nvl-t868
+NVL_FIRST_MINUTE_FULL=1 npm test -w @leyyo/vs-nest-first-minute  # and nvl-t869, about two minutes
 ```
 
 The times and the memory are measured by `../commands/measure.cjs`, not here; the results and

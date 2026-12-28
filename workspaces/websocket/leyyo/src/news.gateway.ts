@@ -1,7 +1,7 @@
 import { NoInput, Output, type HandlerContext, Fqn } from '@leyyo/core';
 import { Authenticate } from '@leyyo/security';
 import { OnAuthenticate, OnMessage, WS_CONNECTION, WsController } from '@leyyo/websocket';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /**
  * The live news of the web shop over WebSocket. The documented Leyyo way: the client sends its

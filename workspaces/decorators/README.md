@@ -12,7 +12,7 @@ its application's compiler settings and started from `dist/` as a process of its
 asserts what the process printed, how it ended and what its lookups answered.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-decorators
+npm test -w @leyyo/vs-nest-decorators
 ```
 
 It needs no container.

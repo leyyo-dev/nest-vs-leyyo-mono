@@ -1,6 +1,6 @@
 // The entry point of a team that plugged in the shared store and forgot the lock store: `main.ts`
 // without `LockRecords`, so nothing can hold the lock of a job that must not overlap.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './nightly-report.scheduler.ts';
 import { lifecycle } from '@leyyo/core';

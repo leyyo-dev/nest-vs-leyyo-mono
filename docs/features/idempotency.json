@@ -1,0 +1,118 @@
+[
+  {
+    "feature": "`@Idempotent()` on any HTTP route: one run per key, the first answer again, 409 while it runs, 422 for another body",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/idempotency`",
+    "source": "workspaces/idempotency/README.md, nvl-t562 to nvl-t564"
+  },
+  {
+    "feature": "The same on queue jobs and broker messages",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "microservice handlers and GraphQL mutations",
+    "source": "caller-mono/workspaces/idempotency/README.md, Queues and brokers; @nestjs/idempotency dist/contexts"
+  },
+  {
+    "feature": "Keys of two callers kept apart with nothing written",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the `scope` option; without it one user gets another user's answer, with a warning",
+    "source": "workspaces/idempotency/README.md, nvl-t576"
+  },
+  {
+    "feature": "Keys kept apart per tenant",
+    "leyyo": "exists",
+    "leyyoNote": "`useTenant`",
+    "nest": "partial",
+    "nestNote": "written into the `scope` function",
+    "source": "caller-mono/workspaces/idempotency/README.md, Scope"
+  },
+  {
+    "feature": "A durable store shipped for the keys, on any of the record stores",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the application writes its store against `IdempotencyStore`; a contract suite checks it",
+    "source": "workspaces/idempotency/README.md, Two pods on one store"
+  },
+  {
+    "feature": "A contract suite to check a store of your own",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "caller-mono/workspaces/idempotency/README.md, Stores; workspaces/idempotency/README.md, nvl-t1133"
+  },
+  {
+    "feature": "The memory store refused at the start in production",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/idempotency/README.md, nvl-t575"
+  },
+  {
+    "feature": "The memory store refused in staging and when no environment is set",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/idempotency/README.md, nvl-t575"
+  },
+  {
+    "feature": "Memory in production with a stated reason, logged at each start",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`allowInMemoryStorage: true`, no reason",
+    "source": "workspaces/idempotency/README.md, nvl-t575"
+  },
+  {
+    "feature": "An option that keeps a 5xx, so a failure after the side effect is not run twice",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/idempotency/README.md, nvl-t1136"
+  },
+  {
+    "feature": "A call whose pod died or whose answer was not stored is not run again (409, outcome unknown)",
+    "leyyo": "exists",
+    "leyyoNote": "on a `keepServerErrors` route, and whenever a finished call left no stored answer",
+    "nest": "absent",
+    "nestNote": "not found in its options; not run",
+    "source": "caller-mono/workspaces/idempotency/README.md, What a call gets"
+  },
+  {
+    "feature": "Uploaded files are part of the request that a key is compared with",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "`fingerprint` lets the application write it",
+    "source": "caller-mono/workspaces/idempotency/README.md, The request"
+  },
+  {
+    "feature": "Personal data of a kept answer encrypted in the store",
+    "leyyo": "exists",
+    "leyyoNote": "fields marked `@Pii` or `@Secret`, with `@leyyo/protect`",
+    "nest": "exists",
+    "nestNote": "`encryption` of the module, the whole answer",
+    "source": "caller-mono/workspaces/idempotency/README.md, Personal data; @nestjs/idempotency, encryption option"
+  },
+  {
+    "feature": "A lost lease aborts the handler's signal",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "`lockTtl` and `maxLockHold`; no signal to the handler found",
+    "source": "caller-mono/workspaces/idempotency/README.md, Running calls"
+  },
+  {
+    "feature": "Settings from the environment with no code",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/idempotency/README.md, nvl-t572"
+  },
+  {
+    "feature": "An empty key refused, `X-Idempotency-Key` read",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/idempotency/README.md, nvl-t570"
+  },
+  {
+    "feature": "Own rule for what is stored and for what makes two requests the same (`storeIf`, `fingerprint`), events of the store",
+    "leyyo": "partial",
+    "leyyoNote": "`keepServerErrors`, the kept headers and the header name; the key from a field of the input of a job; no own fingerprint function, no `storeIf`, no events",
+    "nest": "exists",
+    "source": "@nestjs/idempotency dist/interfaces/idempotent-options.interface.d.ts; dist/events"
+  }
+]

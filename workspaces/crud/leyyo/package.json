@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-crud-leyyo",
-  "version": "1.0.3",
+  "name": "@leyyo/vs-nest-crud-leyyo",
+  "version": "1.0.4",
   "private": true,
   "description": "A CRUD endpoint from zero, a new field and a renamed one: the Leyyo bike service and the service that calls it",
   "keywords": [
@@ -11,13 +11,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/crud/leyyo"
   },
   "license": "ISC",
@@ -38,18 +38,18 @@
   "scripts": {
     "build": "rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
     "clean": "rimraf dist",
-    "start": "DI_RECORDS_MISSING_REASON='five states of one service declare the same FQNs in one package, so leyyo gen writes no types.json; no inject() cycles' node --env-file-if-exists=.env dist/server.v1.main.js",
+    "start": "DI_RECORDS_MISSING_REASON='five states of one service declare the same FQNs in one package, so leyyo extract writes no types.json; no inject() cycles' node --env-file-if-exists=.env dist/server.v1.main.js",
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/common-http": "^2.0.65",
-    "@leyyo/core": "^2.0.159",
-    "@leyyo/doc": "^2.0.24",
-    "@leyyo/doc-openapi": "^2.0.30",
-    "@leyyo/http": "^2.0.49",
-    "@leyyo/http-fetch": "^2.0.27",
-    "@leyyo/security": "^2.0.31",
-    "@leyyo/server": "^2.0.112",
-    "@leyyo/server-node": "^2.0.22"
+    "@leyyo/common-http": "^2.0.103",
+    "@leyyo/core": "^2.0.323",
+    "@leyyo/doc": "^2.0.64",
+    "@leyyo/doc-openapi": "^2.0.51",
+    "@leyyo/http": "^2.0.76",
+    "@leyyo/http-fetch": "^2.0.32",
+    "@leyyo/security": "^2.0.64",
+    "@leyyo/server": "^2.0.172",
+    "@leyyo/server-node": "^2.0.49"
   }
 }

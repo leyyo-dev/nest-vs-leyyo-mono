@@ -2,7 +2,7 @@
 // PostgreSQL (`SQL_POSTGRES_*`), on the system records of the entity store, lets one replica claim
 // each tick. The lock store on the same records holds the lock of the running job, which a job that
 // must not overlap needs since `@leyyo/scheduler-records` 2.0.6.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './tick.scheduler.ts';
 import { lifecycle } from '@leyyo/core';

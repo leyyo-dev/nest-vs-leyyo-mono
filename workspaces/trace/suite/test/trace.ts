@@ -1,4 +1,4 @@
-import type { Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework } from '@leyyo/vs-nest-shared/testing';
 import { runOf, type Run, type Step, type TraceRequest } from './runs.ts';
 
 /** The id the caller sends with the first checkout. */

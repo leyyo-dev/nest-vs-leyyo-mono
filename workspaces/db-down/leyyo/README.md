@@ -50,14 +50,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-db-down-leyyo
+# @leyyo/vs-nest-db-down-leyyo
 
 The database down: the Leyyo application of the topic: Leyyo on the `node:http` server, the bikes
 on PostgreSQL through `@leyyo/sql-postgres`, the probes of `@leyyo/app-infra`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-db-down-leyyo
-npm start -w @leyyo/nest-vs-leyyo-db-down-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-db-down-leyyo
+npm start -w @leyyo/vs-nest-db-down-leyyo   # dist/main.js; PORT, 8040 by default
 node dist/optional.main.js                        # in this folder: another entry point
 ```
 

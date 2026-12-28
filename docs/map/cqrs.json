@@ -1,0 +1,786 @@
+{
+  "area": "CQRS",
+  "summary": "Commands and queries with one handler each: validated, logged, counted and traced on every call, checked at the start, and sent to another service through a job queue or HTTP without changing the sender's code. NestJS has `@nestjs/cqrs` with in-process command, query and event buses, sagas and aggregate roots; it ships no transport.",
+  "features": [
+    {
+      "group": "Commands and queries",
+      "feature": "A command is a class with exactly one handler, sent through a bus",
+      "leyyo": "exists",
+      "leyyoNote": "`@CqrsCommand()`, `@CqrsCommandHandler(Class)`, `cqrsCommands.send(command)`",
+      "nest": "exists",
+      "nestNote": "`@CommandHandler(Class)`, `CommandBus.execute(command)` (@nestjs/cqrs 12.2.0)",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Commands and queries",
+      "feature": "A query is a class with exactly one handler, asked through its own bus",
+      "leyyo": "exists",
+      "leyyoNote": "`@CqrsQuery()`, `@CqrsQueryHandler(Class)`, `cqrsQueries.ask(query)`",
+      "nest": "exists",
+      "nestNote": "`@QueryHandler(Class)`, `QueryBus.execute(query)` (@nestjs/cqrs 12.2.0)",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Commands and queries",
+      "feature": "The result type of a command or query is carried by its class, so `send` and `ask` are typed without a cast",
+      "leyyo": "exists",
+      "leyyoNote": "`CommandDto<R>`, `QueryDto<R>`",
+      "nest": "exists",
+      "nestNote": "`Command<R>`, `Query<R>` (classes/command.d.ts)",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Commands and queries",
+      "feature": "The handler's `execute` is checked by the compiler against the message and its result type",
+      "leyyo": "exists",
+      "leyyoNote": "`CommandExecutor<C>`, `QueryExecutor<Q>`",
+      "nest": "exists",
+      "nestNote": "`ICommandHandler<T>`, `IQueryHandler<T, R>` (@nestjs/cqrs 12.2.0)",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Commands and queries",
+      "feature": "The handler is created by the container like a service and injects what it needs",
+      "leyyo": "exists",
+      "leyyoNote": "`inject(...)`",
+      "nest": "exists",
+      "nestNote": "a provider; `InjectableOptions` on the decorator (@nestjs/cqrs 12.2.0)",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Commands and queries",
+      "feature": "The fields of a command or query carry validation rules declared on the class",
+      "leyyo": "exists",
+      "leyyoNote": "`@Field(...)` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "class-validator decorators may sit on the class; the bus does not run them (no validation in command-bus.d.ts)",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Commands and queries",
+      "feature": "A call runs in the context of the caller: its correlation id and its user",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "an `AsyncContext` may be passed to `execute` for request-scoped handlers; correlation is the team's (command-bus.d.ts)",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Commands and queries",
+      "feature": "Sending a plain object, or a message before the start, is a developer error with its own key",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.unknown-message`",
+      "nest": "partial",
+      "nestNote": "`CommandNotFoundException` / `QueryNotFoundException` at `execute` (exceptions/)",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Checks at the start",
+      "feature": "A command or query class with no handler fails the start, not the first call in production",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.no-handler`",
+      "nest": "absent",
+      "nestNote": "a missing handler fails at `execute`, not at the start (nvl-1070 note, row 31: measured)",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Checks at the start",
+      "feature": "A second handler for one class fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.duplicate-handler`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Checks at the start",
+      "feature": "A handler of a class that is not marked as a command or query fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.not-a-message`",
+      "nest": "partial",
+      "nestNote": "`InvalidCommandHandlerException` / `InvalidQueryHandlerException` exist (exceptions/); when they are thrown was not checked",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Checks at the start",
+      "feature": "A handler without an `execute` method fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.no-execute`",
+      "nest": "partial",
+      "nestNote": "the compiler asks for it through `ICommandHandler`; a runtime check was not found",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Checks at the start",
+      "feature": "A handler that asks for a transaction when none is configured fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.no-transaction`",
+      "nest": "absent",
+      "nestNote": "no transaction option",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Checks at the start",
+      "feature": "A message that arrives from a transport while the application starts waits until the handlers are mounted",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no transports",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Checks at the start",
+      "feature": "The handlers stay mounted during shutdown until the queue workers have stopped, so no job fails with an unknown message while the application stops",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsLifecycle.hold()` / `.release()`, `CqrsQueueHost`",
+      "nest": "absent",
+      "nestNote": "no transports",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "What every call gets",
+      "feature": "Every command and query is validated with the field rules of its class before the handler runs; an invalid one never reaches it",
+      "leyyo": "exists",
+      "leyyoNote": "`ValidationError` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "the bus runs the handler with the object as given; validation is the HTTP pipe's or the team's (command-bus.d.ts has no validation step)",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "What every call gets",
+      "feature": "Every call writes a log line with the message name, the handler and the duration (info for commands, debug for queries)",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "the buses are observable streams (`ObservableBus`) the team may subscribe to; no log line or duration (@nestjs/cqrs 12.2.0)",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "What every call gets",
+      "feature": "A failed call adds only the error name to its line; the error itself is logged once by whoever handles it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "What every call gets",
+      "feature": "Commands and queries are counted and timed per class with a result label (ok, invalid, failed)",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrs_commands_total`, `cqrs_command_duration_seconds`, `cqrs_queries_total`, `cqrs_query_duration_seconds`",
+      "nest": "absent",
+      "nestNote": "the team writes it",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "What every call gets",
+      "feature": "Metric labels hold the class name, never the fields of the message",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "What every call gets",
+      "feature": "Every call runs in a span of its own, a child of the caller's span",
+      "leyyo": "exists",
+      "leyyoNote": "`command CreateOrder`, with `@leyyo/app-otel`",
+      "nest": "absent",
+      "nestNote": "the team writes it",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "What every call gets",
+      "feature": "The handler gets a signal that aborts when the caller left or the job's time ran out, and its outgoing calls end with it",
+      "leyyo": "exists",
+      "leyyoNote": "`CqrsReceived.signal` (`callSignal.signal` of the core), the second argument of `execute`",
+      "nest": "absent",
+      "source": "cqrs-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A command handler runs inside a database transaction by one option: committed when it resolves, rolled back when it rejects",
+      "leyyo": "exists",
+      "leyyoNote": "`@CqrsCommandHandler(Class, { transaction: true })`",
+      "nest": "absent",
+      "nestNote": "the team wraps the handler body itself",
+      "source": "cqrs-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "The application tells once how a transaction runs; the package is tied to no database",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsCommands.configure({ transaction: (work) => ... })`",
+      "nest": "absent",
+      "source": "cqrs-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "The transaction opens after the validation, so an invalid command opens none",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cqrs-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Queries never take part in a transaction",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cqrs-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "A command or query is handled by another service without changing the sender's code: the class is routed to a transport once",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsCommands.route(Class, transport)`, `cqrsQueries.route(...)`",
+      "nest": "partial",
+      "nestNote": "no transport is shipped: the default publishers are in memory; a custom `commandPublisher` / `queryPublisher` is the team's code (@nestjs/cqrs 12.2.0), CqrsModuleOptions",
+      "source": "cqrs-mono/workspaces/base/README.md, Another service"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "A list of classes is routed in one call, and every class is checked before any is routed",
+      "leyyo": "exists",
+      "leyyoNote": "`route([A, B], transport)`",
+      "nest": "absent",
+      "nestNote": "no transport is shipped: the default publishers are in memory; a custom `commandPublisher` / `queryPublisher` is the team's code (@nestjs/cqrs 12.2.0), CqrsModuleOptions",
+      "source": "cqrs-mono/docs/design.md, 3. Decisions"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "A routed call is validated on the sending side first, so an invalid one never leaves the service, and again on the receiving side",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no transport is shipped: the default publishers are in memory; a custom `commandPublisher` / `queryPublisher` is the team's code (@nestjs/cqrs 12.2.0), CqrsModuleOptions",
+      "source": "cqrs-mono/docs/design.md, 3. Decisions"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "The receiving side runs the local handler through the bus, so validation, transaction, log line, metrics and span are the same as for a local call",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsCommands.receive(Class, data, received?)`, `cqrsQueries.receive(...)`",
+      "nest": "absent",
+      "nestNote": "no transport is shipped: the default publishers are in memory; a custom `commandPublisher` / `queryPublisher` is the team's code (@nestjs/cqrs 12.2.0), CqrsModuleOptions",
+      "source": "cqrs-mono/workspaces/base/README.md, Another service"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "A class that is both routed and handled in one service fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.routed-and-handled`",
+      "nest": "absent",
+      "nestNote": "no transport is shipped: the default publishers are in memory; a custom `commandPublisher` / `queryPublisher` is the team's code (@nestjs/cqrs 12.2.0), CqrsModuleOptions",
+      "source": "cqrs-mono/workspaces/base/README.md, Another service"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "A class routed twice fails",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.duplicate-route`",
+      "nest": "absent",
+      "nestNote": "no transport is shipped: the default publishers are in memory; a custom `commandPublisher` / `queryPublisher` is the team's code (@nestjs/cqrs 12.2.0), CqrsModuleOptions",
+      "source": "cqrs-mono/workspaces/base/README.md, Another service"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "A query routed to a transport that brings no answer back fails",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.transport-kind`, `canCarryQueries`",
+      "nest": "absent",
+      "nestNote": "no transport is shipped: the default publishers are in memory; a custom `commandPublisher` / `queryPublisher` is the team's code (@nestjs/cqrs 12.2.0), CqrsModuleOptions",
+      "source": "cqrs-mono/workspaces/base/README.md, Another service"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "A sending service must route every command and query class it imports; one with neither handler nor route fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.no-handler`",
+      "nest": "absent",
+      "nestNote": "no transport is shipped: the default publishers are in memory; a custom `commandPublisher` / `queryPublisher` is the team's code (@nestjs/cqrs 12.2.0), CqrsModuleOptions",
+      "source": "cqrs-mono/workspaces/base/README.md, Another service"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "A routed call is logged with its transport and counted and traced like a local one",
+      "leyyo": "exists",
+      "leyyoNote": "`transport` (`queue`, `http`) in the line",
+      "nest": "absent",
+      "nestNote": "no transport is shipped: the default publishers are in memory; a custom `commandPublisher` / `queryPublisher` is the team's code (@nestjs/cqrs 12.2.0), CqrsModuleOptions",
+      "source": "cqrs-mono/workspaces/base/README.md, Another service"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "The version of the data the sender wrote reaches the handler",
+      "leyyo": "exists",
+      "leyyoNote": "`CqrsReceived.dataVersion`",
+      "nest": "absent",
+      "nestNote": "no transport is shipped: the default publishers are in memory; a custom `commandPublisher` / `queryPublisher` is the team's code (@nestjs/cqrs 12.2.0), CqrsModuleOptions",
+      "source": "cqrs-mono/workspaces/base/README.md, Another service"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "A transport of the team's own is an interface of three members",
+      "leyyo": "exists",
+      "leyyoNote": "`CqrsTransport` (`tech`, `canCarryQueries`, `send`)",
+      "nest": "exists",
+      "nestNote": "`ICommandPublisher` / `IQueryPublisher` (`publish`) (@nestjs/cqrs 12.2.0)",
+      "source": "cqrs-mono/workspaces/base/README.md, Another service"
+    },
+    {
+      "group": "Routing to another service",
+      "feature": "The command and query classes live in a contracts package both services import, so both sides have the same class with the same field rules",
+      "leyyo": "exists",
+      "leyyoNote": "`{name}-contracts`",
+      "nest": "partial",
+      "nestNote": "a shared library of classes is possible; a convention of the team",
+      "source": "cqrs-mono/workspaces/base/README.md, Where the classes live"
+    },
+    {
+      "group": "Queue transport: sending",
+      "feature": "A command is sent through a job queue by routing its class to the queue",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsQueue('orders.ship-order')` of `@leyyo/cqrs-queue`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Sending"
+    },
+    {
+      "group": "Queue transport: sending",
+      "feature": "The route names the connection and the options of its jobs: priority, delay, retries, retry delay, backoff, data version, headers",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsQueue({ queue, connection, job })`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Sending"
+    },
+    {
+      "group": "Queue transport: sending",
+      "feature": "Sending through a queue resolves with the id of the job once it is added",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Sending"
+    },
+    {
+      "group": "Queue transport: sending",
+      "feature": "The job keeps the correlation id of the call and runs in a context with it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Sending"
+    },
+    {
+      "group": "Queue transport: sending",
+      "feature": "A route gives its jobs headers of its own (the name of the sending service); a reserved header fails at the first send",
+      "leyyo": "exists",
+      "leyyoNote": "`job.headers`, `leyyo.queue.reserved-header`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Sending"
+    },
+    {
+      "group": "Queue transport: sending",
+      "feature": "No token and no header of the HTTP request that led to the command goes into a job, where it would sit in the queue's store",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Sending"
+    },
+    {
+      "group": "Queue transport: sending",
+      "feature": "The queue of a route may be given by its messaging policy",
+      "leyyo": "exists",
+      "leyyoNote": "`MessagingPolicy` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Sending"
+    },
+    {
+      "group": "Queue transport: replies",
+      "feature": "A command sent through a queue gets a reply with its result on a reply queue",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsQueue({ queue, reply })`, headers `Reply-To` and `Reply-Id`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Replies"
+    },
+    {
+      "group": "Queue transport: replies",
+      "feature": "A refusal (a 4xx error, a developer error) is answered with the error's name, message and params and ends the job without another try",
+      "leyyo": "exists",
+      "leyyoNote": "`{ jobId, command, error }`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Replies"
+    },
+    {
+      "group": "Queue transport: replies",
+      "feature": "A runtime failure is tried again as the queue says and answered only when a try succeeds or refuses",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Replies"
+    },
+    {
+      "group": "Queue transport: replies",
+      "feature": "Replies are taken by a worker on any pod of the sending service; nothing waits in memory, so a reply survives a pod that stops",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsQueueReplies(queue, handle, { connection, concurrency })`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Replies"
+    },
+    {
+      "group": "Queue transport: replies",
+      "feature": "A saga step waits for the reply of its command, and early replies that arrive before the send resolved are kept",
+      "leyyo": "exists",
+      "leyyoNote": "`awaitReply` of `@leyyo/flow-saga`, `sagas.reply(reply)`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Replies"
+    },
+    {
+      "group": "Queue transport: replies",
+      "feature": "Once the handler ended, a reply that cannot be added never runs the handler again: only the add is retried for about 30 s with doubling waits",
+      "leyyo": "exists",
+      "leyyoNote": "one key per job (`reply:<queue>:<jobId>`)",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Replies"
+    },
+    {
+      "group": "Queue transport: replies",
+      "feature": "A reply that still cannot be added ends the job as completed with an error line naming the job, so a card is not charged twice",
+      "leyyo": "exists",
+      "leyyoNote": "log line `a command ran, but its reply could not be added`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Replies"
+    },
+    {
+      "group": "Queue transport: replies",
+      "feature": "The pod that ran a handler keeps its reply in memory (at most 1 000) and sends it if it gets the job back, instead of running the handler again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Replies"
+    },
+    {
+      "group": "Queue transport: replies",
+      "feature": "A refusal whose params cannot be written as JSON is answered with empty params and logged",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Replies"
+    },
+    {
+      "group": "Queue transport: replies",
+      "feature": "The signal a queued handler gets aborts when the try times out or its lease is lost, but not when the worker stops for a deploy, so no payment in flight is cut",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Replies"
+    },
+    {
+      "group": "Queue transport: replies",
+      "feature": "A handler never runs twice for one job when the process dies between the handler and the end of the job",
+      "leyyo": "partial",
+      "leyyoNote": "not closed: the README says a command with side effects needs its own idempotency key",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Replies"
+    },
+    {
+      "group": "Queue transport: handling",
+      "feature": "One line makes the worker that runs the jobs of a queue with the local handler of the class",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsQueueWorker(ShipOrder, 'orders.ship-order', { concurrency })`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Handling"
+    },
+    {
+      "group": "Queue transport: handling",
+      "feature": "The worker starts and stops with the other queue workers of the application and is returned as a class for tests",
+      "leyyo": "exists",
+      "leyyoNote": "`QueueHost`, `workers.mount({ workers })`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Handling"
+    },
+    {
+      "group": "Queue transport: handling",
+      "feature": "The JSON of a job is cast back into the class and validated; data that does not pass fails the job at once, without retries",
+      "leyyo": "exists",
+      "leyyoNote": "`ValidationError`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Handling"
+    },
+    {
+      "group": "Queue transport: handling",
+      "feature": "An error of the handler is a failed try, tried again as the queue says",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Handling"
+    },
+    {
+      "group": "Queue transport: handling",
+      "feature": "A check runs before the handler of every job with what the job carries (queue, id, try, data version, headers, raw data)",
+      "leyyo": "exists",
+      "leyyoNote": "`authorize` of `cqrsQueueWorker`; `false` is `ForbiddenError`",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Handling"
+    },
+    {
+      "group": "Queue transport: handling",
+      "feature": "A queue worker without an authorize check is warned about once at import",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Handling"
+    },
+    {
+      "group": "Queue transport: handling",
+      "feature": "The queue transport is tested on a memory queue and against pg-boss, BullMQ and SQS",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing carries a command through a queue; the team adds a job with `@nestjs/bullmq` and calls `CommandBus.execute` in its processor",
+      "source": "cqrs-mono/workspaces/queue/README.md, Tests"
+    },
+    {
+      "group": "HTTP transport: sending",
+      "feature": "A command or query is sent to another service over HTTP by routing its class to an HTTP client",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsHttp('orders')` of `@leyyo/cqrs-http`",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Sending"
+    },
+    {
+      "group": "HTTP transport: sending",
+      "feature": "Over HTTP `send` and `ask` resolve with what the other service's handler returned",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Sending"
+    },
+    {
+      "group": "HTTP transport: sending",
+      "feature": "An error of the other service comes back as its own class (a conflict, a registered error of the contracts package), not as a generic HTTP error",
+      "leyyo": "exists",
+      "leyyoNote": "revived by the client",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Sending"
+    },
+    {
+      "group": "HTTP transport: sending",
+      "feature": "A refusal of the field rules on the other side comes back as a validation error with the refused fields",
+      "leyyo": "exists",
+      "leyyoNote": "422, `ValidationError` with its items",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Sending"
+    },
+    {
+      "group": "HTTP transport: sending",
+      "feature": "A name the other service does not serve is its own error",
+      "leyyo": "exists",
+      "leyyoNote": "`CqrsMessageNotFoundError` (404)",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Sending"
+    },
+    {
+      "group": "HTTP transport: sending",
+      "feature": "The call carries the correlation id, the baggage and the client's token like any request",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Sending"
+    },
+    {
+      "group": "HTTP transport: sending",
+      "feature": "A command posted over HTTP is never sent twice unless the client's retry names `POST`",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Sending"
+    },
+    {
+      "group": "HTTP transport: sending",
+      "feature": "The base path of the CQRS endpoints can be replaced when something in between serves them elsewhere",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsHttp(client, path)`",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Sending"
+    },
+    {
+      "group": "HTTP transport: handling",
+      "feature": "One call serves the named commands and queries over HTTP; no controller is written",
+      "leyyo": "exists",
+      "leyyoNote": "`cqrsHttpReceiver.serve({ commands, queries }, { authorize })`: `POST /leyyo/cqrs/commands/{Name}`, `/queries/{Name}`",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Handling"
+    },
+    {
+      "group": "HTTP transport: handling",
+      "feature": "The CQRS endpoints are never open: serving without an authorize check is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.http.no-authorize`",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Handling"
+    },
+    {
+      "group": "HTTP transport: handling",
+      "feature": "The authorize check runs before every call, after the application's authentication wrote the caller into the context, and sees the kind, the name, the class and its permission",
+      "leyyo": "exists",
+      "leyyoNote": "`false` is 403, a thrown `UnauthorizedError` 401",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Handling"
+    },
+    {
+      "group": "HTTP transport: handling",
+      "feature": "A served class may need a permission of its own, checked with no fallback: without a security hook it is 403",
+      "leyyo": "exists",
+      "leyyoNote": "`{ type, permission }`, `permissionCheck.has`",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Handling"
+    },
+    {
+      "group": "HTTP transport: handling",
+      "feature": "Only the classes named are served; any other name answers 404",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Handling"
+    },
+    {
+      "group": "HTTP transport: handling",
+      "feature": "Two served classes of one name fail",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.http.duplicate-name`",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Handling"
+    },
+    {
+      "group": "HTTP transport: handling",
+      "feature": "A served class that is not marked as a command or query fails",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.http.not-a-message`",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Handling"
+    },
+    {
+      "group": "HTTP transport: handling",
+      "feature": "A served class without its local handler fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cqrs.http.no-handler`",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Handling"
+    },
+    {
+      "group": "HTTP transport: handling",
+      "feature": "A maintenance command of the hub turns the CQRS routes off like the application's own (503, with `Retry-After` when the end is known), while the probes stay on",
+      "leyyo": "exists",
+      "leyyoNote": "`RouteMaintenanceError`",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Handling"
+    },
+    {
+      "group": "HTTP transport: handling",
+      "feature": "A call over HTTP runs in the context of the request, with its correlation id and its caller",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Handling"
+    },
+    {
+      "group": "HTTP transport: handling",
+      "feature": "The HTTP transport is tested with both sides in one process on memory providers",
+      "leyyo": "exists",
+      "leyyoNote": "`MemoryHttpProvider`, `MemoryHttpClientProvider`",
+      "nest": "absent",
+      "nestNote": "nothing serves or sends commands over HTTP; the team writes a controller per command and a client",
+      "source": "cqrs-mono/workspaces/http/README.md, Tests"
+    },
+    {
+      "group": "What NestJS gives in CQRS",
+      "feature": "An event bus with several handlers per event",
+      "leyyo": "partial",
+      "leyyoNote": "not in `@leyyo/cqrs` on purpose: `localEvents` of `@leyyo/app-events` in the process, the outbox or a broker across services",
+      "nest": "exists",
+      "nestNote": "`EventBus.publish` / `publishAll`, `@EventsHandler` (@nestjs/cqrs 12.2.0)",
+      "source": "cqrs-mono/workspaces/base/README.md, Events"
+    },
+    {
+      "group": "What NestJS gives in CQRS",
+      "feature": "An aggregate root that collects events and publishes them on commit",
+      "leyyo": "absent",
+      "leyyoNote": "event sourcing is an open todo of common-mono",
+      "nest": "exists",
+      "nestNote": "`AggregateRoot` (`apply`, `commit`), `EventPublisher.mergeObjectContext` (@nestjs/cqrs 12.2.0)",
+      "source": "cqrs-mono/docs/design.md, 3. Decisions"
+    },
+    {
+      "group": "What NestJS gives in CQRS",
+      "feature": "A saga as an rxjs stream of events that returns commands",
+      "leyyo": "partial",
+      "leyyoNote": "no stream; `@leyyo/flow-saga` gives sagas with state, steps and compensation (see the flow map)",
+      "nest": "exists",
+      "nestNote": "`@Saga()`, `ofType` (@nestjs/cqrs 12.2.0)",
+      "source": "cqrs-mono/docs/design.md, 1. Goal and scope"
+    },
+    {
+      "group": "What NestJS gives in CQRS",
+      "feature": "A stream of the exceptions that event handlers and sagas did not handle",
+      "leyyo": "absent",
+      "leyyoNote": "a failing local listener is logged",
+      "nest": "exists",
+      "nestNote": "`UnhandledExceptionBus`, `rethrowUnhandled` (@nestjs/cqrs 12.2.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/cqrs/dist/unhandled-exception-bus.d.ts"
+    },
+    {
+      "group": "What NestJS gives in CQRS",
+      "feature": "A saga whose stream threw subscribes again with a growing delay",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`sagaErrorStrategy: 'resubscribe'` (@nestjs/cqrs 12.2.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/cqrs/dist/interfaces/cqrs-module-options.interface.d.ts"
+    },
+    {
+      "group": "What NestJS gives in CQRS",
+      "feature": "The command and query buses are observable streams any provider may subscribe to",
+      "leyyo": "absent",
+      "leyyoNote": "the calls are logged, counted and traced instead",
+      "nest": "exists",
+      "nestNote": "`ObservableBus` (@nestjs/cqrs 12.2.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/cqrs/dist/command-bus.d.ts"
+    },
+    {
+      "group": "What NestJS gives in CQRS",
+      "feature": "Request-scoped handlers get the request through an async context passed to the bus",
+      "leyyo": "partial",
+      "leyyoNote": "handlers are singletons; the call context (correlation id, user) is ambient, no request-scoped handler",
+      "nest": "exists",
+      "nestNote": "`execute(command, asyncContext)` (@nestjs/cqrs 12.2.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/cqrs/dist/command-bus.d.ts"
+    },
+    {
+      "group": "What NestJS gives in CQRS",
+      "feature": "One of two in-process event handlers throws: it is logged, the process stays up and the other handler runs",
+      "leyyo": "exists",
+      "leyyoNote": "with `@leyyo/app-events`",
+      "nest": "exists",
+      "nestNote": "measured equal (vs-nest-mono/workspaces/cqrs, A26)",
+      "source": "vs-nest-mono/workspaces/cqrs/README.md"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "feature": "A server-sent event stream from a route",
+    "leyyo": "exists",
+    "leyyoNote": "`@EventStream` on an `async *` method",
+    "nest": "exists",
+    "nestNote": "`@Sse()` returning an Observable",
+    "source": "workspaces/sse/README.md, What each side writes"
+  },
+  {
+    "feature": "The producer waits for its reader (backpressure), so a slow reader loses nothing",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/sse/README.md, nvl-t936, nvl-t937; Code, \"not possible with an observable\""
+  },
+  {
+    "feature": "A source that cannot be paused is bounded per reader",
+    "leyyo": "exists",
+    "leyyoNote": "`source: 'push'` on the route, 1 MiB by default",
+    "nest": "exists",
+    "nestNote": "always, 4M characters by default, `maxPendingDataLength`",
+    "source": "workspaces/sse/README.md, nvl-t942, nvl-t948"
+  },
+  {
+    "feature": "A reader that reads nothing is cut after a time",
+    "leyyo": "exists",
+    "leyyoNote": "`eventStreamWriteStallMs`, 5 s",
+    "nest": "absent",
+    "nestNote": "only by the amount that waits; under it a stalled reader is kept with no time limit",
+    "source": "workspaces/sse/README.md, nvl-t938, nvl-t944"
+  },
+  {
+    "feature": "Each event checked against its declared type",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/sse/README.md, Code, \"the type of an event\""
+  },
+  {
+    "feature": "The id, the event name and `retry:` of an event",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "server-mono/workspaces/base/README.md, @EventStream; @nestjs/common, MessageEvent"
+  },
+  {
+    "feature": "The head of the answer at once, and a keep-alive comment on a quiet feed",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the head at once; a keep-alive is the application's own event",
+    "source": "server-mono/workspaces/base/README.md (`: open`, `keepAliveMs` 15 s); workspaces/sse/README.md, nvl-t946"
+  },
+  {
+    "feature": "The producer stops when the reader leaves",
+    "leyyo": "partial",
+    "leyyoNote": "at once when its waits take `ctx.signal`; else at the end of its wait, with a warning",
+    "nest": "exists",
+    "nestNote": "an operator pipeline; a hand-made observable needs its teardown, and nothing warns without it",
+    "source": "workspaces/sse/README.md, nvl-t939, nvl-t940, nvl-t946"
+  },
+  {
+    "feature": "A signal for work before the stream exists",
+    "leyyo": "exists",
+    "leyyoNote": "`ctx.signal`",
+    "nest": "exists",
+    "nestNote": "`@SseSignal()`",
+    "source": "workspaces/sse/README.md, Not measured"
+  },
+  {
+    "feature": "A warning for a cut reader that names the route and the correlation id",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the amount and the limit; no route, no id",
+    "source": "workspaces/sse/README.md, What is logged"
+  },
+  {
+    "feature": "A warning for a producer that did not stop",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/sse/README.md, nvl-t940, nvl-t946"
+  },
+  {
+    "feature": "The same handler as NDJSON or as events, chosen by `Accept`",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "`@Sse()` answers events only; NDJSON is written on the response by hand",
+    "source": "server-mono/workspaces/base/README.md, streams"
+  },
+  {
+    "feature": "A failure inside the stream sent as an `event: error` with the public error",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "an error of the observable is sent as an `error` event with its message; not run here",
+    "source": "server-mono/workspaces/base/README.md, streams"
+  },
+  {
+    "feature": "Continuing after a reconnect from `Last-Event-ID`",
+    "leyyo": "partial",
+    "leyyoNote": "the id is sent; the handler reads the header and continues",
+    "nest": "partial",
+    "nestNote": "the same",
+    "source": "workspaces/sse/README.md, What silently breaks; Not measured"
+  }
+]

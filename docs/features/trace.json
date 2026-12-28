@@ -1,0 +1,114 @@
+[
+  {
+    "feature": "A failed request as one log line with every level of the cause chain and its stack",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`ConsoleLogger({ json: true })`; the default logger writes one record of 34 text lines",
+    "source": "workspaces/trace/README.md, What the log has, nvl-t484, nvl-t485, nvl-t493"
+  },
+  {
+    "feature": "The network fields of the root error (`code`, `errno`, `syscall`, `address`, `port`) in the line",
+    "leyyo": "exists",
+    "leyyoNote": "a fixed list; the other own properties of a foreign error stay out of the line",
+    "nest": "exists",
+    "nestNote": "every own property, as it is",
+    "source": "workspaces/trace/README.md, nvl-t485"
+  },
+  {
+    "feature": "The params of every error of the chain in the line, objects too",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the default text logger prints them; the JSON logger keeps only primitive own fields and drops an object",
+    "source": "workspaces/trace/README.md, nvl-t486, nvl-t493, nvl-t1130"
+  },
+  {
+    "feature": "The handler, the method and the route template of the failed request in its line",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "an interceptor and a filter of the team (91 lines in the sample); `nestjs-pino` logs the method and the URL, not the handler or the route",
+    "source": "workspaces/trace/README.md, Code, nvl-t487, nvl-t501"
+  },
+  {
+    "feature": "A correlation id per request: read from the caller or made, on every line, in the header and the body of the answer",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "`nestjs-pino` with a `genReqId` of 6 lines puts it on the lines and in a header (a counter without it); the body takes a filter; `nestjs-cls` carries it for a logger of the team",
+    "source": "workspaces/trace/README.md, nvl-t488, nvl-t489, nvl-t495, nvl-t499"
+  },
+  {
+    "feature": "An id from the caller checked before it is logged and answered",
+    "leyyo": "exists",
+    "leyyoNote": "an id that is not well-formed is replaced by a new one; no line says so",
+    "nest": "absent",
+    "nestNote": "the id functions of `nestjs-pino` and `nestjs-cls`, as their READMEs write them, take it as it is",
+    "source": "workspaces/trace/README.md, nvl-t500, nvl-t501, Findings 4"
+  },
+  {
+    "feature": "Every 5xx logged at `error`, whatever class the error has",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "an error that is no `HttpException` is logged; an `HttpException` of 500 or 503 with a cause is answered and not logged",
+    "source": "workspaces/trace/README.md, nvl-t492, nvl-t494"
+  },
+  {
+    "feature": "The body of a 500 says nothing of the failure",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "for an unknown error; an `InternalServerErrorException` answers the message the service wrote",
+    "source": "workspaces/trace/README.md, What the caller gets, nvl-t483, nvl-t492"
+  },
+  {
+    "feature": "A 5xx whose message is meant for the caller, by one option on the error",
+    "leyyo": "exists",
+    "leyyoNote": "`@ErrorDef({ isShown: true })`; hidden without it",
+    "nest": "exists",
+    "nestNote": "every `HttpException` shows its message",
+    "source": "workspaces/trace/README.md, nvl-t492"
+  },
+  {
+    "feature": "The name of the service in an error body only for a caller the service trusts",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the body names no service; the default answer carries `X-Powered-By: Express`",
+    "source": "workspaces/trace/README.md, What the caller gets, nvl-t483"
+  },
+  {
+    "feature": "Personal fields of the request masked in the error's params and in every line, by a mark on the DTO",
+    "leyyo": "exists",
+    "leyyoNote": "`@Pii()`",
+    "nest": "package",
+    "nestNote": "`redact` paths of `nestjs-pino`, one per place; a missing path is in clear, and the built-in loggers have no masking",
+    "source": "workspaces/trace/README.md, nvl-t486, nvl-t497, nvl-t499"
+  },
+  {
+    "feature": "The request itself in the line: URL with its query, headers, the caller's address",
+    "leyyo": "absent",
+    "leyyoNote": "by decision: they carry the token, cookies and personal data; the method, the route and the path without its query are written",
+    "nest": "package",
+    "nestNote": "`nestjs-pino` logs them with every line of a request; the built-in loggers do not",
+    "source": "workspaces/trace/README.md, Where NestJS is ahead or equal (The request in the line), nvl-t495"
+  },
+  {
+    "feature": "A stack of its own per error of the chain",
+    "leyyo": "partial",
+    "leyyoNote": "one stack with a `Caused by` section per level",
+    "nest": "exists",
+    "nestNote": "`json: true`",
+    "source": "workspaces/trace/README.md, Where NestJS is ahead or equal (A stack per error)"
+  },
+  {
+    "feature": "A wrapped error keeps its cause with one call, and a warning when it was forgotten",
+    "leyyo": "partial",
+    "leyyoNote": "`ErrorClass.from(e, params)`; nothing warns when it is left out",
+    "nest": "partial",
+    "nestNote": "`{ cause }` of the error; nothing warns when it is left out",
+    "source": "workspaces/trace/README.md, nvl-t491"
+  },
+  {
+    "feature": "One class per kind of error, with typed params and a status",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the `HttpException` classes by status; an application error with params is a class the team shapes",
+    "source": "common-mono/docs/use-cases.md, Errors as classes with params, causes and a public face; workspaces/trace/README.md, The failure"
+  }
+]

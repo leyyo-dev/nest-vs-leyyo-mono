@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ShopApps, type Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { ShopApps, type Framework } from '@leyyo/vs-nest-shared/testing';
 import { generator } from './generator.ts';
 
 /** How a command of a copy ended and what it printed, colours removed. */

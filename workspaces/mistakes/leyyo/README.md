@@ -49,13 +49,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-mistakes-leyyo
+# @leyyo/vs-nest-mistakes-leyyo
 
 Everyday mistakes: the Leyyo application of the topic: Leyyo on the `node:http` server, one entry point per mistake.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-mistakes-leyyo
-npm start -w @leyyo/nest-vs-leyyo-mistakes-leyyo   # dist/baseline.main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-mistakes-leyyo
+npm start -w @leyyo/vs-nest-mistakes-leyyo   # dist/baseline.main.js; PORT, 8040 by default
 node dist/duplicate-route.main.js                  # in this folder: any other entry point
 ```
 
@@ -84,9 +84,9 @@ The build copies the installed `@leyyo/core` into `dist/second-copy/plugin/node_
 `provider`, `wrong-target`, `conflict`, `second-copy`, `many.naive` and `many.fixed-conflict` stop
 on purpose; `env` stops without its two keys.
 
-The build runs `leyyo gen` first, so `src/assets/leyyo/types.json` is committed and copied to
+The build runs `leyyo extract` first, so `src/assets/leyyo/types.json` is committed and copied to
 `dist/assets/leyyo/`. The variant folders share one `Review` interface (`src/shop/review.ts`):
-declared in each of them, it was the shape `velo.shop.Review` four times, and `leyyo gen` refused
+declared in each of them, it was the shape `velo.shop.Review` four times, and `leyyo extract` refused
 the package with `leyyo.cli.gen.open`.
 
 The suite of the topic, `../suite`, runs it next to the other framework's application; the

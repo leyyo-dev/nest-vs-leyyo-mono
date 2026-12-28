@@ -1,0 +1,89 @@
+[
+  {
+    "feature": "The level of one named logger changed while the service runs",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/log-levels`",
+    "nest": "partial",
+    "nestNote": "`Logger.overrideLogger` sets the whole process; a level per context is a hand-written logger (58 lines in the sample)",
+    "source": "workspaces/live/README.md, Part A, nvl-t287, nvl-t288"
+  },
+  {
+    "feature": "One command reaches every process of a service, with no list of pods on the sender's side",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/app-hub`, over HTTP polling or a broker",
+    "nest": "absent",
+    "source": "workspaces/live/README.md, How each side is reached; nvl-1070 note, item 36"
+  },
+  {
+    "feature": "A change command is signed (Ed25519) and an unsigned one is dropped",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/live/README.md, nvl-t285; common-mono/docs/use-cases.md, A production hub never takes unsigned commands"
+  },
+  {
+    "feature": "A change is written to the log as an audit line before it applies",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/live/README.md, nvl-t283, nvl-t296"
+  },
+  {
+    "feature": "A process that starts later takes the current levels before it listens",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/live/README.md, nvl-t286"
+  },
+  {
+    "feature": "A config value changed while running, with listeners of the change",
+    "leyyo": "exists",
+    "leyyoNote": "`@OnConfigChange`",
+    "nest": "exists",
+    "nestNote": "`ConfigService#set` and `changes$` of `@nestjs/config`, in the process called",
+    "source": "workspaces/live/README.md, Part C, nvl-t296, nvl-t1097"
+  },
+  {
+    "feature": "A changed config value is checked against the key's rule before it applies",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/live/README.md, nvl-t297, nvl-t1097 (`500` set as it is)"
+  },
+  {
+    "feature": "A change is rolled back when a listener throws or does not end",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/live/README.md, nvl-t298, nvl-t299"
+  },
+  {
+    "feature": "Keys that may never change while running (`@Sealed()`), declared to the sender",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/live/README.md, nvl-t300"
+  },
+  {
+    "feature": "Each process reports the outcome of a config change (applied, refused, rolled back)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/live/README.md, Part C"
+  },
+  {
+    "feature": "Text files read again when they change",
+    "leyyo": "exists",
+    "leyyoNote": "`texts.watch()`",
+    "nest": "exists",
+    "nestNote": "`watch: true` of the JSON loader (`@nestjs/i18n`; the sample uses nestjs-i18n)",
+    "source": "workspaces/live/README.md, nvl-t294, nvl-t1141; @nestjs/i18n, json-loader-options.interface.d.ts"
+  },
+  {
+    "feature": "Texts read from a text server, and read again on a signed notice",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/i18n-http`, `@leyyo/i18n-webhook`",
+    "nest": "partial",
+    "nestNote": "a custom loader with `watch()` is the hook; the server client and the notice route are written by hand",
+    "source": "workspaces/live/README.md, How each side is reached, nvl-t290; @nestjs/i18n, I18nLoader.watch"
+  },
+  {
+    "feature": "A text change that cannot be read keeps the old texts, with one error line",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/live/README.md, nvl-t292, nvl-t294"
+  }
+]

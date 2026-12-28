@@ -61,7 +61,7 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-large-upload-nest
+# @leyyo/vs-nest-large-upload-nest
 
 Large uploads: the NestJS application of the topic: NestJS 12 on Express with `FileInterceptor`
 on multer, as the "File upload" page of its documentation shows it, with multer's memory storage
@@ -69,8 +69,8 @@ on multer, as the "File upload" page of its documentation shows it, with multer'
 that hands it the request, as the package's Express example mounts it.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-large-upload-nest
-npm start -w @leyyo/nest-vs-leyyo-large-upload-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-large-upload-nest
+npm start -w @leyyo/vs-nest-large-upload-nest   # dist/main.js; PORT, 7262 by default
 ```
 
 | Route                      | Where the file is while the request runs, and what checks it                  |

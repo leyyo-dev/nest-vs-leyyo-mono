@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-duplicate-stock-nest",
-  "version": "1.0.1",
+  "name": "@leyyo/vs-nest-duplicate-stock-nest",
+  "version": "1.0.2",
   "private": true,
   "description": "Two framework copies: the stock package of another team on @nestjs/common",
   "keywords": [
@@ -12,13 +12,13 @@
     "x-nj-component",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/duplicate/stock-nest"
   },
   "license": "ISC",
@@ -39,7 +39,7 @@
   },
   "exports": {
     ".": {
-      "@leyyo/nest-vs-leyyo-mono": "./src/index.ts",
+      "@leyyo/vs-nest-mono": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }

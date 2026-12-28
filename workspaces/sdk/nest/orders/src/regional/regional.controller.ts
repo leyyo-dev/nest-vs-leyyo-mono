@@ -4,7 +4,7 @@ import {
   ReserveDto,
   type Reservation,
   type Stock,
-} from '@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk';
+} from '@leyyo/vs-nest-sdk-nest-inventory-sdk';
 
 /** A regional inventory: it serves the same routes and asks the central inventory, catching nothing. */
 @Controller('inventory')

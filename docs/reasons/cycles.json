@@ -1,0 +1,69 @@
+{
+  "cycles-first-written": {
+    "kind": "same",
+    "dominatedBy": "node",
+    "why": "Node.js stops while it loads the files of an import cycle, before either framework runs any code: a decorator argument (Leyyo) or the emitted constructor types (NestJS) read a class that is not defined yet. Neither framework adds a word, so the row says nothing about them.",
+    "verdict": "equal",
+    "source": "workspaces/cycles/README.md, Case 1 to 3; Equal; nvl-t89, nvl-t93, nvl-t95"
+  },
+  "cycles-fix-load-order": {
+    "kind": "same",
+    "why": "A fix on one side of an import cycle holds for one load order, on any framework. The row sets Leyyo's smallest fix (one `lazyRef`) against the fix NestJS documents (`forwardRef()` and `WrapperType<T>` on both sides). Leyyo's fix on both sides holds in both load orders too, and its cycle error names that form; `forwardRef()` on one side only was not run on NestJS.",
+    "sameWork": "the fix on both sides: answers in both load orders on both; Leyyo 2 files, +4 −4 vs NestJS 2 files, +12 −4, and the type",
+    "sameWorkAhead": "equal",
+    "verdict": "equal",
+    "verdictWhy": "The row compares a one-sided fix with a two-sided one; with the fix on both sides both hold, and Leyyo's is the smaller.",
+    "source": "workspaces/cycles/README.md, After a move; Not measured; nvl-t91"
+  },
+  "cycles-commonjs-build": {
+    "kind": "nest-design",
+    "why": "On a CommonJS build an import cycle hands NestJS an `undefined` class instead of stopping the load, so NestJS starts and explains the cycle itself, for modules with `forwardRef()` and the scope. Leyyo builds ES modules only, where Node.js stops first and no framework can speak; on ES modules NestJS shows the same bare `ReferenceError`.",
+    "sameWork": "on ES modules: the same `ReferenceError` on both",
+    "sameWorkAhead": "equal",
+    "verdict": "nest",
+    "source": "workspaces/cycles/README.md, Case 1, Case 4; NestJS ahead; nvl-t92, nvl-t97, nvl-t98"
+  },
+  "cycles-fix-size": {
+    "kind": "design",
+    "why": "Leyyo injects through an accessor whose key is given to the decorator, so one `lazyRef(() => X)` in the file that loads first breaks the cycle. NestJS injects through constructor parameters whose types the compiler emits, so each side needs `forwardRef()` and a `WrapperType<T>` that keeps the class out of the emitted metadata. As first written NestJS is shorter in cases 1 to 3 (a constructor parameter is one line, an accessor two).",
+    "verdict": "leyyo",
+    "source": "workspaces/cycles/README.md, Case 1; Code; nvl-t90; common-mono/docs/use-cases.md, Dependency injection without string tokens or `forwardRef`"
+  },
+  "cycles-module-cycle": {
+    "kind": "design",
+    "why": "Leyyo has no modules: nothing declares who may use whom, so two modules cannot import each other. NestJS needs `forwardRef()` on both `imports`.",
+    "verdict": "leyyo",
+    "source": "workspaces/cycles/README.md, Case 4; nvl-t98"
+  },
+  "cycles-container-found": {
+    "kind": "same",
+    "why": "Both fail the start. NestJS creates every provider at the start and meets the cycle; Leyyo creates a service on first use and finds the cycle at the start from the `inject()` reads that `leyyo extract` recorded, without creating anything.",
+    "verdict": "equal",
+    "source": "workspaces/cycles/README.md, Case 5; Equal; nvl-t100"
+  },
+  "cycles-container-no-records": {
+    "kind": "nest-design",
+    "why": "NestJS creates every provider at the start, so it needs nothing else to meet the cycle. Leyyo creates a class on first use and reads `inject()` cycles from the generated `types.json`; a build without it is refused in production, and on a developer machine it starts with a warning and answers 500 from the first request, with the chain in the log. Two classes of one name without an `@Fqn` get no start check either; only `leyyo extract` warns.",
+    "protects": "A production start without the generated records is refused (`leyyo.core.di.records.missing`) unless a reason is given and logged; without that refusal a cycle would ship unnoticed and fail at the first request.",
+    "verdict": "nest",
+    "source": "workspaces/cycles/README.md, Case 5; NestJS ahead; nvl-t101"
+  },
+  "cycles-container-fix": {
+    "kind": "same",
+    "why": "Each error names a fix that runs when typed where it says: the accessor in `OrdersService` on Leyyo, `forwardRef()` on both sides on NestJS.",
+    "verdict": "equal",
+    "source": "workspaces/cycles/README.md, Case 5; Equal; nvl-t100, nvl-t102"
+  },
+  "cycles-error-chain": {
+    "kind": "design",
+    "why": "Leyyo's cycle error is a developer error with the whole chain, the file and line of the `inject()`, a hint and a fix written with the application's class names; for factories it says which dep to drop. NestJS names one of the classes and `forwardRef()`, and for factories only that they are not supported.",
+    "verdict": "leyyo",
+    "source": "workspaces/cycles/README.md, Case 5, Case 6; nvl-t100, nvl-t103"
+  },
+  "cycles-async-factories": {
+    "kind": "same",
+    "why": "Both find the cycle of the two factories before any runs and fail the start. What each message says is the row cycles-error-chain.",
+    "verdict": "equal",
+    "source": "workspaces/cycles/README.md, Case 6; nvl-t103"
+  }
+}

@@ -1,7 +1,8 @@
 import { AUTH_CLAIMS, defineCheck, ForbiddenError } from '@leyyo/core';
+import { FQN } from './leyyo/namespace.ts';
 
 const staffOnlyDef = defineCheck({
-  fqn: 'velo.shop.StaffOnly',
+  fqn: FQN.of('StaffOnly'),
   contexts: ['http'],
   failure: ForbiddenError,
 });

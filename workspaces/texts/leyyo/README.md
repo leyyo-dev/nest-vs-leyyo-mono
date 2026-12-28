@@ -50,15 +50,15 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-texts-leyyo
+# @leyyo/vs-nest-texts-leyyo
 
 Texts in the caller's language: the Leyyo application of the topic: Leyyo on the `node:http`
 server, the texts of `src/assets/i18n/{en,tr}.json` read by `@leyyo/common-i18n`, the language
 of each call from `Accept-Language` by `@leyyo/caller-language`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-texts-leyyo
-npm start -w @leyyo/nest-vs-leyyo-texts-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-texts-leyyo
+npm start -w @leyyo/vs-nest-texts-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                                    |

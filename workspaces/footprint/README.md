@@ -30,7 +30,7 @@ in `~/.npmrc`) and npmjs for the rest. Nothing of the repository is changed.
    the newest `@leyyo` packages of the Leyyo registry. NestJS: `npx @nestjs/cli@12 new hello-nest
 --package-manager npm --skip-git --skip-install`, the newest 12.x of the CLI and the defaults of
    `nest new` (it adds `@nestjs/observe` and its instrument since 12.x; kept, as generated).
-2. **Install and build** each the same way: `npm install`, then its own `npm run build` (`leyyo gen`
+2. **Install and build** each the same way: `npm install`, then its own `npm run build` (`leyyo extract`
    and `tsc` with the manifest for Leyyo, `nest build` for NestJS).
 3. **Production copy.** `package.json`, `package-lock.json` and `dist/` go into a folder of their
    own and get `npm ci --omit=dev`: the runtime install of a production image.

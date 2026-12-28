@@ -1,7 +1,7 @@
 import { container, Fqn, Isolated, Lazy } from '@leyyo/core';
 import { BaseScheduler, Scheduler } from '@leyyo/scheduler';
 import { AdminService } from '../areas/admin.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /**
  * Every Monday at 03:00: the export of the bikes, as an isolated job (`@Lazy() @Isolated()`):

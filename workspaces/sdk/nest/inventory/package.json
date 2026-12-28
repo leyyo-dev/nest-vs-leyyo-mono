@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-sdk-nest-inventory",
-  "version": "1.0.1",
+  "name": "@leyyo/vs-nest-sdk-nest-inventory",
+  "version": "1.0.2",
   "private": true,
   "description": "The NestJS inventory service of the Velo bike shop: it serves what its shared library describes, in four versions, hand-written and on nestia, and generates the nestia SDK",
   "keywords": [
@@ -13,13 +13,13 @@
     "x-nest-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/sdk/nest/inventory"
   },
   "license": "ISC",
@@ -38,8 +38,8 @@
     "x:nestia": "node -e \"require('node:fs').mkdirSync('src/assets/nestia/sdk',{recursive:true})\" && nestia-sdk sdk --config src/assets/nestia/nestia.config.ts --project tsconfig.nestia.json && ttsc -p tsconfig.nestia.json && node -e \"require('node:fs').copyFileSync('src/assets/nestia/package.json','dist/nestia/package.json')\" && npm run x:nestia --prefix ../inventory-sdk"
   },
   "dependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*",
-    "@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk": "*",
+    "@leyyo/vs-nest-shared": "*",
+    "@leyyo/vs-nest-sdk-nest-inventory-sdk": "*",
     "@nestia/core": "^14.4.0",
     "@nestia/sdk": "^14.4.0",
     "@nestjs/common": "^12.7.6",

@@ -9,7 +9,7 @@ import {
   type Reserve,
   type Sku,
   type Stock,
-} from '@leyyo/nest-vs-leyyo-sdk-leyyo-inventory-sdk/added';
+} from '@leyyo/vs-nest-sdk-leyyo-inventory-sdk/added';
 import { StockBook } from '../../stock/stock-book.service.ts';
 
 /** Serves the contract of the inventory service, after the stock answer gained `warehouse`. */

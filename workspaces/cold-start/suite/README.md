@@ -49,7 +49,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-cold-start
+# @leyyo/vs-nest-cold-start
 
 Cold start, NestJS next to Leyyo: the suite builds both applications (tsc and the esbuild
 bundles), copies them out of the repository as they are deployed (`../commands/deploy.cjs`, into
@@ -59,8 +59,8 @@ starts each of the twelve rows from there, one process per row, with the module 
 and writes and ceilings of the heap; it measures no time.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-cold-start
-NVL_COLD_START_FULL=1 npm test -w @leyyo/nest-vs-leyyo-cold-start   # also the quick run of ../commands/measure.cjs
+npm test -w @leyyo/vs-nest-cold-start
+NVL_COLD_START_FULL=1 npm test -w @leyyo/vs-nest-cold-start   # also the quick run of ../commands/measure.cjs
 ```
 
 Test ids nvl-t839 to nvl-t854. The results are in `../README.md`.

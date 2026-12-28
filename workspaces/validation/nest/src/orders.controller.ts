@@ -1,5 +1,5 @@
 import { Body, Controller, Post } from '@nestjs/common';
-import type { OrderRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { OrderRecord } from '@leyyo/vs-nest-shared';
 import { NewOrderDto } from './order.dto.ts';
 import { ShopStore } from './shop-store.ts';
 

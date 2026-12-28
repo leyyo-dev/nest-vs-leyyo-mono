@@ -50,13 +50,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-idempotency-nest
+# @leyyo/vs-nest-idempotency-nest
 
 Idempotency: the NestJS applications of the topic: the charges of the Velo web shop as a NestJS 12 application, each route idempotent by the `Idempotency-Key` header, with `@nestjs/idempotency` and with an interceptor written by hand.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-idempotency-nest
-npm start -w @leyyo/nest-vs-leyyo-idempotency-nest   # dist/main.js; PORT 7262 by default
+npm run build -w @leyyo/vs-nest-idempotency-nest
+npm start -w @leyyo/vs-nest-idempotency-nest   # dist/main.js; PORT 7262 by default
 node dist/hand.main.js                               # in this folder: any other variant
 ```
 

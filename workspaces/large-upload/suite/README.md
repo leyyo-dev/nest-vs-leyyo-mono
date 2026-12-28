@@ -54,7 +54,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-large-upload
+# @leyyo/vs-nest-large-upload
 
 Large uploads, NestJS next to Leyyo: the suite builds both applications, starts each with
 folders of its own in a folder `nvl-large-upload-*` of the temp folder of the system (removed
@@ -65,7 +65,7 @@ folders and the memory of the process while the upload stands, or leave. It stop
 starts when the temp folder has less than 2 GiB free.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-large-upload
+npm test -w @leyyo/vs-nest-large-upload
 ```
 
 Test ids nvl-t871 to nvl-t886, and nvl-t983 to nvl-t986 for the restart of the process (the

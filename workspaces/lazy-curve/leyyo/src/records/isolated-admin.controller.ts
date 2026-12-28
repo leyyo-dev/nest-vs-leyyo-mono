@@ -3,7 +3,7 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import type { AdminTask } from '../isolated/admin.task.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The admin task, run in a worker of its own on every call; the main thread never imports it. */
 const adminTask = isolated.entry<AdminTask>(

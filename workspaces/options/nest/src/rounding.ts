@@ -1,9 +1,9 @@
 import { Controller, Get, Module, Param } from '@nestjs/common';
-import { RoundedPrices, RoundingModule } from '@leyyo/nest-vs-leyyo-options-prices-nest';
+import { RoundedPrices, RoundingModule } from '@leyyo/vs-nest-options-prices-nest';
 
 /** `GET /rounded/:model`. */
 @Controller()
-export class RoundedController {
+class RoundedController {
   constructor(private readonly _prices: RoundedPrices) {}
 
   /** The rounded price of a model. */

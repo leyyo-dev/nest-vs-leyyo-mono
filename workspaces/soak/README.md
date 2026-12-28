@@ -8,7 +8,7 @@ application at a time and samples its RSS and its heap from outside every five s
 forced collection; a suite asserts the short facts that do not depend on the clock.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-soak                         # nvl-t951 to nvl-t966, about 25 s
+npm test -w @leyyo/vs-nest-soak                         # nvl-t951 to nvl-t966, about 25 s
 node workspaces/soak/commands/measure.cjs --quick             # about 20 s per row: does it work?
 node workspaces/soak/commands/measure.cjs                     # the real run: about 3 h 5 min
 node workspaces/soak/commands/measure.cjs --rows all          # with the equipped rows: about 5 h 8 min

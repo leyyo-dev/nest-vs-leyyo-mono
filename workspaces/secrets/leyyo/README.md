@@ -49,13 +49,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-secrets-leyyo
+# @leyyo/vs-nest-secrets-leyyo
 
 Personal data and secrets: the Leyyo application of the topic: Leyyo on the `node:http` server, one entry point per part.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-secrets-leyyo
-npm start -w @leyyo/nest-vs-leyyo-secrets-leyyo   # dist/pii.main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-secrets-leyyo
+npm start -w @leyyo/vs-nest-secrets-leyyo   # dist/pii.main.js; PORT, 8040 by default
 STORE_DB_PASSWORD='Foobar123!!' STORE_API_KEY='Foobar123!!-key' node dist/env.main.js   # in this folder
 ```
 

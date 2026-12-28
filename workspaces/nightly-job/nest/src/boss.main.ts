@@ -2,7 +2,7 @@
 // same PostgreSQL; no `@nestjs/schedule`.
 import { Module } from '@nestjs/common';
 import { PgBossModule } from '@wavezync/nestjs-pgboss';
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { BossReportJob } from './boss-report.job.ts';
 import { DATABASE } from './database.ts';
 import { DatabaseModule } from './database.module.ts';

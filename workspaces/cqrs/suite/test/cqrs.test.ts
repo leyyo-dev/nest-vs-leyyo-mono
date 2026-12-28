@@ -3,7 +3,7 @@
 // and logs it; the other handler runs. Leyyo's local events (`@leyyo/app-events`) do the same.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { until, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 const SETUP_TIMEOUT_MS = 60_000;

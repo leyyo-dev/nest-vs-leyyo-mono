@@ -13,7 +13,7 @@ in-memory store (`src/shop/shop-store.ts`, the same file on both sides); there i
 | `@dataui/crud`         | its fork, 5.3.4 of April 2024, the last release of the fork                                                        |
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-rules
+npm test -w @leyyo/vs-nest-rules
 ```
 
 It needs no container.
@@ -23,7 +23,7 @@ Tested (2026-12-04): Node.js 26.12.1; `@nestjs/core` and `@nestjs/common` 12.6.3
 0.5.1, `@nestjsx/crud` 5.0.0-alpha.3, `@dataui/crud` 5.3.4; `@leyyo/core` 2.0.165, `@leyyo/server`
 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.31,
 `@leyyo/doc-openapi` 2.0.30. nvl-t134 and nvl-t137 ran again on 2026-12-25 with `@leyyo/core`
-2.0.295 and `@leyyo/doc-openapi` 2.0.44 (the Leyyo build running `leyyo gen` first); what changed
+2.0.295 and `@leyyo/doc-openapi` 2.0.44 (the Leyyo build running `leyyo extract` first); what changed
 says so.
 
 `defineRule`, `rules` and `IgnoreRules` are exports of `@leyyo/core` with JSDoc; the README of
@@ -164,7 +164,7 @@ same wrong field names only that field (nvl-t126).
 
 Both bases throw one error from one place, so the three entities cannot differ. Up to
 `@leyyo/core` 2.0.164 the two Leyyo bodies above also carried
-`"services": ["nest-vs-leyyo-rules-leyyo"]`; since 2.0.165 a plain HTTP caller, who is outside the
+`"services": ["vs-nest-rules-leyyo"]`; since 2.0.165 a plain HTTP caller, who is outside the
 platform by default, does not get the field (nvl-t126, nvl-t128).
 
 ### Output (nvl-t127)
@@ -214,7 +214,7 @@ rule, no scenario):
 
 ```text
 leyyo.core.handler.untyped-output: The output of BikesController.remove is unknown; nothing would whitelist it
-fix: Run leyyo gen so types.json records the return type of BikesController.remove, or add @Output(SomeDto), or @RawOutput() ...
+fix: Run leyyo extract so types.json records the return type of BikesController.remove, or add @Output(SomeDto), or @RawOutput() ...
 ```
 
 ### A partial body (nvl-t136, nvl-t137)
@@ -416,6 +416,6 @@ its two routes with their DTOs (nvl-t135). Up to 2.0.109 the three had `"routes"
 - The rule with its `PATCH` typed by a DTO class per entity instead of `Partial<New...> & Id`, now
   that a DTO class carries only what was sent (nvl-t136); it would also put the fields of the
   `PATCH` body into the API document (nvl-t137).
-- `leyyo gen` / `leyyo fill` on a rule's class, and the editor checks of `@leyyo/server` for a
+- `leyyo extract` / `leyyo fill` on a rule's class, and the editor checks of `@leyyo/server` for a
   controller whose base is a call (its README says such a base is not checked).
 - Timings of any kind.

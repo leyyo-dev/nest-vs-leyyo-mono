@@ -41,7 +41,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-secrets
+# @leyyo/vs-nest-secrets
 
 Personal data and secrets, NestJS next to Leyyo: where a personal field and a secret of the environment show up, per place.
 
@@ -51,7 +51,7 @@ row one after the other, and assert what the process wrote after each request an
 answered.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-secrets
+npm test -w @leyyo/vs-nest-secrets
 ```
 
 It needs no container.

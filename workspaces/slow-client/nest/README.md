@@ -46,7 +46,7 @@
 <!-- banner:end -->
 <!-- prettier-ignore-end -->
 
-# @leyyo/nest-vs-leyyo-slow-client-nest
+# @leyyo/vs-nest-slow-client-nest
 
 🟩 leyyo
 🟩 velo
@@ -58,7 +58,7 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-slow-client-nest
+# @leyyo/vs-nest-slow-client-nest
 
 A slow client: the NestJS application of the topic: NestJS 12 on the Express adapter, its
 default (`dist/main.js`), and on the Fastify adapter (`dist/fastify.main.js`), each as the
@@ -66,8 +66,8 @@ documentation sets it up, and each with tightened time limits (`dist/tight.main.
 `dist/tight-fastify.main.js`).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-slow-client-nest
-npm start -w @leyyo/nest-vs-leyyo-slow-client-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-slow-client-nest
+npm start -w @leyyo/vs-nest-slow-client-nest   # dist/main.js; PORT, 7262 by default
 ```
 
 | Route                | What it answers                                                             |

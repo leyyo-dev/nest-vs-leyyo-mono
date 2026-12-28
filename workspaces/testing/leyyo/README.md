@@ -51,16 +51,16 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-testing-leyyo
+# @leyyo/vs-nest-testing-leyyo
 
 Tests a team writes: the Leyyo application of the topic and its own unit and e2e tests. The shop
 confirms an order (`POST /orders/:id/confirm`, a manager only); `OrderService` has three
 dependencies: `OrderRepository`, `MailSender` and `Clock`.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-testing-leyyo    # the team's tests: test/*.test.ts
-npm run build -w @leyyo/nest-vs-leyyo-testing-leyyo
-npm start -w @leyyo/nest-vs-leyyo-testing-leyyo   # dist/main.js; PORT, SECURITY_JWT_SECRET
+npm test -w @leyyo/vs-nest-testing-leyyo    # the team's tests: test/*.test.ts
+npm run build -w @leyyo/vs-nest-testing-leyyo
+npm start -w @leyyo/vs-nest-testing-leyyo   # dist/main.js; PORT, SECURITY_JWT_SECRET
 npx vitest run -c vitest.variants.config.ts       # in this folder: the observations
 ```
 

@@ -1,6 +1,6 @@
 import { config } from '@leyyo/core';
 import { Remote } from '@leyyo/http';
-import { InventoryApi } from '@leyyo/nest-vs-leyyo-sdk-leyyo-inventory-sdk';
+import { InventoryApi } from '@leyyo/vs-nest-sdk-leyyo-inventory-sdk';
 import { UpstreamConfig } from './upstream.config.ts';
 
 /** Calls the central inventory through the SDK. */

@@ -31,7 +31,7 @@
     // Inside the monorepo, packages resolve to their source without a build (condition in package.json
     // exports). Each Leyyo monorepo has its own condition: packages of another one come from the
     // registry and must resolve to their dist/.
-    "customConditions": ["@leyyo/nest-vs-leyyo-mono"],
+    "customConditions": ["@leyyo/vs-nest-mono"],
     "noEmit": true
   }
 }

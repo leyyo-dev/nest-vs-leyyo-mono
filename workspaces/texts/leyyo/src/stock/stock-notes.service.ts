@@ -1,9 +1,10 @@
 import { callLanguage, Injectable } from '@leyyo/core';
-import { texts } from '@leyyo/common-i18n';
+import { i18n } from '@leyyo/common-i18n';
 import type { StockLine } from './stock.ts';
+import { FQN } from '../shop/namespace.ts';
 
 /** The root of the shop's own texts about its stock in `assets/i18n`. */
-const ROOT = 'velo.shop.StockNote';
+const ROOT = FQN.of('StockNote');
 
 /** What a caller reads about a bike, each text in the language of the call. */
 export interface StockNote {
@@ -15,7 +16,7 @@ export interface StockNote {
 }
 
 /**
- * Writes the texts about a bike. Nobody hands it the language: `texts.show` and `callLanguage`
+ * Writes the texts about a bike. Nobody hands it the language: `i18n.show` and `callLanguage`
  * read the language of the running call. `show` is the read of a text for a person: a text no
  * language of the chain has is that of the default language, with a warning (since
  * `@leyyo/common-i18n` 2.0.63; `find` would give `undefined`, nvl-1033).
@@ -29,10 +30,10 @@ export class StockNotes {
     const day = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
     return {
       locale,
-      left: texts.show(ROOT, 'left', { params: { count: line.available } }),
-      price: texts.show(ROOT, 'price', { params: { price: price.format(line.price) } }),
-      restock: texts.show(ROOT, 'restock', { params: { day: day.format(line.restockOn) } }),
-      delivery: texts.show(ROOT, 'delivery'),
+      left: i18n.show(ROOT, 'left', { params: { count: line.available } }),
+      price: i18n.show(ROOT, 'price', { params: { price: price.format(line.price) } }),
+      restock: i18n.show(ROOT, 'restock', { params: { day: day.format(line.restockOn) } }),
+      delivery: i18n.show(ROOT, 'delivery'),
     };
   }
 }

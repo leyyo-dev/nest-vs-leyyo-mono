@@ -40,15 +40,15 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-sse-nest
+# @leyyo/vs-nest-sse-nest
 
 Server-sent events with a slow reader: the NestJS application of the topic. NestJS 12 on Express
 (`dist/main.js`) and on the Fastify adapter (`dist/fastify.main.js`); the stock feed is an
 `@Sse()` route whose handler returns an observable, as the documentation writes it.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-sse-nest
-npm start -w @leyyo/nest-vs-leyyo-sse-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-sse-nest
+npm start -w @leyyo/vs-nest-sse-nest   # dist/main.js; PORT, 7262 by default
 node dist/fastify.main.js                    # in this folder: the Fastify adapter
 ```
 

@@ -8,8 +8,8 @@ import { get, post, runOf, SECRET, TEST_TIMEOUT_MS, todoFile, type RunOptions } 
 const LOCAL = { IS_LOCAL: 'true' };
 
 /**
- * The warning of a start without the records of `leyyo gen`. The build of the application of this
- * topic runs `leyyo gen` (since 2026-12-25), so no entry point has it.
+ * The warning of a start without the records of `leyyo extract`. The build of the application of this
+ * topic runs `leyyo extract` (since 2026-12-25), so no entry point has it.
  */
 const NO_RECORDS = 'leyyo.core.di.records.missing';
 
@@ -58,7 +58,7 @@ const NEST_RUNS: readonly (readonly [entry: string, options: RunOptions])[] = [
 
 describe('on a developer machine', () => {
   test(
-    '[nvl-t121] IS_LOCAL=true: Leyyo writes the error as a text block with its key and where, hint, fix and docs lines, and no warning of missing records, as built with leyyo gen; NestJS writes what it writes everywhere',
+    '[nvl-t121] IS_LOCAL=true: Leyyo writes the error as a text block with its key and where, hint, fix and docs lines, and no warning of missing records, as built with leyyo extract; NestJS writes what it writes everywhere',
     async () => {
       const leyyo = await runOf('leyyo', 'provider.main', { env: LOCAL });
       const nest = await runOf('nest', 'provider.main', { env: LOCAL });
@@ -72,7 +72,7 @@ describe('on a developer machine', () => {
         );
       assert.notEqual(block, null, leyyo.output);
       assert.equal(block?.[1], block?.[2]);
-      // Built with `leyyo gen`, the start has no warning of missing records before it.
+      // Built with `leyyo extract`, the start has no warning of missing records before it.
       assert.equal(leyyo.output.includes(NO_RECORDS), false);
       assert.doesNotMatch(leyyo.output, /\n {4}why: /);
       assert.doesNotMatch(leyyo.output, /^\{/m);
@@ -88,7 +88,7 @@ describe('on a developer machine', () => {
   );
 
   test(
-    '[nvl-t122] .TODO.md: Leyyo writes the missing provider, the route declared twice (one entry) and both circular answers to it, and nothing for the six other mistakes, nor a warning of missing records, as built with leyyo gen; NestJS writes no such file',
+    '[nvl-t122] .TODO.md: Leyyo writes the missing provider, the route declared twice (one entry) and both circular answers to it, and nothing for the six other mistakes, nor a warning of missing records, as built with leyyo extract; NestJS writes no such file',
     async () => {
       const written: Record<string, readonly string[]> = {};
       let entryOfDuplicate = '';

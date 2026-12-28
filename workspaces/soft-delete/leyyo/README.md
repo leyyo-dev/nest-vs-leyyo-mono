@@ -58,15 +58,15 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-soft-delete-leyyo
+# @leyyo/vs-nest-soft-delete-leyyo
 
 Soft delete and restore: the Leyyo application of the topic: Leyyo on the `node:http` server, the
 bikes and rentals as entities of `@leyyo/entity` in PostgreSQL (`@leyyo/record-postgres`), served
 by the standard routes of `@leyyo/entity-http`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-soft-delete-leyyo
-npm start -w @leyyo/nest-vs-leyyo-soft-delete-leyyo   # dist/main.js; PORT, 8040 by default; SQL_POSTGRES_*
+npm run build -w @leyyo/vs-nest-soft-delete-leyyo
+npm start -w @leyyo/vs-nest-soft-delete-leyyo   # dist/main.js; PORT, 8040 by default; SQL_POSTGRES_*
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                                                                      |

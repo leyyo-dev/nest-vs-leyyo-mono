@@ -1,0 +1,258 @@
+{
+  "area": "Text",
+  "summary": "Slugs and text cases: wrappers of well-known libraries that add Turkish-aware slugs, named cases with aliases, and the pipes and validators of DTO fields.",
+  "features": [
+    {
+      "group": "Slugs",
+      "feature": "A text is turned into a URL slug (`Hello World!` to `hello-world`)",
+      "leyyo": "exists",
+      "leyyoNote": "`slug.create(text)`",
+      "nest": "package",
+      "nestNote": "`slugify` or `@sindresorhus/slugify`, installed per service (text-mono/docs/use-cases.md, text-u3)",
+      "source": "text-mono/workspaces/slug/README.md"
+    },
+    {
+      "group": "Slugs",
+      "feature": "The options of the slug library pass through unchanged (separator, lowercase, custom replacements, ...)",
+      "leyyo": "exists",
+      "leyyoNote": "`slug.create(text, { separator: '_' })`",
+      "nest": "package",
+      "nestNote": "the library itself",
+      "source": "text-mono/workspaces/slug/README.md"
+    },
+    {
+      "group": "Slugs",
+      "feature": "Turkish letters in a slug are written the Turkish way (`ölçü` to `olcu`, `İstanbul` to `istanbul`), not by German rules (`ü` to `ue`)",
+      "leyyo": "exists",
+      "leyyoNote": "default of `slug.create`",
+      "nest": "absent",
+      "nestNote": "`@sindresorhus/slugify` follows German rules and `locale: 'tr'` drops `İ` and `I`; a replacement table per service (text-mono/docs/use-cases.md, text-u3)",
+      "source": "text-mono/workspaces/slug/README.md"
+    },
+    {
+      "group": "Slugs",
+      "feature": "Currency symbols and signs in a slug become words (`€` to `euro`, `$` to `dollar`, `₺` to `lira`, `%` to `percent`, `+` to `plus`, `@` to `at`) instead of being dropped or cut to one letter",
+      "leyyo": "exists",
+      "leyyoNote": "default of `slug.create`",
+      "nest": "absent",
+      "nestNote": "the library drops them or keeps one letter (`€` to `e`)",
+      "source": "text-mono/workspaces/slug/README.md"
+    },
+    {
+      "group": "Slugs",
+      "feature": "Replacements of the application add to the built-in ones and win over them (German slugs)",
+      "leyyo": "exists",
+      "leyyoNote": "`customReplacements: [['ü', 'ue'], ['ö', 'oe']]`",
+      "nest": "package",
+      "nestNote": "`customReplacements` of the library",
+      "source": "text-mono/workspaces/slug/README.md"
+    },
+    {
+      "group": "Slugs",
+      "feature": "A value is checked to be a slug of the default shape",
+      "leyyo": "exists",
+      "leyyoNote": "`slug.is(value)`",
+      "nest": "absent",
+      "nestNote": "the installed class-validator has no slug check; a hand-written regular expression",
+      "source": "text-mono/workspaces/slug/README.md"
+    },
+    {
+      "group": "Slugs",
+      "feature": "A DTO field is turned into its slug before validation, by a decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`@ToSlug(options?)`, a `beforeValidate` pipe",
+      "nest": "partial",
+      "nestNote": "a hand-written `@Transform` of class-transformer calling the slug library. class-validator and class-transformer are what the NestJS docs use with `ValidationPipe`; text-mono/docs/use-cases.md",
+      "source": "text-mono/workspaces/slug/README.md"
+    },
+    {
+      "group": "Slugs",
+      "feature": "A DTO field is validated to be a slug, by a decorator with a ready message",
+      "leyyo": "exists",
+      "leyyoNote": "`@IsSlug()`, rule `leyyo.text.IsSlug`, `Must be a slug`",
+      "nest": "partial",
+      "nestNote": "`@Matches(regex)` of class-validator, the pattern written by hand (text-mono/docs/use-cases.md, text-u3)",
+      "source": "text-mono/workspaces/slug/README.md"
+    },
+    {
+      "group": "Slugs",
+      "feature": "The slug validator gives its pattern to JSON Schema, so API documents show the shape of the field",
+      "leyyo": "exists",
+      "leyyoNote": "`pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'` as the `json-schema` property",
+      "nest": "partial",
+      "nestNote": "`@ApiProperty({ pattern })` written by hand next to the validator",
+      "source": "text-mono/workspaces/slug/README.md"
+    },
+    {
+      "group": "Slugs",
+      "feature": "Slugs with a counter for repeated texts (`foo`, `foo-2`)",
+      "leyyo": "exists",
+      "leyyoNote": "`slugifyWithCounter`, re-exported",
+      "nest": "package",
+      "nestNote": "`@sindresorhus/slugify`",
+      "source": "text-mono/workspaces/slug/README.md"
+    },
+    {
+      "group": "Slugs",
+      "feature": "The slug library is installed once by the platform package and re-exported, so every service produces the same slug",
+      "leyyo": "exists",
+      "leyyoNote": "`slugify`, `slugifyWithCounter` from `@leyyo/text-slug`",
+      "nest": "absent",
+      "nestNote": "each service installs its own version (text-mono/docs/use-cases.md, text-u5)",
+      "source": "text-mono/docs/use-cases.md, text-u5"
+    },
+    {
+      "group": "Text cases",
+      "feature": "A text is converted into a named case",
+      "leyyo": "exists",
+      "leyyoNote": "`textCase.to(text, type, options?)`",
+      "nest": "package",
+      "nestNote": "`change-case`",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "Fourteen named cases as one type: camel, pascal, snake, const, kebab, cobol, train, ada, title, sentence, regular, dot, colon, path",
+      "leyyo": "exists",
+      "leyyoNote": "`CaseType`, `CaseTypeItems` of `@leyyo/rule-types`",
+      "nest": "partial",
+      "nestNote": "`change-case` has a function per case; no shared type or list of the names",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "COBOL case (`FOO-BAR`) and colon case (`foo:bar`), which the library has no function for",
+      "leyyo": "exists",
+      "leyyoNote": "`cobol`, `colon`",
+      "nest": "absent",
+      "nestNote": "written with `noCase`/`constantCase` and a delimiter by hand",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "Aliases of case names are accepted wherever a case is (`dash`, `underscore`, `screaming`, `header`, `label`, `slash`)",
+      "leyyo": "exists",
+      "leyyoNote": "`CaseAlias`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "Detection and messages always give the name of the case, never the alias",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "A value is checked to be a non-empty text already in a case",
+      "leyyo": "exists",
+      "leyyoNote": "`textCase.is(value, type, options?)`",
+      "nest": "absent",
+      "nestNote": "a hand-written regular expression per case (text-mono/docs/use-cases.md, text-u4)",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "Every case a value is in is detected",
+      "leyyo": "exists",
+      "leyyoNote": "`textCase.detect(value)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "A DTO field is turned into a case before validation, by a decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`@ToCase(type)`, a `beforeValidate` pipe",
+      "nest": "partial",
+      "nestNote": "a hand-written `@Transform` calling `change-case`. class-validator and class-transformer are what the NestJS docs use with `ValidationPipe`; text-mono/docs/use-cases.md",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "A DTO field is validated to be in a case, by a decorator with a ready message",
+      "leyyo": "exists",
+      "leyyoNote": "`@IsCase(type)`, rule `leyyo.text.IsCase`, `Must be in {{caseType}} case`",
+      "nest": "partial",
+      "nestNote": "`@Matches(regex)` of class-validator per case, written by hand",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "On an interface type a case is checked by the type alone, without a decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`Cased<'kebab'>` of `@leyyo/rule-types`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "text-mono/docs/use-cases.md, text-u4"
+    },
+    {
+      "group": "Text cases",
+      "feature": "A case never depends on the language of the machine (`IŞIK` is `işik` on a Turkish machine too) unless a locale is given",
+      "leyyo": "exists",
+      "leyyoNote": "`locale` option, since 2026-12-25",
+      "nest": "partial",
+      "nestNote": "`change-case` takes a `locale` option; the default follows the library",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "An unknown case name is a developer error; on a decorator it fails as the class is defined, not on the first request",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.text.case.unknown-type`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "The names of the cases have translatable texts, shipped with the package, so a front end can show them",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.text.CaseType` in `assets/i18n/en.json`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "The options of the case library pass through",
+      "leyyo": "exists",
+      "leyyoNote": "`CaseOptions`",
+      "nest": "package",
+      "nestNote": "`change-case`",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Text cases",
+      "feature": "The case library is installed once by the platform package and re-exported whole",
+      "leyyo": "exists",
+      "leyyoNote": "`changeCase` from `@leyyo/text-case`",
+      "nest": "absent",
+      "nestNote": "each service installs its own version (text-mono/docs/use-cases.md, text-u5)",
+      "source": "text-mono/workspaces/case/README.md"
+    },
+    {
+      "group": "Packaging",
+      "feature": "The core is a peer dependency of the text packages, so the process holds one copy of it",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "exists",
+      "nestNote": "`@nestjs/common` is a peer dependency of NestJS packages",
+      "source": "text-mono/docs/use-cases.md, text-u5"
+    },
+    {
+      "group": "Packaging",
+      "feature": "Each text package refuses to load twice in one process",
+      "leyyo": "exists",
+      "leyyoNote": "`./leyyo/guard.ts`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "text-mono/workspaces/slug/src/index.ts"
+    }
+  ]
+}

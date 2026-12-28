@@ -48,13 +48,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-decorators-nest
+# @leyyo/vs-nest-decorators-nest
 
 Decorator utilities: the NestJS application of the topic: NestJS on Express, the decorators of the team on `Reflector.createDecorator`, `DiscoveryService.createDecorator` and `applyDecorators`, one entry point per mistake.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-decorators-nest
-npm start -w @leyyo/nest-vs-leyyo-decorators-nest   # dist/baseline.main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-decorators-nest
+npm start -w @leyyo/vs-nest-decorators-nest   # dist/baseline.main.js; PORT, 7262 by default
 node dist/conflict.main.js                          # in this folder: any other entry point
 curl http://127.0.0.1:7262/decorators/back-office
 ```

@@ -8,7 +8,7 @@ is the first version: what each side writes, what a failure of `inventory` is in
 the old package.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-sdk
+npm test -w @leyyo/vs-nest-sdk
 ```
 
 It needs no container.
@@ -75,7 +75,7 @@ export class InventoryRemote extends InventoryApi {}
 The call and its error:
 
 ```ts
-import { OutOfStockError } from '@leyyo/nest-vs-leyyo-sdk-leyyo-inventory-sdk';
+import { OutOfStockError } from '@leyyo/vs-nest-sdk-leyyo-inventory-sdk';
 
 try {
   const reservation = await this._inventory.reserve({ sku: input.sku, quantity: input.quantity });
@@ -98,7 +98,7 @@ InventoryClientModule.register({
 ```
 
 ```ts
-import { InventoryClient, type OutOfStockBody } from '@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk';
+import { InventoryClient, type OutOfStockBody } from '@leyyo/vs-nest-sdk-nest-inventory-sdk';
 
 try {
   const reservation = await this.inventory.reserve({ sku: body.sku, quantity: body.quantity });
@@ -114,7 +114,7 @@ try {
 nestia. No client object; a connection per call, with the time limit in it:
 
 ```ts
-import api from '@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk/nestia';
+import api from '@leyyo/vs-nest-sdk-nest-inventory-sdk/nestia';
 
 private get connection(): api.IConnection {
   return {
@@ -209,7 +209,7 @@ answers:
 | nestia | a 404 `{"path":"/inventory/reservations","message":"{\"message\":\"Article ghost is not sold here\",\"error\":\"Not Found\",\"statusCode\":404}"}` |
 
 Until `@leyyo/core` 2.0.165 the Leyyo body also named the services the error went through,
-`"services":["nest-vs-leyyo-sdk-leyyo-inventory","nest-vs-leyyo-sdk-leyyo-orders"]`. Now that list
+`"services":["vs-nest-sdk-leyyo-inventory","vs-nest-sdk-leyyo-orders"]`. Now that list
 is only for a caller inside the platform, and nothing is trusted by default: the caller of
 `orders` is outside, and so is `orders` for `inventory`, because a hop over HTTP is untrusted too.
 Each service has to be told to trust its HTTP callers, with `SERVER_IS_BAGGAGE_TRUSTED=true` or
@@ -232,7 +232,7 @@ start, as `workspaces/contract` found (nvl-t159).
 ### The language of the caller
 
 `orders` is called with `Accept-Language: tr`; the Leyyo `inventory` has Turkish error texts
-(`errorTexts.use(...)`) and reads the language with `@leyyo/caller-language`, as `orders` does
+(`errorI18n.use(...)`) and reads the language with `@leyyo/caller-language`, as `orders` does
 (nvl-t367).
 
 | Row    | What happens                                                                                                                                                                                                                                                                                                                                                                       |
@@ -263,7 +263,7 @@ nvl-corr-371` and `Accept-Language: tr` (nvl-t371):
 | `correlation-id`  | `nvl-corr-371`                                                  | none   | none   |
 | `baggage`         | the language and the locale of the call and of the caller, `tr` | none   | none   |
 | `request-timeout` | `3`: the seconds the call still waits                           | none   | none   |
-| `via`             | `1.1 nest-vs-leyyo-sdk-leyyo-orders`                            | none   | none   |
+| `via`             | `1.1 vs-nest-sdk-leyyo-orders`                                  | none   | none   |
 
 The id a caller gave `orders` is in the log line the Leyyo `inventory` wrote for the reservation
 (`"context":{"kind":"http",...,"correlationId":"nvl-corr-372"}`) and in the error `orders`

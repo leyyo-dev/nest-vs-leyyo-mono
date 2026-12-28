@@ -10,7 +10,7 @@ process of its own; the suite asserts how the process ended, what it answered an
 ```sh
 export SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=leyyo_test
 export SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=...
-npm test -w @leyyo/nest-vs-leyyo-db-down
+npm test -w @leyyo/vs-nest-db-down
 ```
 
 It needs the container `ly-postgres` of the leyyo catalog; without `SQL_POSTGRES_HOST` every test

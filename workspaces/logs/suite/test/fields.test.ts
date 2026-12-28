@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { runName } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName } from '@leyyo/vs-nest-shared/testing';
 import { Kafka, logLevel, type Admin } from 'kafkajs';
 import { apps } from './apps.ts';
 import {

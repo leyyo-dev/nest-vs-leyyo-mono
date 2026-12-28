@@ -48,7 +48,7 @@
 <!-- banner:end -->
 <!-- prettier-ignore-end -->
 
-# @leyyo/nest-vs-leyyo-slow-client-leyyo
+# @leyyo/vs-nest-slow-client-leyyo
 
 🟩 leyyo
 🟩 velo
@@ -59,15 +59,15 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-slow-client-leyyo
+# @leyyo/vs-nest-slow-client-leyyo
 
 A slow client: the Leyyo application of the topic: Leyyo on the `node:http` server
 (`@leyyo/server-node`), with the time limits Leyyo sets when the developer names none
 (`dist/main.js`) and with the ones tightened in `.http(...)` (`dist/tight.main.js`).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-slow-client-leyyo
-npm start -w @leyyo/nest-vs-leyyo-slow-client-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-slow-client-leyyo
+npm start -w @leyyo/vs-nest-slow-client-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                | What it answers                                                             |

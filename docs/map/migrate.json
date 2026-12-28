@@ -1,0 +1,856 @@
+{
+  "area": "Migrations",
+  "summary": "The shared engine of versioned schema changes and seeds for every data source area: order, history, checksums, selection, tasks, dry runs, a lock across pods, runs at start and a check for a schema ahead of the code. The NestJS side is typeorm 1.1.4 migrations behind @nestjs/typeorm 12.0.4.",
+  "features": [
+    {
+      "group": "The model",
+      "feature": "Schema changes are versioned steps that run once each, forward only, and are recorded in a history kept on the data source they change",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/migrate`, Flyway's model",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: migrations recorded in the `migrations` table; it also has `down`",
+      "source": "migrate-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "The model",
+      "feature": "One engine with the same rules for every kind of data source: SQL, document, wide column, graph, columnar, search, vector and time series stores",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sql-migrate`, `-document-`, `-widecolumn-`, `-graphdb-`, `-columnar-`, `-search-`, `-vector-`, `-timeseries-migrate` build on it",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4 migrations for its SQL types; another store needs a tool of its own, with its own history, CLI and lock or none (migrate-u2)",
+      "source": "migrate-mono/docs/use-cases.md, migrate-u2"
+    },
+    {
+      "group": "The model",
+      "feature": "A new kind of store joins by giving four things: how it lists its connections, how it locks one and keeps the history, how a step runs, and the extension of its files",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateArea`, `MigrateTarget`, `MigrateSession`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "The model",
+      "feature": "Starting data of an environment (seeds) is a second kind of step with the same order, history and lock as migrations",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateKind`: `migration`, `seed`",
+      "nest": "absent",
+      "nestNote": "typeorm 1.1.4 has no seed command (its commands folder); a community package or a script",
+      "source": "migrate-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "The model",
+      "feature": "A seed belongs to environments, so development data never reaches production",
+      "leyyo": "exists",
+      "leyyoNote": "`seeds/{tech}/{connection}/{environment}/`, `environments` of a seed in code",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "The model",
+      "feature": "A process that states no environment runs the production seeds, never the development ones",
+      "leyyo": "exists",
+      "leyyoNote": "`deployment.environment`: neither `DEPLOY_ENV` nor `NODE_ENV` means `production` (migrate-t21)",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "A migration is a file in the application's assets, named by version and placed by technology and connection",
+      "leyyo": "exists",
+      "leyyoNote": "`migrations/{tech}/{connection}/V001__name.{ext}`",
+      "nest": "partial",
+      "nestNote": "typeorm 1.1.4: TypeScript classes found by glob or listed in `migrations`; no plain SQL files",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "A seed is a file named by version in the folder of its environment",
+      "leyyo": "exists",
+      "leyyoNote": "`seeds/{tech}/{connection}/{environment}/S001__name.{ext}`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "A migration can be written in code, for what a file cannot say",
+      "leyyo": "exists",
+      "leyyoNote": "`migrations.define({ connection, version, name, up })`",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `MigrationInterface.up(queryRunner)`",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "A seed can be written in code and runs when every connection is open and the container is ready, so it may inject a repository",
+      "leyyo": "exists",
+      "leyyoNote": "`seeds.define({ connection, environments, version, name, run })`",
+      "nest": "absent",
+      "nestNote": "typeorm 1.1.4 migrations run from its CLI outside the application, without dependency injection (migration README)",
+      "source": "migrate-mono/workspaces/base/src/types.ts"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "File steps and steps in code of a connection run in one order, by version",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateEngine.merge`",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: one kind of step (classes), ordered by the timestamp in the class name",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "A version given twice, in files, in code or across both, is a developer error that names both origins",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.duplicate-version`",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `Duplicate migrations: ...` for two classes of one name (MigrationExecutor.checkForDuplicateMigrations)",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "A file of the area's extension whose name has not the form of its kind is a developer error with the name to give it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.invalid-file`",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `migration name is wrong. Migration class name should have a JavaScript timestamp appended`",
+      "source": "migrate-mono/workspaces/base/README.md, Where the steps come from"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "Files of another extension and sub-folders are skipped",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: the glob decides",
+      "source": "migrate-mono/workspaces/base/README.md, Where the steps come from"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "A step in code with a connection name that is not kebab-case is refused when it is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.invalid-step`, field `connection`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/step-books.ts"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "A step in code whose version is not a whole number from 1 is refused when it is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.invalid-step`, field `version`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/step-books.ts"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "A step in code with an empty name or without a function is refused when it is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.invalid-step`, fields `name`, `run`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/step-books.ts"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "A seed in code with an empty list of environments or an unknown environment is refused, since it would never run",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.invalid-step`, field `environments`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/step-books.ts"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "Each area keeps its own books of steps in code, so a step names a connection of its own area",
+      "leyyo": "exists",
+      "leyyoNote": "`createStepBooks(area)`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "Writing steps",
+      "feature": "An empty migration file is scaffolded by a command",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo generate migration create-orders --tech postgres` of the leyyo CLI (cli-mono), not of this repository",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `migration:create <path>`",
+      "source": "cli-mono/workspaces/runner/README.md"
+    },
+    {
+      "group": "History and checks",
+      "feature": "A step that was applied is never run again",
+      "leyyo": "exists",
+      "leyyoNote": "migrate-t6",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: only pending migrations run",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "History and checks",
+      "feature": "A file changed after it was applied stops the run before any step, with the fix: put it back and write a new step",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.changed-checksum`",
+      "nest": "absent",
+      "nestNote": "`No migrations are pending`, exit code 0: the edit never reaches the database and nothing says so (nvl-t672)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "History and checks",
+      "feature": "The checksum of a file is a SHA-256 with line ends read as `\\n`, so a checkout that turns them into `\\r\\n` keeps it",
+      "leyyo": "exists",
+      "leyyoNote": "`stepFiles.checksum(text)`",
+      "nest": "absent",
+      "nestNote": "typeorm 1.1.4 keeps no checksum",
+      "source": "migrate-mono/workspaces/base/src/files.ts"
+    },
+    {
+      "group": "History and checks",
+      "feature": "A step in the history that the code no longer has is a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`An applied step no longer exists`",
+      "nest": "absent",
+      "nestNote": "`migration:run` of the older release says `No migrations are pending` and nothing else (nvl-t675)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "History and checks",
+      "feature": "A step whose version was applied under another name (two branches took the same version, or a rename) is not run and is warned about with the fix",
+      "leyyo": "exists",
+      "leyyoNote": "`A step is not run: its version was applied under another name`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/engine.ts"
+    },
+    {
+      "group": "History and checks",
+      "feature": "A step runs in a transaction where the store has one and is recorded in the same transaction, so a failing step leaves no record",
+      "leyyo": "exists",
+      "leyyoNote": "the contract of `MigrateSession.apply`; each area implements it",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `migrationsTransactionMode` `all` (default), `each`, `none`",
+      "source": "migrate-mono/workspaces/base/src/types.ts"
+    },
+    {
+      "group": "History and checks",
+      "feature": "The steps applied before a failing one stay applied and recorded",
+      "leyyo": "exists",
+      "leyyoNote": "the default; the SQL area has a setting for all or nothing (see the SQL map)",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: with `--transaction each`; its default `all` takes every migration of the run back (nvl-t670)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "History and checks",
+      "feature": "A failing step is logged with its version, name and file, and the error goes on unchanged, so its class still decides the answer",
+      "leyyo": "exists",
+      "leyyoNote": "`Step failed` (nvl-t669)",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `Migration \"X\" failed, error: ...`",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "History and checks",
+      "feature": "Every applied step is logged with how long it ran, from a task and at start alike",
+      "leyyo": "exists",
+      "leyyoNote": "`Step applied` with `durationMs`",
+      "nest": "partial",
+      "nestNote": "typeorm 1.1.4's CLI prints each statement and `has been executed successfully`; at start nothing unless `logging` is on (migration README, What is logged)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "History and checks",
+      "feature": "A run returns a report per connection: the steps applied, in order, with their durations",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateReport.applied`",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `DataSource.runMigrations()` returns the migrations it ran",
+      "source": "migrate-mono/workspaces/base/src/types.ts"
+    },
+    {
+      "group": "History and checks",
+      "feature": "The engine can be called from code for one target",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateEngine.run(target, kind, steps, options)`, `migrateRunner.run(area, kind, args)`",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `DataSource.runMigrations`, `MigrationExecutor`",
+      "source": "migrate-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "Selection and tasks",
+      "feature": "The migrations and the seeds of an area are tasks of the application, run with every connection open and the container ready",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateRunner.defineTasks(area)`: `<area>.migrate`, `<area>.seed`; `leyyo run sql.migrate`, `leyyo migrate`",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4's CLI `migration:run -d <data source file>`, outside the application and without its container",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Selection and tasks",
+      "feature": "Without arguments a task runs every attached connection that has steps",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "typeorm 1.1.4: one data source file per CLI run",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Selection and tasks",
+      "feature": "A task picks connections by technology and name, repeated; the name is `main` when left out",
+      "leyyo": "exists",
+      "leyyoNote": "`--<tech> [name]`: `leyyo migrate document --mongodb`",
+      "nest": "partial",
+      "nestNote": "typeorm 1.1.4: `-d` names one data source file",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Selection and tasks",
+      "feature": "Arguments of another form are a developer error that shows the forms",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.invalid-args`",
+      "nest": "unknown",
+      "nestNote": "what its CLI (yargs) says for an unknown argument was not checked",
+      "source": "migrate-mono/workspaces/base/src/engine.ts"
+    },
+    {
+      "group": "Selection and tasks",
+      "feature": "Naming a connection that is not attached is a developer error that lists the attached ones",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.unknown-connection`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/engine.ts"
+    },
+    {
+      "group": "Selection and tasks",
+      "feature": "The connections run one after another, each holding its own lock only while it runs",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateRunner.run`",
+      "nest": "absent",
+      "nestNote": "typeorm 1.1.4 takes no lock",
+      "source": "migrate-mono/workspaces/base/src/runner.ts"
+    },
+    {
+      "group": "Selection and tasks",
+      "feature": "A connection without steps is skipped unless it was named",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "migrate-mono/workspaces/base/src/runner.ts"
+    },
+    {
+      "group": "Selection and tasks",
+      "feature": "A dry run lists the pending steps with version, name and file and applies nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`--dry-run`: `Step pending`",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `migration:show` marks each migration `[X]` or `[ ]` (nvl-t676, nvl-t1145)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "Selection and tasks",
+      "feature": "A dry run checks what a run checks: a file changed after it was applied fails it",
+      "leyyo": "exists",
+      "leyyoNote": "migrate-t31, migrate-t32",
+      "nest": "absent",
+      "nestNote": "typeorm 1.1.4 keeps no checksum",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Selection and tasks",
+      "feature": "A dry run takes the lock of the source, so it reads a settled history",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Selection and tasks",
+      "feature": "The pending steps come back as data to code that asks",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateReport.pending`, `{ isDryRun: true }`",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `MigrationExecutor.getPendingMigrations()`, `DataSource.showMigrations()`",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "A run holds the lock of its data source across processes, and a process that waited reads the history the holder wrote, so no step runs twice",
+      "leyyo": "exists",
+      "leyyoNote": "the contract of `MigrateTarget.locked`",
+      "nest": "absent",
+      "nestNote": "typeorm 1.1.4 takes no lock: of two deploy jobs at once one fails, and a pod that lost retries its connect (nvl-t667, nvl-t668)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "A store without a lock of its own is locked in the lock store the application attaches",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateLock.hold(work, { connection })` on `@leyyo/lock`; key `migrate:<connection>`; `LockRecords` or `LockCache`",
+      "nest": "absent",
+      "nestNote": "migrate-mongo and similar tools keep a lock document or none (migrate-u26)",
+      "source": "migrate-mono/docs/use-cases.md, migrate-u26"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "The lock is judged by the clock of the lock store, not of the pods, so pods with skewed clocks cannot both hold it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "migrate-mono/docs/use-cases.md, migrate-u26"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "The lease is renewed while the steps run, every third of its length",
+      "leyyo": "exists",
+      "leyyoNote": "`MIGRATE_LEASE_MS` 60 s, `leaseMs`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "A pod that died frees the lock when its lease ends",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "migrate-mono/docs/use-cases.md, migrate-u26"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "A pod waits a bounded time for a lock another holds, then fails with an error of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`MIGRATE_LEASE_WAIT_MS` 5 min, `waitMs`; `MigrateLockTimeoutError`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "Before every step the holder asks the lock store that the lease is still its own; a lease that ran out or was taken fails the run",
+      "leyyo": "exists",
+      "leyyoNote": "`held.check()`, `MigrateLeaseLostError`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "A lost lease aborts a signal the running work can listen to",
+      "leyyo": "exists",
+      "leyyoNote": "`held.signal`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/lock.ts"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "Every holder gets a fence higher than the one before, for a store that can refuse a write of an older holder",
+      "leyyo": "exists",
+      "leyyoNote": "`held.fence`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "The lock is freed at the end of the run; a failure to free it is a warning, and the lease then ends by itself",
+      "leyyo": "exists",
+      "leyyoNote": "`The lock of the migrations could not be freed`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/lock.ts"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "An application that forgot the lock store stops before any step, with a fix that names the two packages to attach and the one for tests",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.no-lock-store`",
+      "nest": "absent",
+      "nestNote": "a run without a lock is silent",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "A lease under a second or a negative wait is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.invalid-lease`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/lock.ts"
+    },
+    {
+      "group": "The lock across pods",
+      "feature": "Where a store has no conditional write, its migrations run only from a task of one deploy job and are refused at start",
+      "leyyo": "exists",
+      "leyyoNote": "search, vector and time series areas on such stores",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Running at start",
+      "feature": "Migrations can run at the start of the application, per area",
+      "leyyo": "exists",
+      "leyyoNote": "`*_MIGRATE_ON_START` (`leyyo start --migrate`)",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `migrationsRun: true`, passed through `TypeOrmModule.forRoot`",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Running at start",
+      "feature": "Seeds can run at the start of the application, per area",
+      "leyyo": "exists",
+      "leyyoNote": "`*_SEED_ON_START`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Running at start",
+      "feature": "The seeds run after every other bootstrap hook, and the seed hosts of the areas beside each other",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateHooks.seedHook(() => Host, timeoutMs)`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Running at start",
+      "feature": "A data source attached during the start, inside a later bootstrap hook or a ready hook, still gets its steps, its migrations always before its seeds",
+      "leyyo": "exists",
+      "leyyoNote": "`createStartRuns`: `migrate()`, `seed()`, `finish()`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "Running at start",
+      "feature": "Each source has each kind of step run once per start, so the later passes cost a read of the list of sources",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "Running at start",
+      "feature": "A failing step of a source that is up stops the start",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "the failed migration shows as `Unable to connect to the database. Retrying (n)...`; @nestjs/typeorm initializes again every 3 s, 10 times, then fails the start (nvl-t668, nvl-t677)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "Running at start",
+      "feature": "A required source that is down stops the start",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "@nestjs/typeorm fails the start after `retryAttempts`",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "Running at start",
+      "feature": "An optional source that is down never stops the start: the others get their steps, and its own run when it is back, migrations before seeds",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`, `Connection.onRestore` (migrate-t44)",
+      "nest": "absent",
+      "nestNote": "`retryAttempts` holds the start, then fails it (nvl-1070 note, row 19)",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "Running at start",
+      "feature": "A source attached after the start ended is warned about once, with the call that runs its steps",
+      "leyyo": "exists",
+      "leyyoNote": "`warn` of `createStartRuns`, e.g. `leyyo.columnar.migrate.late.source`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "Running at start",
+      "feature": "Inside a task the start-time runs do nothing, so a migrate task does not run the steps a second way",
+      "leyyo": "exists",
+      "leyyoNote": "`tasks.isTask`",
+      "nest": "unknown",
+      "nestNote": "whether typeorm 1.1.4's CLI also honours `migrationsRun` of the data source file was not checked",
+      "source": "migrate-mono/workspaces/base/src/start-runs.ts"
+    },
+    {
+      "group": "A schema ahead of the code",
+      "feature": "A pod that runs no migrations reads the history at bootstrap and warns when it has steps its code does not know, so an older image says its schema is ahead of it",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateRunner.check(area, 'migration')`: `The history has steps the code does not`, with `versions` and `latest` (migrate-t39, migrate-t40)",
+      "nest": "absent",
+      "nestNote": "typeorm 1.1.4 compares the history only when migrations run, and says nothing then either (migrate-u42, nvl-t675)",
+      "source": "migrate-mono/docs/use-cases.md, migrate-u42"
+    },
+    {
+      "group": "A schema ahead of the code",
+      "feature": "That check takes no lock and never creates the history, so the pods of a deploy do not wait for each other",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateTarget.applied()`",
+      "nest": "absent",
+      "source": "migrate-mono/docs/use-cases.md, migrate-u42"
+    },
+    {
+      "group": "A schema ahead of the code",
+      "feature": "A history that cannot be read (not created yet, the store not reachable) is logged at debug and never stops the start",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "A schema ahead of the code",
+      "feature": "The check for one target returns what it found as data",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateEngine.check(target, kind, steps)`: `MigrateCheck.unknown`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "A schema ahead of the code",
+      "feature": "The check can be turned off per area",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldCheck` of the area's settings (`SQL_MIGRATE_SHOULD_CHECK`)",
+      "nest": "absent",
+      "nestNote": "nothing to turn off",
+      "source": "migrate-mono/workspaces/base/src/start-runs.ts"
+    },
+    {
+      "group": "Where the steps come from",
+      "feature": "File steps are read from the application's asset folder on the disk",
+      "leyyo": "exists",
+      "leyyoNote": "`assetStepSource`",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: glob patterns of `migrations`",
+      "source": "migrate-mono/workspaces/base/README.md, Where the steps come from"
+    },
+    {
+      "group": "Where the steps come from",
+      "feature": "On a runtime without a file system the same files come from the bundle, with nothing else to set",
+      "leyyo": "exists",
+      "leyyoNote": "`packageAssets.useSource(new BundledAssetSource(files))`, keys `app/migrations/...`, `app/seeds/...`",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: migration classes imported in code and listed in `migrations` need no file system; globs do",
+      "source": "migrate-mono/docs/use-cases.md, migrate-u20"
+    },
+    {
+      "group": "Where the steps come from",
+      "feature": "An application with its steps elsewhere (a manifest made at build time, a key-value store) gives a source of two functions",
+      "leyyo": "exists",
+      "leyyoNote": "`stepFiles.useSource({ name, list, read })`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, Where the steps come from"
+    },
+    {
+      "group": "Where the steps come from",
+      "feature": "A folder is asked for by its parts, never as a path, so a source without a file system can answer it",
+      "leyyo": "exists",
+      "leyyoNote": "migrate-t18",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, Where the steps come from"
+    },
+    {
+      "group": "Where the steps come from",
+      "feature": "The checksum is taken from the text as the source gives it, a byte order mark included, so a step has the same checksum on disk and in a bundle",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, Where the steps come from"
+    },
+    {
+      "group": "Seed scope",
+      "feature": "Code that runs inside a seed step, and what it calls, can tell that it does and which step it is",
+      "leyyo": "exists",
+      "leyyoNote": "`seedScope.isActive`, `seedScope.step` (`AsyncLocalStorage`; migrate-t33, migrate-t34)",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Seed scope",
+      "feature": "A migration and the code around a run are never in the seed scope",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Seed scope",
+      "feature": "Another package reads the scope without depending on this one, and two loaded copies of the package share one scope",
+      "leyyo": "exists",
+      "leyyoNote": "`Symbol.for('@leyyo/migrate/seed-scope')` on `globalThis`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "Seed scope",
+      "feature": "Repositories take the id a seed gives a new record, reserved ids included, and refuse a reserved id everywhere else",
+      "leyyo": "exists",
+      "leyyoNote": "done by `@leyyo/entity` through the scope",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, What the engine does"
+    },
+    {
+      "group": "SQL files",
+      "feature": "A SQL file is cut into statements at each `;` outside quotes, comments, dollar quotes and `BEGIN ... END` or `CASE ... END` blocks",
+      "leyyo": "exists",
+      "leyyoNote": "`sqlSplitter.split(text, tech)`",
+      "nest": "absent",
+      "nestNote": "typeorm 1.1.4 has no SQL file steps; each statement is one `queryRunner.query` call in a class",
+      "source": "migrate-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "SQL files",
+      "feature": "SQL Server's `GO` lines end a statement",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "SQL files",
+      "feature": "An Oracle PL/SQL unit ends at a line holding only `/` and keeps its `END;`",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/sql-splitter.ts"
+    },
+    {
+      "group": "SQL files",
+      "feature": "A Firebird PSQL module keeps the `;` of its body, and `SET TERM` is read",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/sql-splitter.ts"
+    },
+    {
+      "group": "SQL files",
+      "feature": "On the databases whose strings take backslash escapes (MySQL, TiDB, Spanner, ClickHouse, BigQuery, Databricks) a quote after a backslash stays in the string",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/sql-splitter.ts"
+    },
+    {
+      "group": "SQL files",
+      "feature": "A statement is masked for a log line: string literals, dollar-quoted bodies and comments go, identifiers stay, so a password in a migration does not leave the service in a log",
+      "leyyo": "exists",
+      "leyyoNote": "`sqlSplitter.mask(statement, tech)` (migrate-t49, nvl-1046)",
+      "nest": "absent",
+      "nestNote": "typeorm 1.1.4 prints its statement as it is (migration README)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "Errors and tests",
+      "feature": "The lock errors are classes of their own with translated messages",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLockTimeoutError`, `MigrateLeaseLostError`; `assets/i18n/en.json`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "Errors and tests",
+      "feature": "Every developer error of the engine carries a hint (why) and a fix (what to type)",
+      "leyyo": "exists",
+      "leyyoNote": "`hint`, `fix` params",
+      "nest": "absent",
+      "nestNote": "typeorm 1.1.4 throws messages",
+      "source": "migrate-mono/workspaces/base/src/engine.ts"
+    },
+    {
+      "group": "Errors and tests",
+      "feature": "The steps a test application defines go with its stop, so a later test may define the same versions",
+      "leyyo": "exists",
+      "leyyoNote": "`$testReset` of the books, registered with `testResets` (migrate-t30)",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/README.md, For an area"
+    },
+    {
+      "group": "Errors and tests",
+      "feature": "What a start remembered (sources done, sources waiting) is reset between tests",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.migrate.<area>.start-runs` in `testResets`",
+      "nest": "absent",
+      "source": "migrate-mono/workspaces/base/src/start-runs.ts"
+    },
+    {
+      "group": "Errors and tests",
+      "feature": "Tests lock in memory",
+      "leyyo": "exists",
+      "leyyoNote": "`locks.attachMemory()` of `@leyyo/lock`",
+      "nest": "absent",
+      "nestNote": "no lock to replace",
+      "source": "migrate-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "A migration is generated from the difference between the entities and the database",
+      "leyyo": "absent",
+      "leyyoNote": "no model of the tables, so nothing to compare; every step is written by hand",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `migration:generate`; the file has to be read, a rename comes as a drop and an add (nvl-t662, nvl-t664)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "A CI job fails while the entities and the schema differ",
+      "leyyo": "absent",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `migration:generate --check` (nvl-t676)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "The generated migration is printed without writing a file",
+      "leyyo": "absent",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `migration:generate --dryrun`",
+      "source": "vs-nest-mono/node_modules/typeorm/commands, migration/MigrationExecutor.d.ts"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "The last migration is taken back by a `down` the team wrote",
+      "leyyo": "absent",
+      "leyyoNote": "forward only by design; going back is a new step (`Unknown task: sql.rollback`)",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `migration:revert`, `DataSource.undoLastMigration()` (nvl-t671)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "A migration is marked applied without running it, for a schema changed by hand or by another application",
+      "leyyo": "absent",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `--fake` of `migration:run` and `migration:revert`",
+      "source": "vs-nest-mono/node_modules/typeorm/commands, migration/MigrationExecutor.d.ts"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "The schema is created or changed straight from the entities, without migrations",
+      "leyyo": "absent",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `synchronize`, `schema:sync`; its documentation warns against it in production, and it drops a renamed column with its values (nvl-t678)",
+      "source": "vs-nest-mono/workspaces/migration/README.md"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "The statements a schema sync would run are shown first",
+      "leyyo": "absent",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `schema:log`",
+      "source": "vs-nest-mono/node_modules/typeorm/commands, migration/MigrationExecutor.d.ts"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "Every table of a database is dropped by a command",
+      "leyyo": "absent",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `schema:drop`, `dropSchema`",
+      "source": "vs-nest-mono/node_modules/typeorm/commands, migration/MigrationExecutor.d.ts"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "How a run uses transactions is a choice: one around all, one per migration, or none",
+      "leyyo": "partial",
+      "leyyoNote": "one per step by default; all or nothing is a setting of the SQL area on three databases; no mode without a transaction in the engine",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `migrationsTransactionMode`, `--transaction all|each|none`",
+      "source": "vs-nest-mono/node_modules/typeorm/commands, migration/MigrationExecutor.d.ts"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "A single migration opts out of its transaction",
+      "leyyo": "absent",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `transaction` of `MigrationInterface`",
+      "source": "vs-nest-mono/node_modules/typeorm/commands, migration/MigrationExecutor.d.ts"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "The name of the history table is a setting",
+      "leyyo": "absent",
+      "leyyoNote": "not in the engine; each area fixes its own (`leyyo_migrations` on SQL)",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `migrationsTableName`",
+      "source": "vs-nest-mono/node_modules/typeorm/commands, migration/MigrationExecutor.d.ts"
+    },
+    {
+      "group": "What typeorm migrations give and Leyyo does not",
+      "feature": "A migration is written with a schema API instead of SQL (create a table, add a column)",
+      "leyyo": "absent",
+      "leyyoNote": "a step is SQL, or code that runs statements",
+      "nest": "package",
+      "nestNote": "typeorm 1.1.4: `queryRunner.createTable`, `addColumn`, ...",
+      "source": "vs-nest-mono/node_modules/typeorm/commands, migration/MigrationExecutor.d.ts"
+    }
+  ]
+}

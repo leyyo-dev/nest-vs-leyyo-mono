@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createConnection, createServer } from 'node:net';
-import { ShopApp, type Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { ShopApp, type Framework } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** What a probe saw: an answer, or the code of the failed connection (`ECONNREFUSED`). */

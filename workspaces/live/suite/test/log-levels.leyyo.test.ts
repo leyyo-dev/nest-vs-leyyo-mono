@@ -1,7 +1,7 @@
 // Part A on Leyyo: the hub's logger area sets the level of named loggers on every process.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { TextServer } from './text-server.ts';
 import { HookServer } from './hook-server.ts';
 import { ALL_LINES, linesOf, recordsOf, written } from './log-lines.ts';

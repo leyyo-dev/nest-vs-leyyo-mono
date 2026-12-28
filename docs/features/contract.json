@@ -1,0 +1,96 @@
+[
+  {
+    "feature": "One contract class for the server and the client: paths, DTOs and errors written once",
+    "leyyo": "exists",
+    "leyyoNote": "`@HttpApi`; the controller and the `@Remote` extend it",
+    "nest": "package",
+    "nestNote": "nestia generates an SDK from the controllers; it needs TypeScript 7 (ttsc) and a CommonJS build, and a generation after each change",
+    "source": "workspaces/contract/README.md, The rows; nestia on NestJS 12"
+  },
+  {
+    "feature": "A typed client with no method bodies to write",
+    "leyyo": "exists",
+    "leyyoNote": "an empty class, 6 lines",
+    "nest": "package",
+    "nestNote": "the nestia SDK; `@nestjs/axios` gives an untyped `HttpService`",
+    "source": "workspaces/contract/README.md, Part A, nvl-t147"
+  },
+  {
+    "feature": "A service nobody calls writes one controller class, with no contract",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "common-mono/docs/use-cases.md, One HTTP contract for the server and the client"
+  },
+  {
+    "feature": "A client that depends on nothing of its server",
+    "leyyo": "absent",
+    "leyyoNote": "the remote installs the contract package",
+    "nest": "exists",
+    "nestNote": "the hand-written client on `HttpService`",
+    "source": "workspaces/contract/README.md, Where NestJS is ahead or equal"
+  },
+  {
+    "feature": "An unchanged client stops compiling when a field is renamed or made required",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "nestia; the documented client has nothing to compile against",
+    "source": "workspaces/contract/README.md, nvl-t152, nvl-t154"
+  },
+  {
+    "feature": "The client checks the answer against its type while running",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "`HttpService` casts the JSON; the nestia SDK hands `undefined` on",
+    "source": "workspaces/contract/README.md, nvl-t153"
+  },
+  {
+    "feature": "A server error arrives in the client as its class, with its params (`instanceof` across services)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "an `AxiosError` or nestia's `HttpError` with a status and a body",
+    "source": "workspaces/contract/README.md, nvl-t150; common-mono/docs/use-cases.md, Errors revived across services by class"
+  },
+  {
+    "feature": "An error the calling service does not catch reaches its own caller with the same status and name",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "an `AxiosError` is no `HttpException`: 500 `Internal server error`",
+    "source": "workspaces/contract/README.md, nvl-t151, nvl-t155, nvl-t157"
+  },
+  {
+    "feature": "The errors of a route listed in the contract and in the API document",
+    "leyyo": "exists",
+    "leyyoNote": "`@Throws`",
+    "nest": "exists",
+    "nestNote": "`@ApiResponse` of `@nestjs/swagger`, for the document",
+    "source": "common-mono/docs/use-cases.md, One HTTP contract for the server and the client"
+  },
+  {
+    "feature": "What a remote error may set locally is limited: no status or group forced by a remote body",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, Errors revived across services by class"
+  },
+  {
+    "feature": "The detail of a failed call to another service stays out of the answer outside development",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "the default filter answers `Internal server error` for an unknown error",
+    "source": "workspaces/contract/README.md, nvl-t153, nvl-t151"
+  },
+  {
+    "feature": "A second version of a route on the same path, old clients unchanged",
+    "leyyo": "exists",
+    "leyyoNote": "`@Version(n)`, in the media type only",
+    "nest": "exists",
+    "nestNote": "URI, header, media type and custom strategies: more than Leyyo",
+    "source": "common-mono/docs/use-cases.md, API versions in the media type"
+  },
+  {
+    "feature": "The documented way to pass a DTO lints under `strictTypeChecked` as written",
+    "leyyo": "absent",
+    "leyyoNote": "one rule is turned off for controllers and remotes; `recommendedTypeChecked` passes",
+    "nest": "exists",
+    "source": "workspaces/contract/README.md, Where NestJS is ahead or equal"
+  }
+]

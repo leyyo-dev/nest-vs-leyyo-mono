@@ -3,7 +3,7 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { BillingService } from '../areas/billing.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** `GET /eager/billing`: the billing area (stripe). Imported at start with its service and the package. */
 @Controller({ path: '/eager/billing' })

@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import pg from 'pg';
-import { runName } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 const HOST = process.env['SQL_POSTGRES_HOST'];

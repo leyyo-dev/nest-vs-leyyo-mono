@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:
 import { createConnection, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Framework, ShopReply, ShopRequest } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopReply, ShopRequest } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** The time limit of a scenario: it starts several processes. */

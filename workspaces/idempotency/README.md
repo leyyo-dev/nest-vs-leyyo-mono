@@ -8,7 +8,7 @@ the suite is the caller, and the application counts every charge that reached it
 provider (`GET /ledger`), so a double charge reads `charges: 2`.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-idempotency
+npm test -w @leyyo/vs-nest-idempotency
 ```
 
 The rows keep their keys in the memory of the process, the default of both packages in
@@ -113,8 +113,8 @@ The bodies of the refusals, as answered.
 Leyyo (the status line reads `409 leyyo.caller.IdempotencyKeyRunningError`):
 
 ```json
-{"name":"leyyo.caller.IdempotencyKeyRunningError","message":"A request with this idempotency key is still running","params":{"retryAfterSeconds":1},"status":409,"time":1796320428845,"correlation":"f8b1a0a9-db87-4701-aaf1-6df8445ab18f","services":["nest-vs-leyyo-idempotency-leyyo"]}
-{"name":"leyyo.caller.IdempotencyKeyReusedError","message":"The idempotency key was used with another request","params":{},"status":422,"time":1796320429253,"correlation":"1880a23e-354a-4455-9175-91d98b90aa6a","services":["nest-vs-leyyo-idempotency-leyyo"]}
+{"name":"leyyo.caller.IdempotencyKeyRunningError","message":"A request with this idempotency key is still running","params":{"retryAfterSeconds":1},"status":409,"time":1796320428845,"correlation":"f8b1a0a9-db87-4701-aaf1-6df8445ab18f","services":["vs-nest-idempotency-leyyo"]}
+{"name":"leyyo.caller.IdempotencyKeyReusedError","message":"The idempotency key was used with another request","params":{},"status":422,"time":1796320429253,"correlation":"1880a23e-354a-4455-9175-91d98b90aa6a","services":["vs-nest-idempotency-leyyo"]}
 ```
 
 NestJS, as documented:
@@ -314,10 +314,8 @@ downloads in that week, one maintainer, with its peer `@nathapp/nestjs-common` 5
 
 ## Findings against Leyyo
 
-1. **`@Idempotent` has no option to keep a 5xx** (nvl-t566): after a 500 that came after the side
-   effect the retry charges again. Since 0.1.12 the README says so and points to an outbox.
-2. The package is `0.1.23` and marked experimental, while `@nestjs/idempotency` is stable since
-   1.0.1 (2026-12-25; it was `0.0.4` when the rows were first measured). Here NestJS is ahead.
+- **`@Idempotent` has no option to keep a 5xx** (nvl-t566): after a 500 that came after the side
+  effect the retry charges again. Since 0.1.12 the README says so and points to an outbox.
 
 Fixed in `@leyyo/core` 2.0.211, measured before on 2.0.196 with `@leyyo/caller-idempotency`
 0.1.17: the start refused for both memory stores printed neither code nor fix. Its log line had

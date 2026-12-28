@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-testing
+# @leyyo/vs-nest-testing
 
 Tests a team writes, NestJS next to Leyyo: a unit test with three mocked dependencies and an e2e test of a protected route.
 
@@ -54,7 +54,7 @@ and with what message; it lays a change (`src/assets/changes/`) over a copy of e
 it builds both applications and starts them from `dist/` to see what the e2e tests should find.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-testing
+npm test -w @leyyo/vs-nest-testing
 ```
 
 It needs no container.

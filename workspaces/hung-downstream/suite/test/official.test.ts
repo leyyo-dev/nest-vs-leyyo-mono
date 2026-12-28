@@ -3,7 +3,7 @@
 // the warehouse, and to the decorators on a handler.
 import { strict as assert } from 'node:assert';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { official } from './apps.ts';
 import {
   burst,

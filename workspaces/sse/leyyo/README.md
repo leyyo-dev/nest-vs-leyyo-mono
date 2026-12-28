@@ -41,15 +41,15 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-sse-leyyo
+# @leyyo/vs-nest-sse-leyyo
 
 Server-sent events with a slow reader: the Leyyo application of the topic. Leyyo on the
 `node:http` server; the stock feed is an `@EventStream` route whose handler is an async
 generator.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-sse-leyyo
-npm start -w @leyyo/nest-vs-leyyo-sse-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-sse-leyyo
+npm start -w @leyyo/vs-nest-sse-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                                                            | What it is                                                                                                 |

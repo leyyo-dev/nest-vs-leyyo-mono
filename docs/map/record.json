@@ -1,0 +1,2486 @@
+{
+  "area": "Record stores",
+  "summary": "The store layer under Leyyo's entity repositories and its features: one contract for records (key, revision, JSON body, indexed fields) with CAS writes, checked queries, stable and keyset pages, claims, TTL, the store's clock, transactions and capabilities, on PostgreSQL, MySQL, SQL Server, Oracle, SQLite, MongoDB, Couchbase, CouchDB, Cosmos DB, DynamoDB and Firestore, with a memory store and shared test suites.",
+  "features": [
+    {
+      "group": "Store contract and registry",
+      "feature": "One contract for records (a key, a revision, a JSON body, a few indexed fields) that the same feature code runs on eleven databases and a memory store",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordStore`, `StoreCollection` of `@leyyo/record`; one driver package per database",
+      "nest": "partial",
+      "nestNote": "TypeORM through @nestjs/typeorm gives one repository API on its SQL drivers and MongoDB; @nestjs/store-kit 0.1 gives the first-party stores one SQL executor on PostgreSQL and MySQL, each store writing its own SQL per dialect; nothing covers DynamoDB, Firestore, Cosmos DB, Couchbase or CouchDB (use-cases.md, \"Records that are no entities\": each library picks its own backend)",
+      "source": "record-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "A lock, a delayed job, a session or a webhook delivery keeps its state in the database the service already has, with no second store to run",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordCollection`; the feature stores (`@leyyo/lock-records`, ...) depend on `@leyyo/record` only",
+      "nest": "partial",
+      "nestNote": "the first-party stores built on @nestjs/store-kit run on the application's PostgreSQL or MySQL; BullMQ needs Redis, a session store its own adapter (use-cases.md, \"Records that are no entities\")",
+      "source": "common-mono/docs/use-cases.md, Records that are no entities"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "Entities and system records share one attached store, so a service configures the database once for both",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/entity` builds its repositories on the same `recordStores`",
+      "nest": "partial",
+      "nestNote": "@nestjs/store-kit executors run through the client the application already has (`fromTypeOrm(dataSource)`, `fromPrisma`, `fromPg`, ...), on PostgreSQL and MySQL only",
+      "source": "record-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "A store is attached once under a name and found by that name anywhere; `main` when no name is given",
+      "leyyo": "exists",
+      "leyyoNote": "`XRecordStore.create(name).attach()`, `recordStores.get(name?)`",
+      "nest": "exists",
+      "nestNote": "named data sources: `name` of `TypeOrmModule.forRoot`, `@InjectDataSource(name)` (@nestjs/typeorm 12)",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "Asking for a store nobody attached fails with a developer error that names the store",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.not-found`",
+      "nest": "exists",
+      "nestNote": "an unknown data source token fails Nest's dependency resolution at the start",
+      "source": "record-mono/workspaces/base/src/store/pool.ts"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "Two stores attached under one name are refused at the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.duplicate-name`",
+      "nest": "unknown",
+      "nestNote": "not checked: what two `forRoot` calls with one name do",
+      "source": "record-mono/workspaces/base/src/store/pool.ts"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "A store can be looked up without throwing, and all attached stores can be listed",
+      "leyyo": "exists",
+      "leyyoNote": "`recordStores.find(name)`, `recordStores.list()`",
+      "nest": "partial",
+      "nestNote": "`moduleRef.get(getDataSourceToken(name), { strict: false })` finds one; nothing lists every data source",
+      "source": "record-mono/workspaces/base/src/store/pool.ts"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "A setup option given twice, or a setup attached twice, is refused instead of the last one silently winning",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.repeated-option`, `leyyo.record.store.attached`",
+      "nest": "absent",
+      "nestNote": "the mistake has no counterpart: the options are one object literal",
+      "source": "record-mono/workspaces/base/src/store/setup.ts"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "A setup that was created but never attached is attached at the start, so a forgotten `.attach()` does not leave the service without its store",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordStoreSetup`, `recordStores` pool `track`/`verify`",
+      "nest": "absent",
+      "nestNote": "no fluent setup; a module that is not imported is simply not there",
+      "source": "record-mono/workspaces/base/src/store/setup.ts"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "The name of a store and of a collection is checked when it is made (kebab-case store, snake_case collection)",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.invalid-name`, `leyyo.record.store.invalid-collection`",
+      "nest": "partial",
+      "nestNote": "@nestjs/store-kit checks a store's schema name (letters, digits, underscores, at most 63); TypeORM takes any table name",
+      "source": "record-mono/workspaces/base/src/store/store.ts"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "The driver's own object stays reachable for what the contract does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`store.native`, `collection.native`",
+      "nest": "exists",
+      "nestNote": "`DataSource`, `EntityManager`, `QueryRunner` of TypeORM; `SqlTransaction.native` of @nestjs/store-kit",
+      "source": "record-mono/workspaces/base/src/store/store.ts"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "A store adapter that is handed a connection of another driver stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.wrong-connection` (`PooledRecordStore`)",
+      "nest": "partial",
+      "nestNote": "@nestjs/store-kit: an executor of another dialect is a compile error and refused by `resolveOptions()`",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "Store contract and registry",
+      "feature": "A new database is added by one adapter class that implements the protected methods; keys, values and queries reach it already checked",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreCollection`, `RecordStore`, `PooledRecordStore`, `RecordStoreSetup`",
+      "nest": "partial",
+      "nestNote": "@nestjs/store-kit: an executor for another client of PostgreSQL or MySQL (`sqlExecutorContract()`); the dialects are fixed. TypeORM has no public way to add a driver",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Capabilities of a store",
+      "feature": "A store says whether its database enforces unique indexes, so code can choose another way where it does not",
+      "leyyo": "exists",
+      "leyyoNote": "`store.capabilities.hasUniqueIndexes`",
+      "nest": "absent",
+      "nestNote": "the team knows it per database",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Capabilities of a store",
+      "feature": "A store says whether it has transactions",
+      "leyyo": "exists",
+      "leyyoNote": "`store.capabilities.hasTransactions`",
+      "nest": "partial",
+      "nestNote": "`driver.transactionSupport` of TypeORM (`simple`, `nested`, `none`), on TypeORM's drivers only",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Capabilities of a store",
+      "feature": "A store says whether its indexes may be built at the same time, and the index helper uses it",
+      "leyyo": "exists",
+      "leyyoNote": "`capabilities.hasConcurrentIndexes`, `collection.ensureIndexes([...])`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Capabilities of a store",
+      "feature": "A store says for claims, expiry and the clock whether the database does them natively, by a fallback, or not at all",
+      "leyyo": "exists",
+      "leyyoNote": "`store.recordCapabilities` (`native`, `fallback`, `none`); `StoreCapabilityModeItems`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Store capabilities"
+    },
+    {
+      "group": "Capabilities of a store",
+      "feature": "A feature that needs a capability the store does not have stops the start with an error naming it, instead of failing at its first claim",
+      "leyyo": "exists",
+      "leyyoNote": "`store.need(capability)`, `leyyo.record.store.no-capability`",
+      "nest": "partial",
+      "nestNote": "TypeORM throws `LockNotSupportedOnGivenDriverError` when the query runs, not at the start",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Capabilities of a store",
+      "feature": "A store is marked durable or ephemeral, and a collection whose records must survive a restart refuses an ephemeral store at its first use",
+      "leyyo": "exists",
+      "leyyoNote": "`durability` of `RecordStore` and of `RecordCollection.define`; `leyyo.record.store.ephemeral`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Durability"
+    },
+    {
+      "group": "Capabilities of a store",
+      "feature": "State that may be lost (locks, sessions, rate counters) can opt in to an ephemeral store",
+      "leyyo": "exists",
+      "leyyoNote": "`durability: 'ephemeral'`",
+      "nest": "absent",
+      "nestNote": "each library picks its backend; nothing declares it",
+      "source": "record-mono/workspaces/base/README.md, Durability"
+    },
+    {
+      "group": "Capabilities of a store",
+      "feature": "A store says whether its client lives for the process or for one request (runtimes that forbid reusing a socket across requests)",
+      "leyyo": "exists",
+      "leyyoNote": "`store.connectionScope` (`process`, `request`); `RecordConnectionScopeItems`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Capabilities of a store",
+      "feature": "An adapter that keeps its client for the process refuses a connection made per request at the start, so a request's client is never kept",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.unsupported-scope`; `connectionScopes` getter of an adapter",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Capabilities of a store",
+      "feature": "Adapters that run on a client per request",
+      "leyyo": "partial",
+      "leyyoNote": "the contract has it; every adapter today runs `process` only",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Start, late attach and shutdown",
+      "feature": "Every attached store opens at the start, and one that cannot open stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordStoreHost.connect` through `connections` of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "`TypeOrmModule` initializes the data source at module init and fails the start after its retries",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Start, late attach and shutdown",
+      "feature": "The first connection is tried several times before the start fails",
+      "leyyo": "exists",
+      "leyyoNote": "`CONNECTIONS_START_TRIES`, `CONNECTIONS_START_MAX_WAIT_MS` of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "`retryAttempts` (10), `retryDelay` (3 s), `toRetry` of `TypeOrmModuleOptions`",
+      "source": "common-mono/workspaces/core/README.md, connections"
+    },
+    {
+      "group": "Start, late attach and shutdown",
+      "feature": "A store chosen by config may be attached inside a bootstrap or ready hook and is opened as it is attached, with nothing to declare",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordStoreHost` watches the pool; `connectLate` at `ready` and `verify`",
+      "nest": "partial",
+      "nestNote": "`forRootAsync` chooses the options at the start; a data source added later is the team's own `new DataSource().initialize()`",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Start, late attach and shutdown",
+      "feature": "A store attached while the application runs gets the same health check and the same close at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordStoreHost`",
+      "nest": "absent",
+      "nestNote": "a data source made by hand has neither",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Start, late attach and shutdown",
+      "feature": "A call made while a store is still opening waits for that open instead of failing as unavailable",
+      "leyyo": "exists",
+      "leyyoNote": "`store.ensureOpen()`, called by every operation",
+      "nest": "absent",
+      "nestNote": "for a data source opened by hand; the module's own one is open before requests are served",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Start, late attach and shutdown",
+      "feature": "A late store that fails to open while the application runs is logged and opened again by its next call",
+      "leyyo": "exists",
+      "leyyoNote": "record-t40 to record-t48",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Start, late attach and shutdown",
+      "feature": "An open that hangs is aborted at a time limit; the next call opens again instead of waiting behind the hung one",
+      "leyyo": "exists",
+      "leyyoNote": "`CONNECTIONS_OPEN_TIMEOUT_MS`; `StoreUnavailableError` with reason `aborted`",
+      "nest": "partial",
+      "nestNote": "the connect timeout of each driver, set per database in the data source options",
+      "source": "record-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Start, late attach and shutdown",
+      "feature": "Stores close at shutdown side by side, each within the time the shutdown gives; one that does not close in time is logged and not waited for",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordStoreHost.close` (`@OnShutdown`)",
+      "nest": "partial",
+      "nestNote": "`TypeOrmCoreModule.onApplicationShutdown` destroys the data source when shutdown hooks are enabled; no time limit",
+      "source": "record-mono/workspaces/base/src/store/host.ts"
+    },
+    {
+      "group": "Start, late attach and shutdown",
+      "feature": "A store adapter over a shared connection opens it when needed and never closes what it did not open",
+      "leyyo": "exists",
+      "leyyoNote": "`PooledRecordStore`; the document adapter (entity-t436)",
+      "nest": "exists",
+      "nestNote": "@nestjs/store-kit executors use the application's client and leave its lifetime to it",
+      "source": "record-mono/workspaces/document/README.md"
+    },
+    {
+      "group": "Health",
+      "feature": "Every store gets a health check of its own without any code",
+      "leyyo": "exists",
+      "leyyoNote": "`record-store-<name>` in `healthChecks` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "`TypeOrmHealthIndicator.pingCheck` of @nestjs/terminus, added by hand to a health controller per data source",
+      "source": "record-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "An unreachable record store makes the service degraded, not down, so the pod is not restarted for a database outage",
+      "leyyo": "exists",
+      "leyyoNote": "the check is non-critical: `DEGRADED`",
+      "nest": "absent",
+      "nestNote": "@nestjs/terminus answers 503 when any indicator fails; a grade between is the team's code",
+      "source": "record-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The health report shows the store's connection: whether it is required and who uses it",
+      "leyyo": "exists",
+      "leyyoNote": "`required`, `usedBy` of the connection",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The health check is the same for every database the layer runs on",
+      "leyyo": "exists",
+      "leyyoNote": "`ping()` of the store",
+      "nest": "partial",
+      "nestNote": "@nestjs/terminus has indicators for TypeORM, MikroORM, Prisma, Mongoose and Sequelize; none for DynamoDB, Firestore, Cosmos DB, Couchbase or CouchDB",
+      "source": "record-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The record package does not depend on the health package; the check runs once the application plugs one in",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/app-infra` plugs into the core (entity-t750)",
+      "nest": "exists",
+      "nestNote": "@nestjs/terminus is optional and loads its ORM peers itself",
+      "source": "record-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "A ping check with a time limit per check",
+      "leyyo": "partial",
+      "leyyoNote": "`CONNECTIONS_PROBE_TIMEOUT_MS` of `@leyyo/core` for all; not per check in this layer",
+      "nest": "exists",
+      "nestNote": "`pingCheck(name).withTimeout(ms)` of @nestjs/terminus 12",
+      "source": "common-mono/workspaces/core/README.md, connections"
+    },
+    {
+      "group": "Defining a record collection",
+      "feature": "A feature defines its collection once (namespace, name, store, indexes, TTL field, claim fields) and writes no SQL or document driver of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordCollection.define<T>({ ... })`",
+      "nest": "partial",
+      "nestNote": "an `@Entity` of TypeORM per table with its indexes; a TTL or claim fields mean nothing to it. The first-party stores write SQL per dialect on @nestjs/store-kit",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Defining a record collection",
+      "feature": "Records are typed by the value type of the collection",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordCollection<T>`, `SystemRecord<T>`",
+      "nest": "exists",
+      "nestNote": "entity classes of TypeORM, typed columns",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Defining a record collection",
+      "feature": "Every system table starts with one configurable prefix",
+      "leyyo": "exists",
+      "leyyoNote": "`RECORD_TABLE_PREFIX` (`RecordsConfig`), `leyyo_` by default",
+      "nest": "exists",
+      "nestNote": "`entityPrefix` of TypeORM; a schema per first-party store (`nest_<package>`) in @nestjs/store-kit",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Defining a record collection",
+      "feature": "Index names follow one form derived from the table and the index",
+      "leyyo": "exists",
+      "leyyoNote": "`ix_{table}_{index}`",
+      "nest": "exists",
+      "nestNote": "TypeORM's naming strategy, or `@Index(name)`",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Defining a record collection",
+      "feature": "A table or index name longer than the shortest limit among the databases (63 characters) is refused when the collection is defined, not when a database truncates it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.invalid-name` at `define`; `RECORD_MAX_NAME`",
+      "nest": "partial",
+      "nestNote": "@nestjs/store-kit limits a schema name to 63 characters; TypeORM's default naming strategy hashes generated names, a given name is taken as it is",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Defining a record collection",
+      "feature": "The names are checked again at the start with the configured prefix, and a prefix of a wrong form is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.invalid-prefix`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Defining a record collection",
+      "feature": "A collection whose store name or index declaration is malformed is refused when it is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.invalid-store`, `leyyo.record.invalid-index`",
+      "nest": "partial",
+      "nestNote": "TypeORM checks entity metadata when the data source is built (an index on an unknown property)",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Defining a record collection",
+      "feature": "Defining a collection reads no config, so it can sit at module level; the name is resolved at first use",
+      "leyyo": "exists",
+      "leyyoNote": "`define`",
+      "nest": "exists",
+      "nestNote": "decorators of an entity run at import and read no config",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Defining a record collection",
+      "feature": "The start of a collection checks that its store can do what it needs: a TTL needs the clock and expiry, claims need the clock and claiming",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.start()`; `leyyo.record.store.no-capability`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Defining a record collection",
+      "feature": "Using a collection for a claim or an expiry it was not defined with is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.no-claims`, `leyyo.record.no-ttl`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/record-collection.ts"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "One command makes the tables and indexes of every collection the application defined, with no code in the feature",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run core.schema`; steps `records.{namespace}.{store}` in `schemaSteps`",
+      "nest": "exists",
+      "nestNote": "`typeorm migration:run` / `schema:sync`; `npx @nestjs/<package> migrate` of a store built on @nestjs/store-kit",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "One step of the schema can be run alone",
+      "leyyo": "exists",
+      "leyyoNote": "`--step records.delayed.main`",
+      "nest": "partial",
+      "nestNote": "one command per first-party package (@nestjs/store-kit `runStoreCli`); TypeORM runs all pending migrations",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "A dry run prints what would be made, one line per collection with its indexes, and changes nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`--dry-run`; `collection.plan()`",
+      "nest": "exists",
+      "nestNote": "`typeorm schema:log`; `sql` and `status` of a @nestjs/store-kit command",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "Two features that define the same collection make it once",
+      "leyyo": "exists",
+      "leyyoNote": "the later definition replaces the one in the step",
+      "nest": "unknown",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "In development and test the start makes missing tables and indexes itself; in staging and production it never does",
+      "leyyo": "exists",
+      "leyyoNote": "`SCHEMA_ON_START`, `schemaSteps.isOnStart()`",
+      "nest": "exists",
+      "nestNote": "`migrate` of a @nestjs/store-kit store (default on, off when `NODE_ENV` is `production`); `synchronize` and `migrationsRun` of TypeORM are set by the team",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "One feature can switch its own schema-at-start on or off apart from the rest",
+      "leyyo": "exists",
+      "leyyoNote": "`schemaOnStart` of `define` (e.g. `DELAYED_SCHEMA_ON_START`)",
+      "nest": "exists",
+      "nestNote": "`migrate` per store (@nestjs/store-kit); `synchronize: false` per entity or index in TypeORM",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "In production a service started before the schema command stops at the start and names the missing table, the missing indexes and the command to run",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.missing-collection`; `StoreCollection.inspect`",
+      "nest": "partial",
+      "nestNote": "a @nestjs/store-kit store checks its migration version at the start and fails while the schema is behind; TypeORM entities are not checked, the first query fails",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "The check at the start reads the catalog of the database, cheaply, and never creates anything",
+      "leyyo": "partial",
+      "leyyoNote": "PostgreSQL, MySQL, SQL Server, Oracle, SQLite, MongoDB; not checked on Couchbase, Cosmos DB, DynamoDB, Firestore",
+      "nest": "partial",
+      "nestNote": "@nestjs/store-kit reads its own migrations table on PostgreSQL and MySQL",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "A feature that makes its collections itself right after the start can skip the check",
+      "leyyo": "exists",
+      "leyyoNote": "`start({ shouldCheck: false })`",
+      "nest": "exists",
+      "nestNote": "`migrate: true` of a store, or `manualInitialization` of `TypeOrmModule`",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "Tables and indexes are created once by a command, never on every connect",
+      "leyyo": "exists",
+      "leyyoNote": "`ensure()`, `ensureCollection`, `ensureIndex` (entity-t737, entity-t754)",
+      "nest": "exists",
+      "nestNote": "migrations of TypeORM and of @nestjs/store-kit",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "Pods that create the same tables at once all succeed: a creation that lost to another session runs again",
+      "leyyo": "exists",
+      "leyyoNote": "`ensure()` up to 3 times; the SQL stores up to 5 (`SqlDialect.isCreateRace`)",
+      "nest": "exists",
+      "nestNote": "@nestjs/store-kit migrates under an advisory lock (`GET_LOCK()` on MySQL), so processes that start together migrate once; TypeORM's own migrations take no lock",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "A creation failure that stays (a missing permission) is thrown at once as a developer error, not retried forever",
+      "leyyo": "exists",
+      "leyyoNote": "entity-t743",
+      "nest": "exists",
+      "nestNote": "the migration error fails the start",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "No start and no schema command ever drops a table or an index",
+      "leyyo": "exists",
+      "leyyoNote": "README, \"Indexes\"",
+      "nest": "partial",
+      "nestNote": "migrations are explicit; `synchronize: true` of TypeORM drops columns and indexes that left the model",
+      "source": "record-mono/README.md, Indexes"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "An index that exists under its name with another definition is reported once at the start, with the fix, and the service goes on",
+      "leyyo": "exists",
+      "leyyoNote": "developer warning `leyyo.record.changed.index`; `StoreSchemaState.changed`",
+      "nest": "partial",
+      "nestNote": "`typeorm schema:log` or `migration:generate` shows the difference on demand; nothing at the start",
+      "source": "record-mono/README.md, Indexes"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "How exactly a changed index is detected on each SQL database is written down (what the catalog comparison covers and what it does not)",
+      "leyyo": "exists",
+      "leyyoNote": "table in the README: PostgreSQL, MySQL, SQLite, SQL Server, Oracle",
+      "nest": "absent",
+      "source": "record-mono/README.md, Indexes"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "What exists of a collection can be asked from code: the table and the names of its indexes",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.inspect(indexes?)` -> `StoreSchemaState`",
+      "nest": "exists",
+      "nestNote": "`queryRunner.getTable(name)` of TypeORM, on its SQL drivers",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "Versioned migrations with a recorded version, so a change to an existing table is applied once and in order",
+      "leyyo": "partial",
+      "leyyoNote": "the record layer only creates what is missing; a changed index or table is the application's own migration (migrate-mono is outside this repository)",
+      "nest": "exists",
+      "nestNote": "TypeORM migrations (`migration:run`, `migration:revert`, `migration:show`); `StoreSchema` migrations of @nestjs/store-kit, resumed where a failed run stopped",
+      "source": "record-mono/README.md, Indexes"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "A migration generated from the difference between the model and the database",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`typeorm migration:generate`",
+      "source": "vs-nest-mono/node_modules/typeorm/commands"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "A migration can be reverted",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`typeorm migration:revert` (`down` of a migration)",
+      "source": "vs-nest-mono/node_modules/typeorm/commands"
+    },
+    {
+      "group": "Schema: tables and indexes",
+      "feature": "The SQL of a store's schema can be printed for the team's own migration tool",
+      "leyyo": "partial",
+      "leyyoNote": "`--dry-run` prints the plan (names and fields), not the SQL",
+      "nest": "exists",
+      "nestNote": "`migrationSql()` / `npx @nestjs/<package> sql` of @nestjs/store-kit; `schema:log` of TypeORM",
+      "source": "record-mono/workspaces/base/README.md, Defining a collection"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Read a record by its key",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.get(key)`",
+      "nest": "exists",
+      "nestNote": "`repository.findOneBy` (TypeORM)",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Insert a record unless one with the key is there, and get back the record that is there",
+      "leyyo": "exists",
+      "leyyoNote": "`insertIfAbsent(key, value)` -> `{ isInserted, record }`",
+      "nest": "partial",
+      "nestNote": "`orIgnore()` or `upsert` of TypeORM inserts; reading the existing row is a second query by hand",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Replace a record only if it is still at the revision that was read",
+      "leyyo": "exists",
+      "leyyoNote": "`update(key, value, revision)`",
+      "nest": "partial",
+      "nestNote": "`@VersionColumn` of TypeORM counts the version but `save` does not compare it; the check is `setLock('optimistic', version)` at a read or a hand-written `WHERE version = ?`. MikroORM (@mikro-orm/nestjs) checks it at flush",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Remove a record only if it is still at the revision that was read, or as it is",
+      "leyyo": "exists",
+      "leyyoNote": "`remove(key, revision?)`",
+      "nest": "partial",
+      "nestNote": "a hand-written `delete({ id, version })` and a check of the affected count",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "A write on a stale revision is one error class that answers 409",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordConflictError` (a `ConflictError`)",
+      "nest": "absent",
+      "nestNote": "`OptimisticLockVersionMismatchError` of TypeORM is a plain error: 500 unless the team writes an exception filter",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Write a record whether or not one is there",
+      "leyyo": "exists",
+      "leyyoNote": "`upsert(key, value)`",
+      "nest": "exists",
+      "nestNote": "`repository.upsert` (TypeORM)",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Read-change-write as one call: the change function gets the last value, the write goes under the revision read, and a lost race reads and runs the function again",
+      "leyyo": "exists",
+      "leyyoNote": "`modify(key, change)`; inserts, replaces, or removes on `undefined`",
+      "nest": "absent",
+      "nestNote": "the team writes the loop, or a transaction with a locking read",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Writers that lost a race together wait a random, doubling time before they try again, so they spread out",
+      "leyyo": "exists",
+      "leyyoNote": "`modify`: up to 10 tries, 5 to 200 ms random waits",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Counters and sets built on compare-and-set lose no change under concurrent writers, on every store",
+      "leyyo": "exists",
+      "leyyoNote": "`modify`, `upsert` (entity-t801, entity-t802)",
+      "nest": "partial",
+      "nestNote": "`repository.increment` is atomic for a number column on SQL; other shapes are by hand",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Insert many records all or none where the store has transactions",
+      "leyyo": "exists",
+      "leyyoNote": "`insertMany(entries)`; one by one on a store without transactions (record-t9)",
+      "nest": "exists",
+      "nestNote": "`repository.insert([...])` in one statement (TypeORM)",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "A bulk insert that loses a race to another writer (a deadlock, a key taken meanwhile) runs again by itself",
+      "leyyo": "exists",
+      "leyyoNote": "`insertMany`: up to 10 times with short random waits; then `RecordConflictError` (record-t107, record-t108)",
+      "nest": "partial",
+      "nestNote": "`retryOnDeadlock` of @nestjs/store-kit, MySQL only, 3 attempts, for a store's own transaction; TypeORM has none",
+      "source": "record-mono/workspaces/base/README.md, Durability"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "A native multi-row insert statement",
+      "leyyo": "absent",
+      "leyyoNote": "`insertMany` writes one statement per record in one transaction",
+      "nest": "exists",
+      "nestNote": "`repository.insert([...])`, `InsertQueryBuilder.values([...])` (TypeORM)",
+      "source": "record-mono/workspaces/base/README.md, Durability"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "A write the database stopped for another writer (one of two inserts of one key) is tried again by the layer, up to three times",
+      "leyyo": "exists",
+      "leyyoNote": "`insertIfAbsent`, `update`, `remove` on `StoreAbortedError` (entity-t744)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Queries and orders are allowed only on fields the collection indexed, so no feature ships a table scan by accident",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.not-indexed`",
+      "nest": "absent",
+      "nestNote": "any column may be filtered; a missing index shows in production",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Every query must give a limit, at most 1000 records",
+      "leyyo": "exists",
+      "leyyoNote": "`limit` 1 to `RECORD_MAX_LIMIT`; `leyyo.record.invalid-limit`, `leyyo.record.invalid-offset`",
+      "nest": "absent",
+      "nestNote": "`find` without `take` reads the whole table",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Count the records that match, for the total of a paged list",
+      "leyyo": "exists",
+      "leyyoNote": "`count(where?)`",
+      "nest": "exists",
+      "nestNote": "`repository.count`, `findAndCount` (TypeORM)",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Read only some fields of each record, any field, with the key and the revision still there so the record can be written or removed afterwards",
+      "leyyo": "exists",
+      "leyyoNote": "`select` of `find` (entity-t741)",
+      "nest": "exists",
+      "nestNote": "`select` of the find options (TypeORM)",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Reading and writing records",
+      "feature": "Every record comes with its key, its value and the revision that guards the next write",
+      "leyyo": "exists",
+      "leyyoNote": "`SystemRecord`: `{ key, value, revision }`",
+      "nest": "partial",
+      "nestNote": "only entities that declare a `@VersionColumn`",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "TTL and expiry",
+      "feature": "A record past its TTL reads as missing at once on every store, whether or not a cleanup ran",
+      "leyyo": "exists",
+      "leyyoNote": "`ttl` of `define`; `get`, `find`, `insertIfAbsent`, `claimDue`",
+      "nest": "partial",
+      "nestNote": "a MongoDB TTL index (`expireAfterSeconds` of `@Index`) removes within about a minute; on SQL the team adds the condition to every query",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "TTL and expiry",
+      "feature": "An expired record is removed under its revision before a new one takes its key, so a record written again meanwhile is not lost",
+      "leyyo": "exists",
+      "leyyoNote": "`insertIfAbsent`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "TTL and expiry",
+      "feature": "One call removes the expired records and says how many went",
+      "leyyo": "exists",
+      "leyyoNote": "`expire()`; one `DELETE` on SQL, a sweep by CAS elsewhere",
+      "nest": "partial",
+      "nestNote": "one `delete({ expiresAt: LessThanOrEqual(now) })` on TypeORM's databases; nothing shared for the others",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "TTL and expiry",
+      "feature": "Records can also be purged by another indexed time field, so they never read as missing before the purge",
+      "leyyo": "exists",
+      "leyyoNote": "`expire({ field })` (entity-t742)",
+      "nest": "partial",
+      "nestNote": "the same hand-written delete",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "TTL and expiry",
+      "feature": "The caller can pass the time of an expiry or a claim, for a round that must use one time throughout",
+      "leyyo": "exists",
+      "leyyoNote": "`now` of `expire` and `claimDue`",
+      "nest": "exists",
+      "nestNote": "a hand-written query takes any parameter",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "TTL and expiry",
+      "feature": "Where the database has no bulk delete, the sweep removes each expired record under its CAS, in batches of 200",
+      "leyyo": "exists",
+      "leyyoNote": "the fallback `expire` of `StoreCollection`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Store capabilities"
+    },
+    {
+      "group": "TTL and expiry",
+      "feature": "Native TTL indexes of the database (MongoDB, Cosmos DB, DynamoDB, Couchbase)",
+      "leyyo": "absent",
+      "leyyoNote": "not yet: `@leyyo/document` cannot write the expiry form; the sweep removes them",
+      "nest": "partial",
+      "nestNote": "MongoDB only: `expireAfterSeconds` of `@Index` (TypeORM)",
+      "source": "record-mono/workspaces/base/README.md, Store capabilities"
+    },
+    {
+      "group": "Claims (work queues on records)",
+      "feature": "Claim up to N due records atomically, the earliest due first, so workers at once never get the same record",
+      "leyyo": "exists",
+      "leyyoNote": "`claimDue({ limit, leaseMs })` (entity-t700)",
+      "nest": "partial",
+      "nestNote": "the team writes it with `setLock('pessimistic_write')` and `setOnLocked('skip_locked')` of TypeORM's query builder on PostgreSQL and MySQL; elsewhere by hand. Queues usually go to BullMQ on Redis",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Claims (work queues on records)",
+      "feature": "A claim is a lease: a worker that dies leaves the record to be claimed again when the lease runs out",
+      "leyyo": "exists",
+      "leyyoNote": "`leaseMs`; the `until` field of `claims`",
+      "nest": "absent",
+      "nestNote": "a row lock ends with its transaction; a lease column is the team's code",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Claims (work queues on records)",
+      "feature": "A claimer finishes a record by a write at the revision the claim returned, so a worker whose lease ran out cannot overwrite the next one",
+      "leyyo": "exists",
+      "leyyoNote": "`update` / `remove` at the claim's revision",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Claims (work queues on records)",
+      "feature": "A claim can be narrowed by further conditions and carries a token (a new UUID when none is given)",
+      "leyyo": "exists",
+      "leyyoNote": "`where`, `token` of `claimDue`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Claims (work queues on records)",
+      "feature": "A claim uses the native skip-locked read where the database has one",
+      "leyyo": "exists",
+      "leyyoNote": "PostgreSQL `FOR UPDATE SKIP LOCKED`, MySQL the same, SQL Server `UPDLOCK, READPAST, ROWLOCK`",
+      "nest": "partial",
+      "nestNote": "`skip_locked` of TypeORM where the driver supports it",
+      "source": "record-mono/workspaces/base/README.md, Store capabilities"
+    },
+    {
+      "group": "Claims (work queues on records)",
+      "feature": "Where the database has no such read, claims run as a compare-and-set loop that reads again while it lost records, up to three rounds",
+      "leyyo": "exists",
+      "leyyoNote": "Oracle, MongoDB, Couchbase, Cosmos DB, Firestore, DynamoDB, CouchDB, SQLite, memory",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Store capabilities"
+    },
+    {
+      "group": "Claims (work queues on records)",
+      "feature": "A claim whose response was lost is recognised by its token, and a copy read from a lagging index is checked against the record itself",
+      "leyyo": "exists",
+      "leyyoNote": "the CAS loop of `StoreCollection.claimDue`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Claims (work queues on records)",
+      "feature": "A claim with a limit out of range, no token, an end not after now or the same path twice is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.invalid-claim`; `STORE_MAX_CLAIM` (1000)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "The clock of the store",
+      "feature": "Due times, leases and TTLs are compared with the database's clock, so pods whose clocks differ agree",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.now()`, `store.now()`",
+      "nest": "absent",
+      "nestNote": "the team writes `NOW()` into each statement, or trusts the pods' clocks",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "The clock of the store",
+      "feature": "The store's clock is read once and counted on with the process's monotonic clock, so a time costs no round trip",
+      "leyyo": "exists",
+      "leyyoNote": "`clockRefreshMs` (10 s by default, `0` reads every time)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "The clock of the store",
+      "feature": "A jump of the pod's wall clock does not move the time; a jump over 500 ms makes the store's clock be read again",
+      "leyyo": "exists",
+      "leyyoNote": "record-t117",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "The clock of the store",
+      "feature": "Where the database has no clock to read (DynamoDB, CouchDB) the capability says `fallback`, so a feature can ask for longer leases",
+      "leyyo": "exists",
+      "leyyoNote": "`recordCapabilities.clock`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Store capabilities"
+    },
+    {
+      "group": "Errors of a store",
+      "feature": "A taken key is one error class on every database (409)",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreExistsError`",
+      "nest": "partial",
+      "nestNote": "`QueryFailedError` of TypeORM with the driver's own code (23505, 1062, ...): the team maps it per database",
+      "source": "record-mono/workspaces/base/src/store/errors"
+    },
+    {
+      "group": "Errors of a store",
+      "feature": "A write that breaks a unique index names the index in the error",
+      "leyyo": "exists",
+      "leyyoNote": "`index` in the params of `StoreExistsError`",
+      "nest": "partial",
+      "nestNote": "the driver's message or constraint field, per database",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Errors of a store",
+      "feature": "A record that changed since it was read is one error class on every database (409)",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreChangedError`",
+      "nest": "partial",
+      "nestNote": "`OptimisticLockVersionMismatchError` at a locking read of TypeORM; no status",
+      "source": "record-mono/workspaces/base/src/store/errors"
+    },
+    {
+      "group": "Errors of a store",
+      "feature": "A write to a record that is not there is one error class (404)",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreMissingError`",
+      "nest": "partial",
+      "nestNote": "`EntityNotFoundError` of `findOneOrFail`; an update of no row says only `affected: 0`",
+      "source": "record-mono/workspaces/base/src/store/errors"
+    },
+    {
+      "group": "Errors of a store",
+      "feature": "A deadlock, a serialization failure or an aborted transaction is one error class on every database: nothing was written, the same call may be tried again (409)",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreAbortedError`: PostgreSQL 40001 and 40P01, MySQL 1213 and 1205, SQL Server 1205 and 3960, Oracle ORA-00060 and ORA-08177, Firestore ABORTED, a cancelled DynamoDB transaction, Cosmos DB 449, a CouchDB 409",
+      "nest": "partial",
+      "nestNote": "`QueryFailedError` carries the driver's code and the team maps it; `mysqlErrorCode` and `retryOnDeadlock` of @nestjs/store-kit know MySQL 1213",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Errors of a store",
+      "feature": "\"The record moved, read again\" and \"the database stopped the call, just try again\" are two different errors, so a caller knows whether it must read first",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreChangedError` against `StoreAbortedError` (record-t93, record-t94)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Errors of a store",
+      "feature": "A database that cannot be reached or does not answer in time is one error class that answers 503",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreUnavailableError`",
+      "nest": "absent",
+      "nestNote": "the driver's error becomes a 500 unless the team maps it",
+      "source": "record-mono/workspaces/base/src/store/errors"
+    },
+    {
+      "group": "Errors of a store",
+      "feature": "Any other failure of a driver comes out as one error class with the operation in it, never as a raw driver error",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreFailedError`; the driver's error as cause",
+      "nest": "partial",
+      "nestNote": "`QueryFailedError` wraps SQL errors with the query and `driverError`",
+      "source": "record-mono/workspaces/base/src/store/errors"
+    },
+    {
+      "group": "Errors of a store",
+      "feature": "A regular expression the database stopped at its engine's limit is a client error (422), not a 500",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreRegexLimitError`; answered as `InvalidFilterError` by the repositories",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/errors"
+    },
+    {
+      "group": "Errors of a store",
+      "feature": "The errors name the store, the driver, the collection and the key; internal params stay out of the response",
+      "leyyo": "exists",
+      "leyyoNote": "params `connection`, `driver`, `collection`, `key`; `internalParams` of the error definitions",
+      "nest": "partial",
+      "nestNote": "`QueryFailedError` holds the query and its parameters; what reaches the client is the team's filter",
+      "source": "record-mono/workspaces/base/src/store/errors"
+    },
+    {
+      "group": "Errors of a store",
+      "feature": "The error messages are texts with parameters in language files",
+      "leyyo": "exists",
+      "leyyoNote": "`@ErrorDef` messages; `src/assets/i18n`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/assets/i18n"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Several collections of one store write in one transaction: all or nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`recordStores.get().transaction(async (tx) => { await jobs.join(tx)... })`",
+      "nest": "exists",
+      "nestNote": "`dataSource.transaction(async (manager) => ...)` (TypeORM)",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "One collection alone opens a transaction with a typed view of itself",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.transaction(work)`",
+      "nest": "exists",
+      "nestNote": "`repository.manager.transaction`",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Reads inside a transaction see its own writes, and an expired record reads as missing there too",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordTransactionView` (entity-t805 to entity-t808)",
+      "nest": "partial",
+      "nestNote": "reads see the transaction's writes; expiry is the team's condition",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "The same transaction API on document databases (MongoDB, Couchbase, Firestore, DynamoDB, Cosmos DB)",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreTransaction` of each driver",
+      "nest": "absent",
+      "nestNote": "TypeORM's MongoDB driver has `transactionSupport: none`; the others have no driver",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A stale revision found inside a transaction, also one the database finds only at the commit, rolls the whole transaction back as the one conflict error",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordConflictError`",
+      "nest": "partial",
+      "nestNote": "the commit error is the driver's own",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Nothing is retried silently inside a caller's transaction; the caller runs the whole again",
+      "leyyo": "exists",
+      "leyyoNote": "`modify` runs `change` once there",
+      "nest": "exists",
+      "nestNote": "@nestjs/store-kit: a store method in the application's transaction lets the deadlock through",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A transaction or a view kept after its callback ended rejects every later call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.closed-transaction`",
+      "nest": "exists",
+      "nestNote": "`QueryRunnerAlreadyReleasedError`, `TransactionNotStartedError` of TypeORM",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A collection handed a transaction of another store is refused, instead of writing outside the transaction unnoticed",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.foreign-transaction`, `leyyo.record.store.foreign-collection`",
+      "nest": "partial",
+      "nestNote": "@nestjs/store-kit refuses an object that is not a transaction of its client (`ERR_SQL_NOT_A_TRANSACTION`); a TypeORM manager of another data source just writes there",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A store without transactions refuses `transaction` with a developer error that says which stores have them",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.no-transactions`",
+      "nest": "unknown",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Work can be registered to run only after the transaction committed, and never after a rollback",
+      "leyyo": "exists",
+      "leyyoNote": "`tx.afterCommit(work)`, `store.afterCommit(work)` (at once without a transaction)",
+      "nest": "partial",
+      "nestNote": "`afterTransactionCommit` of a TypeORM entity subscriber, global, not per call",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Code can ask whether the current call runs inside a transaction",
+      "leyyo": "exists",
+      "leyyoNote": "`store.isInTransaction`",
+      "nest": "partial",
+      "nestNote": "`queryRunner.isTransactionActive` on a runner the code holds; an ambient answer needs nestjs-cls with its transactional plugin (the plugin is not installed)",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A record write made inside an open transaction of the database joins it with no object passed along",
+      "leyyo": "exists",
+      "leyyoNote": "the SQL stores join `@Transactional` / `database.transaction(...)` of `@leyyo/sql` (record-t112)",
+      "nest": "partial",
+      "nestNote": "@nestjs/store-kit joins the application's transaction when its object is handed to the store method (`wrapTransaction`); an ambient join needs nestjs-cls's transactional plugin",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Inside the caller's transaction a deadlock comes out as the database layer's own deadlock error, so the caller's retry option runs the whole again and no half is lost",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlDeadlockError`; `transaction(work, { retries })` of `@leyyo/sql` (record-t121)",
+      "nest": "partial",
+      "nestNote": "the deadlock comes through (@nestjs/store-kit); a retry of the whole transaction is the team's loop",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "An insert of a taken key leaves the caller's transaction usable, on PostgreSQL too",
+      "leyyo": "exists",
+      "leyyoNote": "`insertIfAbsent` (record-t122)",
+      "nest": "exists",
+      "nestNote": "`orIgnore()` (`ON CONFLICT DO NOTHING`) of TypeORM; a plain failed insert aborts the PostgreSQL transaction",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A bulk insert inside the caller's transaction is all or none by a savepoint, so a caller that catches its error commits the rest without half of it",
+      "leyyo": "exists",
+      "leyyoNote": "`store.savepoint(work)`; `insertMany` (record-t137)",
+      "nest": "exists",
+      "nestNote": "a nested `manager.transaction` of TypeORM is a savepoint",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Writes and savepoints of one transaction run one after another even when called at once, so a write beside a failing bulk insert is kept",
+      "leyyo": "exists",
+      "leyyoNote": "record-t140",
+      "nest": "unknown",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A write still waiting when its transaction or savepoint ended writes nothing and says so",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.sql.transaction-ended` (record-t142, record-t143)",
+      "nest": "partial",
+      "nestNote": "`QueryRunnerAlreadyReleasedError` after the runner is released",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A write stuck behind a savepoint that waits for it ends after 15 seconds with an error that names the mistake, instead of hanging",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.sql.savepoint-wait` (record-t144)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "After a taken key or a lost race inside a transaction, the record is read as it is now with a lock, not as the transaction's old snapshot shows it",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreCollection.getCurrent` (record-t133); `FOR SHARE` on MySQL so transactions meeting one key do not deadlock (record-t138)",
+      "nest": "partial",
+      "nestNote": "the lock modes of TypeORM (`pessimistic_read`, `pessimistic_write`), chosen and placed by the team; @nestjs/store-kit documents the same trap for MariaDB",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Counters, tables and indexes run outside the caller's transaction on a connection of their own, so a counter never blocks other writers until the commit or repeats a number after a rollback",
+      "leyyo": "exists",
+      "leyyoNote": "`increment`, `ensure` (record-t123, record-t126)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A collection can keep all its reads and writes outside the caller's transaction: locks, idempotency keys and sessions that others must see at once and a rollback must not undo",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldJoinTransaction: false` (record-t125)",
+      "nest": "partial",
+      "nestNote": "with managers passed by hand, using `dataSource.manager` is outside; with ambient transactions it needs a propagation option of a community package",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "One piece of work can be run outside the open transaction",
+      "leyyo": "exists",
+      "leyyoNote": "`store.outsideTransaction(work)`",
+      "nest": "partial",
+      "nestNote": "the same: another manager by hand",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A pool too small to give the second connection that work outside a transaction needs fails with a named error instead of waiting forever",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.sql.pool-too-small` (record-t134); `@leyyo/sql` keeps one connection free for it",
+      "nest": "absent",
+      "nestNote": "the second query waits for the pool",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A counter whose row the open transaction holds, or an index on a table it wrote, is refused with a named error instead of a self-deadlock",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.sql.counter-in-transaction` (record-t136), `leyyo.record.sql.index-in-transaction` (record-t135)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "All of the transaction rules hold from the first use of a store, also when that first use happens inside the transaction and opens the store",
+      "leyyo": "exists",
+      "leyyoNote": "record-t146",
+      "nest": "exists",
+      "nestNote": "`readiness.readyIn(transaction)` of @nestjs/store-kit checks the schema through the application's transaction for the same reason",
+      "source": "record-mono/workspaces/base/README.md, Transactions"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A transaction takes an isolation level",
+      "leyyo": "absent",
+      "leyyoNote": "not in the record layer; `@leyyo/sql` has `SQL_ISOLATION_LEVELS` for its own transactions",
+      "nest": "exists",
+      "nestNote": "`manager.transaction(isolationLevel, work)` (TypeORM); `SqlTransactionOptions` of @nestjs/store-kit",
+      "source": "vs-nest-mono/node_modules/typeorm/entity-manager/EntityManager.d.ts"
+    },
+    {
+      "group": "Store collection: the lower API",
+      "feature": "Read many records by their keys in one call, in the order of the keys, with a hole for each missing one",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.getMany(keys)`",
+      "nest": "partial",
+      "nestNote": "`findBy({ id: In(keys) })`: unordered, missing ones left out",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Store collection: the lower API",
+      "feature": "Ask whether a key exists without reading the record",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.exists(key)`",
+      "nest": "exists",
+      "nestNote": "`repository.exists` / `existsBy` (TypeORM)",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Store collection: the lower API",
+      "feature": "Insert, replace, upsert and remove with an optional CAS that guards the write",
+      "leyyo": "exists",
+      "leyyoNote": "`insert`, `replace`, `upsert`, `remove` with `{ cas }`",
+      "nest": "partial",
+      "nestNote": "`insert`, `update`, `upsert`, `delete` of TypeORM; the guard is a hand-written version condition",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Store collection: the lower API",
+      "feature": "Set and unset single fields of a record by dotted paths, without sending the whole body",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.patch(key, { set, unset }, { cas })`; `storePatcher`",
+      "nest": "partial",
+      "nestNote": "`update` sets columns; a path inside a JSON column needs raw SQL per database",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Store collection: the lower API",
+      "feature": "An atomic counter that starts at a given value when it does not exist yet, for numeric ids",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.increment(key, { delta, initial })`",
+      "nest": "partial",
+      "nestNote": "`repository.increment` adds atomically to an existing row; sequences of the database; no start value for a missing row",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Store collection: the lower API",
+      "feature": "Grouped reads: group by fields, count, sum and other functions per group, conditions on the group values, order, window and the number of groups",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.aggregate({ groupBy, values, having, orderBy, limit, offset })` -> `{ groups, total }`",
+      "nest": "exists",
+      "nestNote": "`groupBy`, `having` of TypeORM's query builder; `sum`, `average`, `minimum`, `maximum` of a repository",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Store collection: the lower API",
+      "feature": "The same grouped read on document databases",
+      "leyyo": "exists",
+      "leyyoNote": "through `@leyyo/document`",
+      "nest": "partial",
+      "nestNote": "MongoDB's aggregation pipeline through TypeORM's `MongoRepository.aggregate`, written in MongoDB's own form",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Store collection: the lower API",
+      "feature": "A key that is empty or longer than 250 bytes (the shortest key limit among the stores) is refused before the driver sees it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.invalid-key`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Store collection: the lower API",
+      "feature": "A record body that is not a JSON object is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.invalid-value`",
+      "nest": "exists",
+      "nestNote": "typed entity classes and columns",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Store collection: the lower API",
+      "feature": "A counter step that is no whole number is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.invalid-increment`",
+      "nest": "unknown",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Store collection: the lower API",
+      "feature": "A query can ask to read its own writes made just before, on stores whose queries lag behind writes",
+      "leyyo": "exists",
+      "leyyoNote": "`isConsistent` of `StoreQuery` and `StoreGroupQuery`",
+      "nest": "absent",
+      "nestNote": "a read concern or scan consistency is set on the driver by hand",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "One filter form with 32 operators (each with its `not-`) that means the same on every database",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreCondition`: `eq`, `gt`..`lte`, `between`, `in`, `starts`, `ends`, `contains`, `matches`, `null`, `undefined`, `true`, `false`, `includes`, `intersects`, `exists`, `empty-array`",
+      "nest": "partial",
+      "nestNote": "the find operators of TypeORM (`Equal`, `Not`, `LessThan`, `MoreThan`, `Between`, `In`, `Like`, `ILike`, `IsNull`, `ArrayContains`, `ArrayOverlap`, `JsonContains`, `Raw`, `And`, `Or`) on columns; some are PostgreSQL only, and MongoDB takes its own form",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "Conditions on nested fields by dotted paths",
+      "leyyo": "exists",
+      "leyyoNote": "`path: 'address.city'`",
+      "nest": "partial",
+      "nestNote": "embedded entities and relations by nested find options; a path inside a JSON column needs `Raw` or the query builder",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "A missing field and a `null` field are two different things with an operator each, on every database",
+      "leyyo": "exists",
+      "leyyoNote": "`undefined` / `not-undefined` against `null` / `not-null`",
+      "nest": "absent",
+      "nestNote": "SQL columns have only NULL; MongoDB needs `$exists`",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "Every operator is false for a missing or `null` field, also the negated ones, so a `not-eq` means the same on SQL and on document databases",
+      "leyyo": "exists",
+      "leyyoNote": "rules of `StoreCondition`",
+      "nest": "absent",
+      "nestNote": "SQL's three-valued logic and MongoDB's `$ne` differ; the team evens it out",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "Comparisons match only values of the same JSON type, so the number 1 and the text \"1\" are never mixed up",
+      "leyyo": "exists",
+      "leyyoNote": "type guards per dialect (`jsonb_typeof`, `JSON_TYPE`, `OPENJSON` type, `type()`)",
+      "nest": "exists",
+      "nestNote": "typed columns make the question moot on SQL",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "Branches joined with OR inside conditions joined with AND",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreOr`",
+      "nest": "exists",
+      "nestNote": "an array of where objects, `Or(...)`, `Brackets` (TypeORM)",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "A condition on the elements of a list where one element must match all of it",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreAny`: `{ any: 'lines', where: [...] }`",
+      "nest": "partial",
+      "nestNote": "a relation with a join on SQL, `$elemMatch` on MongoDB, each in its own form",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "List operators: has all of the values, has any of them, is empty",
+      "leyyo": "exists",
+      "leyyoNote": "`includes`, `intersects`, `empty-array`",
+      "nest": "partial",
+      "nestNote": "`ArrayContains`, `ArrayOverlap` on PostgreSQL array columns only",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "An operator for \"the object has all of these keys\"",
+      "leyyo": "exists",
+      "leyyoNote": "`exists` / `not-exists`",
+      "nest": "partial",
+      "nestNote": "`JsonContains` or `Raw` on PostgreSQL",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "Wildcard patterns (`*`, `?`) that never run as a regular expression",
+      "leyyo": "exists",
+      "leyyoNote": "`matches`; `LIKE` with escaping on SQL, a linear matcher in process (`storeCheck.test`)",
+      "nest": "partial",
+      "nestNote": "`Like` / `ILike`; escaping `%` and `_` of the user's text is by hand",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "The wildcards of the database's own `LIKE` inside a caller's text are escaped per dialect, so `%` matches only itself",
+      "leyyo": "exists",
+      "leyyoNote": "`storeCheck.like`; per dialect escape",
+      "nest": "absent",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "Query language",
+      "feature": "A regular expression from a caller is accepted only where the field allows it",
+      "leyyo": "exists",
+      "leyyoNote": "`isRegexAllowed` of a condition, set from `@Filterable({ isRegex: true })`, never from the caller",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "A caller's regular expression is limited to a subset that runs in linear time, so no expression can stall the database or the process",
+      "leyyo": "exists",
+      "leyyoNote": "`linearPattern`; a state machine in text x 100 steps in process",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "A path is checked before any driver sees it: plain segments only, never `__proto__`, `constructor` or `prototype`",
+      "leyyo": "exists",
+      "leyyoNote": "`storeCheck.path`; `leyyo.record.store.invalid-path`; `FORBIDDEN_SEGMENTS`",
+      "nest": "partial",
+      "nestNote": "property names of find options are checked against the entity (`EntityPropertyNotFoundError`); a path inside `Raw` is the team's",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "Every condition is checked before the driver: a known operator, the right number of values, values of one fitting type",
+      "leyyo": "exists",
+      "leyyoNote": "`storeCheck.condition`; `leyyo.record.store.invalid-condition`; `FILTER_ARITY`, `STRING_OPS`, `ORDER_OPS`",
+      "nest": "partial",
+      "nestNote": "TypeScript types of the find operators at compile time; values from a request are validated by the team",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "A window with a limit or offset that is no whole number in range is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.invalid-window`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "A grouped read is checked: value names, functions, HAVING only on known values with number operators, sort keys",
+      "leyyo": "exists",
+      "leyyoNote": "`storeCheck.group`; `leyyo.record.store.invalid-group`; `HAVING_OPS`, `VALUE_NAME`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "The table of which operators a field of each type takes is exported, so an HTTP filter and the store agree",
+      "leyyo": "exists",
+      "leyyoNote": "`FIELD_TYPE_OPS`, `FIELD_TYPE_VALUES`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/query.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "The checks, the in-process matcher (conditions, order, groups, projection) and the patcher are exported for writing a store of one's own",
+      "leyyo": "exists",
+      "leyyoNote": "`storeCheck`, `storeMatcher`, `storePatcher`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/index.ts"
+    },
+    {
+      "group": "Query language",
+      "feature": "Free-form queries: a query builder for any SQL shape",
+      "leyyo": "absent",
+      "leyyoNote": "the record layer has structured queries only; other SQL goes through `store.native` (`@leyyo/sql`)",
+      "nest": "exists",
+      "nestNote": "`createQueryBuilder` of TypeORM; the QueryBuilder of MikroORM",
+      "source": "vs-nest-mono/node_modules/typeorm/query-builder"
+    },
+    {
+      "group": "Query language",
+      "feature": "Joins between tables in one query",
+      "leyyo": "absent",
+      "leyyoNote": "a record store reads one collection at a time",
+      "nest": "exists",
+      "nestNote": "`leftJoinAndSelect`, `relations` of the find options (TypeORM)",
+      "source": "vs-nest-mono/node_modules/typeorm/query-builder"
+    },
+    {
+      "group": "Query language",
+      "feature": "Case-insensitive match as an operator",
+      "leyyo": "absent",
+      "leyyoNote": "strings compare by code point; no such operator",
+      "nest": "exists",
+      "nestNote": "`ILike` (TypeORM)",
+      "source": "vs-nest-mono/node_modules/typeorm/find-options/operator"
+    },
+    {
+      "group": "Query language",
+      "feature": "Streaming a large result row by row",
+      "leyyo": "absent",
+      "leyyoNote": "a find reads a page; loops page by `after`",
+      "nest": "exists",
+      "nestNote": "`SelectQueryBuilder.stream()` (TypeORM)",
+      "source": "vs-nest-mono/node_modules/typeorm/query-builder"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "Pages of an ordered query never skip or repeat a record that did not change, also when many records share the order values: the key ends every order by itself",
+      "leyyo": "exists",
+      "leyyoNote": "every store appends the key; the caller adds no field",
+      "nest": "absent",
+      "nestNote": "the team adds the id to every `order`",
+      "source": "record-mono/README.md, Paged reads"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "The key runs in the direction of the last order field, so a descending page is the ascending index read backward, without a sort",
+      "leyyo": "exists",
+      "leyyoNote": "`storeMatcher.keyDirection`",
+      "nest": "absent",
+      "source": "record-mono/README.md, Paged reads"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "A query without an order gets no hidden sort, so \"any 100 that match\" stays cheap",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "no order unless asked",
+      "source": "record-mono/README.md, Paged reads"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "Keyset pages: read the records strictly after a place, so a loop over a set that changes skips nothing and reads nothing twice",
+      "leyyo": "exists",
+      "leyyoNote": "`after` of `find`; `storeMatcher.position(last, orderBy)`",
+      "nest": "package",
+      "nestNote": "MikroORM (@mikro-orm/nestjs) has `em.findByCursor`; TypeORM has none, the team writes the row comparison",
+      "source": "record-mono/README.md, Keyset pages"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "Keyset pages mean the same on SQL and on document databases",
+      "leyyo": "exists",
+      "leyyoNote": "SQL stores seek in the statement; the document stores hand the place to `@leyyo/document`",
+      "nest": "absent",
+      "source": "record-mono/README.md, Keyset pages"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "A keyset place is checked: only with an order, never with an offset, one value per order term, a non-empty key",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.invalid-after`",
+      "nest": "absent",
+      "source": "record-mono/README.md, Keyset pages"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "A store that ignores the place and answers the first page again is caught, so a paging loop can never run for ever",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.ignored-after`, naming the store (record-t85, record-t86)",
+      "nest": "absent",
+      "source": "record-mono/README.md, Keyset pages"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "A keyset page is answered from the index from its place on, without a sort, on PostgreSQL, MySQL and SQLite",
+      "leyyo": "exists",
+      "leyyoNote": "row comparison written term by term over the index expressions (record-t77, record-t87)",
+      "nest": "partial",
+      "nestNote": "a hand-written row comparison can do the same on typed columns",
+      "source": "record-mono/README.md, Keyset pages"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "A descending keyset page over a field some records lack is read as two index ranges, the second statement only when the first came short",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlBuilder.isSplit` (record-t88)",
+      "nest": "absent",
+      "source": "record-mono/README.md, Keyset pages"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "A place distinguishes a missing field from `null`, and the docs say how to keep that in a JSON cursor",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreAfter.values` with `undefined`",
+      "nest": "absent",
+      "source": "record-mono/README.md, Keyset pages"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "Pages of groups are stable too: the group fields the order does not name end it",
+      "leyyo": "exists",
+      "leyyoNote": "`storeMatcher.hasGroupOrder`",
+      "nest": "absent",
+      "source": "record-mono/README.md, Groups"
+    },
+    {
+      "group": "Paged reads",
+      "feature": "Offset pages with the total in one call",
+      "leyyo": "partial",
+      "leyyoNote": "`find` and `count` are two calls",
+      "nest": "exists",
+      "nestNote": "`findAndCount`, `getManyAndCount` (TypeORM)",
+      "source": "record-mono/workspaces/base/README.md, Reading and writing"
+    },
+    {
+      "group": "Indexes",
+      "feature": "A collection declares its indexes by name and fields, and the finds are written so the planner reads them",
+      "leyyo": "exists",
+      "leyyoNote": "`indexes: [{ name, fields }]`; one place per driver writes the index and the statement expressions",
+      "nest": "exists",
+      "nestNote": "`@Index` of TypeORM on typed columns",
+      "source": "record-mono/README.md, Indexes"
+    },
+    {
+      "group": "Indexes",
+      "feature": "Indexes over fields inside a JSON body, with the JSON type ranked so numbers and texts keep apart",
+      "leyyo": "exists",
+      "leyyoNote": "expression indexes: rank of the JSON type, then the value",
+      "nest": "absent",
+      "nestNote": "TypeORM declares no expression index; it is a hand-written migration",
+      "source": "record-mono/README.md, Indexes"
+    },
+    {
+      "group": "Indexes",
+      "feature": "An index of an equality and an order answers a page without a sort, forward and backward",
+      "leyyo": "exists",
+      "leyyoNote": "PostgreSQL, MySQL, SQL Server, SQLite; Oracle forward (backward not run)",
+      "nest": "exists",
+      "nestNote": "a composite `@Index` on typed columns does the same",
+      "source": "record-mono/README.md, Indexes"
+    },
+    {
+      "group": "Indexes",
+      "feature": "Unique indexes, also over several fields; a record missing one of the fields is left out",
+      "leyyo": "exists",
+      "leyyoNote": "`unique: true` of an index, on stores with `hasUniqueIndexes`",
+      "nest": "exists",
+      "nestNote": "`@Index({ unique: true })`, `@Unique` (TypeORM)",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Indexes",
+      "feature": "Partial indexes: an index only over the records that match conditions",
+      "leyyo": "exists",
+      "leyyoNote": "`where` of an index; emulated with NULL keys on MySQL and Oracle",
+      "nest": "partial",
+      "nestNote": "`where` of `@Index` as raw SQL, on the databases that have partial indexes",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Indexes",
+      "feature": "A unique index asked of a store that cannot enforce it is refused, not silently made non-unique",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.no-unique-indexes`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Indexes",
+      "feature": "Making a unique index over records that already break it fails with the conflict error",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreExistsError` from `ensureIndex`",
+      "nest": "exists",
+      "nestNote": "the database refuses the migration",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Indexes",
+      "feature": "An index over the elements of a list field, in each database's own form",
+      "leyyo": "exists",
+      "leyyoNote": "`isList`: GIN on PostgreSQL, multi-valued on MySQL, multivalue on Oracle, multikey on MongoDB, `DISTINCT ARRAY` on Couchbase; nothing on SQL Server and SQLite",
+      "nest": "partial",
+      "nestNote": "MongoDB indexes lists by itself; a GIN index is a hand-written migration",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Indexes",
+      "feature": "A list index that is also unique or partial is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.invalid-list-index`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Indexes",
+      "feature": "An index can be marked for descending pages where the database reads an index one way only",
+      "leyyo": "exists",
+      "leyyoNote": "`isDescending` (Couchbase)",
+      "nest": "unknown",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Indexes",
+      "feature": "Several indexes are built at once where that is faster; one that fails does not stop the others and the errors come together",
+      "leyyo": "exists",
+      "leyyoNote": "`ensureIndexes`; `MultipleError`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/store/collection.ts"
+    },
+    {
+      "group": "Indexes",
+      "feature": "What no index answers is written down per database (negations, string operators, list elements, long strings, string ranges on PostgreSQL)",
+      "leyyo": "exists",
+      "leyyoNote": "README, \"Indexes\"",
+      "nest": "absent",
+      "source": "record-mono/README.md, Indexes"
+    },
+    {
+      "group": "Indexes",
+      "feature": "What counts as one value in a unique index is written down per database (numbers as doubles on MySQL and Oracle, the first 250 characters on MySQL)",
+      "leyyo": "exists",
+      "leyyoNote": "README, \"Indexes\"",
+      "nest": "absent",
+      "source": "record-mono/README.md, Indexes"
+    },
+    {
+      "group": "Indexes",
+      "feature": "An ordered read never fails for the size of its records, also where the database sorts whole rows",
+      "leyyo": "exists",
+      "leyyoNote": "MySQL: the two-step read after `ER_OUT_OF_SORTMEMORY`; table of what each database's sort holds",
+      "nest": "absent",
+      "nestNote": "the error reaches the caller",
+      "source": "record-mono/README.md, Indexes"
+    },
+    {
+      "group": "Indexes",
+      "feature": "An index built without blocking writes to the table",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`concurrent` of `@Index` on PostgreSQL (TypeORM)",
+      "source": "vs-nest-mono/node_modules/typeorm/decorator/options/IndexOptions.d.ts"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "One table per collection with a key, a JSON value and a CAS column, so a new field needs no migration",
+      "leyyo": "exists",
+      "leyyoNote": "`(key, value <json>, cas)` of `SqlRecordStore`",
+      "nest": "partial",
+      "nestNote": "a `simple-json` / `jsonb` column in an entity does it by hand",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "Typed columns per field with the database's own types and constraints",
+      "leyyo": "absent",
+      "leyyoNote": "the record layer keeps the body as one JSON column",
+      "nest": "exists",
+      "nestNote": "`@Column` types, `@Check`, foreign keys (TypeORM)",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "Every condition, order and group runs in the database on its JSON functions; nothing is filtered in the process",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlBuilder.compare`, `SqlDialect`",
+      "nest": "partial",
+      "nestNote": "on typed columns yes; on JSON fields by `Raw` per database",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "A read of some fields builds the cut record in SQL, so only those fields cross the network",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlBuilder.select`: `jsonb_build_object`, `JSON_OBJECT`, `OPENJSON`",
+      "nest": "exists",
+      "nestNote": "`select` of columns",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "Writes are guarded by the CAS column in the statement itself",
+      "leyyo": "exists",
+      "leyyoNote": "`cas` column",
+      "nest": "partial",
+      "nestNote": "a version column counted by TypeORM, compared by hand",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "Upserts, patches and counters read the row locked in a transaction and keep the time limits of the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`pool.acquireTimeoutMs`, `statementTimeoutMs` of `@leyyo/sql`",
+      "nest": "partial",
+      "nestNote": "driver options per database (`extra`); `maxQueryExecutionTime` of TypeORM only logs",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "Errors of the database come out as the record layer's errors, an error thrown by the caller's work comes out as it was thrown",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlRecordStore.transact`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "A COMMIT that PostgreSQL answered with ROLLBACK is an error, never a silent success",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlDatabaseError` (entity-t495)",
+      "nest": "exists",
+      "nestNote": "`fromPg()` of @nestjs/store-kit reads the reply of its COMMIT; the other executors send one statement at the end",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "The schema of the tables is an option of the store",
+      "leyyo": "exists",
+      "leyyoNote": "`.schema(...)`",
+      "nest": "exists",
+      "nestNote": "`schema` of the data source options or of an entity; `schema` of a @nestjs/store-kit store",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "The database is given by its name, a DI token or itself",
+      "leyyo": "exists",
+      "leyyoNote": "`.database(...)`",
+      "nest": "exists",
+      "nestNote": "`@InjectDataSource(name)`; `executor` of a store",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "A find that failed for sort memory is remembered by its shape, so the next pages of the same read skip the failing try; forgotten after 64 reads or when an index is made",
+      "leyyo": "exists",
+      "leyyoNote": "`DeferredReads` (record-t89, record-t92); at most 64 shapes per store",
+      "nest": "absent",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "A new SQL dialect is one class that gives the JSON expressions; the meaning of every operator stays in one shared switch",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlDialect`, `SqlBuilder`, `sqlText`, `SqlStoreCollection` are exported",
+      "nest": "absent",
+      "nestNote": "the dialects of @nestjs/store-kit are fixed to PostgreSQL and MySQL",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "SQL stores: shared layer",
+      "feature": "Upserts, patches and claims inside the caller's open transaction commit or roll back with it, and never wait on a second connection for a row the caller holds",
+      "leyyo": "exists",
+      "leyyoNote": "record-t112, record-t113",
+      "nest": "partial",
+      "nestNote": "when the transaction object is handed to the store (@nestjs/store-kit)",
+      "source": "record-mono/workspaces/sql/README.md"
+    },
+    {
+      "group": "Document stores: shared layer",
+      "feature": "One adapter turns any document store of the document layer into a record store",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentRecordStore`, `DocumentStoreCollection`, `DocumentRecordStoreSetup`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/document/README.md"
+    },
+    {
+      "group": "Document stores: shared layer",
+      "feature": "The document layer's errors come out as the same record errors as on SQL",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreExistsError`, `StoreChangedError`, `StoreAbortedError` from `DocumentConflictError`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/document/README.md"
+    },
+    {
+      "group": "Document stores: shared layer",
+      "feature": "An adapter can map its database's general error for a regex limit to the client error",
+      "leyyo": "exists",
+      "leyyoNote": "`isRegexLimit(error)` (Cosmos DB)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/document/README.md"
+    },
+    {
+      "group": "Document stores: shared layer",
+      "feature": "Every key a repository writes can start with the isolation value (a tenant), for stores partitioned by it",
+      "leyyo": "exists",
+      "leyyoNote": "`.isolationKeys(true)`; `store.hasIsolationKeys`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/document/README.md"
+    },
+    {
+      "group": "Document stores: shared layer",
+      "feature": "Reads of some fields are pushed down to the database",
+      "leyyo": "exists",
+      "leyyoNote": "`canSelectNatively`",
+      "nest": "partial",
+      "nestNote": "a projection of the MongoDB driver",
+      "source": "record-mono/workspaces/document/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A record store in memory with the full contract (queries, unique indexes, transactions, claims, TTL), so features are tested without a database",
+      "leyyo": "exists",
+      "leyyoNote": "`MemoryRecordStore` of `@leyyo/record/testing`",
+      "nest": "partial",
+      "nestNote": "TypeORM on SQLite in memory or sql.js is a real SQL engine for entities; @nestjs/store-kit tests on PGlite; no fake of DynamoDB, Firestore and the like",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory store is open from its creation, so a test that forgets to connect still works",
+      "leyyo": "exists",
+      "leyyoNote": "entity-759",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test can close the memory store to see how code behaves when the store is down",
+      "leyyo": "exists",
+      "leyyoNote": "`close()` -> `StoreUnavailableError` (record-t10)",
+      "nest": "partial",
+      "nestNote": "`dataSource.destroy()`; the error is the driver's",
+      "source": "record-mono/workspaces/base/README.md, Record stores"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test moves the store's time",
+      "leyyo": "exists",
+      "leyyoNote": "`.clock(() => at)` of `MemoryStoreSetup`",
+      "nest": "absent",
+      "nestNote": "fake timers of the test runner do not move a database's clock",
+      "source": "record-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory store can stand for a database without unique indexes",
+      "leyyo": "exists",
+      "leyyoNote": "`.uniqueIndexes(false)`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory store can stand for a database partitioned by tenant",
+      "leyyo": "exists",
+      "leyyoNote": "`.isolationKeys(true)`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory store can behave like a database with a catalog, for tests of a start that checks the schema",
+      "leyyo": "exists",
+      "leyyoNote": "`.strictSchema(true)`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Testing",
+      "feature": "Transactions of the memory store stage their writes privately and check changed keys and unique indexes at the commit",
+      "leyyo": "exists",
+      "leyyoNote": "`MemoryRecordStore`",
+      "nest": "exists",
+      "nestNote": "SQLite in memory has real transactions",
+      "source": "record-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite states what every store driver must do; each driver runs it against its own database",
+      "leyyo": "exists",
+      "leyyoNote": "`recordStoreSuite(n, create)` of `@leyyo/record-testing`",
+      "nest": "partial",
+      "nestNote": "`sqlExecutorContract()` of @nestjs/store-kit/testing, for an executor of another SQL client",
+      "source": "record-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A shared suite for unique indexes: a store that has them enforces them, one without refuses them",
+      "leyyo": "exists",
+      "leyyoNote": "`recordStoreUniqueSuite`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A shared suite for record collections: writes by revision, upsert and modify, indexed queries, pages, counts, TTL, claims by claimers at once, the clock, the strict schema check",
+      "leyyo": "exists",
+      "leyyoNote": "`recordCollectionSuite(create)`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The suite provokes an abort of the database and a real deadlock of two transactions, and checks the error class, its cause and that nothing was written",
+      "leyyo": "exists",
+      "leyyoNote": "`abort(write)` and `isLocking` of the suite target (record-t93, record-t94)",
+      "nest": "partial",
+      "nestNote": "the executor contract of @nestjs/store-kit checks transaction identity and isolation",
+      "source": "record-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The suites need Vitest and live in a dev-only package; the memory store needs none, so production installs carry no test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record-testing` against `@leyyo/record/testing`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/store-kit/testing`, `@nestjs/testing` are separate entries",
+      "source": "record-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Each driver's tests run against a real server when its environment keys are set, and are skipped otherwise",
+      "leyyo": "exists",
+      "leyyoNote": "`SQL_POSTGRES_HOST`, `SQL_MYSQL_HOST`, `DOCUMENT_COUCHDB_URL`, ...",
+      "nest": "exists",
+      "nestNote": "@nestjs/store-kit: `SQL_TEST_PG_URL`, `SQL_TEST_MYSQL_URL`, skipped with the reason",
+      "source": "record-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Driver: PostgreSQL",
+      "feature": "Provider: PostgreSQL",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record-postgres`: `(key text PRIMARY KEY, value jsonb, cas text)`; native claims (`FOR UPDATE OF d SKIP LOCKED`), one `DELETE` expiry, `clock_timestamp()`",
+      "nest": "exists",
+      "nestNote": "TypeORM through @nestjs/typeorm (driver `postgres`); @nestjs/store-kit/postgres; MikroORM and Prisma as packages",
+      "source": "record-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Driver: PostgreSQL",
+      "feature": "The store creates its schema with the first table when it is missing",
+      "leyyo": "exists",
+      "leyyoNote": "`.schema('sales')`; `CREATE SCHEMA IF NOT EXISTS`",
+      "nest": "exists",
+      "nestNote": "the first migration of a @nestjs/store-kit store creates its schema",
+      "source": "record-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Driver: PostgreSQL",
+      "feature": "Strings compare by code point whatever the collation of the database, so order and equality match the other stores",
+      "leyyo": "exists",
+      "leyyoNote": "`COLLATE \"C\"`",
+      "nest": "absent",
+      "nestNote": "the database's collation decides",
+      "source": "record-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Driver: PostgreSQL",
+      "feature": "Unique indexes over JSON fields as partial expression indexes",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "a hand-written migration",
+      "source": "record-mono/workspaces/postgres/README.md"
+    },
+    {
+      "group": "Driver: MySQL",
+      "feature": "Provider: MySQL (8.0.17 and later)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record-mysql`: `(key VARCHAR(250), value JSON, cas)`; native claims, one `DELETE` expiry, `NOW(3)`",
+      "nest": "exists",
+      "nestNote": "TypeORM through @nestjs/typeorm (driver `mysql`); @nestjs/store-kit/mysql (8.4 LTS and 9.x)",
+      "source": "record-mono/workspaces/mysql/README.md"
+    },
+    {
+      "group": "Driver: MySQL",
+      "feature": "Unique and partial indexes on MySQL, which has no partial indexes: functional indexes whose keys are NULL outside the conditions",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "record-mono/workspaces/mysql/README.md"
+    },
+    {
+      "group": "Driver: MySQL",
+      "feature": "An ordered find over big records that fails with \"out of sort memory\" is sent again as a two-step statement that sorts keys only",
+      "leyyo": "exists",
+      "leyyoNote": "`deferred`, `isSortOverflow` of the dialect (record-t79 to record-t83); measured sizes in the README",
+      "nest": "absent",
+      "source": "record-mono/workspaces/mysql/README.md"
+    },
+    {
+      "group": "Driver: MySQL",
+      "feature": "A claim whose sort fails the same way is done by compare-and-set instead",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "record-mono/workspaces/mysql/README.md"
+    },
+    {
+      "group": "Driver: MySQL",
+      "feature": "Keys that differ only by a space at the end are two keys, as on the other databases",
+      "leyyo": "exists",
+      "leyyoNote": "`utf8mb4_0900_bin` key column (record-t109); an older table is read by the very key",
+      "nest": "exists",
+      "nestNote": "@nestjs/store-kit uses `utf8mb4_0900_bin` for key columns and checks it at the start",
+      "source": "record-mono/workspaces/mysql/README.md"
+    },
+    {
+      "group": "Driver: MySQL",
+      "feature": "A regular expression that passes MySQL's time or stack limit is a client error, not a 500",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreRegexLimitError`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/mysql/README.md"
+    },
+    {
+      "group": "Driver: MySQL",
+      "feature": "The tables can live in another database of the server",
+      "leyyo": "exists",
+      "leyyoNote": "`.schema(...)`",
+      "nest": "exists",
+      "nestNote": "`database` of an entity (TypeORM)",
+      "source": "record-mono/workspaces/mysql/README.md"
+    },
+    {
+      "group": "Driver: MySQL",
+      "feature": "MariaDB",
+      "leyyo": "absent",
+      "leyyoNote": "not named by the driver",
+      "nest": "exists",
+      "nestNote": "TypeORM through @nestjs/typeorm (type `mariadb`); @nestjs/store-kit with `mariadb: true`, with a version and collation check at the start",
+      "source": "record-mono/workspaces/mysql/README.md"
+    },
+    {
+      "group": "Driver: SQL Server",
+      "feature": "Provider: SQL Server 2025 and Azure SQL",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record-mssql` on the native `json` type; native claims (`UPDLOCK, READPAST, ROWLOCK`), one `DELETE` expiry, `SYSUTCDATETIME()`",
+      "nest": "exists",
+      "nestNote": "TypeORM through @nestjs/typeorm (driver `sqlserver`)",
+      "source": "record-mono/workspaces/mssql/README.md"
+    },
+    {
+      "group": "Driver: SQL Server",
+      "feature": "SQL Server before 2025",
+      "leyyo": "absent",
+      "leyyoNote": "needs the native `json` type",
+      "nest": "exists",
+      "nestNote": "TypeORM through @nestjs/typeorm",
+      "source": "record-mono/workspaces/mssql/README.md"
+    },
+    {
+      "group": "Driver: SQL Server",
+      "feature": "Unique indexes on SQL Server",
+      "leyyo": "partial",
+      "leyyoNote": "not enforced by the database (`hasUniqueIndexes: false`); uniqueness is kept by key records of `@leyyo/record`",
+      "nest": "exists",
+      "nestNote": "unique indexes on typed columns",
+      "source": "record-mono/workspaces/mssql/README.md"
+    },
+    {
+      "group": "Driver: SQL Server",
+      "feature": "Regular expressions run on a linear engine and a text over its 2 MB limit is a client error",
+      "leyyo": "exists",
+      "leyyoNote": "`REGEXP_LIKE` (RE2); `StoreRegexLimitError` for error 19311",
+      "nest": "absent",
+      "source": "record-mono/workspaces/mssql/README.md"
+    },
+    {
+      "group": "Driver: SQL Server",
+      "feature": "A read or a remove meets only the very key, though SQL Server ignores spaces at the end in comparisons",
+      "leyyo": "exists",
+      "leyyoNote": "record-t106; an insert of the second key is still refused as taken",
+      "nest": "absent",
+      "source": "record-mono/workspaces/mssql/README.md"
+    },
+    {
+      "group": "Driver: SQL Server",
+      "feature": "Indexes over JSON fields as computed columns the finds also write, so the index is read",
+      "leyyo": "exists",
+      "leyyoNote": "three computed columns per field (`_0r`, `_0n`, `_0t`)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/mssql/README.md"
+    },
+    {
+      "group": "Driver: Oracle",
+      "feature": "Provider: Oracle Database 21c and later",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record-oracle` on the native `JSON` type; claims by CAS loop (Oracle refuses `SKIP LOCKED` with a row limit), one `DELETE` expiry, `SYSTIMESTAMP`",
+      "nest": "exists",
+      "nestNote": "TypeORM through @nestjs/typeorm (driver `oracle`)",
+      "source": "record-mono/workspaces/oracle/README.md"
+    },
+    {
+      "group": "Driver: Oracle",
+      "feature": "Oracle before 21c",
+      "leyyo": "absent",
+      "leyyoNote": "needs the native `JSON` type",
+      "nest": "exists",
+      "nestNote": "TypeORM through @nestjs/typeorm",
+      "source": "record-mono/workspaces/oracle/README.md"
+    },
+    {
+      "group": "Driver: Oracle",
+      "feature": "An empty string stays a string, though Oracle stores it as NULL",
+      "leyyo": "exists",
+      "leyyoNote": "strings compared with a mark in front; a regular expression is tried on `\"\"` in the driver (record-t102)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/oracle/README.md"
+    },
+    {
+      "group": "Driver: Oracle",
+      "feature": "A path never steps into a list by accident",
+      "leyyo": "exists",
+      "leyyoNote": "a path counts only when each parent is an object (Oracle's lax paths would enter arrays)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/oracle/README.md"
+    },
+    {
+      "group": "Driver: Oracle",
+      "feature": "Tables and indexes are made in blocks that skip what exists, since 21c has no `IF NOT EXISTS`",
+      "leyyo": "exists",
+      "leyyoNote": "PL/SQL blocks",
+      "nest": "exists",
+      "nestNote": "migrations run once by their version",
+      "source": "record-mono/workspaces/oracle/README.md"
+    },
+    {
+      "group": "Driver: Oracle",
+      "feature": "A regular expression over Oracle's 512 byte limit is a client error",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreRegexLimitError` for ORA-12733",
+      "nest": "absent",
+      "source": "record-mono/workspaces/oracle/README.md"
+    },
+    {
+      "group": "Driver: SQLite",
+      "feature": "Provider: SQLite",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record-sqlite` on the built-in `node:sqlite`, no native module; a file or `:memory:`; claims by CAS loop, one `DELETE` expiry, SQLite's clock",
+      "nest": "exists",
+      "nestNote": "TypeORM through @nestjs/typeorm (drivers `better-sqlite3`, `sqljs`); MikroORM as a package",
+      "source": "record-mono/workspaces/sqlite/README.md"
+    },
+    {
+      "group": "Driver: SQLite",
+      "feature": "The tables can live in an attached database file",
+      "leyyo": "exists",
+      "leyyoNote": "`.schema(...)` of an `ATTACH DATABASE`",
+      "nest": "unknown",
+      "source": "record-mono/workspaces/sqlite/README.md"
+    },
+    {
+      "group": "Driver: SQLite",
+      "feature": "Patterns are case sensitive as on the other stores, and regular expressions run on the linear engine through a function the store registers",
+      "leyyo": "exists",
+      "leyyoNote": "`GLOB`; `leyyo_matches`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/sqlite/README.md"
+    },
+    {
+      "group": "Driver: SQLite",
+      "feature": "The entities and all shared suites run on it with no container",
+      "leyyo": "exists",
+      "leyyoNote": "record-t22 to record-t27",
+      "nest": "exists",
+      "nestNote": "SQLite in memory for tests is the documented way",
+      "source": "record-mono/workspaces/sqlite/README.md"
+    },
+    {
+      "group": "Driver: SQLite",
+      "feature": "The docs say what several processes on one file need (the busy timeout) and when to move to a server database",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlSqlite.create('main').native({ timeout: 5000 })`",
+      "nest": "unknown",
+      "source": "record-mono/workspaces/sqlite/README.md"
+    },
+    {
+      "group": "Driver: MongoDB",
+      "feature": "Provider: MongoDB",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record-mongodb` over `@leyyo/document-mongodb`; claims by CAS loop, expiry by sweep, the clock from `hello`; the start checks collections and indexes",
+      "nest": "partial",
+      "nestNote": "TypeORM through @nestjs/typeorm (driver `mongodb`) without transactions; the official @nestjs/mongoose is not installed here and was not checked",
+      "source": "record-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Driver: MongoDB",
+      "feature": "Collections and their indexes are made by a command, never on connect",
+      "leyyo": "exists",
+      "leyyoNote": "entity-t753",
+      "nest": "unknown",
+      "source": "record-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Driver: Couchbase",
+      "feature": "Provider: Couchbase",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record-couchbase`; claims by CAS loop, expiry by sweep, `NOW_MILLIS()`; regular expressions on RE2 (`REGEXP_CONTAINS`)",
+      "nest": "unknown",
+      "nestNote": "no TypeORM driver; no Couchbase package is installed to check",
+      "source": "record-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Driver: CouchDB",
+      "feature": "Provider: Apache CouchDB 3",
+      "leyyo": "partial",
+      "leyyoNote": "`@leyyo/record-couchdb`: record collections, writes by `_rev`, Mango queries, counts, TTL and claims by CAS; no transactions and no unique indexes, so the entity repositories refuse it (`leyyo.entity.no-transactions`)",
+      "nest": "unknown",
+      "nestNote": "no TypeORM driver; no CouchDB package is installed to check",
+      "source": "record-mono/workspaces/couchdb/README.md"
+    },
+    {
+      "group": "Driver: CouchDB",
+      "feature": "A bulk insert on a store without transactions writes one by one and says so",
+      "leyyo": "exists",
+      "leyyoNote": "`insertMany` keeps the records before a failure (record-t21)",
+      "nest": "absent",
+      "source": "record-mono/workspaces/couchdb/README.md"
+    },
+    {
+      "group": "Driver: Cosmos DB",
+      "feature": "Provider: Azure Cosmos DB (NoSQL API)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record-cosmos`; all collections in one container partitioned by `/pk`; claims by CAS loop, expiry by sweep, `GetCurrentTimestamp()`",
+      "nest": "unknown",
+      "nestNote": "no TypeORM driver; no Cosmos DB package is installed to check",
+      "source": "record-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Cosmos DB",
+      "feature": "One logical partition per tenant, so a transaction stays inside one partition and a tenant has its own limits",
+      "leyyo": "partial",
+      "leyyoNote": "`.isolationKeys(true)` with `cosmosRecordPartitions.partitioner`; the README says it was not yet run on an account",
+      "nest": "absent",
+      "source": "record-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Cosmos DB",
+      "feature": "Unique fields on a database that cannot add a unique index after the container is made",
+      "leyyo": "exists",
+      "leyyoNote": "key records of `@leyyo/record`",
+      "nest": "absent",
+      "source": "record-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Cosmos DB",
+      "feature": "Cosmos DB's \"query too complex\" answer to a regular expression on a long text is a client error",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreRegexLimitError` for status 400, error 4003",
+      "nest": "absent",
+      "source": "record-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: DynamoDB",
+      "feature": "Provider: DynamoDB",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record-dynamodb`; claims by CAS loop, expiry by sweep, the process clock (no server time: pods need NTP)",
+      "nest": "unknown",
+      "nestNote": "no TypeORM driver; no DynamoDB package is installed to check",
+      "source": "record-mono/workspaces/dynamodb/README.md"
+    },
+    {
+      "group": "Driver: DynamoDB",
+      "feature": "Indexes asked together settle side by side, so many indexes take about as long as one",
+      "leyyo": "exists",
+      "leyyoNote": "`hasConcurrentIndexes: true` (record-t98, record-t99); indexes given with `ensureCollection` are made with the table",
+      "nest": "absent",
+      "source": "record-mono/workspaces/dynamodb/README.md"
+    },
+    {
+      "group": "Driver: Firestore",
+      "feature": "Provider: Firestore",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/record-firestore`; claims by CAS loop, expiry by sweep, the clock from the server time of a write (`leyyo_clock/clock`)",
+      "nest": "unknown",
+      "nestNote": "no TypeORM driver; no Firestore package is installed to check",
+      "source": "record-mono/workspaces/firestore/README.md"
+    },
+    {
+      "group": "What the ORMs on the NestJS side add",
+      "feature": "Relations between entities (one-to-many, many-to-many) loaded eagerly or lazily, with cascades",
+      "leyyo": "absent",
+      "leyyoNote": "a record is one document; relations belong to the entity layer, outside this repository",
+      "nest": "exists",
+      "nestNote": "`@OneToMany`, `@ManyToOne`, `@ManyToMany`, `eager`, `cascade`, `relationLoadStrategy` (TypeORM)",
+      "source": "vs-nest-mono/node_modules/typeorm/decorator"
+    },
+    {
+      "group": "What the ORMs on the NestJS side add",
+      "feature": "Entity subscribers and listeners: hooks before and after insert, update, remove",
+      "leyyo": "absent",
+      "leyyoNote": "the record layer has `afterCommit` only",
+      "nest": "exists",
+      "nestNote": "`EntitySubscriberInterface`, `@BeforeInsert`, ... (TypeORM)",
+      "source": "vs-nest-mono/node_modules/typeorm/subscriber"
+    },
+    {
+      "group": "What the ORMs on the NestJS side add",
+      "feature": "Soft delete as a column the queries respect",
+      "leyyo": "absent",
+      "leyyoNote": "not in the record layer",
+      "nest": "exists",
+      "nestNote": "`@DeleteDateColumn`, `softDelete`, `restore` (TypeORM)",
+      "source": "vs-nest-mono/node_modules/typeorm/repository/Repository.d.ts"
+    },
+    {
+      "group": "What the ORMs on the NestJS side add",
+      "feature": "Creation and update timestamps kept by the layer",
+      "leyyo": "absent",
+      "leyyoNote": "a record has a revision only",
+      "nest": "exists",
+      "nestNote": "`@CreateDateColumn`, `@UpdateDateColumn` (TypeORM)",
+      "source": "vs-nest-mono/node_modules/typeorm/decorator/columns"
+    },
+    {
+      "group": "What the ORMs on the NestJS side add",
+      "feature": "Read replicas: reads to a replica, writes to the primary",
+      "leyyo": "absent",
+      "leyyoNote": "not in the record layer",
+      "nest": "exists",
+      "nestNote": "`replication` of the PostgreSQL, MySQL and Oracle data source options (TypeORM)",
+      "source": "vs-nest-mono/node_modules/typeorm/driver"
+    },
+    {
+      "group": "What the ORMs on the NestJS side add",
+      "feature": "A cache of query results",
+      "leyyo": "absent",
+      "leyyoNote": "not in the record layer",
+      "nest": "exists",
+      "nestNote": "`cache` of the find options (TypeORM)",
+      "source": "vs-nest-mono/node_modules/typeorm/find-options"
+    },
+    {
+      "group": "What the ORMs on the NestJS side add",
+      "feature": "More SQL databases: CockroachDB, SAP HANA, Spanner, Aurora",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "TypeORM through @nestjs/typeorm: drivers `cockroachdb`, `sap`, `spanner`, `aurora-mysql`, `aurora-postgres`",
+      "source": "vs-nest-mono/node_modules/typeorm/driver"
+    },
+    {
+      "group": "What the ORMs on the NestJS side add",
+      "feature": "A repository per entity injected by a decorator",
+      "leyyo": "partial",
+      "leyyoNote": "`recordStores.get()` and module-level collections; `.database(...)` takes a DI token",
+      "nest": "exists",
+      "nestNote": "`@InjectRepository(Entity)`, `TypeOrmModule.forFeature` (@nestjs/typeorm)",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm"
+    },
+    {
+      "group": "What the ORMs on the NestJS side add",
+      "feature": "Entities found and loaded automatically from the modules",
+      "leyyo": "partial",
+      "leyyoNote": "a collection registers its schema step when it is defined",
+      "nest": "exists",
+      "nestNote": "`autoLoadEntities` (@nestjs/typeorm)",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm/dist/interfaces/typeorm-options.interface.d.ts"
+    },
+    {
+      "group": "What the ORMs on the NestJS side add",
+      "feature": "A pessimistic lock mode chosen per read",
+      "leyyo": "partial",
+      "leyyoNote": "`getCurrent` locks inside a joined transaction; the mode is the store's",
+      "nest": "exists",
+      "nestNote": "`lock: { mode: 'pessimistic_write' | 'pessimistic_read' | ... }`, `onLocked: 'nowait' | 'skip_locked'` (TypeORM)",
+      "source": "vs-nest-mono/node_modules/typeorm/find-options/FindOneOptions.d.ts"
+    }
+  ]
+}

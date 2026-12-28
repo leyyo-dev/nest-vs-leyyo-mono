@@ -1,0 +1,97 @@
+[
+  {
+    "feature": "A feature area's service and its packages loaded on its first request",
+    "leyyo": "exists",
+    "leyyoNote": "`@Lazy()`, or a unit with `lazyEntry`",
+    "nest": "exists",
+    "nestNote": "`LazyModuleLoader`",
+    "source": "workspaces/lazy/README.md"
+  },
+  {
+    "feature": "A controller itself loaded on its first request, its routes mounted from the start",
+    "leyyo": "exists",
+    "leyyoNote": "`@Lazy()` on the controller",
+    "nest": "partial",
+    "nestNote": "a lazily loaded module cannot register controllers: they stay in the application module and load their area by hand",
+    "source": "workspaces/lazy/README.md, the rows; The code"
+  },
+  {
+    "feature": "Lazy loading with one line per class, the class written as an eager one",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "a module per area, two `import()` and a `load` in each handler",
+    "source": "workspaces/lazy/README.md, The code"
+  },
+  {
+    "feature": "A scheduled job, a broker listener or a queue worker loaded on its first run or message",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "`@nestjs/schedule` finds `@Cron` methods among the providers loaded at the start",
+    "source": "common-mono/docs/use-cases.md, A lazy class found from its record; @nestjs/schedule, dist/schedule.explorer.js"
+  },
+  {
+    "feature": "A WebSocket message handler loaded on its first message",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "a gateway is found by the module graph at the start",
+    "source": "websocket-mono/docs/use-cases.md, A rarely used message handler loaded on its first message"
+  },
+  {
+    "feature": "Classes that load together as one group",
+    "leyyo": "exists",
+    "leyyoNote": "`@Lazy({ unit })`, `defineUnit`",
+    "nest": "exists",
+    "nestNote": "a module",
+    "source": "common-mono/docs/use-cases.md, Classes that always load together: one unit by name"
+  },
+  {
+    "feature": "A lazy class found by its name before it is loaded (an error revived from another service)",
+    "leyyo": "exists",
+    "leyyoNote": "`catalog.resolve(fqn)`",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, Lazy units found by name; docs/features/common.json (no system-wide name on NestJS)"
+  },
+  {
+    "feature": "A lazy name that no unit lists fails the start, not the first request",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a wrong `import()` path fails the type check; nothing is checked at the start",
+    "source": "common-mono/docs/use-cases.md, A lazy class taken without a string or a cast, its FQN checked at start"
+  },
+  {
+    "feature": "Two first requests at once load the area once",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "common-mono/docs/use-cases.md, One lazy form for jobs, listeners and the other handler areas; @nestjs/core, injector/lazy-module-loader/lazy-module-loader.js"
+  },
+  {
+    "feature": "A rare, heavy class run in a worker thread and freed after each use",
+    "leyyo": "exists",
+    "leyyoNote": "`@Lazy() @Isolated()`",
+    "nest": "absent",
+    "nestNote": "a worker is started by hand",
+    "source": "common-mono/docs/use-cases.md, A lazy class that runs in a worker, started from its record"
+  },
+  {
+    "feature": "Lazy classes run as eager ones in tests by one variable",
+    "leyyo": "exists",
+    "leyyoNote": "`LEYYO_LAZY=off`",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, A lazy class found from its record"
+  },
+  {
+    "feature": "Lazy loading without a generated file or a build step",
+    "leyyo": "partial",
+    "leyyoNote": "units written by hand (`defineUnit`, `lazyEntry`) need none; `@Lazy()` needs `leyyo extract` and its generated file in the repository",
+    "nest": "exists",
+    "source": "workspaces/lazy/README.md, The code; workspaces/build-cost/README.md, nvl-t981"
+  },
+  {
+    "feature": "Lazy loading that works in a bundle of one file without a bundler setting",
+    "leyyo": "partial",
+    "leyyoNote": "needs `keepNames` of esbuild, or the load fails with `leyyo.core.unit.entry-missing`",
+    "nest": "exists",
+    "nestNote": "its optional packages are left external",
+    "source": "workspaces/lazy/README.md, Method, 7"
+  }
+]

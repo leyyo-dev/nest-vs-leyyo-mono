@@ -3,7 +3,7 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { InventoryService } from '../areas/inventory.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** `GET /eager/inventory`: the inventory area (dataloader). Imported at start with its service and the package. */
 @Controller({ path: '/eager/inventory' })

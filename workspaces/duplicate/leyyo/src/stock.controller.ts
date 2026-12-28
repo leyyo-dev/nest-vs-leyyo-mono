@@ -1,8 +1,8 @@
 import { Field, Fqn, Inject, Input, Output } from '@leyyo/core';
 import { Get, Path } from '@leyyo/common-http';
 import { Controller } from '@leyyo/server';
-import { StockService } from '@leyyo/nest-vs-leyyo-duplicate-stock-leyyo';
-import { FQN } from './namespace.ts';
+import { StockService } from '@leyyo/vs-nest-duplicate-stock-leyyo';
+import { FQN } from './leyyo/namespace.ts';
 import { StockDto, type Stock } from './stock.dto.ts';
 
 /** The path of `GET /stock/:model`. */

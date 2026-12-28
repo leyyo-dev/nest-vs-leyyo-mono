@@ -1,0 +1,2251 @@
+{
+  "area": "Application services",
+  "summary": "What every service needs around its own code: config and secret changes while running, secret stores and a config server client, health probes, Prometheus metrics, graceful shutdown, OpenTelemetry traces, the areas of the central hub, in-process events, product analytics, bulk requests and the files at the root of the host.",
+  "features": [
+    {
+      "group": "Config changes while running",
+      "feature": "A config value changes while the application runs, without a restart",
+      "leyyo": "exists",
+      "leyyoNote": "`configChanges.apply(values, options)` of `@leyyo/app-config`",
+      "nest": "partial",
+      "nestNote": "`ConfigService.set(path, value)` changes a value in memory; no check, no listener that can refuse, no rollback (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Config changes while running",
+      "feature": "Settings (tunable values with defaults in code) change while running the same way, apart from deployment config",
+      "leyyo": "exists",
+      "leyyoNote": "`settingsChanges.apply(...)`",
+      "nest": "absent",
+      "nestNote": "no second kind next to config; reloading is the team's own work (use-cases.md, Settings next to config)",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Config changes while running",
+      "feature": "A field changes while running only when some code listens to it, so a value read once at the start is never changed behind the code that cached it",
+      "leyyo": "exists",
+      "leyyoNote": "`config.onChange(Section, field)`, `@OnConfigChange`",
+      "nest": "absent",
+      "nestNote": "`set` changes any path, whether or not anyone reads it again (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Who may change"
+    },
+    {
+      "group": "Config changes while running",
+      "feature": "One field is opened for change with a single line and read fresh on every use, no listener needed",
+      "leyyo": "exists",
+      "leyyoNote": "`config.onChange(DbConfig, 'timeoutMs')`",
+      "nest": "partial",
+      "nestNote": "`ConfigService.get` gives the current value when the code calls it every time; an object of `registerAs` injected once keeps what it had (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Who may change"
+    },
+    {
+      "group": "Config changes while running",
+      "feature": "A listener of a whole section gets every changed field with its previous and next value in one call",
+      "leyyo": "exists",
+      "leyyoNote": "`config.onChange(Section, (changes) => ...)`",
+      "nest": "partial",
+      "nestNote": "`ConfigService.changes$` emits one `{ path, oldValue, newValue }` per `set`, not grouped by section (@nestjs/config 12.1.2, config-change-event.interface.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Who may change"
+    },
+    {
+      "group": "Config changes while running",
+      "feature": "A method of a service listens to one config field through a decorator and gets the next and the previous value",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnConfigChange(DbConfig, 'poolSize')`",
+      "nest": "partial",
+      "nestNote": "no decorator; a provider subscribes to `ConfigService.changes$` and filters the path itself (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Who may change"
+    },
+    {
+      "group": "Config changes while running",
+      "feature": "A config field is marked as never changing while running",
+      "leyyo": "exists",
+      "leyyoNote": "`@Sealed()`",
+      "nest": "absent",
+      "nestNote": "no marker; `set` writes any path (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Who may change"
+    },
+    {
+      "group": "Config changes while running",
+      "feature": "A secret field changes only through a rotation, never through an ordinary change",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret()` and `{ isRotation: true }` of `apply`",
+      "nest": "absent",
+      "nestNote": "no such step: `ConfigService.set(path, value)` writes the value at once (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Who may change"
+    },
+    {
+      "group": "Config changes while running",
+      "feature": "Listening to a sealed or secret field is a developer error at the start, not a listener that never fires",
+      "leyyo": "exists",
+      "leyyoNote": "checked when the listener registers",
+      "nest": "absent",
+      "nestNote": "there are no sealed or secret fields to check",
+      "source": "app-mono/workspaces/config/README.md, Who may change"
+    },
+    {
+      "group": "Config changes while running",
+      "feature": "A listener may be added to a config section another package defined (a driver's config) without touching that package",
+      "leyyo": "exists",
+      "leyyoNote": "`config.onChange(TheirSection, ...)`",
+      "nest": "partial",
+      "nestNote": "any provider may subscribe to `changes$` for any path (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Who may change"
+    },
+    {
+      "group": "Config changes while running",
+      "feature": "Every config change listener declared by decorator is checked when the application starts",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnConfigChange` checks at start",
+      "nest": "absent",
+      "nestNote": "no such decorator",
+      "source": "app-mono/workspaces/config/README.md, Start and files"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "Changes of one config section run one at a time; a newer change waits for the one running",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no such step: `ConfigService.set(path, value)` writes the value at once (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "A change of a sealed field, a secret field or a field nobody listens to is dropped and the rest of the change goes on",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no such step: `ConfigService.set(path, value)` writes the value at once (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "A change that names an unknown section or key is refused for that section",
+      "leyyo": "exists",
+      "leyyoNote": "outcome `refused`",
+      "nest": "absent",
+      "nestNote": "`set` creates the path (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "A changed value is checked against the type and rules of its field before it applies",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "`validate` / `validationSchema` run at the start only; `set` is not validated (@nestjs/config 12.1.2, ConfigModuleOptions)",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "A config field has its own check function that a changed value must pass",
+      "leyyo": "exists",
+      "leyyoNote": "`@ConfigKey({ validate })`",
+      "nest": "absent",
+      "nestNote": "not on `set`",
+      "source": "app-mono/workspaces/config/README.md, Who may change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "A config section has a check over several fields together (min not above max) that a change must pass",
+      "leyyo": "exists",
+      "leyyoNote": "`@Config(..., { validate })`",
+      "nest": "absent",
+      "nestNote": "not on `set`",
+      "source": "app-mono/workspaces/config/README.md, Who may change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "A value that does not fit refuses the whole change of the section and the old values stay",
+      "leyyo": "exists",
+      "leyyoNote": "`ConfigChangeRefusedError` (422)",
+      "nest": "absent",
+      "nestNote": "no such step: `ConfigService.set(path, value)` writes the value at once (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "The field listeners run first, then the section listener once with every changed field",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "subscribers of `changes$` get each `set` on its own",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "Async listeners of a config change are awaited before the change counts as applied",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "`set` returns `void`; `changes$` is an rxjs stream nobody waits for (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "A listener that fails puts the section back to its old values and tells the listeners that had already run",
+      "leyyo": "exists",
+      "leyyoNote": "`ConfigChangeRolledBackError`",
+      "nest": "absent",
+      "nestNote": "no rollback; the value stays set when a subscriber throws",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "A listener that takes too long (30 s by default) is given up and the change rolled back, so one hung listener never blocks the next change",
+      "leyyo": "exists",
+      "leyyoNote": "`CONFIG_CHANGES_HANDLER_TIMEOUT_MS`, `ConfigChangeTimeoutError`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "Applying a change never throws for the data: each section ends as applied, unchanged, refused or rolled back in a list of results",
+      "leyyo": "exists",
+      "leyyoNote": "`ConfigChangeOutcome` in each `ChangeResult`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "Every config change is logged with who changed what and why, secrets masked",
+      "leyyo": "exists",
+      "leyyoNote": "`{ actor, reason }` of `apply`",
+      "nest": "absent",
+      "nestNote": "the team logs in its own subscriber",
+      "source": "app-mono/workspaces/config/README.md, Applying a change"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "A change carries a version; one not above the version already applied is skipped, so a late answer never undoes a newer change",
+      "leyyo": "exists",
+      "leyyoNote": "`version` of `configChanges.apply`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-client/README.md"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "The settings files are watched while running and their changed fields applied like any change, with the same checks and rollback",
+      "leyyo": "exists",
+      "leyyoNote": "a change by the actor `file`",
+      "nest": "absent",
+      "nestNote": "env files are read once (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "app-mono/workspaces/config/README.md, Start and files"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "A tool can ask which config sections exist and which of their fields are sealed, secret or open to change",
+      "leyyo": "exists",
+      "leyyoNote": "`configChanges.schema()`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Start and files"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "An isolated worker thread gets config changes forwarded from the main thread and reads no store itself",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores"
+    },
+    {
+      "group": "Applying a config change",
+      "feature": "A remote source (a config server, a settings server) gives start values, loaded before the application is ready",
+      "leyyo": "exists",
+      "leyyoNote": "`configChanges.useRemote(source)`, `settingsChanges.useRemote(source)`",
+      "nest": "partial",
+      "nestNote": "an async factory of `load: [...]` may read it at the start; the team writes the read (@nestjs/config 12.1.2, ConfigModuleOptions)",
+      "source": "app-mono/workspaces/config/README.md, Start and files"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "Secret config fields are filled from a secret store instead of the environment",
+      "leyyo": "exists",
+      "leyyoNote": "`secretSources.use({ store, secrets })`",
+      "nest": "partial",
+      "nestNote": "an async factory of `load: [...]` may read it at the start; the team writes the read (@nestjs/config 12.1.2, ConfigModuleOptions); `@nestjs/config` keeps secrets in `process.env` like any value (use-cases.md, Secrets in config)",
+      "source": "app-mono/workspaces/config/README.md, Secret stores"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A secret is mapped to a config field by section and key, in one place",
+      "leyyo": "exists",
+      "leyyoNote": "`secrets: { 'shop.db': { password: 'prod/shop-db#password' } }`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "One field of a secret that is a JSON object is taken by name",
+      "leyyo": "exists",
+      "leyyoNote": "`name#field`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A number or boolean field of a JSON secret is taken as its text and converted by the config field, as a value of the environment is",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Fields"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A JSON secret whose field is missing, null, an object or an array, or that is no JSON object, is an error naming the secret and never quoting its text",
+      "leyyo": "exists",
+      "leyyoNote": "`SecretFormatError`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Fields"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A read of a cloud secret store ends as a whole after 10 s, the SDK's retries included, and the call is cancelled, so a store that takes the connection and never answers cannot hold the start for good",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs` of the store, `SecretTimeoutError`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Time limit"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A secret store of the team's own gets the same whole-read time limit with one helper",
+      "leyyo": "exists",
+      "leyyoNote": "`new SecretReadLimit(name, timeoutMs).run(secret, (signal) => ...)`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Time limit"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A secret store time limit that is no whole number from 0 is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.config.secrets.invalid-timeout`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-aws/README.md, The time limit"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "The secrets load all or nothing at the start: a store that fails stops the start with an error naming the store and the secret",
+      "leyyo": "exists",
+      "leyyoNote": "`SecretReadError` (503)",
+      "nest": "partial",
+      "nestNote": "a rejected `load` factory stops the bootstrap; what the error says is the team's (@nestjs/config 12.1.2, ConfigModuleOptions)",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Start"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "Each secret is read once at the start, however many fields it fills",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Start"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A secret store may fill only fields marked as secret; any other target is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.config.secrets.not-secret`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Start"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "Every secret is read again on a timer (5 minutes by default) and one whose version changed is applied as a rotation",
+      "leyyo": "exists",
+      "leyyoNote": "`CONFIG_SECRETS_REFRESH_MS` (`0` off)",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Rotation"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A rotated secret runs the listeners of its field (a pool reconnects with the new password), and a failing listener rolls it back",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Rotation"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A rotation event (a webhook, a message) refreshes the secrets at once",
+      "leyyo": "exists",
+      "leyyoNote": "`secretSources.refresh()`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Rotation"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A secret that cannot be read at a refresh keeps its value and is logged; the service goes on",
+      "leyyo": "exists",
+      "leyyoNote": "log line `secret refresh failed`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Rotation"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A rotation that was refused or rolled back is tried again at the next refresh",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Rotation"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A secret store without versions still tells a rotation: a digest of the value is compared",
+      "leyyo": "exists",
+      "leyyoNote": "`SecretStore.read` without `version`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "The secret sources keep only versions or digests in memory, never the values",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Never shown"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "No log line, schema report or error shows a secret value; the parse error of a JSON secret is dropped because it quotes the text",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "masking in logs is pino `redact` paths the team maintains (use-cases.md, Secrets in config)",
+      "source": "app-mono/workspaces/config/README.md, Secret stores, Never shown"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A store name or a field given by two secret sources is a developer error, not the last one winning",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.config.secrets.duplicate`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "Two secret stores of one cloud (two regions) work side by side under their own names",
+      "leyyo": "exists",
+      "leyyoNote": "`name` option of a store",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "Any other secret store is added by implementing an interface of two members",
+      "leyyo": "exists",
+      "leyyoNote": "`SecretStore` (`name`, `read(secret)`)",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "A memory secret store for tests, where every `set` is a rotation",
+      "leyyo": "exists",
+      "leyyoNote": "`SecretStoreMemory` of `@leyyo/app-config/testing`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config/README.md, Secret stores"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "Provider: AWS Secrets Manager",
+      "leyyo": "exists",
+      "leyyoNote": "`AwsSecretStore` of `@leyyo/app-config-aws`: name or ARN, `SecretString` or `SecretBinary`, `versionStage` (`AWSCURRENT`), `VersionId` tells a rotation; the SDK client is re-exported so the process holds one copy",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-aws/README.md"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "Provider: GCP Secret Manager",
+      "leyyo": "exists",
+      "leyyoNote": "`GoogleSecretStore` of `@leyyo/app-config-gcp`: a secret id in a `project` or a full name, `/versions/N` pins a version, the version name tells a rotation",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-gcp/README.md"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "Provider: Azure Key Vault",
+      "leyyo": "exists",
+      "leyyoNote": "`AzureSecretStore` of `@leyyo/app-config-azure`: `name/version` pins a version, the version id tells a rotation",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-azure/README.md"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "Provider: HashiCorp Vault and OpenBao (KV version 2)",
+      "leyyo": "exists",
+      "leyyoNote": "`VaultSecretStore` of `@leyyo/app-config-vault`: no SDK, an HTTP client of `@leyyo/http`; `mount`, `?version=3` pins a version, a `signer` for a token that expires",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-vault/README.md"
+    },
+    {
+      "group": "Secret stores",
+      "feature": "Each secret store documents what it answers in each failure (missing secret, no permission, unknown key, unreachable, hung) and which SDK error is the cause",
+      "leyyo": "exists",
+      "leyyoNote": "the \"What the store answers\" tables",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-aws/README.md, What the store answers"
+    },
+    {
+      "group": "Config server client",
+      "feature": "A service takes its values from a central config server at the start with one HTTP call",
+      "leyyo": "exists",
+      "leyyoNote": "`configServer.use({ client, environment })` of `@leyyo/app-config-client`",
+      "nest": "partial",
+      "nestNote": "an async factory of `load: [...]` may read it at the start; the team writes the read (@nestjs/config 12.1.2, ConfigModuleOptions)",
+      "source": "app-mono/workspaces/config-client/README.md"
+    },
+    {
+      "group": "Config server client",
+      "feature": "The config server's values are a layer of config and settings above the mounted settings file",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-client/README.md"
+    },
+    {
+      "group": "Config server client",
+      "feature": "The config server can never set a secret field, a sealed field or an environment key; such a value in its answer is left out and logged by name",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-client/README.md"
+    },
+    {
+      "group": "Config server client",
+      "feature": "The call to the config server goes through the application's own HTTP client, with its authorization and time limits",
+      "leyyo": "exists",
+      "leyyoNote": "an `HttpClient` of `@leyyo/http`, by name",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-client/README.md"
+    },
+    {
+      "group": "Config server client",
+      "feature": "When the config server is down the service still starts on its other layers, logs it once and tries again in the background",
+      "leyyo": "exists",
+      "leyyoNote": "an optional connection; log line `config server down`",
+      "nest": "absent",
+      "nestNote": "a rejected `load` factory stops the bootstrap",
+      "source": "app-mono/workspaces/config-client/README.md"
+    },
+    {
+      "group": "Config server client",
+      "feature": "When the config server comes back its values are applied like a change while running, with checks, listeners and rollback",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-client/README.md"
+    },
+    {
+      "group": "Config server client",
+      "feature": "An answer of the config server that is not the values of a service is an error (502), and the service goes on without the server",
+      "leyyo": "exists",
+      "leyyoNote": "`ConfigServerAnswerError`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-client/README.md"
+    },
+    {
+      "group": "Config server client",
+      "feature": "A memory config server for tests, which can be set down",
+      "leyyo": "exists",
+      "leyyoNote": "`ConfigServerMemory` of `@leyyo/app-config-client/testing` (`.set(...)`, `isDown`)",
+      "nest": "absent",
+      "source": "app-mono/workspaces/config-client/README.md"
+    },
+    {
+      "group": "Config server client",
+      "feature": "The shapes of the config server's values and results are a types-only package a front end can import",
+      "leyyo": "exists",
+      "leyyoNote": "`ConfigServerValues` of `@leyyo/app-types`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "What NestJS gives in config",
+      "feature": "Any path of the config can be set from code at any time, with a stream of the changes",
+      "leyyo": "partial",
+      "leyyoNote": "only fields that are listened to and neither sealed nor secret change; on purpose",
+      "nest": "exists",
+      "nestNote": "`ConfigService.set`, `changes$` (@nestjs/config 12.1.2, config.service.d.ts)",
+      "source": "vs-nest-mono/node_modules/@nestjs/config/dist/config.service.d.ts"
+    },
+    {
+      "group": "Health probes",
+      "feature": "Liveness, startup and readiness endpoints exist once the package is imported; no controller is written",
+      "leyyo": "exists",
+      "leyyoNote": "`/infra/live`, `/infra/startup`, `/infra/ready` of `@leyyo/app-infra`",
+      "nest": "partial",
+      "nestNote": "the team writes a controller with `@HealthCheck()` methods and `HealthCheckService.check([...])`; no ready-made endpoints (@nestjs/terminus 12.2.1)",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Health probes",
+      "feature": "The probe endpoints work on every HTTP server provider (Node, Express, Fastify, Koa, Hono, Elysia)",
+      "leyyo": "exists",
+      "leyyoNote": "routes of `@leyyo/server`",
+      "nest": "exists",
+      "nestNote": "a Nest controller, on Express and Fastify (@nestjs/terminus 12.2.1)",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Health probes",
+      "feature": "The liveness probe never checks a dependency, so a database outage does not restart every pod",
+      "leyyo": "exists",
+      "leyyoNote": "`/infra/live`",
+      "nest": "partial",
+      "nestNote": "whatever the team puts in its liveness method",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Health probes",
+      "feature": "The startup probe answers up only once the application is ready",
+      "leyyo": "exists",
+      "leyyoNote": "`/infra/startup`",
+      "nest": "partial",
+      "nestNote": "a controller answers as soon as the server listens, which is after the bootstrap; no separate startup state",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Health probes",
+      "feature": "Startup and readiness answer 503 until the server has warmed up its routes, so Kubernetes sends no request that competes with the warm-up",
+      "leyyo": "exists",
+      "leyyoNote": "`SERVER_SHOULD_WARM_UP=true` of `@leyyo/server`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Health probes",
+      "feature": "The readiness probe answers 503 when a critical check is down",
+      "leyyo": "exists",
+      "leyyoNote": "`/infra/ready`",
+      "nest": "exists",
+      "nestNote": "`HealthCheckService.check` answers 503 on status `error` (@nestjs/terminus 12.2.1)",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Health probes",
+      "feature": "The paths of the probes are moved by config",
+      "leyyo": "exists",
+      "leyyoNote": "`INFRA_HEALTH_PATH`",
+      "nest": "exists",
+      "nestNote": "the path of the team's controller",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Health probes",
+      "feature": "The readiness probe answers only a status to callers without credentials, so it tells an outsider nothing about what the service runs on",
+      "leyyo": "exists",
+      "leyyoNote": "`{ status }`; the full report with the metrics credentials or `INFRA_PUBLIC_READY_DETAILS=true`",
+      "nest": "absent",
+      "nestNote": "the result with `info`, `error` and `details` of every indicator goes to every caller (health-check-result.interface.d.ts)",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Health probes",
+      "feature": "The error of a failing health check is logged and never put in the report, since a driver's message may name hosts, users or queries",
+      "leyyo": "exists",
+      "leyyoNote": "logger `leyyo.infra.HealthService`",
+      "nest": "absent",
+      "nestNote": "the error `message` is part of the result of a failed attempt (health-check-attempt.d.ts)",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Health probes",
+      "feature": "A readiness report is reused for a short time (2 s), so many probes cost one round of checks",
+      "leyyo": "exists",
+      "leyyoNote": "`INFRA_CACHE_TTL_MS`",
+      "nest": "exists",
+      "nestNote": "`.cacheFor(ttl)` per attempt; concurrent calls share one run (health-check-attempt.d.ts)",
+      "source": "app-mono/workspaces/infra/README.md, Config"
+    },
+    {
+      "group": "Health probes",
+      "feature": "While the checks hang (a dependency accepts the connection and never answers) the readiness probe answers with the last report, at most a minute old, instead of waiting",
+      "leyyo": "exists",
+      "leyyoNote": "after half a second",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, Config, Behaviour change"
+    },
+    {
+      "group": "Health probes",
+      "feature": "A check still running past its time limit is not started a second time beside it for 30 s, so hung checks do not pile up",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "concurrent executions of one cached key share a run; nothing after the timeout (attempt-cache.d.ts)",
+      "source": "app-mono/workspaces/infra/README.md, Config, Behaviour change"
+    },
+    {
+      "group": "Health probes",
+      "feature": "The full readiness report says why the service is down (draining) and which checks are required and who uses them",
+      "leyyo": "exists",
+      "leyyoNote": "`reason`, `required`, `usedBy`",
+      "nest": "partial",
+      "nestNote": "status `shutting_down` exists; static data per indicator with `.withData()` (@nestjs/terminus 12.2.1)",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Health checks",
+      "feature": "A health check is registered with one call from anywhere, not listed in a controller",
+      "leyyo": "exists",
+      "leyyoNote": "`health.register({ name, check, critical, timeoutMs })`",
+      "nest": "partial",
+      "nestNote": "each indicator is a function in the array passed to `check([...])` in the controller (@nestjs/terminus 12.2.1)",
+      "source": "app-mono/workspaces/infra/README.md, Health checks"
+    },
+    {
+      "group": "Health checks",
+      "feature": "A check that throws is down; one that resolves is up, or gives its own status and details",
+      "leyyo": "exists",
+      "leyyoNote": "`CheckResult`",
+      "nest": "exists",
+      "nestNote": "`HealthIndicatorService.check(key).attempt(fn)`, `.withSuccessData`, `.withFailureData` (@nestjs/terminus 12.2.1)",
+      "source": "app-mono/workspaces/infra/README.md, Health checks"
+    },
+    {
+      "group": "Health checks",
+      "feature": "A failing non-critical check makes the service degraded instead of down, so it stays in the load balancer",
+      "leyyo": "exists",
+      "leyyoNote": "`critical: false`, status `DEGRADED`",
+      "nest": "exists",
+      "nestNote": "`.degradedOnFailure()` (@nestjs/terminus 12.2.1)",
+      "source": "app-mono/workspaces/infra/README.md, Health checks"
+    },
+    {
+      "group": "Health checks",
+      "feature": "Each health check has a time limit (2 s unless it sets one)",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs`, `INFRA_CHECK_TIMEOUT_MS`, `HealthCheckTimeoutError`",
+      "nest": "partial",
+      "nestNote": "`.withTimeout(ms)` per attempt with an `AbortSignal`; no default limit (@nestjs/terminus 12.2.1)",
+      "source": "app-mono/workspaces/infra/README.md, Config"
+    },
+    {
+      "group": "Health checks",
+      "feature": "A failing check is logged once per outage and once when it passes again, not once per probe",
+      "leyyo": "exists",
+      "leyyoNote": "`warn` once, then `debug`; `info` on recovery",
+      "nest": "unknown",
+      "nestNote": "the error logger writes on each failing check (`errorLogStyle`); not verified to dedupe",
+      "source": "app-mono/workspaces/infra/README.md, Health checks"
+    },
+    {
+      "group": "Health checks",
+      "feature": "Every data-source connection registers its own health check, so a new database needs no health code",
+      "leyyo": "exists",
+      "leyyoNote": "the data-source packages register through `connections` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "ready indicators for TypeORM, Sequelize, Mongoose, MikroORM, Prisma, gRPC and microservice transports; the team lists each in its controller (@nestjs/terminus 12.2.1)",
+      "source": "app-mono/workspaces/infra/README.md, Health checks"
+    },
+    {
+      "group": "Health checks",
+      "feature": "A library registers a health check without depending on the health package",
+      "leyyo": "exists",
+      "leyyoNote": "`healthChecks` contract of `@leyyo/core`; `@leyyo/app-infra` plugs in when imported",
+      "nest": "absent",
+      "nestNote": "a library that wants health checks depends on terminus (use-cases.md, Optional connections and health)",
+      "source": "common-mono/docs/use-cases.md, Optional connections and health without a hard dependency"
+    },
+    {
+      "group": "Health checks",
+      "feature": "The checks of required connections can be made critical with one key; off by default so a shared dependency that is down does not take every pod out at once",
+      "leyyo": "exists",
+      "leyyoNote": "`INFRA_CRITICAL_REQUIRED`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, Health checks"
+    },
+    {
+      "group": "Health checks",
+      "feature": "Exceptions from the transport security policy (a plain-text endpoint allowed with a reason) are listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "Health checks",
+      "feature": "A check goes degraded when it succeeds but is slower than a threshold",
+      "leyyo": "absent",
+      "leyyoNote": "a check gives its own status; no response-time threshold",
+      "nest": "exists",
+      "nestNote": "`.degradedAfter(threshold)` (@nestjs/terminus 12.2.1)",
+      "source": "vs-nest-mono/node_modules/@nestjs/terminus/dist/health-indicator/service/health-check-attempt.d.ts"
+    },
+    {
+      "group": "Health checks",
+      "feature": "Ready-made checks of heap size, RSS and free disk space",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`MemoryHealthIndicator.checkHeap` / `checkRSS`, `DiskHealthIndicator.checkStorage` (@nestjs/terminus 12.2.1)",
+      "source": "vs-nest-mono/node_modules/@nestjs/terminus/dist/health-indicator"
+    },
+    {
+      "group": "Health checks",
+      "feature": "A ready-made check that pings a URL and may verify its answer",
+      "leyyo": "absent",
+      "leyyoNote": "the team registers a check that calls its HTTP client",
+      "nest": "exists",
+      "nestNote": "`FetchHealthIndicator.pingCheck(key, url, { verify })` (@nestjs/terminus 12.2.1)",
+      "source": "vs-nest-mono/node_modules/@nestjs/terminus/dist/health-indicator/http"
+    },
+    {
+      "group": "Health checks",
+      "feature": "The health endpoint is documented in the OpenAPI document with its result schema",
+      "leyyo": "absent",
+      "leyyoNote": "the probes are internal routes, left out of the API document",
+      "nest": "exists",
+      "nestNote": "`@HealthCheck({ swaggerDocumentation })` (@nestjs/terminus 12.2.1)",
+      "source": "vs-nest-mono/node_modules/@nestjs/terminus/dist/health-check/health-check.decorator.d.ts"
+    },
+    {
+      "group": "Service info",
+      "feature": "An info endpoint answers who the service is: name, version, framework version loaded, environment, region, commit and build time",
+      "leyyo": "exists",
+      "leyyoNote": "`/infra/info`, `serviceInfoReader.read()`",
+      "nest": "absent",
+      "nestNote": "the team writes it",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Service info",
+      "feature": "The info endpoint names the pod, its node, namespace and address from the Downward API",
+      "leyyo": "exists",
+      "leyyoNote": "`NODE_NAME`, `POD_NAMESPACE`, `POD_IP`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Service info",
+      "feature": "The info endpoint shows the start time, the uptime and the stage (starting, ready, draining)",
+      "leyyo": "exists",
+      "leyyoNote": "`ServiceStage`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Service info",
+      "feature": "The info endpoint and a gauge show how many works deferred after their answer have not settled yet, the work a stop would wait for",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWorkPending`, gauge `background_work_pending`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Service info",
+      "feature": "The Node.js version, the platform and the pid are left out of the info endpoint on purpose",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Service info",
+      "feature": "The dependency versions are left out of the info endpoint by default, since they tell an attacker which known vulnerabilities to try; declared ranges or resolved versions are opt-in",
+      "leyyo": "exists",
+      "leyyoNote": "`INFRA_INFO_DEPENDENCIES` (`none`, `declared`, `resolved`)",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Service info",
+      "feature": "A package adds its own part to the info endpoint (its connections, its jobs); one that throws is logged and left out",
+      "leyyo": "exists",
+      "leyyoNote": "`serviceInfoReader.addPart(name, fn)`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Metrics",
+      "feature": "A Prometheus metrics endpoint exists once the package is imported",
+      "leyyo": "exists",
+      "leyyoNote": "`/infra/metrics`",
+      "nest": "package",
+      "nestNote": "`@willsoto/nestjs-prometheus`: `PrometheusModule.register()` serves `/metrics`",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The metrics endpoint fails closed: without a token it is open only on a developer machine or in development, and refused (401) in test, staging and production",
+      "leyyo": "exists",
+      "leyyoNote": "`INFRA_METRICS_TOKEN`, `metricsAccess`",
+      "nest": "package",
+      "nestNote": "`@willsoto/nestjs-prometheus` has no access option; the team puts a guard on a custom `controller` (interfaces.d.ts)",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Who may read the metrics is replaced by any check (an API key), with its challenge in `WWW-Authenticate`",
+      "leyyo": "exists",
+      "leyyoNote": "`metricsAccess.use(check)`, `MetricsUnauthorizedError`",
+      "nest": "package",
+      "nestNote": "a Nest guard on a custom controller of `@willsoto/nestjs-prometheus`",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The path of the metrics endpoint is moved by config",
+      "leyyo": "exists",
+      "leyyoNote": "`INFRA_METRICS_PATH`",
+      "nest": "package",
+      "nestNote": "`path` of `@willsoto/nestjs-prometheus`",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Counters, gauges and histograms are made with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`metrics.createCounter(...)` and the like",
+      "nest": "package",
+      "nestNote": "`makeCounterProvider`, `@InjectMetric` of `@willsoto/nestjs-prometheus`",
+      "source": "app-mono/workspaces/infra/README.md, Metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Every metric gets the service and environment labels without the developer adding them",
+      "leyyo": "exists",
+      "leyyoNote": "`service`, `env`",
+      "nest": "package",
+      "nestNote": "`defaultLabels` of `@willsoto/nestjs-prometheus`, set by the team",
+      "source": "app-mono/workspaces/infra/README.md, Metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The HTTP requests the service answered are counted and timed by method, route template and status with no code",
+      "leyyo": "exists",
+      "leyyoNote": "`http_server_requests_total`, `http_server_request_duration_seconds`, attached by `InfraHost`",
+      "nest": "absent",
+      "nestNote": "`@willsoto/nestjs-prometheus` measures no requests; the team writes an interceptor or middleware",
+      "source": "app-mono/workspaces/infra/README.md, intro"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The Node.js process metrics are collected, the event loop utilization and lag included",
+      "leyyo": "exists",
+      "leyyoNote": "`INFRA_COLLECT_DEFAULT_METRICS`",
+      "nest": "package",
+      "nestNote": "`defaultMetrics` of `@willsoto/nestjs-prometheus` (the collectors of the client; event loop utilization not verified)",
+      "source": "app-mono/workspaces/infra/README.md, Metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The Prometheus client is re-exported, so a service never installs a second copy with a second registry",
+      "leyyo": "exists",
+      "leyyoNote": "`prometheus` of `@leyyo/app-infra`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, Metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "A library counts its calls without depending on the metrics package",
+      "leyyo": "exists",
+      "leyyoNote": "`metricFactory` contract of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "a library depends on the metrics package it uses",
+      "source": "common-mono/docs/use-cases.md, Optional connections and health without a hard dependency"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Metrics are pushed to a Pushgateway",
+      "leyyo": "absent",
+      "nest": "package",
+      "nestNote": "`pushgateway` option of `@willsoto/nestjs-prometheus` (interfaces.d.ts)",
+      "source": "vs-nest-mono/node_modules/@willsoto/nestjs-prometheus/dist/interfaces.d.ts"
+    },
+    {
+      "group": "Graceful shutdown",
+      "feature": "On SIGTERM or SIGINT the service stops in order without the team installing signal handlers",
+      "leyyo": "exists",
+      "leyyoNote": "`InfraHost`, `SHUTDOWN_SIGNALS`",
+      "nest": "exists",
+      "nestNote": "`app.enableShutdownHooks()` (use-cases.md, A lifecycle with draining)",
+      "source": "app-mono/workspaces/infra/README.md, Shutdown"
+    },
+    {
+      "group": "Graceful shutdown",
+      "feature": "Readiness fails first and the load balancer gets time to notice before the service stops taking work",
+      "leyyo": "exists",
+      "leyyoNote": "`INFRA_DRAIN_DELAY_MS` (5 s)",
+      "nest": "exists",
+      "nestNote": "`gracefulShutdownTimeoutMs` of `TerminusModule.forRoot`, status `shutting_down` (@nestjs/terminus 12.2.1)",
+      "source": "app-mono/workspaces/infra/README.md, Shutdown"
+    },
+    {
+      "group": "Graceful shutdown",
+      "feature": "The drain delay is skipped on a developer machine, so a local stop is instant",
+      "leyyo": "exists",
+      "leyyoNote": "`IS_LOCAL=true` or development outside Kubernetes",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, Config"
+    },
+    {
+      "group": "Graceful shutdown",
+      "feature": "The whole stop has an upper time limit after which the process exits with 1",
+      "leyyo": "exists",
+      "leyyoNote": "`INFRA_FORCE_EXIT_AFTER_MS` (10 s)",
+      "nest": "absent",
+      "nestNote": "hooks have no time limits (use-cases.md, A lifecycle with draining)",
+      "source": "app-mono/workspaces/infra/README.md, Shutdown"
+    },
+    {
+      "group": "Graceful shutdown",
+      "feature": "The stop deadline is shared among its steps, so one hung drain hook ends in time and the shutdown hooks after it still close their resources",
+      "leyyo": "exists",
+      "leyyoNote": "`lifecycle.stop({ deadlineMs })`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, Shutdown"
+    },
+    {
+      "group": "Graceful shutdown",
+      "feature": "The exit code tells a clean stop (0) from a failed hook or a forced exit (1)",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "with `enableShutdownHooks()` the process ends by the signal (vs-nest-mono/workspaces/shutdown/README.md)",
+      "source": "app-mono/workspaces/infra/README.md, Shutdown"
+    },
+    {
+      "group": "Graceful shutdown",
+      "feature": "A package whose drain takes long states its need, and a need longer than the shutdown allows is warned about once at the start with the values to set",
+      "leyyo": "exists",
+      "leyyoNote": "`shutdown.need(owner, ms)`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, Shutdown"
+    },
+    {
+      "group": "Graceful shutdown",
+      "feature": "A request in flight at SIGTERM completes and new connections are refused",
+      "leyyo": "exists",
+      "leyyoNote": "the HTTP server closes when the application drains",
+      "nest": "exists",
+      "nestNote": "with `enableShutdownHooks()` (measured: vs-nest-mono/workspaces/shutdown)",
+      "source": "vs-nest-mono/workspaces/shutdown/README.md"
+    },
+    {
+      "group": "Graceful shutdown",
+      "feature": "The README states how `terminationGracePeriodSeconds` and the probe timeout must relate to the shutdown keys",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, Config"
+    },
+    {
+      "group": "Internal port",
+      "feature": "The probes and the metrics move to a second port that the Kubernetes Service never opens, so they cannot be reached from outside whatever stands in front",
+      "leyyo": "exists",
+      "leyyoNote": "`SERVER_INTERNAL_PORT`, `@Controller({ isInternal: true })`",
+      "nest": "absent",
+      "nestNote": "the team starts a second application or server by hand",
+      "source": "app-mono/workspaces/infra/README.md, A port of their own"
+    },
+    {
+      "group": "Internal port",
+      "feature": "With an internal port the main port answers 404 for the internal routes",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, A port of their own"
+    },
+    {
+      "group": "Internal port",
+      "feature": "During a stop the internal listener closes last, so the readiness probe answers 503 there while the main port drains",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/infra/README.md, A port of their own"
+    },
+    {
+      "group": "Internal port",
+      "feature": "A bulk request can never reach the probes, the info or the metrics",
+      "leyyo": "exists",
+      "leyyoNote": "answered 404 for that entry",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "Every handler call (HTTP, GraphQL, gRPC, WebSocket, events, cron) gets a span named after its handler or route",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/app-otel`, `compileHandler` of `@leyyo/core`",
+      "nest": "package",
+      "nestNote": "`@opentelemetry/instrumentation-nestjs-core` gives spans for controller handlers; other transports depend on their own instrumentations",
+      "source": "app-mono/workspaces/otel/README.md, What is traced"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "One import and one `--import` flag set up tracing: provider, exporter, propagator and instrumentations",
+      "leyyo": "exists",
+      "leyyoNote": "`node --import @leyyo/app-otel/register`, `import '@leyyo/app-otel'`",
+      "nest": "package",
+      "nestNote": "the OpenTelemetry Node SDK (`@opentelemetry/sdk-node`), set up by the team; no `@nestjs/*` package",
+      "source": "app-mono/workspaces/otel/README.md, Setup"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "Without the register entry the call spans and the trace context still work; only libraries loaded earlier are not instrumented",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, Setup"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "Span attributes use the same names as the log fields, so a value has one name in logs and traces",
+      "leyyo": "exists",
+      "leyyoNote": "`callAttributes` of the core",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, What is traced"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "Span attributes never carry personal data: only call fields whose rule names an OpenTelemetry attribute are sent",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the team reviews its own attributes",
+      "source": "app-mono/workspaces/otel/README.md, What is traced"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "A refused call (4xx) does not mark its span as an error; only a failure (5xx) does",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "not verified for `instrumentation-nestjs-core`",
+      "source": "app-mono/workspaces/otel/README.md, What is traced"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "The error message on a span is masked like a log line: personal and secret params are masked and credentials replaced, so the tracing backend never sees more than the logs",
+      "leyyo": "exists",
+      "leyyoNote": "`logger.mask` of the core",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, What is traced"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "The trace context travels in outgoing HTTP calls, gRPC calls and produced messages and is read from incoming ones",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation` of the core",
+      "nest": "package",
+      "nestNote": "the library instrumentations of OpenTelemetry do it per library",
+      "source": "app-mono/workspaces/otel/README.md, What is traced"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "The context fields of a call keep travelling across services in `baggage`",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nestjs-cls keeps a context in one process; carrying it across services is the team's",
+      "source": "app-mono/workspaces/otel/README.md, What is traced"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "A propagator the application set itself (B3, a cloud header, a composite) is used and left in place at the stop",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation.setGlobalPropagator(...)` before the start",
+      "nest": "package",
+      "nestNote": "the OpenTelemetry Node SDK (`@opentelemetry/sdk-node`), set up by the team; no `@nestjs/*` package",
+      "source": "app-mono/workspaces/otel/README.md, What is traced"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "A transport can read the trace id and span id of incoming headers before a call or a span exists; broken or all-zero ids answer nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`tracing.idsOf(headers)`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, What is traced"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "HTTP clients, databases, caches, brokers and the AWS SDK are instrumented, their spans children of the call's span; the noisy `fs`, `dns` and `net` are off",
+      "leyyo": "exists",
+      "leyyoNote": "`@opentelemetry/auto-instrumentations-node`, `otelInstrumentations`",
+      "nest": "package",
+      "nestNote": "the same package, set up by the team",
+      "source": "app-mono/workspaces/otel/README.md, What is traced"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "Every log line written in a span carries the trace id and the span id",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "an OpenTelemetry instrumentation of the logger (pino), set up by the team",
+      "source": "app-mono/workspaces/otel/README.md, What is traced"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "The start never connects to the Collector: one that cannot be reached fails no start",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "the OpenTelemetry Node SDK (`@opentelemetry/sdk-node`), set up by the team; no `@nestjs/*` package; not verified",
+      "source": "app-mono/workspaces/otel/README.md, Setup"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "At the stop the spans left are sent; a Collector that is missing or does not answer in time costs only those spans, logs one warning and the exit code stays 0",
+      "leyyo": "exists",
+      "leyyoNote": "`OtelHost`",
+      "nest": "absent",
+      "nestNote": "the team calls `sdk.shutdown()` in a hook, which has no time limit",
+      "source": "app-mono/workspaces/otel/README.md, Setup"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "The warning about an unreachable Collector names the endpoint without its credentials or query",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, Setup"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "A programming error of the exporter still fails the stop, so it is not hidden as a network problem",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, Setup"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "The resource (service name and version, environment, host, instance id) is filled from the service's own facts",
+      "leyyo": "exists",
+      "leyyoNote": "`systemInfo`, `CommonConfig`",
+      "nest": "package",
+      "nestNote": "resource detectors and `OTEL_SERVICE_NAME` of the SDK, set by the team",
+      "source": "app-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "A test starts the traces with its own in-memory exporter",
+      "leyyo": "exists",
+      "leyyoNote": "`new OtelHost().open(new InMemorySpanExporter(), { isImmediate: true })`",
+      "nest": "package",
+      "nestNote": "the SDK's `InMemorySpanExporter`, wired by the team",
+      "source": "app-mono/workspaces/otel/README.md, Tests"
+    },
+    {
+      "group": "OpenTelemetry traces",
+      "feature": "Datadog, New Relic, Axiom and Honeycomb need no package: the endpoint and the vendor key in the headers are all a service sets",
+      "leyyo": "exists",
+      "leyyoNote": "OTLP",
+      "nest": "package",
+      "nestNote": "the same holds for the SDK",
+      "source": "app-mono/workspaces/otel/README.md, Other backends"
+    },
+    {
+      "group": "OpenTelemetry settings",
+      "feature": "The settings are the keys of the OpenTelemetry specification, so the Collector, the Kubernetes operator and the service agree",
+      "leyyo": "exists",
+      "leyyoNote": "`OtelConfig`: `OTEL_SDK_DISABLED`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`",
+      "nest": "package",
+      "nestNote": "the SDK reads the same keys",
+      "source": "app-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry settings",
+      "feature": "The exporter headers are a secret; a broken value stops the start with an error naming the key, never the value",
+      "leyyo": "exists",
+      "leyyoNote": "`OTEL_EXPORTER_OTLP_HEADERS`, `ConfigValueError`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry settings",
+      "feature": "An export has a time limit, its retries included, which also bounds the last flush at the stop; a value that is no positive number stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`OTEL_EXPORTER_OTLP_TIMEOUT`, `OTEL_EXPORTER_OTLP_TRACES_TIMEOUT`",
+      "nest": "package",
+      "nestNote": "the SDK reads the key; a bad value is not verified to stop the start",
+      "source": "app-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry settings",
+      "feature": "The sampler and its ratio are set by config",
+      "leyyo": "exists",
+      "leyyoNote": "`OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`",
+      "nest": "package",
+      "nestNote": "the SDK reads the same keys",
+      "source": "app-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry settings",
+      "feature": "A plain `http://` Collector endpoint off loopback is refused at the start, since the vendor key and the spans would cross the network in plain text",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "OpenTelemetry settings",
+      "feature": "A plain-text Collector endpoint is allowed only with a stated reason (a mesh doing mTLS), required in staging and production and warned about once",
+      "leyyo": "exists",
+      "leyyoNote": "`OTEL_INSECURE_REASON`, `TRANSPORT_TRUSTED_HOSTS` with `TRANSPORT_TRUSTED_REASON`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, Settings"
+    },
+    {
+      "group": "Metrics over OTLP",
+      "feature": "The same metrics the Prometheus endpoint shows are also sent to the Collector over OTLP, so no metric is defined twice",
+      "leyyo": "exists",
+      "leyyoNote": "`OTEL_METRICS_EXPORTER=otlp`, `otelMetrics`",
+      "nest": "absent",
+      "nestNote": "Prometheus client metrics and OpenTelemetry metrics are two registries; the team picks one or bridges them",
+      "source": "app-mono/workspaces/otel/README.md, Metrics over OTLP"
+    },
+    {
+      "group": "Metrics over OTLP",
+      "feature": "Counters, gauges and histograms with their buckets are exported on an interval; the service and environment labels become the resource",
+      "leyyo": "exists",
+      "leyyoNote": "`OTEL_METRIC_EXPORT_INTERVAL`, `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`, `OTEL_EXPORTER_OTLP_METRICS_TIMEOUT`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, Metrics over OTLP"
+    },
+    {
+      "group": "Metrics over OTLP",
+      "feature": "A Collector that cannot take the metrics is warned about once until an export works again, and the stop sends them one last time within the same limit as the spans",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/otel/README.md, Metrics over OTLP"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "A central application reaches every pod through one channel; an application registers only the areas it wants, at startup",
+      "leyyo": "exists",
+      "leyyoNote": "`hubAreas.errors()`, `.messaging()`, `.logger(...)`, `.config(...)`, `.errorReports(...)` of `@leyyo/app-hub`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "Log levels are set centrally for every pod while running, per logger name",
+      "leyyo": "exists",
+      "leyyoNote": "logger area: `logger.levels-changed`, `logger.levels`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "A centrally set log level may carry an end time that each pod applies itself, so a debug level never stays on by mistake",
+      "leyyo": "exists",
+      "leyyoNote": "`{ level, expiresAt }`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "Log levels are set centrally per call (a matching condition, a level, a time to live, a sample rate)",
+      "leyyo": "exists",
+      "leyyoNote": "`callLevels` of the logger area",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "Each pod declares its loggers to the central application",
+      "leyyo": "exists",
+      "leyyoNote": "logger area",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "Config values are changed centrally on every pod, through the same checks, listeners and rollback as a local change",
+      "leyyo": "exists",
+      "leyyoNote": "config area: `config.values-changed`, `config.values`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "Each pod declares its config schema (sealed, secret, open fields), so the central application never offers what cannot change",
+      "leyyo": "exists",
+      "leyyoNote": "`hubAreas.config(configChanges, settingsChanges)`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "Each pod reports the result of a central config change back (applied, refused, rolled back)",
+      "leyyo": "exists",
+      "leyyoNote": "`config.results`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "Readers of a messaging area (broker, queue, pubsub, MQTT) are paused and resumed centrally",
+      "leyyo": "exists",
+      "leyyoNote": "`{area}.pause-reader`, `{area}.resume-reader`; `HUB_MESSAGING_COMMANDS`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "A pod that starts takes the list of paused readers, so a restart does not resume what was paused",
+      "leyyo": "exists",
+      "leyyoNote": "`{area}.paused-readers`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "Which errors go to the error tracker, beside the mandatory ones, is set centrally while running",
+      "leyyo": "exists",
+      "leyyoNote": "error reports area: `error-reports.rules-changed`, `error-reports.rules`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "A central rule change without lists goes back to the configured include and exclude lists",
+      "leyyo": "exists",
+      "leyyoNote": "`ERROR_INCLUDE` / `ERROR_EXCLUDE`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "A rule change with a wrong name or more than 1 000 names is skipped whole",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "5xx errors and developer errors are reported to the error tracker whatever the central rules say",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub areas",
+      "feature": "A pod that starts fetches the state set centrally (levels, watched errors, config values, report rules), since a broadcast reader only sees messages sent after it joined",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_*_SHOULD_FETCH_ON_START`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: watched errors",
+      "feature": "The central application names errors to watch, and each one created on any pod is reported up",
+      "leyyo": "exists",
+      "leyyoNote": "errors area: `errors.watch-changed`, `errors.raised`; `errorHub`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: watched errors",
+      "feature": "A flood of one error never floods the hub: the first goes up at once, the rest of its window are counted and sent as one message with the count and the first time",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_ERRORS_WINDOW_MS` (10 s), `count`, `firstAt`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: watched errors",
+      "feature": "A pod sends at most a set number of error messages a second over every error name; one past it waits in its window",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_ERRORS_MAX_PER_SECOND` (20)",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: watched errors",
+      "feature": "At most 1 000 error names have an open window; past that an error goes up alone within the limit or is dropped and counted in one warning",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: watched errors",
+      "feature": "The number of watched error names is capped; a name past it is skipped with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_ERRORS_MAX_WATCHED` (1000)",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: watched errors",
+      "feature": "An error created while an error is being reported is never watched, so a failing transport cannot feed the watcher with itself",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: watched errors",
+      "feature": "A report on its way up is deferred work the stop waits for, and the window loop never keeps the process alive",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: safety",
+      "feature": "Every hub area that changes what a service does is off by default and turned on by its own key",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_ERRORS_CAN_WATCH`, `HUB_LOGGER_CAN_SET_LEVELS`, `HUB_CONFIG_CAN_CHANGE`, `HUB_ERROR_REPORTS_CAN_SET_RULES`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: safety",
+      "feature": "A change that the hub applies is written to an audit logger before it applies",
+      "leyyo": "exists",
+      "leyyoNote": "logger `leyyo.audit.hub`, tagged `audit`, at `warn`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: safety",
+      "feature": "Hub messages are signed, and each area may have its own signing key",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_{AREA}_SIGNING_KEY`, else `HUB_SIGNING_KEY` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "a team that builds this decides itself whether it is signed (use-cases.md, A production hub never takes unsigned commands)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: safety",
+      "feature": "A signing key of a hub area is rotated without a gap: the previous key is accepted while the rotation runs",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_{AREA}_PREVIOUS_SIGNING_KEY`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: safety",
+      "feature": "What a pod sends up (config results, raised errors) is signed too",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_REPORT_KEY` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "Hub: safety",
+      "feature": "The feature packages stay free of the hub; the areas live in one package the application chooses to install",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/app-hub`",
+      "nest": "absent",
+      "nestNote": "no hub exists; remote log levels, config pushes and pausing consumers are written per company (use-cases.md, Hooks to a central application)",
+      "source": "app-mono/workspaces/hub/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "One part of a service tells the others that something happened, in the process, without a broker",
+      "leyyo": "exists",
+      "leyyoNote": "`localEvents.emit(event, data)` of `@leyyo/app-events`",
+      "nest": "exists",
+      "nestNote": "`EventEmitter2.emit` / `emitAsync` (@nestjs/event-emitter 12.0.4)",
+      "source": "app-mono/workspaces/events/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "An event is defined once with the type of its data, so emitting and listening are type-checked",
+      "leyyo": "exists",
+      "leyyoNote": "`defineLocalEvent<T>(name)`",
+      "nest": "absent",
+      "nestNote": "events are strings or symbols and the payload is untyped (`OnEvent(event: string | symbol | ...)`, on-event.decorator.d.ts)",
+      "source": "app-mono/workspaces/events/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "A method listens to an event through a decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnLocalEvent(EVENT)`",
+      "nest": "exists",
+      "nestNote": "`@OnEvent(event, options)` (@nestjs/event-emitter 12.0.4)",
+      "source": "app-mono/workspaces/events/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "A listener is added in code, without a decorator",
+      "leyyo": "exists",
+      "leyyoNote": "`localEvents.on(event, listener)`",
+      "nest": "exists",
+      "nestNote": "`eventEmitter.on(...)` of EventEmitter2",
+      "source": "app-mono/workspaces/events/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "A listener takes a pattern over dotted names: one part or any number of parts",
+      "leyyo": "exists",
+      "leyyoNote": "`'orders.*'`, `'orders.**'`; the listener gets the event's name as its second argument",
+      "nest": "exists",
+      "nestNote": "`wildcard: true` of `EventEmitterModule.forRoot` (eventemitter2.d.ts)",
+      "source": "app-mono/workspaces/events/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "A wrong pattern is refused when the listener registers",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.events.local-event.invalid-pattern`",
+      "nest": "absent",
+      "nestNote": "not found in the options of EventEmitter2",
+      "source": "app-mono/workspaces/events/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "The emitter waits for the listeners",
+      "leyyo": "exists",
+      "leyyoNote": "`await localEvents.emit(...)`",
+      "nest": "exists",
+      "nestNote": "`emitAsync` (@nestjs/event-emitter 12.0.4)",
+      "source": "app-mono/workspaces/events/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "The emitter waits for each listener at most a time limit (30 s, or one per call); a slower listener is logged and left running, so a hung listener never holds the one who emits",
+      "leyyo": "exists",
+      "leyyoNote": "`LOCAL_EVENT_TIMEOUT_MS`, `emit(event, data, { timeoutMs })`, `LocalEventTimeoutError`",
+      "nest": "absent",
+      "nestNote": "`emitAsync` waits for every listener with no limit",
+      "source": "app-mono/workspaces/events/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "A failing listener is logged and the other listeners still run",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`suppressErrors` of `@OnEvent` (on-event-options.interface.d.ts)",
+      "source": "app-mono/workspaces/events/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "The listeners are attached after the bootstrap hooks and removed after the drain, so no event reaches a service that is not ready or already closing",
+      "leyyo": "exists",
+      "leyyoNote": "through `lifecycleExtensions` of the core",
+      "nest": "partial",
+      "nestNote": "attached at `onApplicationBootstrap` (event-subscribers.loader.d.ts); removal at shutdown not verified",
+      "source": "app-mono/workspaces/events/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "An application that needs no local events loads none: the feature is a package of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/app-events`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/event-emitter` is a package of its own",
+      "source": "app-mono/workspaces/events/README.md"
+    },
+    {
+      "group": "In-process events",
+      "feature": "A listener is given a priority or put before the others",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`priority`, `prependListener` of `@OnEvent` (on-event-options.interface.d.ts)",
+      "source": "vs-nest-mono/node_modules/@nestjs/event-emitter/dist/interfaces/on-event-options.interface.d.ts"
+    },
+    {
+      "group": "In-process events",
+      "feature": "One listener method takes a list of event names",
+      "leyyo": "partial",
+      "leyyoNote": "one event or one pattern per decorator; a pattern covers names with a shared prefix",
+      "nest": "exists",
+      "nestNote": "`@OnEvent([a, b])` (on-event.decorator.d.ts)",
+      "source": "vs-nest-mono/node_modules/@nestjs/event-emitter/dist/decorators/on-event.decorator.d.ts"
+    },
+    {
+      "group": "In-process events",
+      "feature": "Code waits for the next occurrence of an event with a timeout and a filter",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`waitFor(event, options)` of EventEmitter2 (eventemitter2.d.ts)",
+      "source": "vs-nest-mono/node_modules/eventemitter2/eventemitter2.d.ts"
+    },
+    {
+      "group": "Product analytics",
+      "feature": "Chosen in-process events are sent to a product analytics service with no code at the place of the event",
+      "leyyo": "exists",
+      "leyyoNote": "`analytics.use({ sink, events })` of `@leyyo/app-analytics`",
+      "nest": "absent",
+      "nestNote": "no analytics package among `@nestjs/*`; the team calls a vendor SDK",
+      "source": "app-mono/workspaces/analytics/README.md, intro"
+    },
+    {
+      "group": "Product analytics",
+      "feature": "Only the events named are sent, by event or by a pattern over their names",
+      "leyyo": "exists",
+      "leyyoNote": "`events: [ORDER_PLACED, 'shop.subscriptions.*']`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, What is sent"
+    },
+    {
+      "group": "Product analytics",
+      "feature": "The user of an analytics event is the user of the call, taken from the context",
+      "leyyo": "exists",
+      "leyyoNote": "the `sub` claim (`AUTH_CLAIMS`), or `userOf(data, name)`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, What is sent"
+    },
+    {
+      "group": "Product analytics",
+      "feature": "An event without a user is skipped, since an id made up per event would count each event as a user",
+      "leyyo": "exists",
+      "leyyoNote": "logged at `debug`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, What is sent"
+    },
+    {
+      "group": "Product analytics",
+      "feature": "An event whose user id is an e-mail address or known personal data is not sent",
+      "leyyo": "exists",
+      "leyyoNote": "the first one logged as `warn`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, What is sent"
+    },
+    {
+      "group": "Product analytics",
+      "feature": "Fields marked as personal or secret, and every field the log form of the data masks or drops, are left out of analytics at any depth",
+      "leyyo": "exists",
+      "leyyoNote": "`@Pii`, `@Secret`, `transform(data, 'log')`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, What is sent"
+    },
+    {
+      "group": "Product analytics",
+      "feature": "Texts seen as personal data earlier in the call are left out of analytics",
+      "leyyo": "exists",
+      "leyyoNote": "`knownPii`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, What is sent"
+    },
+    {
+      "group": "Product analytics",
+      "feature": "Fields whose names usually hold personal or secret data (email, phone, address, password, token, iban, card) are left out by default, even of plain objects without marks",
+      "leyyo": "exists",
+      "leyyoNote": "`keep: [...]` sends one all the same; `omit: [...]` adds names",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, What is sent"
+    },
+    {
+      "group": "Product analytics",
+      "feature": "The properties of an analytics event can be built by a function instead of the event's data",
+      "leyyo": "exists",
+      "leyyoNote": "`propertiesOf(data, name)`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, What is sent"
+    },
+    {
+      "group": "Product analytics",
+      "feature": "Functions, symbols and big integers are dropped and dates sent as ISO texts",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, What is sent"
+    },
+    {
+      "group": "Product analytics",
+      "feature": "Every analytics event has a UUID the service uses as its deduplication key, so a batch sent twice after a timeout counts once",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, What is sent"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "Analytics events are sent in batches on a timer, and a full batch goes at once",
+      "leyyo": "exists",
+      "leyyoNote": "`ANALYTICS_FLUSH_MS` (10 s), `ANALYTICS_BATCH_SIZE` (100)",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Sending"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "At shutdown the events left are sent within a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`AnalyticsHost`, `ANALYTICS_SHUTDOWN_TIMEOUT_MS` (5 s)",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Sending"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "A flush on demand that never rejects",
+      "leyyo": "exists",
+      "leyyoNote": "`analytics.flush()`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Sending"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "An analytics service that cannot be reached keeps its events for the next send; the queue is bounded and the oldest are dropped with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`ANALYTICS_MAX_QUEUE` (10 000)",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Sending"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "No vendor SDK is installed: each sink sends through the application's HTTP client, with its address, region and time limits",
+      "leyyo": "exists",
+      "leyyoNote": "an `HttpClient` of `@leyyo/http`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Sinks"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "Provider: PostHog",
+      "leyyo": "exists",
+      "leyyoNote": "`PostHogSink`: `POST /batch/`, the project key in the body",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Sinks"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "Provider: Segment",
+      "leyyo": "exists",
+      "leyyoNote": "`SegmentSink`: `POST /v1/batch` with `track` calls, the write key as basic auth",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Sinks"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "Provider: Mixpanel",
+      "leyyo": "exists",
+      "leyyoNote": "`MixpanelSink`: `POST /import?strict=1`, a service account as basic auth, `projectId`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Sinks"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "Provider: Amplitude",
+      "leyyo": "exists",
+      "leyyoNote": "`AmplitudeSink`: `POST /batch` (Batch Event Upload), the key in the body",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Sinks"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "The hosted analytics sinks have been tried against real accounts",
+      "leyyo": "partial",
+      "leyyoNote": "tested against fake services only (the README says so)",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Tests"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "Any other analytics service is added by implementing an interface of two members",
+      "leyyo": "exists",
+      "leyyoNote": "`AnalyticsSink` (`name`, `send(events)`)",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Sinks"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "A sink name used twice is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.analytics.duplicate-sink`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Sinks"
+    },
+    {
+      "group": "Analytics: sending",
+      "feature": "A memory analytics sink for tests, which can be set down",
+      "leyyo": "exists",
+      "leyyoNote": "`AnalyticsSinkMemory` of `@leyyo/app-analytics/testing`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/analytics/README.md, Tests"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "One HTTP request runs several requests of the service and answers their results by key, so a page makes one round trip",
+      "leyyo": "exists",
+      "leyyoNote": "`POST /{basic-name}/bulk` of `@leyyo/app-bulk`; importing the package is enough",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "Each entry of a bulk request runs through the real routes with the same input checks, policies and errors as a request of its own, without a network hop",
+      "leyyo": "exists",
+      "leyyoNote": "`httpServer.dispatch`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "A bulk request is answered 200 with a status, headers and body per entry; an entry that fails fails alone",
+      "leyyo": "exists",
+      "leyyoNote": "`BulkResponseBody`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "The shapes of the bulk request and its answer are a types-only package the front end imports",
+      "leyyo": "exists",
+      "leyyoNote": "`BulkEntry`, `BulkResult`, `BulkRequestBody`, `BulkResponseBody` of `@leyyo/app-types`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "Every bulk entry runs as the caller of the bulk request: it inherits its authorization, cookies, correlation id and language",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "A bulk entry may set only the headers on an allow list; one that says who the caller is or where the call comes from (Authorization, Cookie, Host, Forwarded, traceparent) refuses the entry",
+      "leyyo": "exists",
+      "leyyoNote": "`BULK_ENTRY_HEADERS`, `BulkHeaderNotAllowedError` (400)",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "An allow list that names an identity header stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bulk.header-not-allowable`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "More headers can be denied to bulk entries by config (a renamed gateway header)",
+      "leyyo": "exists",
+      "leyyoNote": "`BULK_ENTRY_DENIED_HEADERS`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "A bulk entry never sends a cookie of its own; it gets the bulk request's cookies, or only those named",
+      "leyyo": "exists",
+      "leyyoNote": "`BULK_INHERITED_COOKIES`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "A `Set-Cookie` of an entry never reaches the JSON answer, where an HttpOnly cookie would be readable by script; a result keeps only the headers that describe it",
+      "leyyo": "exists",
+      "leyyoNote": "`ETag`, `Location`, `Cache-Control`, `Retry-After` and the like",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "Each bulk entry counts as a call of its own in the rate limit of the route it names and in the app-wide one",
+      "leyyo": "exists",
+      "leyyoNote": "with `@leyyo/caller-limit`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "Every bulk entry gets the peer address of the bulk request for trust decisions and IP rate limits; no header of an entry changes it",
+      "leyyo": "exists",
+      "leyyoNote": "`peer`, `ip`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "Every bulk entry carries the correlation id of the bulk call and never sets its own",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "A bulk entry can never call the bulk endpoint itself",
+      "leyyo": "exists",
+      "leyyoNote": "`NestedBulkError` (400)",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "A bulk entry can never reach the framework's own endpoints (docs, hooks, CQRS, probes, metrics)",
+      "leyyo": "exists",
+      "leyyoNote": "`RouteNotFoundError` (404) for that entry",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "The query of a bulk entry is given as an object, never inside its path",
+      "leyyo": "exists",
+      "leyyoNote": "`query` of `BulkEntry`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "The bulk route needs no security of its own: each entry passes the security of the route it names",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk requests",
+      "feature": "A bulk request with a single entry is answered as usual and warned about once per process",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bulk.single.entry`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk: limits",
+      "feature": "The number of entries of a bulk request is capped",
+      "leyyo": "exists",
+      "leyyoNote": "`BULK_MAX_ENTRIES` (50), `BulkTooLargeError` (413)",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk: limits",
+      "feature": "The entries of a bulk request run with bounded concurrency",
+      "leyyo": "exists",
+      "leyyoNote": "`BULK_CONCURRENCY` (10)",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk: limits",
+      "feature": "The count and the bytes of the headers of a bulk entry are capped",
+      "leyyo": "exists",
+      "leyyoNote": "`BULK_ENTRY_MAX_HEADERS` (20), `BULK_ENTRY_MAX_HEADER_BYTES` (8192), `BulkHeadersTooLargeError` (431)",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk: limits",
+      "feature": "A bulk request has a time limit; an entry not answered within it is a 504 and the entries left are not run",
+      "leyyo": "exists",
+      "leyyoNote": "`BULK_TIMEOUT_MS` (30 s), `BulkTimeoutError`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk: limits",
+      "feature": "The bodies of the results of a bulk request are capped in bytes; the result that passes it is a 507 without its body and the entries left are not run",
+      "leyyo": "exists",
+      "leyyoNote": "`BULK_MAX_RESPONSE_BYTES` (5 MB), `BulkResultTooLargeError`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk: limits",
+      "feature": "A bulk entry whose route streams its answer (a download, an event stream) is measured while read and stopped at the bytes left, never read into memory whole",
+      "leyyo": "exists",
+      "leyyoNote": "`httpServer.dispatch` with `maxBytes`",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Bulk: limits",
+      "feature": "A bulk body that is not entries by key is refused with its own error",
+      "leyyo": "exists",
+      "leyyoNote": "`BulkBodyInvalidError` (400)",
+      "nest": "absent",
+      "nestNote": "no bulk endpoint in NestJS or the `@nestjs/*` packages installed",
+      "source": "app-mono/workspaces/bulk/README.md"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "A service answers the files every host is asked for at its root instead of a 404 and a line of noise in the logs",
+      "leyyo": "exists",
+      "leyyoNote": "`WebHost` of `@leyyo/app-web`: `/favicon.ico`, `/robots.txt`, `/llms.txt`, `/.well-known/security.txt`, `/.well-known/api-catalog`",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, intro"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "A default `robots.txt` keeps every crawler out of an API (RFC 9309)",
+      "leyyo": "exists",
+      "leyyoNote": "`User-agent: *`, `Disallow: /`",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "A default favicon is served",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "An `llms.txt` for language models is generated from the service's name, text, version and the API documents it serves",
+      "leyyo": "exists",
+      "leyyoNote": "`/llms.txt`",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "A full `llms-full.txt` with the text of the API documents is served on request",
+      "leyyo": "exists",
+      "leyyoNote": "`WEB_LLMS_FULL=true`",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "A `security.txt` (RFC 9116) is generated from a contact and a policy in config, with an `Expires` that moves forward every day so it never goes stale",
+      "leyyo": "exists",
+      "leyyoNote": "`WEB_SECURITY_CONTACT`, `WEB_SECURITY_POLICY`, `WEB_SECURITY_EXPIRES_DAYS` (180)",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "A bare e-mail address given as security contact gets `mailto:`; `https:` and `tel:` URIs stay as they are",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "An API catalog (RFC 9727, a linkset of RFC 9264) names the API, its served documents and the pages that show them, with the `Link` header on its answer",
+      "leyyo": "exists",
+      "leyyoNote": "`/.well-known/api-catalog`",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "The generated files name an API document only when the server really serves it in this environment, so they tell no more than the server shows",
+      "leyyo": "exists",
+      "leyyoNote": "providers of the `api-doc` area of leyyo/doc-mono",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The API documents named"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "The links in the generated files are root-relative paths, so they never depend on a `Host` header a client can forge",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "The root files sit at the root of the host, outside the context path of the service, as their standards fix",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "A file of the application with the same path wins over the default, and is served even when the default is off (a signed `security.txt`, a hand-written `llms.txt`)",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/web/`",
+      "nest": "partial",
+      "nestNote": "static files are served with the platform's static middleware; no defaults to replace",
+      "source": "app-mono/workspaces/web/README.md, The application's own files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "Only the six known paths are served from the web assets folder; another file put there is not exposed",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The application's own files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "The root files are read through the asset source, so they work from disk on Node.js and from the bundle on an edge runtime",
+      "leyyo": "exists",
+      "leyyoNote": "`packageAssets.source` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, The application's own files"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "Every root file answer is public with a `max-age` and a strong `ETag`, answers 304 to `If-None-Match` and answers `HEAD`",
+      "leyyo": "exists",
+      "leyyoNote": "`WEB_MAX_AGE_SECONDS` (300)",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, Caching"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "A root file that has no default and no application file answers 404 with `Cache-Control: no-store`",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, Edge cases"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "The root file routes run none of the application's middleware, so they need no authentication",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, Edge cases"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "A controller route that collides with a root file is a developer warning and is not added",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.duplicate`",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, Edge cases"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "A second copy of the package in one process fails at import",
+      "leyyo": "exists",
+      "leyyoNote": "`packageGuard` of `@leyyo/core`",
+      "nest": "absent",
+      "source": "app-mono/workspaces/web/README.md, Setup"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "The root files are available to a test or a handler of the application's own, with where each came from",
+      "leyyo": "exists",
+      "leyyoNote": "`webFiles.paths()`, `webFiles.read(path)`, `origin`",
+      "nest": "absent",
+      "nestNote": "the team writes a controller or serves static files",
+      "source": "app-mono/workspaces/web/README.md, API"
+    },
+    {
+      "group": "Files at the root of the host",
+      "feature": "Other files of a web application (a sitemap, a web manifest) are served",
+      "leyyo": "absent",
+      "leyyoNote": "only the six paths; the README leaves the rest to the application",
+      "nest": "partial",
+      "nestNote": "the platform's static middleware serves any folder; set up by the team",
+      "source": "app-mono/workspaces/web/README.md, The application's own files"
+    }
+  ]
+}

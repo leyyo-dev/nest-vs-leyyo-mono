@@ -8,7 +8,7 @@ and what it wrote to its log.
 
 ```sh
 NVL_CONFLICT_PG_HOST=127.0.0.1 NVL_CONFLICT_PG_PORT=35432 NVL_CONFLICT_PG_USER=... \
-  NVL_CONFLICT_PG_PASSWORD=... NVL_CONFLICT_PG_DATABASE=... npm test -w @leyyo/nest-vs-leyyo-conflict
+  NVL_CONFLICT_PG_PASSWORD=... NVL_CONFLICT_PG_DATABASE=... npm test -w @leyyo/vs-nest-conflict
 ```
 
 It needs a PostgreSQL: the five `NVL_CONFLICT_PG_*` variables say where; without
@@ -63,7 +63,7 @@ documentation and a row of its own.
 | NestJS, Prisma filter  | 409    | `{"statusCode":409,"error":"Conflict","field":"email"}`                                                                                                         | nvl-t308 |
 
 `...` of a Leyyo body is `time` and `correlation`, which every error answer of Leyyo has. Until
-`@leyyo/core` 2.0.164 it also had `services` (`["nest-vs-leyyo-conflict-leyyo"]`); since 2.0.165 a
+`@leyyo/core` 2.0.164 it also had `services` (`["vs-nest-conflict-leyyo"]`); since 2.0.165 a
 caller outside the platform, which a plain HTTP caller is by default, no longer gets that field
 (nvl-t302 to nvl-t304 compare the whole body).
 

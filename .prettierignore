@@ -2,10 +2,12 @@ dist/
 dist-bundle/
 dist-split/
 **/results/
-**/src/leyyo.lazy.gen.ts
+**/src/leyyo/gen/lazy.ts
 coverage/
 **/src/assets/
 commands/
 package-lock.json
 .idea/
-**/src/leyyo.isolated.gen.ts
+**/src/leyyo/gen/isolated.ts
+docs/verdicts.md
+docs/feature-map.md

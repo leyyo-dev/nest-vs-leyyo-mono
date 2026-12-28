@@ -1,5 +1,5 @@
 import { Context, Parent, ResolveField, Resolver } from '@nestjs/graphql';
-import type { BookOrder, CustomerRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { BookOrder, CustomerRecord } from '@leyyo/vs-nest-shared';
 import type { Loaders } from './customer.loader.ts';
 import { Customer, Order } from './order.models.ts';
 import { OrderStore } from './order-store.ts';

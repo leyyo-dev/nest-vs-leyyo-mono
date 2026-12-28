@@ -1,0 +1,101 @@
+[
+  {
+    "feature": "A framework core that loads as a few bundled files, with no bundler in the application",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the packages ship a file per source file (1,125 files loaded at the start of the sample); the application bundles itself",
+    "source": "common-mono/docs/use-cases.md, A core that loads as a few files; workspaces/cold-start/README.md, Modules and output"
+  },
+  {
+    "feature": "The application as one bundled file that answers as the `tsc` output does",
+    "leyyo": "exists",
+    "leyyoNote": "esbuild with `keepNames`, and `leyyo-build assets` copies the texts and type records beside it (0.1 MB)",
+    "nest": "partial",
+    "nestNote": "with esbuild, class-validator and class-transformer stay outside and are installed beside it, or `PartialType` DTOs validate nothing without a warning; webpack of the Nest CLI resolves them (not measured)",
+    "source": "workspaces/cold-start/README.md, What bundling takes, nvl-t842 to nvl-t844"
+  },
+  {
+    "feature": "Every controller loaded at the start, each route answering from the first request",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/cold-start/README.md, nvl-t839 to nvl-t841"
+  },
+  {
+    "feature": "An area loaded only at its first use",
+    "leyyo": "exists",
+    "leyyoNote": "`@Lazy()` units, found by name",
+    "nest": "exists",
+    "nestNote": "`LazyModuleLoader`",
+    "source": "common-mono/docs/use-cases.md, Lazy units found by name; @nestjs/core, injector/lazy-module-loader; workspaces/lazy"
+  },
+  {
+    "feature": "The input, the answer and the errors of every route declared on the route",
+    "leyyo": "exists",
+    "leyyoNote": "`@Input`, `@Output`, `@Throws`",
+    "nest": "partial",
+    "nestNote": "the handler's parameters say where the input comes from; the answer and the errors are declared for the API document with `@nestjs/swagger` decorators, and nothing checks the answer",
+    "source": "workspaces/cold-start/README.md, What each side writes"
+  },
+  {
+    "feature": "A list that reads a checked page query and answers a page",
+    "leyyo": "exists",
+    "leyyoNote": "`PageQuery`, `{ items, pagination }`",
+    "nest": "absent",
+    "nestNote": "`nest g resource` writes `findAll` that returns the array; paging is the team's",
+    "source": "workspaces/cold-start/README.md, The rows, nvl-t851"
+  },
+  {
+    "feature": "A generator that writes a resource with its five routes",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo generate`, kind `crud`",
+    "nest": "exists",
+    "nestNote": "`nest g resource`",
+    "source": "cli-mono/workspaces/base/src/assets/templates/kinds/crud; workspaces/cold-start/README.md, The rows"
+  },
+  {
+    "feature": "Start hooks that open connections side by side",
+    "leyyo": "exists",
+    "leyyoNote": "`@OnBootstrap({ concurrent: true })`",
+    "nest": "partial",
+    "nestNote": "the hooks of a module run one after another; one provider opens them with `Promise.all`",
+    "source": "common-mono/docs/use-cases.md, Connections open side by side at start"
+  },
+  {
+    "feature": "A connection that opens at its first use, not at the start",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "written per provider",
+    "source": "common-mono/docs/use-cases.md, Connections that open on their first use"
+  },
+  {
+    "feature": "A line per module, controller and route in the log of the start",
+    "leyyo": "absent",
+    "leyyoNote": "4 lines at any size; reports of the start are written when the application asks",
+    "nest": "exists",
+    "nestNote": "the default of `NestFactory.create`; the `logger` option reduces it",
+    "source": "workspaces/cold-start/README.md, Modules and output, nvl-t850; common-mono/docs/use-cases.md, Start reports only when the application asks"
+  },
+  {
+    "feature": "A start that only builds the graph of the application, creating nothing (preview, snapshot)",
+    "leyyo": "partial",
+    "leyyoNote": "`appGraph` gives the graph of a started application; the manifest lists the definitions without a start",
+    "nest": "exists",
+    "nestNote": "`preview: true`, `snapshot: true` of `NestFactory.create`",
+    "source": "@nestjs/common, nest-application-context-options.interface.d.ts; docs/features/common.json"
+  },
+  {
+    "feature": "A catalog of the application's definitions written at build time, for the editor and the tools",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo.manifest.json`, 0.57 MB in the sample; not read at runtime, a summary of about 160 bytes is",
+    "nest": "absent",
+    "source": "workspaces/cold-start/README.md, Left as it is, on purpose; common-mono/docs/use-cases.md, A start that reads 160 bytes of its build"
+  },
+  {
+    "feature": "Decorators of the language standard, run by Node.js without a rewrite once it supports them",
+    "leyyo": "exists",
+    "leyyoNote": "`tsc` rewrites them today, which makes the built files larger",
+    "nest": "absent",
+    "nestNote": "legacy decorators with emitted metadata",
+    "source": "workspaces/cold-start/README.md, What the numbers do not say"
+  }
+]

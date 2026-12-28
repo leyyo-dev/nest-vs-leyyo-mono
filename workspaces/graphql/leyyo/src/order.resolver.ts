@@ -9,7 +9,7 @@ import {
 } from '@leyyo/core';
 import { GraphqlField, GraphqlQuery, GraphqlResolver, graphqlEngine } from '@leyyo/graphql';
 import { Authenticate, Public } from '@leyyo/security';
-import type { BookOrder, CustomerRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { BookOrder, CustomerRecord } from '@leyyo/vs-nest-shared';
 import { OrderDto, OrderIdDto } from './order.dto.ts';
 import { OrderStore } from './order-store.ts';
 

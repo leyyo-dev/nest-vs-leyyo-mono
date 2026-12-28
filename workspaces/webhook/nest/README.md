@@ -48,7 +48,7 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-webhook-nest
+# @leyyo/vs-nest-webhook-nest
 
 Webhook signatures: the NestJS application of the topic: a GitHub `push` webhook with the raw
 body chapter of the documentation (`rawBody: true`, `RawBodyRequest`) and a guard that checks
@@ -56,8 +56,8 @@ body chapter of the documentation (`rawBody: true`, `RawBodyRequest`) and a guar
 `JSON.stringify(request.body)` (`POST /hooks/github-parsed`).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-webhook-nest
-HOOKS_GITHUB_SECRET=… npm start -w @leyyo/nest-vs-leyyo-webhook-nest   # PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-webhook-nest
+HOOKS_GITHUB_SECRET=… npm start -w @leyyo/vs-nest-webhook-nest   # PORT, 8040 by default
 ```
 
 `dist/no-raw.main.js` is the same application without `rawBody: true`.

@@ -1,0 +1,87 @@
+{
+  "texts-accept-language": {
+    "kind": "same",
+    "why": "Both read `Accept-Language` with its weights and regions and fall back to English for a language without texts. The five rows answer the same text for every header tried.",
+    "verdict": "equal",
+    "source": "workspaces/texts/README.md, The own error per `Accept-Language`; nvl-t422 to nvl-t425, nvl-t823 to nvl-t826"
+  },
+  "texts-fallback-non-error": {
+    "kind": "same",
+    "why": "Both serve the default language's text when the caller's language has none: `texts.show` on Leyyo (since `@leyyo/common-i18n` 2.0.63 and 2.0.64), `defaultLocale` of `@nestjs/i18n`, `fallbackLanguage` of nestjs-i18n.",
+    "verdict": "equal",
+    "source": "workspaces/texts/README.md, Where NestJS is ahead or equal; nvl-t436, nvl-t437, nvl-t836"
+  },
+  "texts-plural": {
+    "kind": "same",
+    "why": "Both pick the plural form from `count` with `Intl.PluralRules`: keys `left#one`, `left#other` on Leyyo (since `@leyyo/common-i18n` 2.0.65), `{ one, other }` on `@nestjs/i18n` and nestjs-i18n.",
+    "verdict": "equal",
+    "source": "workspaces/texts/README.md, Inside a service, plurals and formats; nvl-t434, nvl-t835"
+  },
+  "texts-code": {
+    "kind": "chosen",
+    "why": "The count is the whole application, not the texts. The Leyyo application also has a config class, a guard file and a DTO for each input and output, which the NestJS rows do not write; three of its lines are for the texts. The 8 files and 145 lines are the row on nestjs-i18n, a community package; the official `@nestjs/i18n` row is 9 files and 161 lines.",
+    "buys": "Config read as a typed class, routes closed until a guard or `@Public()` says otherwise, inputs and outputs with types that are checked and documented. Error classes hold no text key: the class is the key.",
+    "decision": "workspaces/texts/README.md, Left as it is, on purpose",
+    "sameWork": "written only for the texts: 3 lines (the import of `@leyyo/common-i18n`, the import of `CallerLanguage` and `pipeline.use(...)`) vs the module options (4 lines), the pipe (1 line), `translations.ts` for the typed keys (1 file, 13 lines), `i18n.t(...)` where each exception is thrown",
+    "sameWorkAhead": "equal",
+    "verdict": "none",
+    "verdictWhy": "The extra lines are not for the texts; on the lines written for the texts the two sides are a few lines apart.",
+    "source": "workspaces/texts/README.md, Code counted; Left as it is, on purpose",
+    "protects": "The lines counted beyond the texts are a guard file, a config class and a DTO for each input and output: a route stays closed until a guard or `@Public()` opens it, the config is checked at the start, each input is checked against its type and each answer is written from its DTO. Without them a wrong field reaches the service or leaves it."
+  },
+  "texts-builtin-turkish": {
+    "kind": "same",
+    "why": "No side ships Turkish for its built-in validation messages: `@leyyo/core` has `en.json` only, class-validator has English only. A message is Turkish only where the team wrote the text.",
+    "verdict": "equal",
+    "source": "workspaces/texts/README.md, Validation in Turkish; nvl-t428, nvl-t829"
+  },
+  "texts-missing-text-log": {
+    "kind": "chosen",
+    "why": "A text served from the default language is warned about on both sides. For an error whose text is in no file, `@nestjs/i18n` warns and the caller gets the raw key; Leyyo answers the message of the error class and writes no line, because that message is the text. So a Turkish caller who gets that English message is not in Leyyo's log.",
+    "buys": "No error can reach the caller as a raw key, and no warning for a key that a text server may still bring. The editor check `leyyo.i18n.error-text` names an error class with no English text; it was not run in the sample.",
+    "decision": "common-mono/workspaces/i18n/README.md, Reading (\"An error whose text is in no file is not warned about: the message of its class is its text\")",
+    "verdict": "nest",
+    "source": "workspaces/texts/README.md, Texts that are missing or wrong; Where NestJS is ahead or equal; nvl-t429, nvl-t430, nvl-t830, nvl-t831",
+    "protects": "An error always has a sentence to answer: the message of its class. Without that fallback a missing text reaches the caller as a raw key, as on the NestJS rows."
+  },
+  "texts-typed-keys": {
+    "kind": "chosen",
+    "why": "`@nestjs/i18n` types its keys from the English files (`translations.ts`, 13 lines), so a key in no English file and a plural without `count` do not compile. Leyyo does not check text keys in the compiler, because a text server may bring a key that no file has. A mistyped key of a text that is no error is found on Leyyo only when it is read.",
+    "buys": "Texts may come from a text server and change while running without the build refusing their keys. An error needs no key at all: its class is the key.",
+    "decision": "workspaces/texts/README.md, Left as it is, on purpose",
+    "verdict": "nest",
+    "source": "workspaces/texts/README.md, Texts that are missing or wrong; Left as it is, on purpose; nvl-t838"
+  },
+  "texts-content-language": {
+    "kind": "same",
+    "why": "Leyyo and `@nestjs/i18n` both write `Content-Language` and `Vary: Accept-Language` on errors and successes with no line of the application. nestjs-i18n, the community package, writes neither.",
+    "verdict": "equal",
+    "source": "workspaces/texts/README.md, The own error per `Accept-Language`; nvl-t426, nvl-t824, nvl-t827"
+  },
+  "texts-validation-files": {
+    "kind": "same",
+    "why": "On both the validation texts are lines of the text files, found by the name of the rule (Leyyo) or of the constraint (`I18nValidationPipe`), and the DTO names no text.",
+    "verdict": "equal",
+    "source": "workspaces/texts/README.md, Validation in Turkish; nvl-t427, nvl-t828"
+  },
+  "texts-stable-name": {
+    "kind": "design",
+    "why": "A Leyyo error is told by its class: the answer carries the name of the class and its params beside the translated message. On `@nestjs/i18n` and nestjs-i18n the text is translated where the exception is made, so the answer has only the sentence and `\"error\":\"Conflict\"`; a stable key is the team's to add.",
+    "verdict": "leyyo",
+    "source": "workspaces/texts/README.md, The own error per `Accept-Language`; Where `@nestjs/i18n` is behind; nvl-t432, nvl-t833"
+  },
+  "texts-request-scope": {
+    "kind": "same",
+    "why": "The row compares Leyyo with the hand-written NestJS row, which reaches the request through `Scope.REQUEST` and makes both services again per request. With `@nestjs/i18n`, the official package, `I18nContext` reads the call and the services are made once, as on Leyyo.",
+    "verdict": "equal",
+    "verdictWhy": "NestJS with its official package keeps the services singletons too (nvl-t834); the request scope is only the row without a package.",
+    "source": "workspaces/texts/README.md, Inside a service, plurals and formats; nvl-t433, nvl-t834"
+  },
+  "texts-unknown-key": {
+    "kind": "design",
+    "why": "A Leyyo error has no key that can be missing: with no text in any file the caller gets the message of the error class, filled. On the hand-written row and on nestjs-i18n the raw key reaches the caller. On `@nestjs/i18n` the same key does not compile with the typed `t()`; with `translate()` the raw key reaches the caller, with a warning line.",
+    "verdict": "equal",
+    "verdictWhy": "With the official package as documented (typed keys) the case is stopped by the compiler, so no raw key reaches the caller on either side; Leyyo stays ahead of the hand-written and the community rows.",
+    "source": "workspaces/texts/README.md, Texts that are missing or wrong; What is checked and what breaks silently; nvl-t430, nvl-t831, nvl-t838"
+  }
+}

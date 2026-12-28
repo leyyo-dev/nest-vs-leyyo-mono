@@ -1,5 +1,5 @@
 // Mistake 7 with nestjs-pino as the logger of the application.
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './secret-log-pino/app.module.ts';
 

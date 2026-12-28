@@ -9,7 +9,7 @@ nvl-t438); the row of `@nestjs/i18n`, the official package of NestJS, was added 
 is asserted in `suite/test/official.test.ts` (nvl-t823 to nvl-t838).
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-texts
+npm test -w @leyyo/vs-nest-texts
 ```
 
 It needs no container and no text server: every row reads its texts from files. Changing texts

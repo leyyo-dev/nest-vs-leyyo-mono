@@ -1,6 +1,6 @@
 // The entry point: the shop publishes and consumes its events on Kafka (`BROKER_KAFKA_*`). Leyyo
 // creates the topics and their dead-letter topics itself.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './events.controller.ts';
 import './shop.listeners.ts';

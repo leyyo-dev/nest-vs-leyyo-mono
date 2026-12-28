@@ -58,14 +58,14 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-soft-delete-nest
+# @leyyo/vs-nest-soft-delete-nest
 
 Soft delete and restore: the NestJS applications of the topic: NestJS 12 on Express with
 `@nestjs/typeorm`, one entry point per row.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-soft-delete-nest
-npm start -w @leyyo/nest-vs-leyyo-soft-delete-nest   # dist/main.js; PORT, 7262 by default; SQL_POSTGRES_*
+npm run build -w @leyyo/vs-nest-soft-delete-nest
+npm start -w @leyyo/vs-nest-soft-delete-nest   # dist/main.js; PORT, 7262 by default; SQL_POSTGRES_*
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                                                             |

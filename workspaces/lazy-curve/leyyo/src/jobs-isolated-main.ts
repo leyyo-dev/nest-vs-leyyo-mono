@@ -8,7 +8,7 @@ import { schedulers } from '@leyyo/scheduler';
 import { ManualSchedulerProvider } from '@leyyo/scheduler/testing';
 import { NodeHttpProvider } from '@leyyo/server-node';
 import { jobClock, MEMORY_REASON } from './clock.ts';
-import './leyyo.lazy.gen.ts';
+import './leyyo/gen/lazy.ts';
 import './ping.controller.ts';
 
 NodeHttpProvider.create().http({ host: '127.0.0.1' }).attach();

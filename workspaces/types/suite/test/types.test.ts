@@ -8,7 +8,7 @@ import { strict as assert } from 'node:assert';
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
-import type { ShopApp, ShopReply, ShopRequest } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp, ShopReply, ShopRequest } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 type Json = Record<string, unknown>;
@@ -658,7 +658,7 @@ describe('an interface as the DTO of a route', () => {
   );
 
   test(
-    '[nvl-t202] Leyyo reads the interface from the record of leyyo gen, which is up to date with the sources',
+    '[nvl-t202] Leyyo reads the interface from the record of leyyo extract, which is up to date with the sources',
     async () => {
       const folder = apps.folderOf('leyyo');
       const records = JSON.parse(
@@ -672,8 +672,8 @@ describe('an interface as the DTO of a route', () => {
         type: 'leyyo.core.Integer',
         options: { min: 1, max: 30 },
       });
-      // `leyyo gen --check` writes nothing and fails while the record is out of date.
-      await run('npm', ['exec', '--', 'leyyo', 'gen', '--check'], { cwd: folder });
+      // `leyyo extract --check` writes nothing and fails while the record is out of date.
+      await run('npm', ['exec', '--', 'leyyo', 'extract', '--check'], { cwd: folder });
     },
     TEST_TIMEOUT_MS,
   );

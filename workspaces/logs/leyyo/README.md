@@ -43,16 +43,16 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-logs-leyyo
+# @leyyo/vs-nest-logs-leyyo
 
 Log fields in Elasticsearch: the two Leyyo services of the topic, on the `node:http` server, with
 `@leyyo/log-ecs` writing Elastic Common Schema lines and `@leyyo/app-otel` for the trace.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-logs-leyyo
-npm start -w @leyyo/nest-vs-leyyo-logs-leyyo            # dist/orders.main.js; PORT, 8040 by default
-npm run start:stock -w @leyyo/nest-vs-leyyo-logs-leyyo  # dist/stock.main.js; give it another PORT
-npm run template -w @leyyo/nest-vs-leyyo-logs-leyyo     # prints the Elasticsearch component template
+npm run build -w @leyyo/vs-nest-logs-leyyo
+npm start -w @leyyo/vs-nest-logs-leyyo            # dist/orders.main.js; PORT, 8040 by default
+npm run start:stock -w @leyyo/vs-nest-logs-leyyo  # dist/stock.main.js; give it another PORT
+npm run template -w @leyyo/vs-nest-logs-leyyo     # prints the Elasticsearch component template
 ```
 
 | Entry point (`src/*.main.ts`) | What it starts                                                                                                                                                                                                              |

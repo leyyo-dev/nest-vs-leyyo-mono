@@ -6,7 +6,7 @@ import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { createConnection, createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { runName, ShopApp, until, type Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName, ShopApp, until, type Framework } from '@leyyo/vs-nest-shared/testing';
 
 /** The folder of the topic, with `leyyo/`, `nest/` and the `.run-*` copies. */
 const TOPIC = fileURLToPath(new URL('../..', import.meta.url));

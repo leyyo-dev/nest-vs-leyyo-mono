@@ -51,12 +51,12 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-options-leyyo
+# @leyyo/vs-nest-options-leyyo
 
 Module options: the Leyyo application of the topic: `GET /prices/:model` on the price list of
 another team; `dist/two-features.main.js` adds `GET /orders/quote`, a second feature on it.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-options-leyyo
-PRICES_CURRENCY=EUR npm start -w @leyyo/nest-vs-leyyo-options-leyyo   # PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-options-leyyo
+PRICES_CURRENCY=EUR npm start -w @leyyo/vs-nest-options-leyyo   # PORT, 8040 by default
 ```

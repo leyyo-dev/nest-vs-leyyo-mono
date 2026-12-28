@@ -1,0 +1,32 @@
+{
+  "output-routes-route-order": {
+    "kind": "default",
+    "why": "Leyyo sorts routes by how specific they are, so a fixed part wins over a `:param` whatever the order of the methods. NestJS registers routes in the order they are written unless `routeResolutionStrategy: 'specificity'` is set; with the default, `/bikes/featured` written after `/bikes/:id` is read as the bike named `featured` and answers 404.",
+    "verdict": "leyyo",
+    "sameWork": "with `routeResolutionStrategy: 'specificity'` on NestJS: 200 vs 200",
+    "sameWorkAhead": "equal",
+    "source": "workspaces/output-routes/README.md, samples-t9, nvl-t1104, nvl-t1105; server-mono/workspaces/base/README.md, routes matched by specificity"
+  },
+  "output-routes-password-hash": {
+    "kind": "design",
+    "why": "A Leyyo handler must name its answer type (`@Output`), and only the declared fields leave. NestJS sends what the handler returns; a global `StandardSchemaSerializerInterceptor` with a schema per route gives the same answer, and a route without a schema still sends everything.",
+    "verdict": "leyyo",
+    "sameWork": "with the interceptor and a schema on the route: 200 without the hash on both",
+    "sameWorkAhead": "equal",
+    "source": "workspaces/output-routes/README.md, samples-t10, nvl-t1106; common-mono/docs/use-cases.md, Output is a whitelist"
+  },
+  "output-routes-circular-typed": {
+    "kind": "design",
+    "why": "Leyyo copies only the fields of the answer type, so the back reference, which the type does not declare, never reaches the serializer. NestJS hands the returned object to `JSON.stringify`, which fails on the cycle; with a schema per route it answers the same.",
+    "verdict": "leyyo",
+    "sameWork": "with the interceptor and a schema on the route: 200 vs 200",
+    "sameWorkAhead": "equal",
+    "source": "workspaces/output-routes/README.md, samples-t11, nvl-t1106"
+  },
+  "output-routes-circular-raw": {
+    "kind": "design",
+    "why": "Both answer 500 for a cycle with no answer type. Leyyo checks the value before it is written and logs a developer error that names the handler and a fix; NestJS logs the `TypeError` of `JSON.stringify`, which names no handler.",
+    "verdict": "leyyo",
+    "source": "workspaces/output-routes/README.md, samples-t12"
+  }
+}

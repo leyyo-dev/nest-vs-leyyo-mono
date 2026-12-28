@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import Stripe from 'stripe';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** Invoices of rentals, with the Stripe SDK; the client is made, no call leaves the process. */
 @Fqn(FQN)

@@ -1,4 +1,4 @@
-import type { ShopReply, ShopRequest } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopReply, ShopRequest } from '@leyyo/vs-nest-shared/testing';
 import { get, type VariantRun } from './runs.ts';
 
 /** One use of a decorator, as both applications answer it. */

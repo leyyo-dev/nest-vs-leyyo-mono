@@ -1,0 +1,103 @@
+{
+  "migration-generator": {
+    "kind": "nest-design",
+    "why": "TypeORM has a model of the tables (the entities) and writes a migration from its difference with the database. `@leyyo/sql` runs statements and has no model, so there is nothing to compare: every step is SQL written by hand (`leyyo generate migration` only names the next file). This is a decision the README states, and a team coming from TypeORM still loses the generator. The generated file must be read: here it wrote the rename as a drop and an add, and with defaults the prices were lost without a word.",
+    "verdict": "nest",
+    "source": "workspaces/migration/README.md, Where NestJS is ahead or equal; Left as it is, on purpose; nvl-t662, nvl-t664"
+  },
+  "migration-drift-check": {
+    "kind": "nest-design",
+    "why": "`migration:generate --check` fails a CI job while the entities and the schema differ. Leyyo's SQL steps have no model to compare the database with, so a changed statement without its migration is found by the first request that runs it.",
+    "verdict": "nest",
+    "source": "workspaces/migration/README.md, Where NestJS is ahead or equal; nvl-t676"
+  },
+  "migration-pending-list": {
+    "kind": "same",
+    "why": "Both read the history table and list the steps it lacks; both exit 0 while a step is pending, so neither fails a CI job by itself. Leyyo's dry run also checks what a run checks (a changed file fails it).",
+    "verdict": "equal",
+    "source": "workspaces/migration/README.md, nvl-t1145; migrate-mono/workspaces/base/README.md, What the engine does"
+  },
+  "migration-revert": {
+    "kind": "chosen",
+    "why": "TypeORM runs the `down` a team wrote for the last migration. `@leyyo/sql-migrate` follows Flyway's model: forward only, no `down`, no task that goes back; a mistake is fixed with a new step.",
+    "buys": "One path through every environment: the step that fixes forward is reviewed and run like any other, and no `down` that was never run waits for the worst moment. A `down` does not bring back dropped data either (here `color` came back as `null`s).",
+    "decision": "workspaces/migration/README.md, Left as it is, on purpose",
+    "verdict": "nest",
+    "source": "workspaces/migration/README.md, Going back; nvl-t671"
+  },
+  "migration-failing-statement": {
+    "kind": "more-work",
+    "why": "Both print the statement that failed. Leyyo also gives its number and its line in the file, and masks string literals and comments in the text, since a migration may hold a password; TypeORM prints the statement as it is.",
+    "buys": "The place of the failure in the file, and no secret of a migration in the log.",
+    "protects": "A password or a token written in a migration does not reach the log when its statement fails.",
+    "verdict": "equal",
+    "source": "workspaces/migration/README.md, Where NestJS is ahead or equal; nvl-t669"
+  },
+  "migration-half-failed": {
+    "kind": "same",
+    "why": "Both run a step inside a transaction, and PostgreSQL takes back the statements before the failing one. The guarantee is the database's on both sides.",
+    "dominatedBy": "database",
+    "verdict": "equal",
+    "source": "workspaces/migration/README.md, nvl-t669"
+  },
+  "migration-all-or-nothing": {
+    "kind": "default",
+    "why": "Only the defaults differ: TypeORM wraps all pending migrations in one transaction (`--transaction all`), Leyyo gives each step a savepoint and keeps the ones that passed. `--transaction each` and `SQL_MIGRATE_IS_ALL_OR_NOTHING=true` give the other way. When Leyyo takes a step back it says so in a `warn` line; TypeORM's output still says the first migration ran successfully.",
+    "verdict": "equal",
+    "source": "workspaces/migration/README.md, Where NestJS is ahead or equal; nvl-t670, nvl-t1146"
+  },
+  "migration-second-run": {
+    "kind": "same",
+    "why": "Both read their history table and find nothing to apply.",
+    "verdict": "equal",
+    "source": "workspaces/migration/README.md, nvl-t665, nvl-t666"
+  },
+  "migration-schema-behind": {
+    "kind": "same",
+    "why": "Neither side compares the schema with the code at start; the first statement on the missing column fails in the database and both answer 500 with the column in the log.",
+    "verdict": "equal",
+    "source": "workspaces/migration/README.md, nvl-t673"
+  },
+  "migration-two-pods": {
+    "kind": "more-work",
+    "why": "Both pods serve in the end on each side. On Leyyo a database lock lets one pod apply the step while the other waits and finds it applied, with no error. On NestJS both run the migration, the loser fails, logs an error and gets in through the retry of `TypeOrmModule` three seconds later.",
+    "buys": "No failed migration in a pod's log and no start that depends on a retry.",
+    "protects": "A step is never run by two processes at once; without the lock the outcome depends on which statement of the second runner fails.",
+    "verdict": "equal",
+    "source": "workspaces/migration/README.md, Two at once; nvl-t668"
+  },
+  "migration-two-jobs": {
+    "kind": "design",
+    "why": "Leyyo takes a lock in the database (`pg_advisory_xact_lock`) around a run, so the second job waits and finds the step applied. TypeORM takes no lock: both jobs run the migration and one ends with exit code 1.",
+    "verdict": "leyyo",
+    "source": "workspaces/migration/README.md, nvl-t667; nvl-1070 note, item 34"
+  },
+  "migration-edited-step": {
+    "kind": "design",
+    "why": "Leyyo's history keeps a checksum of each applied step and compares it before every run; TypeORM's history keeps only the timestamp and the name, so an edited migration is taken as applied and the edit never reaches the database.",
+    "verdict": "leyyo",
+    "source": "workspaces/migration/README.md, nvl-t672; migrate-mono/workspaces/base/README.md, What the engine does"
+  },
+  "migration-step-log": {
+    "kind": "design",
+    "why": "Leyyo's engine logs each applied step at `info` with its version, name and duration, in the task and at start alike. TypeORM's CLI prints its statements, but at start (`migrationsRun`) its `logging` is off by default, so the application's log has no line. TypeORM's `logging` turned on was not measured.",
+    "verdict": "leyyo",
+    "source": "workspaces/migration/README.md, What is logged; Not measured; nvl-t674"
+  },
+  "migration-schema-ahead": {
+    "kind": "design",
+    "why": "Leyyo compares its history with the steps in the code and warns about an applied step the code no longer has; TypeORM reports only what is pending. In the measured version the warning came only when the migrations ran at start; `@leyyo/sql-migrate` now also checks the history at start without running them (`SQL_MIGRATE_SHOULD_CHECK`, on by default).",
+    "verdict": "leyyo",
+    "source": "workspaces/migration/README.md, nvl-t675; sql-mono/workspaces/migrate/README.md, Running"
+  },
+  "migration-hand-written-lines": {
+    "kind": "nest-work",
+    "why": "Both write four statements that go forward. The three more on the NestJS side are the `down` of the migration, which Leyyo does not have (forward only).",
+    "buys": "`migration:revert` can take the release back.",
+    "sameWork": "the statements that go forward: 4 lines vs 4 statements",
+    "sameWorkAhead": "equal",
+    "verdict": "equal",
+    "verdictWhy": "The fewer lines are a missing feature, not shorter code for the same work: without the `down` both sides write four statements.",
+    "source": "workspaces/migration/README.md, Code counted; nvl-t665, nvl-t666"
+  }
+}

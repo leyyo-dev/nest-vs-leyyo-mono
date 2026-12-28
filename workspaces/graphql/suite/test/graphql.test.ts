@@ -6,7 +6,7 @@
 // the calls of the customer's resolver and every read of the store (`GET /stats`).
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { ShopApp, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp, ShopReply } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 type Json = Record<string, unknown>;

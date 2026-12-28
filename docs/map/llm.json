@@ -1,0 +1,2394 @@
+{
+  "area": "LLM",
+  "summary": "Named connections to large language model providers (eleven drivers) with one API for chat, streaming, tools, a tool loop, structured output, embeddings and reranking, one error set, time limits, health, metrics and a memory model for tests. The same handlers are also served as MCP tools and A2A skills, and connections can be used from LangChain and the Vercel AI SDK.",
+  "features": [
+    {
+      "group": "One API over the providers",
+      "feature": "One request and one answer shape for a chat on every provider, so changing the provider changes the setup line and not the code that chats",
+      "leyyo": "exists",
+      "leyyoNote": "`chat(request)` of `LlmBase`: `{ model, message, text, reasoning?, toolCalls, finish, usage, output? }`",
+      "nest": "absent",
+      "nestNote": "nothing in NestJS; the AI SDK and LangChain give one shape over more providers than Leyyo has, which is no NestJS package and is wired in by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, intro; llm-mono/docs/use-cases.md, One API over nine providers"
+    },
+    {
+      "group": "One API over the providers",
+      "feature": "A streamed chat gives text chunks as they come and ends with one chunk that holds the whole answer",
+      "leyyo": "exists",
+      "leyyoNote": "`stream(request)`: `{ type: \"text\" | \"reasoning\", text }`, then `{ type: \"done\", response }`",
+      "nest": "absent",
+      "nestNote": "nothing in NestJS; the AI SDK and the vendor SDKs stream, which is no NestJS package and is wired in by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, methods table"
+    },
+    {
+      "group": "One API over the providers",
+      "feature": "Embeddings: one vector per input text, with the number of input tokens",
+      "leyyo": "exists",
+      "leyyoNote": "`embed({ inputs, dimensions?, model?, signal? })`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, methods table; llm-mono/docs/design.md, 4"
+    },
+    {
+      "group": "One API over the providers",
+      "feature": "A long list of texts to embed is split into requests of the provider's batch size",
+      "leyyo": "exists",
+      "leyyoNote": "done by each driver (Qwen 10, Cohere 96, Voyage 1000, Jina 2048)",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 Embeddings"
+    },
+    {
+      "group": "One API over the providers",
+      "feature": "Reranking: documents ranked by how well they fit a query, the best first, with index, score and text",
+      "leyyo": "exists",
+      "leyyoNote": "`rerank({ query, documents, topN?, model?, signal? })`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Reranking"
+    },
+    {
+      "group": "One API over the providers",
+      "feature": "A reranking keeps only the best N results when asked",
+      "leyyo": "exists",
+      "leyyoNote": "`topN`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Reranking"
+    },
+    {
+      "group": "One API over the providers",
+      "feature": "Everything the common API does not cover stays reachable through the provider library's own client",
+      "leyyo": "exists",
+      "leyyoNote": "`llm.native`",
+      "nest": "partial",
+      "nestNote": "the team injects the vendor client itself, so it always has it; there is no common API above it",
+      "source": "llm-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "One API over the providers",
+      "feature": "A call may name another model of the same provider than the connection's default",
+      "leyyo": "exists",
+      "leyyoNote": "`model` of a request",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "One API over the providers",
+      "feature": "One list of finish reasons on every provider: stop, length, tool calls, content filter, other",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmFinish`, `LlmFinishItems`",
+      "nest": "absent",
+      "nestNote": "nothing in NestJS; the AI SDK has its own unified finish reasons, which is no NestJS package and is wired in by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 Finish"
+    },
+    {
+      "group": "One API over the providers",
+      "feature": "A refusal of the model is reported as a content-filter finish with its text, and structured output is not parsed from it",
+      "leyyo": "exists",
+      "leyyoNote": "`finish: \"content-filter\"`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "One API over the providers",
+      "feature": "Sampling settings per call with one name on every provider: answer limit, temperature, top-p, stop sequences",
+      "leyyo": "exists",
+      "leyyoNote": "`maxTokens`, `temperature`, `topP`, `stop`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 Calls"
+    },
+    {
+      "group": "One API over the providers",
+      "feature": "A system prompt is one field of the request, mapped to each provider's own place for it",
+      "leyyo": "exists",
+      "leyyoNote": "`system`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 Messages"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "A provider connection is set up with one chain that is the same for every provider",
+      "leyyo": "exists",
+      "leyyoNote": "`{Driver}.create(name?).configure(...).native(...).hook(...).attach()`",
+      "nest": "partial",
+      "nestNote": "a custom provider per client (`useFactory` with `ConfigService`), written by hand for each SDK",
+      "source": "llm-mono/workspaces/base/README.md, Setup; llm-mono/docs/use-cases.md, Named connections"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "Several connections of one provider live side by side under names (a cheap and a strong model, two accounts)",
+      "leyyo": "exists",
+      "leyyoNote": "`{Driver}.named(\"summary\")`, `llms`",
+      "nest": "partial",
+      "nestNote": "one injection token per client, declared by hand",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "A connection without a name is the default one",
+      "leyyo": "exists",
+      "leyyoNote": "`main` (`LLM_DEFAULT_NAME`)",
+      "nest": "partial",
+      "nestNote": "the class token of a provider is the default; a named one needs `@Inject(token)`",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "A connection is injected into a service by name, read on every access, so the order of setup and bootstrap does not matter",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectLlm(name?) accessor llm!: LlmBase`",
+      "nest": "partial",
+      "nestNote": "`@Inject(token)` in the constructor; resolved once when the provider is built",
+      "source": "llm-mono/workspaces/base/README.md, intro; base/src/inject.ts"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "An injected connection can be typed with its driver class, and a connection of another class throws on access",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectLlm(LlmOpenai, \"summary\")`, `leyyo.llm.wrong-class`",
+      "nest": "partial",
+      "nestNote": "the type is what the team writes on the parameter; nothing checks it against the token",
+      "source": "llm-mono/workspaces/base/src/inject.ts"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "The pool gives connections by name in code: get (throws), find (undefined) and list",
+      "leyyo": "exists",
+      "leyyoNote": "`llms.get`, `llms.find`, `llms.list`",
+      "nest": "partial",
+      "nestNote": "`ModuleRef.get(token)`; no list of the LLM clients",
+      "source": "llm-mono/docs/design.md, 4 Setup"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "Two connections attached under one name are refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.duplicate-name`",
+      "nest": "partial",
+      "nestNote": "a second provider of one token silently overrides the first inside a module",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "A connection name that is not a valid name is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-name`",
+      "nest": "absent",
+      "nestNote": "tokens are free text or symbols",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "A setup without options is refused, with the driver's own class named in the fix",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.missing-options`",
+      "nest": "absent",
+      "nestNote": "a missing factory value shows when the SDK is first called",
+      "source": "llm-mono/docs/design.md, 4 Setup"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "Each setup method may be called once and none after the connection is built, so a setup cannot be changed behind a running client",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.setup.repeated-option`, `leyyo.core.setup.attached`",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 4 Setup, 5"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "A setup that was never attached by hand is still built when the application starts",
+      "leyyo": "exists",
+      "leyyoNote": "`.attach()` is optional",
+      "nest": "partial",
+      "nestNote": "a provider listed in a module is built at start; one that is not listed does not exist",
+      "source": "llm-mono/docs/design.md, 4 Setup"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "The provider library's own options are given next to the common ones, and where both set the same thing the common option wins with a logged warning",
+      "leyyo": "exists",
+      "leyyoNote": "`.native(...)`",
+      "nest": "absent",
+      "nestNote": "the team passes the SDK options itself; there is no second layer to conflict with",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "A driver is a class to extend, so a new provider is added with the same setup, errors, health and metrics",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmBase`, `LlmSetup`, `LlmFactory`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, intro; llm-mono/docs/design.md, 2"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "A small base for providers that are plain JSON APIs: fetch, bearer key, status mapping and a health check without a library",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmHttpBase`, `LlmHttpClient`, `LlmHttpOptions`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/axios` `HttpService` gives an HTTP client; the mapping of statuses to errors is the team's",
+      "source": "llm-mono/workspaces/base/README.md, Reranking"
+    },
+    {
+      "group": "Named connections and setup",
+      "feature": "A second copy of the package in one process fails at import, before it splits the pool in two",
+      "leyyo": "exists",
+      "leyyoNote": "`packageGuard.register` in `src/leyyo/guard.ts`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/leyyo/guard.ts"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "Every driver has a typed config section read from the environment, so a connection is set up without code values",
+      "leyyo": "exists",
+      "leyyoNote": "`LLM_{DRIVER}_*`, `LLM_OPENAI_CONFIG` and the like",
+      "nest": "partial",
+      "nestNote": "`@nestjs/config` reads the variables; the keys, their types and the mapping to the SDK are written by the team (@nestjs/config 12)",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "A named connection reads its own keys with its name after the prefix",
+      "leyyo": "exists",
+      "leyyoNote": "`LLM_OPENAI_SUMMARY_API_KEY` for `summary`",
+      "nest": "absent",
+      "nestNote": "the team invents a key scheme per client",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "The config section of a driver is read only when a connection uses it; an application that gives options sets no variable",
+      "leyyo": "exists",
+      "leyyoNote": "on-demand config",
+      "nest": "partial",
+      "nestNote": "`ConfigModule.forFeature` loads a namespace with its module; all of `process.env` is still read",
+      "source": "llm-mono/workspaces/openai/README.md, Environment variables"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "The config of every connection is read and checked at start, opened or not, so a wrong value stops the start and not the first call",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmHost` reads every config",
+      "nest": "partial",
+      "nestNote": "`validate` or `validationSchema` of `ConfigModule.forRoot` checks at start what the team wrote a schema for (@nestjs/config 12, ConfigModuleOptions)",
+      "source": "llm-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "A config reference of another driver, or of no config class, is refused with the expected and the actual class",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "No driver lets its library read the vendor's own environment variables behind the config (such as `OPENAI_API_KEY`)",
+      "leyyo": "exists",
+      "leyyoNote": "every value is given explicitly, `null` or empty where the library would read its own",
+      "nest": "absent",
+      "nestNote": "the vendor SDKs read their own variables unless the team passes every value",
+      "source": "llm-mono/docs/design.md, 9 (2026-11-08); llm-mono/workspaces/openai/README.md"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "The vendor's own non-secret variable names are accepted as aliases of the config keys",
+      "leyyo": "exists",
+      "leyyoNote": "`OPENAI_BASE_URL`, `ANTHROPIC_BASE_URL`, `AZURE_OPENAI_ENDPOINT`, `GOOGLE_CLOUD_PROJECT`, ...",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/openai/README.md, Environment variables"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "API keys and cloud secrets are marked secret in the config, so config output does not show them",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret()` on the key fields",
+      "nest": "absent",
+      "nestNote": "`@nestjs/config` has no notion of a secret value",
+      "source": "llm-mono/workspaces/openai/README.md, Environment variables; llm-mono/docs/design.md, 9"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "The fields that say where and as whom a call goes (keys, endpoints) cannot be changed while the application runs",
+      "leyyo": "exists",
+      "leyyoNote": "`@Sealed()` in the drivers' configs",
+      "nest": "absent",
+      "source": "llm-mono/docs/use-cases.md, Named connections; openai/src/config/openai.config.ts"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "Options are checked when the connection is set up: retries, answer limit and timeouts must be whole numbers in range",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-options`",
+      "nest": "partial",
+      "nestNote": "what the team puts in its config schema",
+      "source": "llm-mono/workspaces/base/src/base.ts, _assertOptions"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "Default models per connection for chats, embeddings and reranking",
+      "leyyo": "exists",
+      "leyyoNote": "`model`, `embeddingModel`, `rerankModel`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "A call without a model on a connection without a default model is refused before it is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.no-model`",
+      "nest": "absent",
+      "nestNote": "the provider answers with an error",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Config from the environment",
+      "feature": "A default answer limit per connection",
+      "leyyo": "exists",
+      "leyyoNote": "`maxTokens`, `LLM_{DRIVER}_MAX_TOKENS`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A connection opens on its first call, so a process that never calls a model builds no client",
+      "leyyo": "exists",
+      "leyyoNote": "lazy open in `LlmBase`",
+      "nest": "partial",
+      "nestNote": "a provider is built at start; a lazy one is a factory written by hand, or `LazyModuleLoader` for a whole module",
+      "source": "llm-mono/workspaces/base/README.md, When a connection opens; llm-mono/docs/use-cases.md, A model library loaded only when"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "The provider library is loaded only when a connection opens, so importing a driver loads no SDK",
+      "leyyo": "exists",
+      "leyyoNote": "`await import(...)` in the driver's `open()`",
+      "nest": "absent",
+      "nestNote": "importing the module imports the SDK",
+      "source": "llm-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "The provider library itself is re-exported from a subpath of the driver, never from its main entry",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/llm-openai/sdk` and the like",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/openai/README.md"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "Concurrent first calls share one open",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "a hand-written lazy factory must guard this itself",
+      "source": "llm-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A first open that fails gives the call its error, and the next call opens again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A shared first open that hangs ends at a deadline, the next call opens again, and a client that still opens later is closed",
+      "leyyo": "exists",
+      "leyyoNote": "`CONNECTIONS_OPEN_TIMEOUT_MS` of `@leyyo/core`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Connection scope (2026-12-24)"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "One connection can be told to open at start instead of on its first call",
+      "leyyo": "exists",
+      "leyyoNote": "`eager: true`, `LLM_{DRIVER}_EAGER`",
+      "nest": "partial",
+      "nestNote": "building at start is the default; there is no switch between the two",
+      "source": "llm-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "One key opens every LLM connection at start, or none, without a code change, and wins over the connections' own settings",
+      "leyyo": "exists",
+      "leyyoNote": "`LLM_EAGER` of `LlmAreaConfig` (`LLM_AREA_CONFIG`)",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "Opening a connection makes no call to the provider, so a provider that is down does not stop the start",
+      "leyyo": "exists",
+      "leyyoNote": "`connect` creates the client only",
+      "nest": "partial",
+      "nestNote": "the vendor clients also make no call when built",
+      "source": "llm-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "Reading the provider client before the connection is open is a developer error that says what to do",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.not-open`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "Every connection is closed at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmHost`",
+      "nest": "partial",
+      "nestNote": "`OnApplicationShutdown` written per client, with `enableShutdownHooks()`",
+      "source": "llm-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A connection that cannot be closed at shutdown is logged and the others still close",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/host.ts"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A connection attached late (in a bootstrap or ready hook, or while the application runs) is taken in with nothing to declare: config check, health check, open, close",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmHost` watches the pool",
+      "nest": "absent",
+      "nestNote": "a dynamic provider after start is not supported by the container",
+      "source": "llm-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A late connection with a wrong config, or an eager one that cannot open, still fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmHost.connectLate` (`ready` and `verify` hooks)",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, When a connection opens; llm-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A connection attached after the start that fails is logged as an error and only its call fails",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "The lifetime of the client is declared: one for the process, or one per request for runtimes that forbid reusing a socket",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope` (`process`, `request`) is in the options, but every driver runs `process` only today",
+      "nest": "partial",
+      "nestNote": "provider scopes `DEFAULT`, `REQUEST`, `TRANSIENT` exist for any provider; a request-scoped SDK client is the team's factory",
+      "source": "llm-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A connection scope the driver does not run is refused at attach or at start, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.unsupported-scope`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A per-request connection that is asked to open at start is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.eager-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A provider the application can run without is marked so where it is defined, and the application starts without it",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "the team catches the error of the factory by hand",
+      "source": "llm-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional connection whose call fails as unavailable is marked down, logged once",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "`CircuitBreakerPolicy` of `@nestjs/resilience` opens after failures when the team wraps the calls in it",
+      "source": "llm-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "While an optional connection is down its calls fail at once instead of waiting for the provider",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmUnavailableError`",
+      "nest": "partial",
+      "nestNote": "`CircuitOpenError` of `@nestjs/resilience`, when the calls are wrapped",
+      "source": "llm-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A down connection is probed in the background with a cheap call and comes back on its own",
+      "leyyo": "exists",
+      "leyyoNote": "background `ping`",
+      "nest": "partial",
+      "nestNote": "the circuit breaker half-opens with a real call after its wait; no cheap probe",
+      "source": "llm-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "One slow call never marks a connection down: a timeout is not counted as unavailable",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "depends on the `retryIf` and breaker predicates the team writes",
+      "source": "llm-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Refused credentials never mark a connection down",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "depends on the predicates the team writes",
+      "source": "llm-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Messages and media",
+      "feature": "Messages have three roles (user, assistant, tool) with typed parts, the same for every provider",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmMessage`, `LlmPart`, `LlmRoleItems`",
+      "nest": "absent",
+      "nestNote": "nothing in NestJS; the AI SDK and LangChain have their own message types, which is no NestJS package and is wired in by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 Messages"
+    },
+    {
+      "group": "Messages and media",
+      "feature": "Images go in a user message inline as base64 or by URL",
+      "leyyo": "exists",
+      "leyyoNote": "`{ type: \"image\", mediaType, data }`, `{ type: \"image\", url }`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages and media",
+      "feature": "Files (PDFs and other documents) go in a user message inline or by URL, with an optional name",
+      "leyyo": "exists",
+      "leyyoNote": "`{ type: \"file\", mediaType, data | url, name? }`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages and media",
+      "feature": "Recordings go in a user message inline or by URL",
+      "leyyo": "exists",
+      "leyyoNote": "`{ type: \"audio\", mediaType, data | url }`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages and media",
+      "feature": "A part the provider cannot take is refused before the call instead of being dropped silently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.not-supported`",
+      "nest": "absent",
+      "nestNote": "whatever the chosen SDK does: some drop the part, some fail at the provider",
+      "source": "llm-mono/workspaces/base/README.md, Messages; llm-mono/docs/use-cases.md, Refused, never dropped"
+    },
+    {
+      "group": "Messages and media",
+      "feature": "Each connection tells in code what its provider takes, so code picks a path by capability and not by provider name",
+      "leyyo": "exists",
+      "leyyoNote": "`hasImageUrls`, `fileTypes`, `hasFileUrls`, `audioTypes`, `hasAudioUrls`, `hasReasoning`, `hasReasoningBudget`, `hasPromptCache`, `hasEmbeddings`, `hasRerank`, `hasChat`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages and media",
+      "feature": "A chat on a provider that only embeds and reranks is refused with a developer error instead of failing at the provider",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.no-chat`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Reranking"
+    },
+    {
+      "group": "Messages and media",
+      "feature": "An embedding on a provider without embeddings is refused before the call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.no-embeddings`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Messages and media",
+      "feature": "A reranking on a provider without reranking is refused before the call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.no-rerank`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Reranking"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "A chat without messages, or whose first message is not from the user, is refused before it costs a call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "nestNote": "the provider answers with its own error",
+      "source": "llm-mono/workspaces/base/src/base.ts, request checks"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "Every message is checked: a known role, content, and only the parts that role may send",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request` with the place of the message",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, request checks"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "An image, file or recording must have a fitting media type and either base64 data or a URL, not both and not neither",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, request checks"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "Addresses of media are limited to known schemes",
+      "leyyo": "exists",
+      "leyyoNote": "`https:`, `http:`, `gs:`, `s3:`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, URL_SCHEMES"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "A tool call or a tool result in the history without an id, a name or its content is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, request checks"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "Sampling values out of range are refused: answer limit, temperature (0 to 2), top-p, stop sequences",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, request checks"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "Tool definitions are checked: a name of letters, digits, _ and - up to 64, a description, an object schema, no name twice",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, request checks"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "A tool choice that names no given tool, or requires a tool when there are none, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, request checks"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "An embedding request is checked: a non-empty list of non-empty texts, a positive number of dimensions",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, embed"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "A rerank request is checked: a non-empty query, non-empty documents, a positive topN",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, rerank"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "The name of a structured output and its schema (an object schema) are checked",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, request checks"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "Tools are given to a chat with a name, a description and a schema of their arguments; the answer lists the calls the model makes",
+      "leyyo": "exists",
+      "leyyoNote": "`tools`, `toolCalls` (`LlmTool`, `LlmToolCall`)",
+      "nest": "absent",
+      "nestNote": "nothing in NestJS; the vendor SDKs and the AI SDK take tools, which is no NestJS package and is wired in by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 Tools"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "The model is left free, forbidden, required or forced to one tool with one setting on every provider",
+      "leyyo": "exists",
+      "leyyoNote": "`toolChoice`: `auto`, `none`, `required`, `{ name }` (`LlmToolModeItems`)",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 Tools"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "A tool loop: the chat is sent, every called tool with code is run, the results go back, until the model answers without a tool",
+      "leyyo": "exists",
+      "leyyoNote": "`run({ messages, tools })` with `execute` (`LlmToolHandler`)",
+      "nest": "absent",
+      "nestNote": "nothing in NestJS; the AI SDK (`stopWhen`) and LangChain agents run such loops, which is no NestJS package and is wired in by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 The tool loop; llm-mono/docs/use-cases.md, A tool loop"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "The loop runs on every provider, since it lives above the drivers",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 9"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "The loop stops with an error after a number of steps, so a model that keeps calling tools cannot run forever",
+      "leyyo": "exists",
+      "leyyoNote": "`maxSteps` (10), `LlmStepLimitError`",
+      "nest": "absent",
+      "nestNote": "nothing in NestJS; the AI SDK has a step limit, which is no NestJS package and is wired in by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 The tool loop"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "The step limit itself is bounded: more than 100 steps is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`maxSteps` from 1 to 100",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, MAX_STEPS"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "The loop stops and hands over when the model calls a tool that has no code, so the application answers it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 4 The tool loop"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "A tool that throws is logged, and the model gets a generic text, never the error's message, which may hold private data",
+      "leyyo": "exists",
+      "leyyoNote": "`The tool failed.`",
+      "nest": "absent",
+      "nestNote": "in the AI SDK the error text of a tool goes back to the model unless the team changes it",
+      "source": "llm-mono/workspaces/base/README.md, Setup; llm-mono/docs/design.md, 4"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "After a failed tool the loop goes on, so the model can try another way",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 4 The tool loop"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "Tool arguments that are truncated or not a JSON object fail the answer; no tool ever runs with empty arguments",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmOutputError` `reason: \"tool-arguments\"`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "Arguments that do not fit the tool's schema never reach the tool's code",
+      "leyyo": "exists",
+      "leyyoNote": "zod schema of `@leyyo/rule-zod` checked before `execute`",
+      "nest": "absent",
+      "nestNote": "nothing in NestJS; the AI SDK validates tool input against its schema, which is no NestJS package and is wired in by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Zod schemas"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "Arguments that do not fit go back to the model with every violation and its path, so it can call again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Zod schemas"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "A forced tool choice is forced in the first step of the loop only, so the loop can end",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 4 The tool loop"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "The loop gives the final answer, every step, the whole conversation and the usage of all steps added up",
+      "leyyo": "exists",
+      "leyyoNote": "`{ response, steps, messages, usage }` (`LlmRunResult`)",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 4"
+    },
+    {
+      "group": "Tools and the tool loop",
+      "feature": "A tool's code that is not a function is refused before the first call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, run"
+    },
+    {
+      "group": "Structured output and schemas",
+      "feature": "A chat can ask for JSON of a schema and gets it parsed",
+      "leyyo": "exists",
+      "leyyoNote": "`output: { name, schema }` gives `output`",
+      "nest": "absent",
+      "nestNote": "nothing in NestJS; the AI SDK and LangChain give structured output, which is no NestJS package and is wired in by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 Structured output"
+    },
+    {
+      "group": "Structured output and schemas",
+      "feature": "Each driver uses the provider's own form of structured output, or a forced tool where it has none",
+      "leyyo": "exists",
+      "leyyoNote": "`json_schema`, `responseJsonSchema`, `format`, `output_config.format`, `json_object`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 Structured output"
+    },
+    {
+      "group": "Structured output and schemas",
+      "feature": "An answer that is not JSON is an error of its own, without the parser's message, which would quote the answer",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmOutputError` `reason: \"not-json\"`",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 4 Refusals and output"
+    },
+    {
+      "group": "Structured output and schemas",
+      "feature": "A zod schema is accepted wherever a JSON Schema is: tool arguments and structured output",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmSchema`, zod of `@leyyo/rule-zod`",
+      "nest": "absent",
+      "nestNote": "nothing in NestJS; the AI SDK takes zod schemas, which is no NestJS package and is wired in by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Zod schemas"
+    },
+    {
+      "group": "Structured output and schemas",
+      "feature": "Structured output is validated and transformed by its zod schema; a misfit is an error with the violations as its cause",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmOutputError` `reason: \"not-of-schema\"`, cause `ValidationError`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Zod schemas"
+    },
+    {
+      "group": "Structured output and schemas",
+      "feature": "A zod type that JSON Schema cannot hold (a date, a bigint, a transform) is refused before the call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Zod schemas"
+    },
+    {
+      "group": "Structured output and schemas",
+      "feature": "Tool handlers are typed by their schema, so the code of a tool gets typed arguments",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmToolHandler<z.output<typeof Schema>>`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Zod schemas"
+    },
+    {
+      "group": "Reasoning and prompt caching",
+      "feature": "One setting asks a reasoning model to think first, by an effort or by a budget of tokens, mapped to each provider's own form",
+      "leyyo": "exists",
+      "leyyoNote": "`reasoning: { effort }` or `{ budgetTokens }` (`LlmReasoningEffortItems`)",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Messages, reasoning and caching"
+    },
+    {
+      "group": "Reasoning and prompt caching",
+      "feature": "An effort is turned into a token budget for the providers that take budgets only",
+      "leyyo": "exists",
+      "leyyoNote": "`LLM_REASONING_BUDGETS`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Messages, reasoning and caching"
+    },
+    {
+      "group": "Reasoning and prompt caching",
+      "feature": "A reasoning setting with both an effort and a budget, an unknown effort or a budget below 1024 is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-request`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, request checks"
+    },
+    {
+      "group": "Reasoning and prompt caching",
+      "feature": "The reasoning text comes back in the answer and as its own chunks of a stream",
+      "leyyo": "exists",
+      "leyyoNote": "`reasoning`, `{ type: \"reasoning\" }` chunks",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Messages, reasoning and caching"
+    },
+    {
+      "group": "Reasoning and prompt caching",
+      "feature": "Signed or encrypted reasoning is kept in the message and sent back with the next chat where the provider needs it, so a tool loop with thinking works",
+      "leyyo": "exists",
+      "leyyoNote": "reasoning parts with `signature` or `data`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/docs/design.md, 4 Reasoning"
+    },
+    {
+      "group": "Reasoning and prompt caching",
+      "feature": "One switch caches the prefix of the prompt, with markers where the provider needs them and as it is where the provider caches on its own",
+      "leyyo": "exists",
+      "leyyoNote": "`promptCache: true`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Messages, reasoning and caching"
+    },
+    {
+      "group": "Reasoning and prompt caching",
+      "feature": "Reasoning or prompt caching asked of a provider without it is refused, not ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.not-supported`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Usage and cost",
+      "feature": "Every answer has its input and output tokens in one shape",
+      "leyyo": "exists",
+      "leyyoNote": "`usage.inputTokens`, `usage.outputTokens` (`LlmUsage`)",
+      "nest": "absent",
+      "nestNote": "nothing in NestJS; the SDKs return usage, each in its own shape, which is no NestJS package and is wired in by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Messages, reasoning and caching"
+    },
+    {
+      "group": "Usage and cost",
+      "feature": "Cached input tokens, cache-write tokens and reasoning tokens are reported where the provider gives them",
+      "leyyo": "exists",
+      "leyyoNote": "`cachedInputTokens`, `cacheWriteTokens`, `reasoningTokens`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/base/README.md, Messages, reasoning and caching"
+    },
+    {
+      "group": "Usage and cost",
+      "feature": "A price table per model gives every answer its cost",
+      "leyyo": "exists",
+      "leyyoNote": "`prices` (per million tokens: `input`, `output`, `cachedInput?`, `cacheWrite?`), `usage.cost`",
+      "nest": "absent",
+      "nestNote": "the cost table is the team's code",
+      "source": "llm-mono/workspaces/base/README.md, Messages, reasoning and caching; llm-mono/docs/use-cases.md, Cost, metrics and health"
+    },
+    {
+      "group": "Usage and cost",
+      "feature": "The price is looked up by the model that answered, then by the model asked for",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 4 Usage"
+    },
+    {
+      "group": "Usage and cost",
+      "feature": "A price that is not a price (a missing or negative number) is refused at setup",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-options`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts, _assertOptions"
+    },
+    {
+      "group": "Time limits and cancelling",
+      "feature": "Every chat, embedding and reranking has a time limit by default, so no call waits forever",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs` (10 minutes, `LLM_DEFAULT_TIMEOUT_MS`)",
+      "nest": "partial",
+      "nestNote": "`TimeoutPolicy` or `@Timeout` of `@nestjs/resilience` bounds a call the team wraps; no default (@nestjs/resilience 1.0, TimeoutOptions)",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Time limits and cancelling",
+      "feature": "A stream is bounded by the wait for its next event, not by its whole length",
+      "leyyo": "exists",
+      "leyyoNote": "`streamIdleTimeoutMs` (2 minutes, `LLM_DEFAULT_STREAM_IDLE_TIMEOUT_MS`)",
+      "nest": "absent",
+      "nestNote": "the timeout of `@nestjs/resilience` is a budget per attempt; a limit per chunk is for the team to build",
+      "source": "llm-mono/workspaces/base/README.md, Setup; llm-mono/docs/use-cases.md, One set of errors"
+    },
+    {
+      "group": "Time limits and cancelling",
+      "feature": "The idle timer of a stream runs only while waiting for the provider, so a slow consumer never aborts a healthy stream",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Time limits and cancelling",
+      "feature": "Every event of the provider resets the idle timer, also one without text (tool-call arguments, reasoning), so a long tool call does not time out",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Setup (2026-12-24)"
+    },
+    {
+      "group": "Time limits and cancelling",
+      "feature": "The health probe has its own short time limit, so it always comes back",
+      "leyyo": "exists",
+      "leyyoNote": "`pingTimeoutMs` (15 seconds, `LLM_DEFAULT_PING_TIMEOUT_MS`)",
+      "nest": "partial",
+      "nestNote": "Terminus' HTTP indicators take a `timeout`; a custom indicator bounds itself",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Time limits and cancelling",
+      "feature": "Each time limit can be set per connection in code or in the environment, and turned off with 0",
+      "leyyo": "exists",
+      "leyyoNote": "`LLM_{DRIVER}_TIMEOUT_MS`, `..._STREAM_IDLE_TIMEOUT_MS`, `..._PING_TIMEOUT_MS`",
+      "nest": "partial",
+      "nestNote": "a duration per policy or decorator of `@nestjs/resilience`, read from config by hand",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Time limits and cancelling",
+      "feature": "A call that stalls after its headers is still ended: the base races the call and aborts the request, whatever the library does",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "`TimeoutPolicy` rejects and aborts its signal; the call stops only if the team passes the signal to the SDK",
+      "source": "llm-mono/docs/design.md, 4 Timeout and cancel"
+    },
+    {
+      "group": "Time limits and cancelling",
+      "feature": "The time limit is also given to the provider library where it has one of the same kind",
+      "leyyo": "exists",
+      "leyyoNote": "request `timeout` of OpenAI and Anthropic, `httpOptions.timeout` of Google, `requestTimeout` of Bedrock",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Time limits and cancelling",
+      "feature": "A timed-out call fails with one error class on every provider",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmTimeoutError` (504)",
+      "nest": "partial",
+      "nestNote": "`ResilienceTimeoutError` for calls wrapped in a timeout policy; SDK timeouts keep their own classes",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Time limits and cancelling",
+      "feature": "A stalled answer cut by Node's own fetch limits (5 minutes for headers or body) is reported as a timeout, not as the provider being down",
+      "leyyo": "exists",
+      "leyyoNote": "`UND_ERR_HEADERS_TIMEOUT`, `UND_ERR_BODY_TIMEOUT` read in the error and its causes",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Time limits and cancelling",
+      "feature": "The caller cancels a call with a signal, the request to the provider is aborted, and the error says it was cancelled",
+      "leyyo": "exists",
+      "leyyoNote": "`signal`, `LlmCancelledError`",
+      "nest": "partial",
+      "nestNote": "`@Signal()` of `@nestjs/resilience` injects the attempt's signal; passing it on and naming the error are the team's",
+      "source": "llm-mono/docs/design.md, 4 Timeout and cancel"
+    },
+    {
+      "group": "Streaming",
+      "feature": "A caller that leaves a stream early aborts the provider's request, so the provider stops generating and billing",
+      "leyyo": "exists",
+      "leyyoNote": "`break`, `return()`, `throw()` of the async iterator",
+      "nest": "absent",
+      "nestNote": "depends on the SDK and on the team passing an abort signal",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Streaming",
+      "feature": "An error the caller throws into a stream comes back unchanged, never mapped or counted as the provider's",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Streaming",
+      "feature": "A stream that ends without its final event (a proxy closed the body) fails instead of giving a cut answer as finished",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmProviderError` `reason: \"truncated\"`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Streaming",
+      "feature": "A stream is pulled by the consumer, so a slow reader slows the reading and nothing piles up in memory",
+      "leyyo": "exists",
+      "leyyoNote": "async iterator; the idle timer pauses while the caller holds a chunk",
+      "nest": "absent",
+      "nestNote": "the SDKs give async iterators too; nothing of NestJS is involved",
+      "source": "llm-mono/docs/design.md, 4 Streams"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every provider's errors come out as the same error classes, so one catch covers all providers",
+      "leyyo": "exists",
+      "leyyoNote": "mapping in every driver (`LlmErrorClass`)",
+      "nest": "absent",
+      "nestNote": "the SDK's errors reach the exception filter as they are; mapped by hand per provider",
+      "source": "llm-mono/workspaces/base/README.md, intro; llm-mono/docs/use-cases.md, One set of errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Provider not reachable, overloaded or answering 5xx is one error class with status 503",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmUnavailableError`",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Errors",
+      "feature": "Refused credentials or no right to the model is one error class",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmAuthenticationError`",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Errors",
+      "feature": "A rate limit or used-up quota is one error class with status 429",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmQuotaError`",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Errors",
+      "feature": "A quota error says when to try again when the provider says so",
+      "leyyo": "exists",
+      "leyyoNote": "`retryAfterMs` in its params (`Retry-After`, `retry-after-ms`)",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Errors",
+      "feature": "A request the provider refuses (unknown model, prompt too long, a tool or schema refused) is one error class, with a reason",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmRequestError` (`unknown-model`, `embedding-family`, `reasoning-family`, `image-format`)",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Errors",
+      "feature": "Output that is not what was asked (not JSON, not of the schema, broken tool arguments) is one error class with status 502",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmOutputError` (`not-json`, `not-of-schema`, `tool-arguments`)",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Errors",
+      "feature": "Anything else from the provider is one error class with a reason where known",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmProviderError` (`truncated`, `no-answer`, `vector-count`, `result-index`)",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Errors",
+      "feature": "A provider that returns a wrong number of vectors or a result index out of range is caught as an error",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmProviderError` `vector-count`, `result-index`",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Errors",
+      "feature": "An HTTP error status of a fetch-based driver keeps its status, path and the provider's message as the cause",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmHttpStatusError`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/axios` passes on `AxiosError` with the response",
+      "source": "llm-mono/workspaces/base/README.md, Reranking"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every error carries the connection name and the operation",
+      "leyyo": "exists",
+      "leyyoNote": "`llm` and `op` in the params",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Errors",
+      "feature": "The HTTP status of an error comes from its class, so an LLM failure inside a route answers 503, 504 or 429 without a mapping",
+      "leyyo": "exists",
+      "leyyoNote": "base classes `ServiceUnavailableError`, `GatewayTimeoutError`, `TooManyRequestsError`, `BadGatewayError`",
+      "nest": "partial",
+      "nestNote": "an unmapped SDK error answers 500; `HttpException` classes exist to map to by hand",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Errors",
+      "feature": "Mistakes in the code are developer errors with a stable key, a hint and a fix, apart from runtime failures",
+      "leyyo": "exists",
+      "leyyoNote": "`DeveloperError` `leyyo.llm.*`",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Retries",
+      "feature": "The number of retries is one setting per connection, handed to each provider library's own retry with its backoff",
+      "leyyo": "exists",
+      "leyyoNote": "`maxRetries`, `LLM_{DRIVER}_MAX_RETRIES`",
+      "nest": "partial",
+      "nestNote": "`RetryPolicy` of `@nestjs/resilience` wraps any call; the SDK's own retry stays as it is unless the team sets it",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Retries",
+      "feature": "Retries can be turned off with 0, and a negative or fractional number is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.invalid-options`",
+      "nest": "exists",
+      "nestNote": "`attempts: 1`; invalid options throw an option error (@nestjs/resilience 1.0)",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Retries",
+      "feature": "A retry count on a driver whose client cannot retry is refused at connect, never silently ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.no-retries` (Cohere, Voyage, Jina), `leyyo.llm.ollama.no-retries`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Reranking; llm-mono/workspaces/ollama/README.md"
+    },
+    {
+      "group": "Retries",
+      "feature": "One retry policy of the area for every provider: attempts, backoff with jitter, which errors are retried",
+      "leyyo": "partial",
+      "leyyoNote": "none in llm-mono by decision; the libraries retry their own way, and a shared retry is `@leyyo/util-retry` of util-mono wrapped around a call by hand",
+      "nest": "exists",
+      "nestNote": "`RetryPolicy`, `@Retry`: attempts (3), backoff from 200 ms doubling to 30 s with full jitter, `retryIf` (@nestjs/resilience 1.0, RetryOptions)",
+      "source": "llm-mono/workspaces/base/README.md, Setup; llm-mono/docs/design.md, 4 Retries"
+    },
+    {
+      "group": "Retries",
+      "feature": "A failed call to a provider whose client has no retry (Cohere, Voyage, Jina, Ollama) is sent again",
+      "leyyo": "absent",
+      "leyyoNote": "every call is sent once; the application wraps it in `@leyyo/util-retry`",
+      "nest": "exists",
+      "nestNote": "`RetryPolicy` around the call (@nestjs/resilience 1.0)",
+      "source": "llm-mono/workspaces/cohere/README.md; llm-mono/workspaces/ollama/README.md"
+    },
+    {
+      "group": "Retries",
+      "feature": "A circuit breaker around a required provider: after repeated failures calls are refused for a while",
+      "leyyo": "partial",
+      "leyyoNote": "only optional connections are marked down and probed; for a required one `@leyyo/util-circuit` of util-mono is wrapped by hand",
+      "nest": "exists",
+      "nestNote": "`CircuitBreakerPolicy`, `@CircuitBreaker` (@nestjs/resilience 1.0)",
+      "source": "llm-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Retries",
+      "feature": "A limit on how many calls to a provider run at the same time, with a queue",
+      "leyyo": "absent",
+      "leyyoNote": "nothing in llm-mono",
+      "nest": "exists",
+      "nestNote": "`BulkheadPolicy`, `@Bulkhead`: `maxConcurrent`, `maxQueue`, `queueTimeout` (@nestjs/resilience 1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces/bulkhead-options.interface.d.ts"
+    },
+    {
+      "group": "Retries",
+      "feature": "A limit on outgoing calls per interval, so the application stays under the provider's rate limit",
+      "leyyo": "absent",
+      "leyyoNote": "nothing in llm-mono; a 429 of the provider comes back as `LlmQuotaError`",
+      "nest": "exists",
+      "nestNote": "`OutboundRateLimitPolicy`: `limit`, `interval`, `maxWait` (@nestjs/resilience 1.0)",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces/outbound-rate-limit-options.interface.d.ts"
+    },
+    {
+      "group": "Retries",
+      "feature": "A fallback value or a second model when a call fails",
+      "leyyo": "absent",
+      "leyyoNote": "nothing in llm-mono; the application catches the error and calls another connection",
+      "nest": "exists",
+      "nestNote": "`FallbackPolicy`, `@Fallback` (@nestjs/resilience 1.0); the fallback itself is the team's code",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/interfaces/fallback-options.interface.d.ts"
+    },
+    {
+      "group": "Retries",
+      "feature": "The docs warn where a retry can bill a call twice (a non-streamed answer longer than 5 minutes) and say what to do",
+      "leyyo": "exists",
+      "leyyoNote": "ask it as a stream, or `maxRetries: 0`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "An address that leaves the machine without TLS is refused at attach or at start, so keys and prompts never travel in clear by accident",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused` (`transportOf`, `LlmTransport`)",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "The exception needs a stated reason, required in staging and production",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }`, `LLM_{DRIVER}_INSECURE_REASON`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "Hosts of the deployment's trusted network are let through without an exception per connection",
+      "leyyo": "exists",
+      "leyyoNote": "`TRANSPORT_TRUSTED_HOSTS`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "Every transport exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "A model server on the same machine over plain HTTP needs nothing",
+      "leyyo": "exists",
+      "leyyoNote": "loopback is allowed",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "The address set through the library's own options is checked too",
+      "leyyo": "exists",
+      "leyyoNote": "`nativeOption(key)` in `transportOf`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Health",
+      "feature": "Every connection gets a health check on its own, named after it",
+      "leyyo": "exists",
+      "leyyoNote": "`llm-<name>` in `healthChecks`, by `LlmHost`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/terminus` runs indicators; an indicator per provider is written by hand (`HealthIndicatorService`)",
+      "source": "llm-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The health check makes a cheap call that needs the provider and the credentials, never a chat that costs tokens",
+      "leyyo": "exists",
+      "leyyoNote": "`ping()`: listing the models; embedding or reranking one word on the fetch drivers",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Health",
+      "feature": "The health check of an LLM connection is non-critical, so a provider that is down does not take the service out of rotation",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "the team decides which indicators a readiness route includes",
+      "source": "llm-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "An optional connection that was never opened answers UP as idle, so readiness does not wait for a first call",
+      "leyyo": "exists",
+      "leyyoNote": "`{ connection: \"idle\" }`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "A required connection is opened by its health check, so a provider that is down shows before the first call",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The health output says whether a connection is required and which classes use it",
+      "leyyo": "exists",
+      "leyyoNote": "`required`, `usedBy` (filled by `@InjectLlm`)",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Calls are counted per connection, operation and result without code",
+      "leyyo": "exists",
+      "leyyoNote": "`llm_operations_total{connection, op, result}` (`llmMetrics`)",
+      "nest": "absent",
+      "nestNote": "no official metrics package; counters are the team's code",
+      "source": "llm-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The duration of calls is measured per connection and operation",
+      "leyyo": "exists",
+      "leyyoNote": "`llm_operation_duration_seconds{connection, op}`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Tokens are counted per connection, model and direction",
+      "leyyo": "exists",
+      "leyyoNote": "`llm_tokens_total{connection, model, kind}`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Cost is added up per connection and model, so spending shows on a dashboard",
+      "leyyo": "exists",
+      "leyyoNote": "`llm_cost_total{connection, model}`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Metric labels never hold a prompt, an answer or a tool argument",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The LLM package measures without depending on the metrics endpoint; the endpoint plugs in when the application loads it",
+      "leyyo": "exists",
+      "leyyoNote": "`metricFactory` of `@leyyo/core`, `@leyyo/app-infra`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Tests read the metrics and health checks from a recorder",
+      "leyyo": "exists",
+      "leyyoNote": "`testTool.infra()` of `@leyyo/core/testing`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The application is told when a connection opened, with its driver, how it was configured and its resolved options",
+      "leyyo": "exists",
+      "leyyoNote": "`llms.hook({ opened })`, channel `llm.opened` (`LlmHook`, `SourceOpened`)",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The application is told when a connection closed and how long it was open",
+      "leyyo": "exists",
+      "leyyoNote": "`closed`, channel `llm.closed` (`SourceClosed`)",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Secrets go to hooks as keyed digests, never in clear; without a digest key they are left out and named as omitted",
+      "leyyo": "exists",
+      "leyyoNote": "HMAC-SHA256 with `digestKey` (`SecretDigest`)",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Hooks run after the work and are never awaited by it; a failing hook is logged and dropped",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Nothing is built for hooks while none is attached",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook is attached for every data source, for the LLM area or for one connection, with an override rule between the levels",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `llms.hook`, `.hook(h)` of a setup, `override: true`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook can be a transport that posts the events to another system",
+      "leyyo": "exists",
+      "leyyoNote": "`httpHookTransport(client)`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Only the application may attach hooks; a library cannot",
+      "leyyo": "exists",
+      "leyyoNote": "`attachGuard`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Logging and privacy",
+      "feature": "A tool's error is written to the log with its tool and connection, and kept away from the provider",
+      "leyyo": "exists",
+      "leyyoNote": "`log.error(\"A tool of the model failed\")`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "Logging and privacy",
+      "feature": "A parser error that would quote the model's answer is kept out of the error",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmOutputError` without the parser's message",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 4 Refusals and output"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "A model that answers inside the process, so tests of a service never call a paid provider",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmMemory` of `@leyyo/llm/testing`",
+      "nest": "partial",
+      "nestNote": "`overrideProvider(token).useValue(fake)` of `@nestjs/testing` swaps in a fake the team writes; the AI SDK has a mock model outside NestJS",
+      "source": "llm-mono/workspaces/base/README.md, Zod schemas (memory); llm-mono/docs/use-cases.md, A memory model"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "The test double is the same base class the service uses in production, attached under the same name",
+      "leyyo": "exists",
+      "leyyoNote": "`LlmMemory extends LlmBase`",
+      "nest": "absent",
+      "nestNote": "the fake has whatever surface the team gives it",
+      "source": "llm-mono/docs/use-cases.md, A memory model"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "A test queues the replies the model will give: text, reasoning, tool calls, a finish reason",
+      "leyyo": "exists",
+      "leyyoNote": "`native.replies.push(...)` (`MemoryLlmReply`)",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "Without a queued reply the memory model answers on its own: JSON of the schema, a call of a forced or named tool, the tool outputs, else the user's text",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 7"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "Every prompt the service sent is kept for assertions",
+      "leyyo": "exists",
+      "leyyoNote": "`native.prompts`",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 7"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "The memory model makes embeddings where texts that share words are close, so search code can be tested",
+      "leyyo": "exists",
+      "leyyoNote": "hashed words; `dimensions` (16)",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 7"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "The memory model counts tokens (a word is a token), so usage and cost code can be tested",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 7"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "The memory model can be limited to a list of models, so the unknown-model path is tested",
+      "leyyo": "exists",
+      "leyyoNote": "`models` option, `LlmRequestError`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "The memory model takes every media type, reasoning and prompt caching, so no capability check blocks a test",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Messages (driver table)"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "The memory model opens at start, so a test can queue replies right after the start; it can be made lazy to test the lazy path",
+      "leyyo": "exists",
+      "leyyoNote": "`static defaultEager`, `eager: false`, `LLM_EAGER=false`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "The memory model reports to hooks, health and metrics like a real driver",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Testing: the memory model",
+      "feature": "The test fakes need no test runner and live in a subpath, so production code never carries a test framework",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/llm/testing`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/testing` is a separate dev package",
+      "source": "llm-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing: shared suites for drivers",
+      "feature": "One suite that every driver must pass: ping, a chat, a cut answer, a stream, a tool call, the loop, structured output, embeddings, an unknown model, a cancelled call, a closed model, zod tools and output",
+      "leyyo": "exists",
+      "leyyoNote": "`llmSuite(file, { attach, unknownModel?, gaps? })` of `@leyyo/llm-testing`",
+      "nest": "absent",
+      "nestNote": "each provider integration is tested its own way",
+      "source": "llm-mono/workspaces/testing/README.md; llm-mono/docs/design.md, 8"
+    },
+    {
+      "group": "Testing: shared suites for drivers",
+      "feature": "A driver declares what its provider lacks, so the suite skips exactly that",
+      "leyyo": "exists",
+      "leyyoNote": "`gaps` of `LlmSuiteTarget`",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 8"
+    },
+    {
+      "group": "Testing: shared suites for drivers",
+      "feature": "A driver's live suite runs only when its keys are set, and is skipped otherwise",
+      "leyyo": "exists",
+      "leyyoNote": "`testTool.envOf(\"LLM_OPENAI\")`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing: shared suites for drivers",
+      "feature": "A suite for a misbehaving provider, on a fake server it starts itself: silent events keep a stream alive, a cut stream fails, a 429 is a quota error, an abort cancels the request",
+      "leyyo": "exists",
+      "leyyoNote": "`llmResilienceSuite`, `LlmResilienceTarget`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing: shared suites for drivers",
+      "feature": "A check that a driver reports its address to the transport policy: plain HTTP off loopback refused in production, accepted with a reason, loopback and HTTPS untouched",
+      "leyyo": "exists",
+      "leyyoNote": "`llmTransportCheck`, `LlmTransportCase`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing: shared suites for drivers",
+      "feature": "Drivers are tested offline against a fake HTTP server of their API",
+      "leyyo": "exists",
+      "leyyoNote": "`testKit.httpServer(handler)` of `@leyyo/test`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing: shared suites for drivers",
+      "feature": "Every test of the suite has a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "120 s",
+      "nest": "partial",
+      "nestNote": "the test runner's own timeout",
+      "source": "llm-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "MCP server",
+      "feature": "A service's methods are served as the tools of an MCP server by marking the class and the methods",
+      "leyyo": "exists",
+      "leyyoNote": "`@McpTools()`, `@Tool(options)`, `McpToolServer` of `@leyyo/llm-mcp`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md"
+    },
+    {
+      "group": "MCP server",
+      "feature": "The input schema the model sees comes from the same DTO as the route's body and the API document; no second schema is written for the tool",
+      "leyyo": "exists",
+      "leyyoNote": "JSON Schema of the method's `@Input` DTO, by `@leyyo/doc`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked; use-cases.md says it takes a zod schema written for the tool",
+      "source": "llm-mono/workspaces/mcp/README.md, Tools"
+    },
+    {
+      "group": "MCP server",
+      "feature": "A tool call runs the handler's whole pipeline like a route: enrichers, request checks, input pipeline, input checks, interceptors, output pipeline",
+      "leyyo": "exists",
+      "leyyoNote": "context `mcp` (`MCP_CONTEXT`), `HandlerPlan.invoke`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked; use-cases.md says guards, pipes and interceptors do not run on a tool call",
+      "source": "llm-mono/workspaces/mcp/README.md; llm-mono/docs/use-cases.md, The service's handlers as MCP tools"
+    },
+    {
+      "group": "MCP server",
+      "feature": "Middleware states that it runs on MCP tools, as it does for other transports",
+      "leyyo": "exists",
+      "leyyoNote": "`contexts: [\"mcp\"]`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Tools"
+    },
+    {
+      "group": "MCP server",
+      "feature": "A tool has a name, a title, a description for the model and behaviour hints: read-only, destructive, idempotent, open world",
+      "leyyo": "exists",
+      "leyyoNote": "`name`, `title`, `description`, `hints` (`ToolHints`)",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Tools"
+    },
+    {
+      "group": "MCP server",
+      "feature": "A tool name the protocol does not allow is refused where it is declared",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.mcp.invalid-tool-name`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Tools"
+    },
+    {
+      "group": "MCP server",
+      "feature": "Two tools of one name, or a class that is not a tool host, are refused at the server's first use",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.mcp.duplicate-tool`, `leyyo.llm.mcp.not-a-tool-host`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Tools"
+    },
+    {
+      "group": "MCP server",
+      "feature": "A tool whose input is not an object is refused, since the protocol sends arguments as one object",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.mcp.input-not-object`; `@NoInput()` gives `{ type: \"object\" }`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Tools"
+    },
+    {
+      "group": "MCP server",
+      "feature": "When a tool returns an object, the tool list has its output schema and the answer carries it as structured content next to the JSON text",
+      "leyyo": "exists",
+      "leyyoNote": "`outputSchema`, `structuredContent`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Tools"
+    },
+    {
+      "group": "MCP server",
+      "feature": "A tool that returns an async iterable answers its items as one array",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Tools"
+    },
+    {
+      "group": "MCP server",
+      "feature": "A refused input, a failed check or an error of the handler comes back as a tool error the model can read and act on, not as a crash of the session",
+      "leyyo": "exists",
+      "leyyoNote": "`isError: true` with the core's error answer (`name`, `message`, `params`)",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Tools"
+    },
+    {
+      "group": "MCP server",
+      "feature": "An unknown tool is a protocol error",
+      "leyyo": "exists",
+      "leyyoNote": "`InvalidParams`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Tools"
+    },
+    {
+      "group": "MCP server",
+      "feature": "Authentication, permissions and policies run on a tool as on a route, on the class or the method",
+      "leyyo": "exists",
+      "leyyoNote": "`@Authenticate()`, `@HasPermission(...)` of `@leyyo/security`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Security"
+    },
+    {
+      "group": "MCP server",
+      "feature": "The headers of the MCP request reach the checks of every tool call, so an agent calls with the user's token and gets the user's permissions",
+      "leyyo": "exists",
+      "leyyoNote": "`CALL_REQUEST` of `@leyyo/core`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Security"
+    },
+    {
+      "group": "MCP server",
+      "feature": "The MCP endpoint is served stateless over HTTP from a web Request to a Response, so it scales out without sticky sessions and fits any server of that shape",
+      "leyyo": "exists",
+      "leyyoNote": "`mcp.handle(request, peer?)`; `GET` and `DELETE` answer 405",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Transports"
+    },
+    {
+      "group": "MCP server",
+      "feature": "The MCP endpoint is mounted inside a route of the framework's server, so the route's own middleware (authentication, rate limits, CORS) runs first",
+      "leyyo": "exists",
+      "leyyoNote": "`mcp.answer(ctx)` with `@RawInput()` and `@RawOutput()`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Transports"
+    },
+    {
+      "group": "MCP server",
+      "feature": "Any other transport of the official SDK is served: stdio, a transport with sessions, one in memory",
+      "leyyo": "exists",
+      "leyyoNote": "`mcp.connect(transport, caller?)`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Transports"
+    },
+    {
+      "group": "MCP server",
+      "feature": "For a transport without headers (stdio) a fixed caller stands in for them",
+      "leyyo": "exists",
+      "leyyoNote": "`caller` of `connect`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Transports"
+    },
+    {
+      "group": "MCP server",
+      "feature": "The server tells the client its name, version, title and instructions for the model",
+      "leyyo": "exists",
+      "leyyoNote": "`name`, `version`, `title`, `instructions`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Options"
+    },
+    {
+      "group": "MCP server",
+      "feature": "The tool classes can come from another container and run with another middleware set than the global ones",
+      "leyyo": "exists",
+      "leyyoNote": "`container`, `pipeline`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Options"
+    },
+    {
+      "group": "MCP server",
+      "feature": "The served tools can be listed in code with their definitions, classes and methods",
+      "leyyo": "exists",
+      "leyyoNote": "`mcp.tools` (`McpServedTool`), `toolReader`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, Options"
+    },
+    {
+      "group": "MCP server",
+      "feature": "The compiled tools are one set that several protocols share, and a tool can be run through its pipeline from code as a given caller",
+      "leyyo": "exists",
+      "leyyoNote": "`ToolSet`: `tools`, `find(name)`, `run(name, args, caller, signal?)` giving `ToolOutcome`",
+      "nest": "unknown",
+      "nestNote": "no official NestJS package; use-cases.md names the community module `@rekog/mcp-nest`, which is not installed in vs-nest-mono and was not checked",
+      "source": "llm-mono/workspaces/mcp/README.md, The tool set"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "The same tool methods are served as the skills of an Agent2Agent agent",
+      "leyyo": "exists",
+      "leyyoNote": "`A2aAgentServer` of `@leyyo/llm-a2a` with `hosts`",
+      "nest": "absent",
+      "nestNote": "no A2A package; the team mounts the A2A SDK's handlers next to Nest and writes an executor by hand (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/a2a/README.md"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "The agent card is answered at its well-known path, with one skill per tool",
+      "leyyo": "exists",
+      "leyyoNote": "`GET .../.well-known/agent-card.json`; `name`, `description`, `version`, `url`, `provider`, `documentationUrl`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "The card declares the agent's security schemes and requirements",
+      "leyyo": "exists",
+      "leyyoNote": "`securitySchemes`, `securityRequirements`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "A skill's tags and examples for the card are written on the tool",
+      "leyyo": "exists",
+      "leyyoNote": "`tags`, `examples` of `@Tool`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/mcp/README.md, The tool set"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "The JSON-RPC calls of the protocol are answered: send, send with streaming, get, list, cancel, subscribe",
+      "leyyo": "exists",
+      "leyyoNote": "`SendMessage`, `SendStreamingMessage`, `GetTask`, `ListTasks`, `CancelTask`, `SubscribeToTask`",
+      "nest": "absent",
+      "nestNote": "the A2A SDK answers them once mounted by hand",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "A call with a protocol version the card does not list is refused, and other HTTP methods answer 405",
+      "leyyo": "exists",
+      "leyyoNote": "`A2A-Version`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "A message names its skill and carries structured input as a data part or as JSON in a text part; an agent of one skill needs no name",
+      "leyyo": "exists",
+      "leyyoNote": "`metadata.skill`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "A task runs the handler's whole pipeline as the caller of the request, like a route and an MCP tool",
+      "leyyo": "exists",
+      "leyyoNote": "`ToolSet.run` with the request's headers as `CALL_REQUEST`",
+      "nest": "absent",
+      "nestNote": "the hand-written executor runs outside guards, pipes and interceptors (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/a2a/README.md"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "A refused input or failed check rejects the task; any other error fails it; so the calling agent can tell its own mistake from the agent's",
+      "leyyo": "exists",
+      "leyyoNote": "task states `completed`, `rejected` (4xx), `failed`, `canceled`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "A rejected or failed task carries the error by name with its params, as data and as text",
+      "leyyo": "exists",
+      "leyyoNote": "the core's error answer in the status message",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "Cancelling a task aborts the signal of the running handler",
+      "leyyo": "exists",
+      "leyyoNote": "`CancelTask`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "The result of a skill is an artifact named after the skill",
+      "leyyo": "exists",
+      "leyyoNote": "data artifact",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "A task belongs to its sender: another caller cannot get, cancel or subscribe to it, and listing gives a caller only its own tasks",
+      "leyyo": "exists",
+      "leyyoNote": "owner is a digest of the `Authorization` header",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "The owner of a task can be the verified subject of a token instead of the credential, so a renewed token still reaches its tasks",
+      "leyyo": "exists",
+      "leyyoNote": "`ownerOf`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "A caller without credentials reaches its task only by its random id and lists nothing",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "Tasks are kept in memory by default, or in a store the application gives",
+      "leyyo": "exists",
+      "leyyoNote": "`taskStore` (the SDK's `TaskStore`)",
+      "nest": "absent",
+      "nestNote": "the SDK's stores, wired by hand",
+      "source": "llm-mono/workspaces/a2a/README.md, The agent"
+    },
+    {
+      "group": "A2A agent",
+      "feature": "The agent is served from a web Request to a Response, so it fits any server of that shape",
+      "leyyo": "partial",
+      "leyyoNote": "`agent.handle(request, peer)`; a route of the framework's own server is not there yet",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, Not yet"
+    },
+    {
+      "group": "A2A client",
+      "feature": "Another agent is called like a function: connect to its address, call a skill with input, get the value of its result",
+      "leyyo": "exists",
+      "leyyoNote": "`A2aRemoteAgent.connect(url, options).call(skill, input, { signal })`",
+      "nest": "absent",
+      "nestNote": "the A2A SDK's client, used by hand",
+      "source": "llm-mono/workspaces/a2a/README.md, Calling another agent"
+    },
+    {
+      "group": "A2A client",
+      "feature": "Headers go with every request to the other agent, and fetch can be replaced",
+      "leyyo": "exists",
+      "leyyoNote": "`headers`, `fetch`, `cardPath`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, Calling another agent"
+    },
+    {
+      "group": "A2A client",
+      "feature": "Calls go only to the origin of the given address and to listed origins, so a card cannot send the headers and the input to another server",
+      "leyyo": "exists",
+      "leyyoNote": "`allowedOrigins`; `A2aOriginError` (`origin`, `target`) as the cause",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, Calling another agent"
+    },
+    {
+      "group": "A2A client",
+      "feature": "Redirects are not followed, for the card either, so credentials do not follow a redirect to another host",
+      "leyyo": "exists",
+      "leyyoNote": "`redirect: \"error\"`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, Calling another agent"
+    },
+    {
+      "group": "A2A client",
+      "feature": "A card that cannot be read, a failed connection or a protocol error is one error class with the original as its cause",
+      "leyyo": "exists",
+      "leyyoNote": "`A2aCallError` (`agent`, `op`)",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, Calling another agent"
+    },
+    {
+      "group": "A2A client",
+      "feature": "A task that was rejected, failed, canceled or waits for input is one error class with the remote error's name and message",
+      "leyyo": "exists",
+      "leyyoNote": "`A2aTaskError` (`agent`, `skill`, `taskId`, `state`, `remoteName`, `remoteMessage`)",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/a2a/README.md, Calling another agent"
+    },
+    {
+      "group": "Bridge: Vercel AI SDK",
+      "feature": "Any connection is usable as an AI SDK language model, so the AI SDK's text generation, streaming and tools run on the service's managed connections",
+      "leyyo": "exists",
+      "leyyoNote": "`LeyyoLanguageModel({ llm, model? })` of `@leyyo/llm-ai-sdk` (specification v4)",
+      "nest": "absent",
+      "nestNote": "the AI SDK is used directly with its own provider setup next to the application",
+      "source": "llm-mono/workspaces/ai-sdk/README.md"
+    },
+    {
+      "group": "Bridge: Vercel AI SDK",
+      "feature": "Any connection is usable as an AI SDK embedding model",
+      "leyyo": "exists",
+      "leyyoNote": "`LeyyoEmbeddingModel`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/ai-sdk/README.md"
+    },
+    {
+      "group": "Bridge: Vercel AI SDK",
+      "feature": "A connection is usable as an AI SDK provider in a provider registry",
+      "leyyo": "exists",
+      "leyyoNote": "`LeyyoProvider`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/ai-sdk/README.md"
+    },
+    {
+      "group": "Bridge: Vercel AI SDK",
+      "feature": "The AI SDK prompt is mapped in full: system, user, assistant and tool messages, images, files, recordings, reasoning with its signature, tool calls and results",
+      "leyyo": "exists",
+      "leyyoNote": "signature in `providerOptions.leyyo` and `providerMetadata.leyyo`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/ai-sdk/README.md"
+    },
+    {
+      "group": "Bridge: Vercel AI SDK",
+      "feature": "The AI SDK settings are mapped: answer limit, temperature, top-p, stop sequences, reasoning, function tools, tool choice, JSON output, abort signal",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/ai-sdk/README.md"
+    },
+    {
+      "group": "Bridge: Vercel AI SDK",
+      "feature": "What a request has no place for is refused with a developer error, never dropped (top-k, penalties, seed, provider tools, approvals, extra headers, image models, ...)",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.ai-sdk.unsupported`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/ai-sdk/README.md"
+    },
+    {
+      "group": "Bridge: Vercel AI SDK",
+      "feature": "Errors of the connection pass through the AI SDK unchanged; before the first piece of a stream they reject the call, later they are an error part",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/ai-sdk/README.md"
+    },
+    {
+      "group": "Bridge: Vercel AI SDK",
+      "feature": "The provider request is aborted when the AI SDK stream is cancelled or collected unread",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 4 Streams"
+    },
+    {
+      "group": "Bridge: LangChain",
+      "feature": "Any connection is usable as a LangChain chat model, so chains, agents and retrievers run on the service's managed connections",
+      "leyyo": "exists",
+      "leyyoNote": "`LeyyoChatModel({ llm, model?, maxTokens?, temperature?, topP?, stop? })` of `@leyyo/llm-langchain`",
+      "nest": "absent",
+      "nestNote": "LangChain is used directly with its own provider setup next to the application",
+      "source": "llm-mono/workspaces/langchain/README.md"
+    },
+    {
+      "group": "Bridge: LangChain",
+      "feature": "Any connection is usable as LangChain embeddings",
+      "leyyo": "exists",
+      "leyyoNote": "`LeyyoEmbeddings({ llm, model?, dimensions? })`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/langchain/README.md"
+    },
+    {
+      "group": "Bridge: LangChain",
+      "feature": "LangChain messages are mapped: system, human, AI and tool messages, images, files, recordings, tool calls and results",
+      "leyyo": "exists",
+      "leyyoNote": "`image_url`, the standard `image`, `file`, `audio` blocks, `input_audio`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/langchain/README.md"
+    },
+    {
+      "group": "Bridge: LangChain",
+      "feature": "LangChain tool binding and every form of its tool choice work",
+      "leyyo": "exists",
+      "leyyoNote": "`bindTools`, `tool_choice`: `auto`, `none`, `required`, `any`, a name",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/langchain/README.md"
+    },
+    {
+      "group": "Bridge: LangChain",
+      "feature": "LangChain structured output works in its three methods, and a zod schema validates the answer",
+      "leyyo": "exists",
+      "leyyoNote": "`withStructuredOutput`: `jsonSchema`, `jsonMode`, `functionCalling`, `includeRaw`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/langchain/README.md"
+    },
+    {
+      "group": "Bridge: LangChain",
+      "feature": "Answers carry reasoning blocks with their signature, tool calls, usage with cached and reasoning tokens, and the finish reason",
+      "leyyo": "exists",
+      "leyyoNote": "`usage_metadata`, `response_metadata.finish_reason`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/langchain/README.md"
+    },
+    {
+      "group": "Bridge: LangChain",
+      "feature": "What cannot be mapped from LangChain is refused with a developer error, never dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.langchain.unsupported`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/langchain/README.md"
+    },
+    {
+      "group": "Bridge: LangChain",
+      "feature": "Errors of the connection pass through LangChain unchanged and LangChain does not retry them a second time",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/langchain/README.md"
+    },
+    {
+      "group": "Bridge: LangChain",
+      "feature": "With either bridge, keys, time limits, prices, health and metrics stay in one place whichever framework calls",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "llm-mono/docs/use-cases.md, Bridges"
+    },
+    {
+      "group": "Provider-specific features",
+      "feature": "OpenAI-compatible providers are chosen by name and get the address of their API; an unknown name stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`preset` (`LLM_OPENAI_PRESET`): `deepseek`, `groq`, `openrouter`, `together`, `xai`",
+      "nest": "absent",
+      "nestNote": "a `baseURL` per provider written by hand",
+      "source": "llm-mono/workspaces/openai/README.md"
+    },
+    {
+      "group": "Provider-specific features",
+      "feature": "OpenAI's Responses API is a mode of the connection, with built-in web search and file search",
+      "leyyo": "exists",
+      "leyyoNote": "`api: \"responses\"`, `webSearch`, `fileSearchStores`",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/openai/README.md, The Responses API"
+    },
+    {
+      "group": "Provider-specific features",
+      "feature": "A built-in tool or a setting the chosen OpenAI API lacks stops the connect or the call, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.openai.responses-only`, `leyyo.llm.openai.no-stop`, `leyyo.llm.qwen.no-responses`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/openai/README.md; llm-mono/workspaces/qwen/README.md"
+    },
+    {
+      "group": "Provider-specific features",
+      "feature": "OpenAI's computer use tool is mapped into the same chat and tool calls, with helpers to read a computer call and build its result",
+      "leyyo": "partial",
+      "leyyoNote": "`computerUse`, `openaiComputer.toolName`, `callOf`, `resultOf`; driving the computer (screenshots, clicks) is the application's, the package for it is planned",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/openai/README.md, Computer use"
+    },
+    {
+      "group": "Provider-specific features",
+      "feature": "Cloud credentials for Bedrock and Vertex AI come from the framework's cloud packages: keys, profiles, roles, web identity, service accounts, impersonation",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/cloud-aws`, `@leyyo/cloud-gcp` options in the drivers' configs",
+      "nest": "absent",
+      "nestNote": "the cloud SDK's own credential chain, set up by hand",
+      "source": "llm-mono/workspaces/bedrock/README.md; llm-mono/workspaces/google/README.md"
+    },
+    {
+      "group": "Provider-specific features",
+      "feature": "Credential options that do not fit together fail at connect with a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.llm.google.repeated-credential`, `leyyo.llm.google.credentials-without-vertex`, errors of `@leyyo/cloud-aws`",
+      "nest": "absent",
+      "source": "llm-mono/workspaces/google/README.md; llm-mono/workspaces/bedrock/README.md"
+    },
+    {
+      "group": "Provider-specific features",
+      "feature": "The input type of an embedding (query or document) is a setting of the connection, so the call stays the same on every provider",
+      "leyyo": "exists",
+      "leyyoNote": "`inputType` (Cohere, Voyage), `task` (Jina)",
+      "nest": "absent",
+      "source": "llm-mono/docs/design.md, 3"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: OpenAI",
+      "leyyo": "exists",
+      "leyyoNote": "chat, stream, tools, structured output (strict `json_schema` when the schema allows), embeddings; no rerank. On `openai`; Chat Completions or the Responses API; any OpenAI-compatible server through `baseUrl` or `preset`. Images by URL or inline, PDFs, wav and mp3; reasoning by effort only; API key, organization, project",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/openai/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Azure OpenAI",
+      "leyyo": "exists",
+      "leyyoNote": "chat, stream, tools, structured output, embeddings; no rerank. Extends the OpenAI driver and installs no library; endpoint, API version and deployment; API key, or Microsoft Entra ID through `.native({ azureADTokenProvider })`; its own config with no fallback to the OpenAI keys; a missing API version or credential stops connect",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/azure-openai/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Qwen",
+      "leyyo": "exists",
+      "leyyoNote": "chat, stream, tools, embeddings (10 texts a request); no rerank. Alibaba Cloud Model Studio through its OpenAI-compatible API; `region` (`international`, `china`) picks the address; structured output as `json_object` with the schema in the system prompt; thinking with a budget; audio inline or by URL; no files, no Responses API",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/qwen/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Anthropic",
+      "leyyo": "exists",
+      "leyyoNote": "chat, stream, tools, structured output; no embeddings, no rerank. On `@anthropic-ai/sdk` (Messages API); API key or a bearer token; default answer limit 4096; images and PDFs inline or by URL, text files; no audio; extended and adaptive thinking, signed and sent back; prompt cache with markers",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/anthropic/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Google",
+      "leyyo": "exists",
+      "leyyoNote": "chat, stream, tools, structured output, embeddings; no rerank. On `@google/genai`: the Gemini API (API key) and Vertex AI as a mode (`isVertex`, service account, workload identity, impersonation, default credentials); images, files and six audio formats inline or by address (`https:`, `gs:`); thinking by budget or level; makes a call id where the model gives none",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/google/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Mistral",
+      "leyyo": "exists",
+      "leyyoNote": "chat, stream, tools, structured output, embeddings; no rerank. On `@mistralai/mistralai`; API key; images, PDFs by URL or data, four audio formats inline; reasoning by effort; no prompt cache (refused); retries by time, mapped from a count",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/mistral/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Amazon Bedrock",
+      "leyyo": "exists",
+      "leyyoNote": "chat, stream, tools, embeddings (Titan Text and Cohere Embed on `InvokeModel`); no rerank. On `@aws-sdk/client-bedrock-runtime` (Converse API); AWS credentials of `@leyyo/cloud-aws` or a Bedrock API key; images inline only; documents (PDF, CSV, Word, Excel, HTML, text, Markdown); nine audio formats; thinking on the Anthropic models only; cache points; the health check resolves the credentials and makes no call",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/bedrock/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Ollama",
+      "leyyo": "exists",
+      "leyyoNote": "chat, stream, tools, structured output (`format`), embeddings; no rerank. On `ollama`: local and self-hosted models; default address on loopback; optional bearer key; images inline only, no files, no audio; no tool choice (asked for in the system prompt); thinking by `think`; no retries (more than 0 is refused)",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/ollama/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Cohere",
+      "leyyo": "exists",
+      "leyyoNote": "chat, stream, tools, structured output, embeddings (96 texts a request) and rerank. No library: `fetch` on the HTTP API v2; bearer key; images inline or by URL, no files, no audio, no prompt cache; thinking with a token budget; no tool choice by name (sends only that tool); every call sent once",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/cohere/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Voyage AI",
+      "leyyo": "exists",
+      "leyyoNote": "embeddings (1000 texts a request, `dimensions`) and rerank; no chat (refused with `leyyo.llm.no-chat`). No library: `fetch`; bearer key; `inputType` per connection; every call sent once; the health check embeds or reranks one word",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/voyage/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Jina AI",
+      "leyyo": "exists",
+      "leyyoNote": "embeddings (2048 texts a request, `dimensions`) and rerank; no chat (refused with `leyyo.llm.no-chat`). No library: `fetch`; bearer key; `task` per connection; the base adds the documents back to the rerank results; every call sent once",
+      "nest": "absent",
+      "nestNote": "NestJS has no LLM package; the team writes it around a vendor SDK, the AI SDK or LangChain (llm-mono/docs/use-cases.md)",
+      "source": "llm-mono/workspaces/jina/README.md"
+    }
+  ]
+}

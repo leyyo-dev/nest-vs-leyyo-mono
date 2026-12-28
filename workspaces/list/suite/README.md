@@ -33,14 +33,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-list
+# @leyyo/vs-nest-list
 
 A list endpoint with paging, filters and sort: the suite of the topic. It builds both
 applications and starts five processes from `dist/` (Leyyo, NestJS hand-written, NestJS as first
 written, `nestjs-paginate` with its defaults and with `throwOnInvalidFilter`), once per test file.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-list
+npm test -w @leyyo/vs-nest-list
 ```
 
 It needs no container.

@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-di",
-  "version": "1.0.0",
+  "name": "@leyyo/vs-nest-di",
+  "version": "1.0.1",
   "private": true,
   "description": "Dependency injection, NestJS next to Leyyo: A1: a dependency asked for by an interface or a type-only import",
   "keywords": [
@@ -13,13 +13,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/di/suite"
   },
   "license": "ISC",
@@ -36,6 +36,6 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*"
+    "@leyyo/vs-nest-shared": "*"
   }
 }

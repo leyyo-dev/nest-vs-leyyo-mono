@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { ShopApps } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { ShopApps } from '@leyyo/vs-nest-shared/testing';
 
 /** How a command of the application ended and what it printed, colours removed. */
 export interface CommandResult {
@@ -18,7 +18,7 @@ const ANSI = /\u001b\[[0-9;]*m/g;
 /**
  * One variant of case 5 of the Leyyo application as an application of its own, in
  * `.run-{name}/leyyo` of the topic: its entry point, its folder, `src/shop` and the namespace,
- * with the package.json and the compiler settings of `leyyo/`. `leyyo gen` reads a package as one
+ * with the package.json and the compiler settings of `leyyo/`. `leyyo extract` reads a package as one
  * application and records a class without an FQN by its name, and `leyyo/` holds an
  * `OrdersService` per variant; here it sees the two services of one variant, as in a project.
  * With a second variant in the copy it sees two classes of each name, as in `leyyo/`.
@@ -54,7 +54,7 @@ export class SingleApp {
         '"../../../../tsconfig.base.json"',
       ),
     );
-    const parts = ['namespace.ts', 'shop', `eager/${variant}`, `${this.entry}.ts`];
+    const parts = ['leyyo/namespace.ts', 'shop', `eager/${variant}`, `${this.entry}.ts`];
     if (second !== undefined) {
       parts.push(`eager/${second}`, `eager.${second}.main.ts`);
     }
@@ -64,9 +64,9 @@ export class SingleApp {
     this.apps = new ShopApps(pathToFileURL(`${this._root}/`));
   }
 
-  /** `leyyo gen` in the application, as `npm run dev` and `npm run build` of `leyyo new` run it. */
+  /** `leyyo extract` in the application, as `npm run dev` and `npm run build` of `leyyo new` run it. */
   gen(): Promise<CommandResult> {
-    return this._run(join(BIN, 'leyyo'), ['gen']);
+    return this._run(join(BIN, 'leyyo'), ['extract']);
   }
 
   /** `npm run build` of the application. */
@@ -74,7 +74,7 @@ export class SingleApp {
     return this._run('npm', ['run', 'build']);
   }
 
-  /** The records `leyyo gen` wrote, as the build copied them next to the code. */
+  /** The records `leyyo extract` wrote, as the build copied them next to the code. */
   records(): Readonly<Record<string, unknown>> {
     return JSON.parse(
       readFileSync(join(this._folder, 'dist/assets/leyyo/types.json'), 'utf8'),

@@ -3,7 +3,7 @@
 // is measured until the developer writes it (`written.main.ts`).
 import { Module } from '@nestjs/common';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { connectKafka } from './shop/kafka.ts';
 import { ShopModule } from './shop/shop.module.ts';
 

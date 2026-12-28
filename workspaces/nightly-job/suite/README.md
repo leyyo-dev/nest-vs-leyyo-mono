@@ -55,7 +55,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-nightly-job
+# @leyyo/vs-nest-nightly-job
 
 A nightly job across pods, NestJS next to Leyyo (nvl-46): once a night on two pods, a pod that
 dies in the run, a night missed while every pod was down, a run longer than its interval, the time
@@ -70,7 +70,7 @@ under the suite's `NODE_ENV=test`; nvl-t585 and nvl-t586 also start an entry wit
 
 ```sh
 SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... SQL_POSTGRES_USER=... \
-  SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/nest-vs-leyyo-nightly-job
+  SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/vs-nest-nightly-job
 ```
 
 It needs the container `ly-postgres` of the leyyo catalog and the `SQL_POSTGRES_*` keys; without

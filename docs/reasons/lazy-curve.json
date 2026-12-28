@@ -1,0 +1,111 @@
+{
+  "lazy-curve-first-calls-eager": {
+    "kind": "same",
+    "why": "In the eager rows the providers and the area packages are loaded before the calls on both sides, so a first call is the area's own npm package at work, the same code on both. The older gap (61 against 38 ms) was the calls starting before Leyyo's warm-up had ended, and the first `Intl.DateTimeFormat` of the process (about 10 ms of Node.js), which the warm-up now pays.",
+    "dominatedBy": "node",
+    "verdict": "equal",
+    "source": "workspaces/lazy-curve/README.md, Measured again alone (2026-12-27)"
+  },
+  "lazy-curve-start": {
+    "kind": "design",
+    "why": "Leyyo loads fewer modules at start (1,952 against 2,582 eager; 149 against 866 on the lazy rows) and builds a singleton at its first use, where NestJS builds every provider before it listens. Beyond the spread on five of eleven pairs; the six others are equal through one slow Leyyo run each.",
+    "verdict": "leyyo",
+    "source": "workspaces/lazy-curve/README.md, What the numbers say; workspaces/lazy-curve/README.md, Measured again alone (2026-12-27)"
+  },
+  "lazy-curve-payouts-first-run": {
+    "kind": "chosen",
+    "why": "NestJS builds every provider at bootstrap, so the first run finds the service and its Stripe client ready. Leyyo builds a singleton at its first use: the first payouts run builds them, once per process, and also writes its run record.",
+    "buys": "About 50 ms off every start; the four first runs add up to about 7 ms, once per process. A job has no request waiting on it.",
+    "protects": "Every run of a job is kept as a run record by `@leyyo/scheduler` (here in its memory store); `@nestjs/schedule` keeps no run records, so nothing tells later that a run happened, failed or was missed.",
+    "decision": "workspaces/lazy-curve/README.md, Left as it is, on purpose",
+    "sameWork": "the start of the same row: 282 vs 328 ms",
+    "sameWorkAhead": "leyyo",
+    "verdict": "none",
+    "verdictWhy": "The 1.7 ms are work moved from the start to the first run, and the start of the same row is 46 ms shorter; nobody waits on a job's first run.",
+    "source": "workspaces/lazy-curve/README.md, Left as it is, on purpose; workspaces/lazy-curve/README.md, What the numbers say"
+  },
+  "lazy-curve-daily-report-eager": {
+    "kind": "more-work",
+    "why": "The run is mostly pdfkit making the report, the same on both sides. In the same time Leyyo's run also builds its service at first use and writes a run record.",
+    "dominatedBy": "node",
+    "buys": "A record of every run of a job.",
+    "protects": "Every run of a job is kept as a run record by `@leyyo/scheduler` (here in its memory store); `@nestjs/schedule` keeps no run records, so nothing tells later that a run happened, failed or was missed.",
+    "verdict": "equal",
+    "source": "workspaces/lazy-curve/README.md, Measured again alone (2026-12-27); workspaces/lazy-curve/README.md, Not measured, The run records of the memory store"
+  },
+  "lazy-curve-first-runs-workers": {
+    "kind": "chosen",
+    "why": "These three jobs run on the main thread. Leyyo's first run of a job builds the singletons it uses and writes a run record; NestJS built its providers at bootstrap and keeps no record. Payouts and daily-report overlap. The reminders gap here (4.8 ms, with a wide Leyyo range of 15.3 to 22.9 ms) is larger than the 1.5 to 3 ms the decision names for the lazy rows, and the sources do not say what the rest is.",
+    "buys": "About 50 ms off every start (145 against 199 ms on the lazy rows) for a few milliseconds once per process.",
+    "protects": "Every run of a job is kept as a run record by `@leyyo/scheduler` (here in its memory store); `@nestjs/schedule` keeps no run records, so nothing tells later that a run happened, failed or was missed.",
+    "decision": "workspaces/lazy-curve/README.md, Left as it is, on purpose",
+    "verdict": "none",
+    "verdictWhy": "The first run pays once what the start no longer pays on every start; the part of the reminders gap beyond the decision's 1.5 to 3 ms is unexplained and should be measured again.",
+    "source": "workspaces/lazy-curve/README.md, Left as it is, on purpose; workspaces/lazy-curve/README.md, Measured again alone (2026-12-27)"
+  },
+  "lazy-curve-first-reminders": {
+    "kind": "chosen",
+    "why": "The ranges overlap. Leyyo's median is higher because the first run builds its singletons and writes its run record; NestJS built its providers before it listened.",
+    "buys": "A shorter start (145 against 199 ms on the lazy rows).",
+    "protects": "Every run of a job is kept as a run record by `@leyyo/scheduler` (here in its memory store); `@nestjs/schedule` keeps no run records, so nothing tells later that a run happened, failed or was missed.",
+    "decision": "workspaces/lazy-curve/README.md, Left as it is, on purpose",
+    "verdict": "equal",
+    "source": "workspaces/lazy-curve/README.md, Left as it is, on purpose"
+  },
+  "lazy-curve-rss-day": {
+    "kind": "same",
+    "why": "RSS follows the pages the process touched (the loaded packages, V8's heap, the allocator), on both frameworks alike; heap and module counts, not RSS, show the frameworks' own share. The ranges overlap; on 2026-12-12 this pair read 166 against 150 MB, NestJS lower.",
+    "dominatedBy": "node",
+    "verdict": "equal",
+    "source": "workspaces/lazy-curve/README.md, Measured again alone (2026-12-27); workspaces/lazy-curve/README.md, What the numbers say"
+  },
+  "lazy-curve-rss-week-workers": {
+    "kind": "same",
+    "why": "RSS follows the pages the process touched (the loaded packages, V8's heap, the allocator), on both frameworks alike; heap and module counts, not RSS, show the frameworks' own share. The ranges overlap; on 2026-12-12 these pairs read 258 against 240 and 242 MB, NestJS lower.",
+    "dominatedBy": "node",
+    "verdict": "equal",
+    "source": "workspaces/lazy-curve/README.md, Measured again alone (2026-12-27); workspaces/lazy-curve/README.md, What the numbers say"
+  },
+  "lazy-curve-rss-week-eager": {
+    "kind": "design",
+    "why": "With everything loaded Leyyo holds about a quarter fewer modules (the size of the framework under the areas), and the eager row's RSS after a week is lower beyond the spread. On the other pairs RSS is equal.",
+    "verdict": "leyyo",
+    "source": "workspaces/lazy-curve/README.md, What the numbers say; workspaces/lazy-curve/README.md, Measured again alone (2026-12-27)"
+  },
+  "lazy-curve-start-and-calls-eager": {
+    "kind": "design",
+    "why": "The same start as lazy-curve-start (fewer modules, singletons made at first use and by the warm-up) plus first calls that are equal.",
+    "verdict": "leyyo",
+    "source": "workspaces/lazy-curve/README.md, Measured again alone (2026-12-27)"
+  },
+  "lazy-curve-twenty-first-calls-lazy": {
+    "kind": "same",
+    "why": "On the lazy rows each first call imports the area's npm package, the same files on both sides, and that import is most of the time. Leyyo's median is higher, inside the ranges.",
+    "dominatedBy": "node",
+    "verdict": "equal",
+    "source": "workspaces/lazy-curve/README.md, What the numbers say"
+  },
+  "lazy-curve-weekly-call": {
+    "kind": "same",
+    "why": "The call is exceljs writing a file in memory, the same package on both sides.",
+    "dominatedBy": "node",
+    "verdict": "equal",
+    "source": "workspaces/lazy-curve/README.md, Like with like"
+  },
+  "lazy-curve-heavy-calls": {
+    "kind": "same",
+    "why": "The heavy calls are exceljs and pdfkit, and starting a worker thread of Node.js where they run in one; the framework's part is inside the spread. Leyyo's worker also builds a container of its own and carries the context of the call, the config and errors across; the NestJS workers make the service with `new`.",
+    "dominatedBy": "node",
+    "verdict": "equal",
+    "source": "workspaces/lazy-curve/README.md, The heavy calls; The code of the lazy jobs"
+  },
+  "lazy-curve-job-runs": {
+    "kind": "chosen",
+    "why": "A first run imports the job's package (the same on both sides) and, on Leyyo, builds its singletons and writes its run record. NestJS's medians are 1.5 to 3 ms lower, inside the ranges.",
+    "buys": "A shorter start (145 against 199 ms).",
+    "protects": "Every run of a job is kept as a run record by `@leyyo/scheduler` (here in its memory store); `@nestjs/schedule` keeps no run records, so nothing tells later that a run happened, failed or was missed.",
+    "decision": "workspaces/lazy-curve/README.md, Left as it is, on purpose",
+    "verdict": "equal",
+    "source": "workspaces/lazy-curve/README.md, Left as it is, on purpose"
+  }
+}

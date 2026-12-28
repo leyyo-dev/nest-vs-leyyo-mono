@@ -45,13 +45,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-logs
+# @leyyo/vs-nest-logs
 
 Log fields in Elasticsearch and Kibana, NestJS next to Leyyo: the scenarios of the topic.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-logs
-LOGS_KEEP=true npm test -w @leyyo/nest-vs-leyyo-logs   # leaves the indices and the data views
+npm test -w @leyyo/vs-nest-logs
+LOGS_KEEP=true npm test -w @leyyo/vs-nest-logs   # leaves the indices and the data views
 ```
 
 It needs `ly-elasticsearch` (`SEARCH_ELASTIC_NODES`), `ly-kibana` (`KIBANA_URL`) and

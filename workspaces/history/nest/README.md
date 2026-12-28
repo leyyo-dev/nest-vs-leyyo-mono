@@ -54,13 +54,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-history-nest
+# @leyyo/vs-nest-history-nest
 
 The history of a record: the NestJS applications of the topic: NestJS 12 on Express with `@nestjs/typeorm` on PostgreSQL, one entry point per row.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-history-nest
-npm start -w @leyyo/nest-vs-leyyo-history-nest   # dist/main.js; PORT
+npm run build -w @leyyo/vs-nest-history-nest
+npm start -w @leyyo/vs-nest-history-nest   # dist/main.js; PORT
 node dist/subscriber.main.js                     # in this folder: any other row
 ```
 

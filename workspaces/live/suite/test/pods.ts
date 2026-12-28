@@ -1,4 +1,4 @@
-import type { ShopApp, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp, ShopReply } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import type { HookServer } from './hook-server.ts';
 import type { TextServer } from './text-server.ts';

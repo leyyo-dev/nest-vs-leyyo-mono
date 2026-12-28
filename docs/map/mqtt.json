@@ -1,0 +1,2041 @@
+{
+  "area": "MQTT",
+  "summary": "MQTT for devices and services: named client connections on MQTT.js and AWS IoT, subscriber and publisher classes, acknowledgement after the handler, time limits, health, metrics and tracing. It also holds a broker inside the process, on one pod or clustered on Redis, and the shared driver tests.",
+  "features": [
+    {
+      "group": "Connections",
+      "feature": "An application has several MQTT connections, each with a name, and code finds one by its name",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttJs.named('devices')`, `mqtts.get('devices')`; `main` without a name (`MQTT_DEFAULT_NAME`)",
+      "nest": "exists",
+      "nestNote": "`ClientsModule.register([{ name, transport: Transport.MQTT }])` and `@Inject(name)`",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections",
+      "feature": "A connection reads its settings from environment keys that carry its name, with no code per key",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(MQTT_JS_CONFIG)` reads `MQTT_JS_DEVICES_URL`, `MQTT_JS_DEVICES_PREFIX`, ...",
+      "nest": "partial",
+      "nestNote": "`ClientsModule.registerAsync({ useFactory })`: the team reads each key itself, e.g. with `@nestjs/config`",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections",
+      "feature": "The settings of a connection are read and checked when the application starts, also for a connection that opens later, so a wrong config stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "checked at bootstrap, never at `.attach()` (mqtt-t200)",
+      "nest": "absent",
+      "nestNote": "the options are a plain object handed to the `mqtt` library; nothing checks them (@nestjs/microservices 12.7.6, `MqttOptions`)",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections",
+      "feature": "The options of the client library itself can be given next to the framework's options",
+      "leyyo": "exists",
+      "leyyoNote": "`.native(...)`; Leyyo's own options win over them, with a warning",
+      "nest": "exists",
+      "nestNote": "`options` of `MqttOptions` extends the client options of MQTT.js (`MqttClientOptions`)",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections",
+      "feature": "A config reference that the driver cannot read is a developer error that names the connection and the two config classes",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "no config classes for transports",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections",
+      "feature": "A subscriber or publisher names its connection by name, by a DI token or by the connection object, and a wrong reference stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`{ mqtt }` of `@MqttSubscriber` and `@MqttPublisher`, `mqtts.of(ref, container)`; `leyyo.mqtt.not-found`, `leyyo.mqtt.not-a-connection`",
+      "nest": "partial",
+      "nestNote": "a client is injected by its token, and a missing token fails the start; handlers belong to the one MQTT server of the application, not to a named connection",
+      "source": "mqtt-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Connections",
+      "feature": "Two connections may not take the same name, and a name must be kebab-case",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.duplicate-name`, `leyyo.mqtt.invalid-name`",
+      "nest": "unknown",
+      "source": "mqtt-mono/workspaces/base/src/setup.ts"
+    },
+    {
+      "group": "Connections",
+      "feature": "A first topic segment per connection is added on the wire only, so several environments share one server and handlers never see it",
+      "leyyo": "exists",
+      "leyyoNote": "`prefix` (`MQTT_JS_PREFIX`); kebab-case, else `leyyo.mqtt.invalid-prefix`",
+      "nest": "absent",
+      "nestNote": "topics are the strings in the decorators and in `emit`",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Connections",
+      "feature": "The live client of the library is at hand for what the framework does not offer",
+      "leyyo": "exists",
+      "leyyoNote": "`native`; it throws `leyyo.mqtt.not-open` while the connection is not open",
+      "nest": "exists",
+      "nestNote": "`unwrap()` of `ClientMqtt` and `ServerMqtt`",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Connections",
+      "feature": "The client library is re-exported from a side entry, so an application never installs it and importing the driver does not load it",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/mqtt-js/sdk`, `@leyyo/mqtt-aws/sdk`",
+      "nest": "absent",
+      "nestNote": "the application installs `mqtt` itself; it is not installed with @nestjs/microservices 12.7.6",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection that only publishes opens on its first publish, so a pod that never publishes holds no connection to the server",
+      "leyyo": "exists",
+      "leyyoNote": "the default for a connection without subscribers",
+      "nest": "exists",
+      "nestNote": "`ClientMqtt` connects on its first `emit` or `send` (client-proxy.js)",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Concurrent first calls on a closed connection share one open",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`connectionPromise` of `ClientMqtt`",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection that a subscriber uses opens when the application starts",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttHost` marks each subscriber an inbound user of its connection",
+      "nest": "exists",
+      "nestNote": "the MQTT server connects in `listen()`",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A publishing connection can be told to open at start, per connection or for the whole process by one environment key",
+      "leyyo": "exists",
+      "leyyoNote": "`eager: true`, `MQTT_{DRIVER}_EAGER`, `MQTT_EAGER` (wins)",
+      "nest": "partial",
+      "nestNote": "the team calls `client.connect()` in a bootstrap hook; no option or key",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The client library is loaded only when a connection opens, so a process that never connects never loads it",
+      "leyyo": "exists",
+      "leyyoNote": "MQTT.js and aws-crt (with its native part) load at the open (mqtt-t202, mqtt-t203)",
+      "nest": "exists",
+      "nestNote": "`ServerMqtt.createMqttClient` and `ClientMqtt.connect` import `mqtt` when they connect (@nestjs/microservices 12.7.6; the use-cases text says at creation, the installed code loads at connect)",
+      "source": "mqtt-mono/docs/use-cases.md, The MQTT library loads only when a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Subscribers subscribe only after every check of the start has passed, so a start that fails never takes a message",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnServe` of `MqttHost`",
+      "nest": "partial",
+      "nestNote": "the team orders `startAllMicroservices()` and `listen()` in `main.ts`; `deferInitialization` of the hybrid options exists",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Handlers are registered on the connection before it opens, so messages a server queued for a persistent session find their handler at once",
+      "leyyo": "exists",
+      "leyyoNote": "also for a filter whose SUBSCRIBE has not gone out yet (mqtt-t230, mqtt-t233)",
+      "nest": "exists",
+      "nestNote": "`ServerMqtt.start` binds the message listener right after the client is made; a topic is matched against all handler patterns",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection that keeps a persistent session for subscribers opens only at serve time, because its server sends the queue at once",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "one `listen()`; no split between open and serve",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "An open can be given up with an abort signal: it fails at once, the next call opens anew, and a client that opens late is closed",
+      "leyyo": "exists",
+      "leyyoNote": "`connect(signal?)`, the shared first open uses `CONNECTIONS_OPEN_TIMEOUT_MS` (mqtt-t388, mqtt-t389)",
+      "nest": "partial",
+      "nestNote": "a `close()` during a connect drops the late client (`discardClient`); `connect()` takes no signal and no time limit of its own",
+      "source": "mqtt-mono/workspaces/base/README.md, An open that is given up"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A required connection whose first open on a call fails gives that call the error, and the next call tries again",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "a failed `connect()` errors the observable of that `emit`; the next call connects again",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection attached late, inside a bootstrap hook or while the application runs, joins the lifecycle: config read, health check, subscribers, close at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttHost.connectLate` at `ready` and `verify` (mqtt-t336 to mqtt-t345)",
+      "nest": "partial",
+      "nestNote": "`connectMicroservice()` can be called later and started by hand; a client registered late is connected by hand (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A late connection that fails during the start stops the start with its own error; after the start the failure is logged and the next call fails with it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A driver declares whether it only publishes, and a subscriber on a publish-only driver stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`static direction`; `leyyo.core.connections.inbound-on-outbound`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection can be scoped to one request for runtimes that forbid reusing a socket, and an unsupported scope is refused instead of ignored",
+      "leyyo": "partial",
+      "leyyoNote": "the option and its checks exist (`connectionScope`, `leyyo.mqtt.unsupported-scope`, `leyyo.mqtt.eager-request`, `leyyo.mqtt.request-inbound`); every driver runs `process` only today",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "In a one-off task run the publishers work but no subscriber subscribes",
+      "leyyo": "exists",
+      "leyyoNote": "`tasks.isTask` of `@leyyo/core`; the embedded broker still listens",
+      "nest": "unknown",
+      "source": "mqtt-mono/workspaces/base/README.md, In a task"
+    },
+    {
+      "group": "Web pods and worker pods from one image",
+      "feature": "One environment key holds the subscribers of a pod back, so web pods only publish and worker pods subscribe from the same image",
+      "leyyo": "exists",
+      "leyyoNote": "`listeners: false`, `MQTT_{DRIVER}_LISTENERS`, `MQTT_LISTENERS=off` (wins)",
+      "nest": "partial",
+      "nestNote": "the team decides in `main.ts` whether to call `connectMicroservice`, from a variable it reads itself (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Web pods and worker pods from one image",
+      "feature": "Held-back subscribers are listed and can be started later from code, per connection or all at once",
+      "leyyo": "exists",
+      "leyyoNote": "`mqttSubscribers.held()`, `mqttSubscribers.start()`",
+      "nest": "partial",
+      "nestNote": "`startAllMicroservices()` can be called later; nothing lists what waits",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Web pods and worker pods from one image",
+      "feature": "A held-back subscriber does not open its connection, is logged once and shows in the health check without failing it",
+      "leyyo": "exists",
+      "leyyoNote": "`{ held: ['AuditSubscriber'] }` (mqtt-t201)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Web pods and worker pods from one image",
+      "feature": "A persistent session together with held-back subscribers is refused at start, because the queued messages would be acknowledged without a handler",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.persistent-held-back` (mqtt-t241)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Topics and filters",
+      "feature": "A topic to publish to is checked before it is sent: no wildcard, no empty segment, no white space or NUL",
+      "leyyo": "exists",
+      "leyyoNote": "`mqttTopic.assertTopic`, `leyyo.mqtt.invalid-topic`",
+      "nest": "exists",
+      "nestNote": "`ClientMqtt.assertTopicName` refuses wildcards, U+0000 and control characters",
+      "source": "mqtt-mono/workspaces/base/src/topic.ts"
+    },
+    {
+      "group": "Topics and filters",
+      "feature": "A topic longer than MQTT can encode (65 535 bytes) is refused before it corrupts the packet stream",
+      "leyyo": "absent",
+      "leyyoNote": "the whole packet is checked against the server's limit, not the topic's own length",
+      "nest": "exists",
+      "nestNote": "`assertTopicLength`, `MaxMqttTopicLengthExceededException`",
+      "source": "@nestjs/microservices 12.7.6, client/client-mqtt.d.ts"
+    },
+    {
+      "group": "Topics and filters",
+      "feature": "An MQTT 5 property longer than MQTT can encode is refused before it is written",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`assertPropertyLengths` on publishes and replies",
+      "source": "@nestjs/microservices 12.7.6, server/server-mqtt.d.ts"
+    },
+    {
+      "group": "Topics and filters",
+      "feature": "A filter is checked when it is declared: `+` and `#` stand alone in a segment, `#` only at the end",
+      "leyyo": "exists",
+      "leyyoNote": "`mqttTopic.assertFilter`, `leyyo.mqtt.invalid-filter`; at start for decorated subscribers",
+      "nest": "partial",
+      "nestNote": "MQTT.js checks the filters it subscribes to when the server connects; nothing at declaration",
+      "source": "mqtt-mono/workspaces/base/src/topic.ts"
+    },
+    {
+      "group": "Topics and filters",
+      "feature": "Topics follow one naming rule: at least two segments, the first a kebab-case domain",
+      "leyyo": "exists",
+      "leyyoNote": "enforced by `assertTopic` and `assertFilter`",
+      "nest": "absent",
+      "nestNote": "any string is a topic",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Topics and filters",
+      "feature": "A filter never starts with a wildcard, so system topics (`$SYS/...`) are not delivered to a handler by accident",
+      "leyyo": "exists",
+      "leyyoNote": "the first segment must be a kebab-case domain",
+      "nest": "exists",
+      "nestNote": "`matchMqttPattern` keeps `$` topics from leading wildcards",
+      "source": "mqtt-mono/workspaces/base/src/topic.ts"
+    },
+    {
+      "group": "Topics and filters",
+      "feature": "Code can ask whether a topic matches a filter",
+      "leyyo": "exists",
+      "leyyoNote": "`mqttTopic.matches(filter, topic)`",
+      "nest": "exists",
+      "nestNote": "`ServerMqtt.matchMqttPattern(pattern, topic)`",
+      "source": "mqtt-mono/workspaces/base/src/topic.ts"
+    },
+    {
+      "group": "Topics and filters",
+      "feature": "Topic wildcards for one segment and for the rest of the topic are supported in subscribers",
+      "leyyo": "exists",
+      "leyyoNote": "`+` and `#` in `@OnTopic` and `subscribe`",
+      "nest": "exists",
+      "nestNote": "`@EventPattern('devices/+/telemetry')`",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Topics and filters",
+      "feature": "The same filter subscribed twice on one connection is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.duplicate-filter` (mqtt-t66)",
+      "nest": "unknown",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Topics and filters",
+      "feature": "A publisher's topic is a template with named parameters, filled per call and checked",
+      "leyyo": "exists",
+      "leyyoNote": "`@PublishTopic('devices/{deviceId}/commands')`, `mqttTopic.fill`; `leyyo.mqtt.missing-param`",
+      "nest": "absent",
+      "nestNote": "`emit(topic, data)` takes a finished string (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, Topic templates for publishers"
+    },
+    {
+      "group": "Topics and filters",
+      "feature": "A template parameter that is not exactly one segment is refused, so an id with a slash or a wildcard cannot change the topic",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.invalid-param`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/src/topic.ts"
+    },
+    {
+      "group": "Subscribers",
+      "feature": "A class declares its MQTT handlers with decorators, one method per filter",
+      "leyyo": "exists",
+      "leyyoNote": "`@MqttSubscriber`, `@OnTopic(filter, options)`",
+      "nest": "exists",
+      "nestNote": "`@Controller` with `@EventPattern(topic)`",
+      "source": "mqtt-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Subscribers",
+      "feature": "One handler method takes several filters",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnTopic(['devices/+/status', 'gateways/+/status'])`",
+      "nest": "partial",
+      "nestNote": "one pattern per decorator; the decorator is repeated on the method",
+      "source": "mqtt-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Subscribers",
+      "feature": "A subscription can be made in code, without a class, and stopped by its handle",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt.subscribe({ filters, handler })`, `subscription.stop()`",
+      "nest": "partial",
+      "nestNote": "`unwrap()` gives the MQTT.js client to subscribe by hand; no API of the transport",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Subscribers",
+      "feature": "The payload of a message is validated against a DTO before the handler runs",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(TelemetryDto)`; a failure counts as `failed`",
+      "nest": "exists",
+      "nestNote": "`ValidationPipe` on `@Payload()`; in a hybrid application the global pipes apply only with `inheritAppConfig` (vs-nest-mono/workspaces/messaging/README.md, A22)",
+      "source": "mqtt-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Subscribers",
+      "feature": "The handler reads the topic, the matched filter, headers, QoS and the retained and duplicate flags of its message",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.get(MQTT_MESSAGE)`, `MqttMessage`",
+      "nest": "exists",
+      "nestNote": "`@Ctx() MqttContext`: `getTopic()`, `getPacket()`, `getMetadata()`",
+      "source": "mqtt-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Subscribers",
+      "feature": "The handler can read the raw MQTT packet as the library received it",
+      "leyyo": "absent",
+      "leyyoNote": "`MqttMessage` carries the decoded fields only",
+      "nest": "exists",
+      "nestNote": "`MqttContext.getPacket()`",
+      "source": "@nestjs/microservices 12.7.6, ctx-host/mqtt.context.d.ts"
+    },
+    {
+      "group": "Subscribers",
+      "feature": "The QoS of a subscription is set per handler",
+      "leyyo": "exists",
+      "leyyoNote": "`qos` of `@OnTopic`; 1 by default",
+      "nest": "exists",
+      "nestNote": "`extras.qos` of `@EventPattern`; else `subscribeOptions.qos` of the server",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Subscribers",
+      "feature": "A message that matches the filters of two subscribers reaches both",
+      "leyyo": "exists",
+      "leyyoNote": "on MQTT 5 by subscription identifiers, once each; on 3.1.1 every matching subscription",
+      "nest": "partial",
+      "nestNote": "one handler per message: an exact pattern, else the first filter that matches (`getHandlerByPattern`)",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Subscribers",
+      "feature": "Guards, interceptors, pipes and exception filters bind to MQTT handlers as they do to HTTP routes",
+      "leyyo": "partial",
+      "leyyoNote": "checked in this repository only: `@Input` and the handler context; the other handler hooks belong to `@leyyo/core` and were not checked here",
+      "nest": "exists",
+      "nestNote": "enhancers run in the RPC context; `RpcException`, `@UseGuards`, `@UseInterceptors`, `@UseFilters`",
+      "source": "@nestjs/microservices 12.7.6"
+    },
+    {
+      "group": "Subscribers",
+      "feature": "A reason can be written next to a subscriber and travels to the inventory of endpoints",
+      "leyyo": "exists",
+      "leyyoNote": "`reason` of `@OnTopic` and `subscribe`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Acknowledgement and delivery",
+      "feature": "A QoS 1 or 2 message is acknowledged only after its handler ran, so a crash before the work means the server sends it again",
+      "leyyo": "exists",
+      "leyyoNote": "on MQTT.js and aws-crt alike (mqtt-t155, mqtt-t193)",
+      "nest": "absent",
+      "nestNote": "MQTT.js acknowledges when it hands the message out; the transport does not wait for the async handler (use-cases, 'In NestJS'; `getMessageHandler` returns without a callback to the library)",
+      "source": "mqtt-mono/docs/use-cases.md, Acknowledged once the handler ran"
+    },
+    {
+      "group": "Acknowledgement and delivery",
+      "feature": "A message whose handler failed is logged and acknowledged, so one bad message never blocks the session",
+      "leyyo": "exists",
+      "leyyoNote": "MQTT has no negative acknowledgement; work that needs retries goes through `@leyyo/broker`",
+      "nest": "partial",
+      "nestNote": "acknowledged before the handler; the failure is logged by Nest",
+      "source": "mqtt-mono/docs/use-cases.md, Acknowledged once the handler ran"
+    },
+    {
+      "group": "Acknowledgement and delivery",
+      "feature": "Messages of one subscription are handled one after the other, in the order they came",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "handlers of events run without being awaited by the library, so they overlap",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Acknowledgement and delivery",
+      "feature": "A message that arrives while the connection closes is not acknowledged, so the server sends it to the next session",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Acknowledgement and delivery",
+      "feature": "QoS 0, 1 and 2 are supported for publishing and subscribing",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttQos`; AWS IoT refuses QoS 2",
+      "nest": "exists",
+      "nestNote": "`QoS = 0 | 1 | 2`",
+      "source": "mqtt-mono/docs/use-cases.md, At parity with NestJS"
+    },
+    {
+      "group": "Acknowledgement and delivery",
+      "feature": "Publishes are QoS 1 by default, so a message is not lost silently by default",
+      "leyyo": "exists",
+      "leyyoNote": "`qos` 1 by default on publish and subscribe",
+      "nest": "absent",
+      "nestNote": "MQTT.js defaults to QoS 0 unless the record or `subscribeOptions` says otherwise",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Acknowledgement and delivery",
+      "feature": "A message with an empty payload, which clears a retained message, never reaches a handler",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t118, mqtt-t119)",
+      "nest": "unknown",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Acknowledgement and delivery",
+      "feature": "A payload that cannot be read in its format is dropped, logged and counted before the handler",
+      "leyyo": "exists",
+      "leyyoNote": "result `invalid`; `leyyo.mqtt.invalid-data`",
+      "nest": "partial",
+      "nestNote": "a payload that is no JSON is passed on as a string (`parseMessage`); nothing is counted",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Acknowledgement and delivery",
+      "feature": "A handler may publish, subscribe and unsubscribe on its own connection without a deadlock",
+      "leyyo": "exists",
+      "leyyoNote": "the call resolves once MQTT.js took it; a later refusal is logged (mqtt-t63)",
+      "nest": "unknown",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Acknowledgement and delivery",
+      "feature": "Handlers must be idempotent, and the documentation names the cases of a second delivery",
+      "leyyo": "exists",
+      "leyyoNote": "`limits.md`: a stale subscription identifier, at-least-once (mqtt-t239, mqtt-t240)",
+      "nest": "unknown",
+      "source": "mqtt-mono/workspaces/base/limits.md"
+    },
+    {
+      "group": "Time limits and back-pressure",
+      "feature": "Every handler has a time limit; past it its abort signal fires, the message counts as failed and the next one is handled",
+      "leyyo": "exists",
+      "leyyoNote": "`handlerTimeoutMs` (60 000 by default), per connection or per subscriber; `HandlerTimeoutError`",
+      "nest": "absent",
+      "nestNote": "handlers have no time limit or abort signal (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, A time limit for every handler, and a bounded backlog"
+    },
+    {
+      "group": "Time limits and back-pressure",
+      "feature": "After a timeout the subscriber waits a short grace for the handler to end before it takes the next message",
+      "leyyo": "exists",
+      "leyyoNote": "`handlerGraceMs`: 5 % of the timeout, at least 1 s",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Time limits and back-pressure",
+      "feature": "A handler receives an abort signal that fires on its timeout, on a stop of its subscription and on a close of the connection",
+      "leyyo": "exists",
+      "leyyoNote": "the second argument of `handler`; `MqttUnavailableError` with `op: 'stop'`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Time limits and back-pressure",
+      "feature": "Outgoing calls a handler makes are cut when its time limit is over, but never by a deploy, so a payment in flight is not cut",
+      "leyyo": "exists",
+      "leyyoNote": "`callSignal`, `ctx.signal` (mqtt-t402 to mqtt-t408)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Time limits and back-pressure",
+      "feature": "A subscriber holds a bounded number of messages; past it a message is dropped, acknowledged and counted, so a flood never grows the memory without end",
+      "leyyo": "exists",
+      "leyyoNote": "`maxPending` (1000 by default), result `dropped` (mqtt-t125)",
+      "nest": "absent",
+      "nestNote": "nothing bounds the backlog (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, A time limit for every handler, and a bounded backlog"
+    },
+    {
+      "group": "Time limits and back-pressure",
+      "feature": "Every call of a connection has a ceiling: connecting, a publish, a subscribe, the health check and the close",
+      "leyyo": "exists",
+      "leyyoNote": "`callTimeoutMs` (120 000 by default, 0 turns it off); `MqttTimeoutError` (504) leaves the connection up",
+      "nest": "partial",
+      "nestNote": "`connectTimeout` of MQTT.js bounds the connect; a publish or a `send` has no limit unless the team adds rxjs `timeout`",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Time limits and back-pressure",
+      "feature": "A subscription the server accepts after its subscribe call timed out is unsubscribed again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Time limits and back-pressure",
+      "feature": "A received message larger than a limit is skipped and logged instead of decoded, so a huge payload cannot exhaust the heap",
+      "leyyo": "partial",
+      "leyyoNote": "the embedded broker limits a packet (`maxPacketBytes`, 1 MiB); a client connection has no limit of its own for what it receives",
+      "nest": "exists",
+      "nestNote": "`maxMessageSize` (16 MiB by default), `MaxPacketLengthExceededException`",
+      "source": "@nestjs/microservices 12.7.6, MqttOptions"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A class declares its outgoing messages with decorators, with the topic, QoS and DTO next to the method",
+      "leyyo": "exists",
+      "leyyoNote": "`@MqttPublisher`, `@PublishTopic`, `publishedTopic(data, options)`",
+      "nest": "partial",
+      "nestNote": "a service wraps `ClientProxy.emit` by hand",
+      "source": "mqtt-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Publishing",
+      "feature": "The data of a publish is validated against a DTO before it is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(CommandDto)` on a `@PublishTopic` method",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Subscribers and publishers"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A message can be published in code on a connection, awaited until the server took it",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt.publish(topic, { data, qos })`",
+      "nest": "exists",
+      "nestNote": "`client.emit(topic, data)`; the observable completes once MQTT.js sent it",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Publishing",
+      "feature": "QoS and the retain flag are set per message",
+      "leyyo": "exists",
+      "leyyoNote": "`qos`, `retain` of `MqttPublishInput` and `@PublishTopic`",
+      "nest": "exists",
+      "nestNote": "`MqttRecordBuilder.setQoS`, `setRetain`",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A retained message can be removed with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`clearRetained(topic)`; a filter is refused",
+      "nest": "partial",
+      "nestNote": "an empty retained message is emitted by hand",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A method on a publisher class that carries no topic, or a class that is no publisher, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.no-publish-topic`, `leyyo.mqtt.not-a-publisher`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/src/publisher.ts"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A message over the server's packet limit fails before it is sent, with the whole packet measured as the server counts it",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttMessageTooLargeError` (413), `publishBytesOf`; the limit an MQTT 5 server announces or `maxPacketBytes` (mqtt-t385, mqtt-t393)",
+      "nest": "partial",
+      "nestNote": "the topic and property lengths are checked; the packet size against the server's limit is not",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Publishing",
+      "feature": "The duplicate flag of a publish can be set by hand",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`MqttRecordBuilder.setDup`",
+      "source": "@nestjs/microservices 12.7.6, record-builders/mqtt.record-builder.d.ts"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A request is sent over MQTT and its reply awaited (request-response on a reply topic)",
+      "leyyo": "absent",
+      "leyyoNote": "MQTT is events only here; a reply is a second message the application designs",
+      "nest": "exists",
+      "nestNote": "`@MessagePattern` and `client.send()`; replies on `<topic>/reply`, streamed replies, a 'no handler' error reply",
+      "source": "@nestjs/microservices 12.7.6, server/server-mqtt.d.ts"
+    },
+    {
+      "group": "Payload formats",
+      "feature": "Payloads are JSON by default, written and parsed by the framework",
+      "leyyo": "exists",
+      "leyyoNote": "`format: 'json'`",
+      "nest": "exists",
+      "nestNote": "the default serializer and `JSON.parse` in `parseMessage`",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Payload formats",
+      "feature": "Plain text payloads are read and written, for devices with formats of their own",
+      "leyyo": "exists",
+      "leyyoNote": "`format: 'text'`",
+      "nest": "partial",
+      "nestNote": "a payload that is no JSON arrives as a string; publishing a raw string needs a serializer of the team's",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Payload formats",
+      "feature": "Binary payloads are read and written as bytes",
+      "leyyo": "exists",
+      "leyyoNote": "`format: 'binary'`; a handler gets a `Buffer`",
+      "nest": "partial",
+      "nestNote": "the server turns every payload into a string (`buffer.toString()`); bytes need the raw packet from `getPacket()`",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Payload formats",
+      "feature": "A serializer and a deserializer of the application's own can replace the built-in ones",
+      "leyyo": "partial",
+      "leyyoNote": "three formats and CloudEvents; no plug-in serializer",
+      "nest": "exists",
+      "nestNote": "`serializer`, `deserializer` of `MqttOptions`",
+      "source": "@nestjs/microservices 12.7.6, MqttOptions"
+    },
+    {
+      "group": "Payload formats",
+      "feature": "On MQTT 5 the content type of the payload's format is written with each message",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "`properties.contentType` per record, by hand",
+      "source": "mqtt-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "MQTT 5 properties, headers and versions",
+      "feature": "The correlation id of the publishing call travels with every message and the handler's log lines carry it",
+      "leyyo": "exists",
+      "leyyoNote": "the `correlation-id` user property on MQTT 5; taken back only when well-formed",
+      "nest": "partial",
+      "nestNote": "the means exist (`setOnDispatchHook`, `MqttRecordBuilder`, `MqttContext.getMetadata()`); filling and reading it back is the team's code (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, Correlation id and data version as MQTT 5 user properties"
+    },
+    {
+      "group": "MQTT 5 properties, headers and versions",
+      "feature": "A schema version travels with every message, outside the topic name, so old and new pods run side by side",
+      "leyyo": "exists",
+      "leyyoNote": "`dataVersion` of a publish, `data-version` user property; 1 by default",
+      "nest": "absent",
+      "nestNote": "a user property set and read by hand",
+      "source": "mqtt-mono/docs/use-cases.md, Correlation id and data version as MQTT 5 user properties"
+    },
+    {
+      "group": "MQTT 5 properties, headers and versions",
+      "feature": "A received version that is not a positive integer drops the message before the handler",
+      "leyyo": "exists",
+      "leyyoNote": "counted `invalid`; `leyyo.mqtt.invalid-data-version` for a publish",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "MQTT 5 properties, headers and versions",
+      "feature": "Own headers are sent with a message as MQTT 5 user properties and read by the handler",
+      "leyyo": "exists",
+      "leyyoNote": "`headers` of `MqttPublishInput` and `PublishTopicOptions`; `message.headers`",
+      "nest": "exists",
+      "nestNote": "`MqttRecordBuilder.setProperties({ userProperties })`, `getMetadata()`",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "MQTT 5 properties, headers and versions",
+      "feature": "Header names the framework writes itself cannot be set by hand",
+      "leyyo": "exists",
+      "leyyoNote": "`RESERVED_HEADERS`, `leyyo.mqtt.reserved-header`",
+      "nest": "absent",
+      "nestNote": "a record's property wins over packet metadata of the same name",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "MQTT 5 properties, headers and versions",
+      "feature": "On MQTT 3.1.1 own headers, a deadline and binary CloudEvents are refused at the publish instead of dropped silently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.no-properties`",
+      "nest": "partial",
+      "nestNote": "metadata is left off silently on MQTT 3 (`mergePacketOptions`)",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "MQTT 5 properties, headers and versions",
+      "feature": "Context fields marked for propagation (tenant, user) travel as W3C baggage with a message",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation` of `@leyyo/core`, the `baggage` user property",
+      "nest": "partial",
+      "nestNote": "`PacketMetadata` carries what a dispatch hook puts in; no baggage format, no context to restore",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "MQTT 5 properties, headers and versions",
+      "feature": "Fixed user properties are added to every publish of a connection by an option",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`userProperties` of `MqttOptions`",
+      "source": "@nestjs/microservices 12.7.6, MqttOptions"
+    },
+    {
+      "group": "MQTT 5 properties, headers and versions",
+      "feature": "MQTT 5 publish properties such as topic alias, response topic and correlation data can be set per message",
+      "leyyo": "partial",
+      "leyyoNote": "content type, message expiry (from the deadline) and user properties are written; topic alias, response topic and correlation data are not offered",
+      "nest": "exists",
+      "nestNote": "`MqttRecordOptions.properties`",
+      "source": "@nestjs/microservices 12.7.6, record-builders/mqtt.record-builder.d.ts"
+    },
+    {
+      "group": "MQTT 5 properties, headers and versions",
+      "feature": "Subscription options of MQTT 5 (no local, retain as published, retain handling) can be set",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`subscribeOptions: { nl, rap, rh }`, for the whole server",
+      "source": "@nestjs/microservices 12.7.6, MqttOptions"
+    },
+    {
+      "group": "MQTT 5 properties, headers and versions",
+      "feature": "MQTT 3.1.1 and MQTT 5 are both supported, chosen per connection",
+      "leyyo": "exists",
+      "leyyoNote": "`protocolVersion` of `MqttJs` (5 by default); `leyyo.mqtt.js.invalid-protocol-version`",
+      "nest": "exists",
+      "nestNote": "`protocolVersion` of the client options (4 by default)",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Messages from devices are not trusted",
+      "feature": "Context fields a device sends (a tenant, a user) enter the handler's context only from publishers marked as trusted",
+      "leyyo": "exists",
+      "leyyoNote": "`isBaggageTrusted`, else `PROPAGATION_TRUSTED_KINDS` (none for `mqtt` by default)",
+      "nest": "absent",
+      "nestNote": "every user property with one value is returned as metadata, whoever set it (packet.interface.d.ts)",
+      "source": "mqtt-mono/docs/use-cases.md, Messages from devices are not trusted"
+    },
+    {
+      "group": "Messages from devices are not trusted",
+      "feature": "A handler runs in a context of its own kind, so its writes follow the field rules of a call from outside the service",
+      "leyyo": "exists",
+      "leyyoNote": "kind `mqtt` inside an `event` context",
+      "nest": "absent",
+      "nestNote": "the transport treats every message the same (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, Messages from devices are not trusted"
+    },
+    {
+      "group": "Messages from devices are not trusted",
+      "feature": "The topic of a message, which may name a device, is marked as personal data and kept out of metrics, spans and reports",
+      "leyyo": "exists",
+      "leyyoNote": "`mqttCall.topic`; labels use the filter or the template (mqtt-t105)",
+      "nest": "absent",
+      "source": "mqtt-mono/docs/use-cases.md, Messages from devices are not trusted"
+    },
+    {
+      "group": "Messages from devices are not trusted",
+      "feature": "A deadline value written by a device that is no valid time is ignored and the message handled",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "A message with a deadline",
+      "feature": "A publish can carry a deadline, after which no subscriber runs its handler for it",
+      "leyyo": "exists",
+      "leyyoNote": "`deadline` of `MqttPublishInput` and `PublishTopicOptions`; result `expired` (mqtt-t291 to mqtt-t298)",
+      "nest": "absent",
+      "nestNote": "no deadline; the team writes a time into the payload and checks it in every handler (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, A message with a deadline"
+    },
+    {
+      "group": "A message with a deadline",
+      "feature": "The broker itself drops a message it still holds past the deadline, queued or retained",
+      "leyyo": "exists",
+      "leyyoNote": "the MQTT 5 Message Expiry Interval is set from the deadline (mqtt-t302 to mqtt-t305)",
+      "nest": "partial",
+      "nestNote": "`properties.messageExpiryInterval` per record, computed by hand",
+      "source": "mqtt-mono/docs/decisions.md, 2026-12-23: the Message Expiry Interval from the deadline"
+    },
+    {
+      "group": "A message with a deadline",
+      "feature": "A message in time gives its handler the time left, and the HTTP and gRPC calls it makes send that deadline on",
+      "leyyo": "exists",
+      "leyyoNote": "`callDeadline.remainingMs`, `callDeadline.signal`",
+      "nest": "absent",
+      "source": "mqtt-mono/docs/use-cases.md, A message with a deadline"
+    },
+    {
+      "group": "A message with a deadline",
+      "feature": "The deadline of a message is its own and never taken from the request that published it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/docs/use-cases.md, A message with a deadline"
+    },
+    {
+      "group": "CloudEvents",
+      "feature": "Messages can be written as CloudEvents 1.0 in binary mode, the attributes as MQTT 5 user properties",
+      "leyyo": "exists",
+      "leyyoNote": "`cloudEvents: 'binary'`, `MQTT_CLOUD_EVENTS`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, CloudEvents"
+    },
+    {
+      "group": "CloudEvents",
+      "feature": "Messages can be written as CloudEvents 1.0 in structured mode, the event as the payload",
+      "leyyo": "exists",
+      "leyyoNote": "`cloudEvents: 'structured'`; the only mode of MQTT 3.1.1",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, CloudEvents"
+    },
+    {
+      "group": "CloudEvents",
+      "feature": "A subscriber reads CloudEvents of both modes, also from devices and other producers, with the attributes among its headers",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, CloudEvents"
+    },
+    {
+      "group": "CloudEvents",
+      "feature": "One environment key sets the CloudEvents mode of every connection of the process",
+      "leyyo": "exists",
+      "leyyoNote": "`MQTT_CLOUD_EVENTS` of `MqttConfig`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, CloudEvents"
+    },
+    {
+      "group": "CloudEvents",
+      "feature": "The type of an event can be given per publish",
+      "leyyo": "exists",
+      "leyyoNote": "`type` of `MqttPublishInput`; else the template, else the topic",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, CloudEvents"
+    },
+    {
+      "group": "Retained messages, shared subscriptions and the last will",
+      "feature": "A retained message reaches every later subscriber",
+      "leyyo": "exists",
+      "leyyoNote": "`retain: true`; `message.isRetained` (mqtt-t65)",
+      "nest": "exists",
+      "nestNote": "`setRetain(true)`",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Retained messages, shared subscriptions and the last will",
+      "feature": "Several pods share the work of one filter: one member of a group gets each message",
+      "leyyo": "exists",
+      "leyyoNote": "`group` of `@OnTopic` and `subscribe`; `$share/<group>/...` on the wire; kebab-case, else `leyyo.mqtt.invalid-group`",
+      "nest": "exists",
+      "nestNote": "`@EventPattern('$share/group/topic')`; the prefix is cut off for matching (`removeHandlerKeySharedPrefix`)",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Retained messages, shared subscriptions and the last will",
+      "feature": "A last will is set for a connection",
+      "leyyo": "exists",
+      "leyyoNote": "`.native({ will })` of `MqttJs`; the client config of aws-crt",
+      "nest": "exists",
+      "nestNote": "`will` of the client options",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Sessions",
+      "feature": "A persistent session keeps its subscriptions and queue on the server while the service is away",
+      "leyyo": "exists",
+      "leyyoNote": "`clean: false` of `MqttJs`; a rejoining `sessionBehavior` of aws-crt",
+      "nest": "exists",
+      "nestNote": "`clean: false` of the client options",
+      "source": "mqtt-mono/docs/use-cases.md, Persistent sessions survive a deploy"
+    },
+    {
+      "group": "Sessions",
+      "feature": "A shutdown closes the connection without unsubscribing, so a deploy does not throw the queue of a persistent session away",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttHost` closes the connections first",
+      "nest": "partial",
+      "nestNote": "the default close ends the client without unsubscribing; `gracefulShutdown` unsubscribes first and so removes the subscriptions from the session (@nestjs/microservices 12.7.6, MqttOptions)",
+      "source": "mqtt-mono/docs/use-cases.md, Persistent sessions survive a deploy"
+    },
+    {
+      "group": "Sessions",
+      "feature": "On MQTT 5 a persistent session is sent with an expiry by default, so the server keeps it between two connections",
+      "leyyo": "exists",
+      "leyyoNote": "`sessionExpirySeconds` (`MQTT_JS_SESSION_EXPIRY_SECONDS`), one day by default",
+      "nest": "partial",
+      "nestNote": "`properties.sessionExpiryInterval`, by hand; without it MQTT 5 ends the session with the connection",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Sessions",
+      "feature": "Subscription identifiers are stable across deploys, so messages queued before a deploy still find their subscriber",
+      "leyyo": "exists",
+      "leyyoNote": "a hash of the subscriber's filters, the same in every process (mqtt-t238)",
+      "nest": "absent",
+      "nestNote": "no subscription identifiers; a message is matched by its topic",
+      "source": "mqtt-mono/docs/decisions.md, 2026-12-02: subscription identifiers come from the filters"
+    },
+    {
+      "group": "Sessions",
+      "feature": "A queued message whose identifier names no matching subscriber goes to every subscriber whose filter matches, never acknowledged unhandled",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t239, mqtt-t240)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Sessions",
+      "feature": "A message that arrives for a filter a deploy removed is warned about and counted instead of lost silently",
+      "leyyo": "exists",
+      "leyyoNote": "the warning at most once a minute; result `unmatched`, filter `(none)` (mqtt-t390)",
+      "nest": "partial",
+      "nestNote": "an event without a handler is logged as an error per message (`NO_EVENT_HANDLER`); nothing is counted",
+      "source": "mqtt-mono/workspaces/base/README.md, A filter a deploy removed"
+    },
+    {
+      "group": "Sessions",
+      "feature": "Filters of an earlier deploy can be named, and the connection unsubscribes them from the persistent session each time it opens",
+      "leyyo": "exists",
+      "leyyoNote": "`retiredFilters` (`MQTT_JS_RETIRED_FILTERS`) (mqtt-t391)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, A filter a deploy removed"
+    },
+    {
+      "group": "Reconnects",
+      "feature": "A lost connection is reconnected by the client on its own",
+      "leyyo": "exists",
+      "leyyoNote": "`reconnectPeriodMs` of `MqttJs` (1000 by default, 0 for none); aws-crt reconnects itself",
+      "nest": "exists",
+      "nestNote": "`reconnectPeriod` of MQTT.js (1000 ms)",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Reconnects",
+      "feature": "After a reconnect into a new session every subscriber is subscribed again, also on a library that does not do it",
+      "leyyo": "exists",
+      "leyyoNote": "the base subscribes again on aws-crt, which does not (mqtt-t395)",
+      "nest": "exists",
+      "nestNote": "`resubscribe` of MQTT.js (on by default)",
+      "source": "mqtt-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Reconnects",
+      "feature": "A subscriber the server refused after a reconnect is tried again in the background with backoff and shows as down in the health check",
+      "leyyo": "exists",
+      "leyyoNote": "status `down`; `retryTool` of `@leyyo/util-retry` (mqtt-t286 to mqtt-t289)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Reconnects",
+      "feature": "An open while the old client still reconnects ends that client first, so two clients never share one client id",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t148, mqtt-t395)",
+      "nest": "exists",
+      "nestNote": "`discardClient` of `ClientMqtt`",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Reconnects",
+      "feature": "The reconnect waits grow with backoff and jitter",
+      "leyyo": "partial",
+      "leyyoNote": "the wait of MQTT.js is fixed (`reconnectPeriodMs`); backoff (1 s doubling to 30 s) covers the restore of an optional connection's subscribers",
+      "nest": "absent",
+      "nestNote": "a fixed `reconnectPeriod`",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Reconnects",
+      "feature": "A server that refuses the connection at CONNACK is tried again instead of leaving the service disconnected for good",
+      "leyyo": "partial",
+      "leyyoNote": "refused credentials are `MqttAuthenticationError`; an optional connection is tried again in the background; no option like this one for a required connection was found",
+      "nest": "exists",
+      "nestNote": "`reconnectOnConnackError`, on by default for the server",
+      "source": "@nestjs/microservices 12.7.6, external/mqtt-options.interface.d.ts"
+    },
+    {
+      "group": "Reconnects",
+      "feature": "The number of connection attempts at start can be capped before the start is given up",
+      "leyyo": "partial",
+      "leyyoNote": "a required connection fails the start on its first failed open; an optional one is tried without end; no count",
+      "nest": "exists",
+      "nestNote": "`maxConnectionAttempts` of `MqttOptions`",
+      "source": "@nestjs/microservices 12.7.6, MqttOptions"
+    },
+    {
+      "group": "Reconnects",
+      "feature": "A stored message on which the server closes the connection again and again is given up, so it cannot block every message behind it",
+      "leyyo": "exists",
+      "leyyoNote": "after five closes over at least two minutes; `MqttPublishRefusedError` (mqtt-t384, mqtt-t396)",
+      "nest": "partial",
+      "nestNote": "topic and property lengths are checked before the send; a message the server closes on for another reason is sent again on every reconnect",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Reconnects",
+      "feature": "The state of a connection can be observed as a stream, and raw client events subscribed",
+      "leyyo": "partial",
+      "leyyoNote": "hooks tell `opened` and `closed`, `subscribers()` the state of each subscriber; raw events only on the `native` client",
+      "nest": "exists",
+      "nestNote": "`status` observable (`MqttStatus`), `on('reconnect' | 'offline' | 'packetsend' | ...)`",
+      "source": "@nestjs/microservices 12.7.6, events/mqtt.events.d.ts"
+    },
+    {
+      "group": "Shutdown, stop and drain",
+      "feature": "A shutdown waits for the handlers that run, bounded by a budget",
+      "leyyo": "exists",
+      "leyyoNote": "`close(timeoutMs)`; under the application's shutdown the budget of the shutdown",
+      "nest": "partial",
+      "nestNote": "`gracefulShutdown` with `gracePeriod` (10 s); off by default",
+      "source": "mqtt-mono/docs/use-cases.md, Acknowledged once the handler ran"
+    },
+    {
+      "group": "Shutdown, stop and drain",
+      "feature": "A close tells the running handlers through their abort signals, so a shutdown does not wait out their time limits",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Shutdown, stop and drain",
+      "feature": "A message whose handler failed after a close aborted it is not acknowledged, so the next session gets it; one that ended well is acknowledged",
+      "leyyo": "exists",
+      "leyyoNote": "counted `dropped`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Shutdown, stop and drain",
+      "feature": "A single subscription can be stopped while the others go on; it unsubscribes, aborts its handlers and waits for what it received",
+      "leyyo": "exists",
+      "leyyoNote": "`subscription.stop()`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Shutdown, stop and drain",
+      "feature": "A handler may stop its own subscription, or drain and close its own connection, without waiting for itself",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t64, mqtt-t68)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Shutdown, stop and drain",
+      "feature": "A connection can be drained: the call returns when the messages it received are handled",
+      "leyyo": "exists",
+      "leyyoNote": "`drain()`",
+      "nest": "partial",
+      "nestNote": "`waitForHandlersInFlight` is protected and runs only inside the graceful close",
+      "source": "mqtt-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "Shutdown, stop and drain",
+      "feature": "The close of a half-open socket is given up after a limit, so it never holds the shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`callTimeoutMs` or the rest of the close budget (mqtt-t98, mqtt-t268)",
+      "nest": "unknown",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Shutdown, stop and drain",
+      "feature": "A close gives up an open still under way, and a late open never disturbs a newer connection",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t269, mqtt-t270)",
+      "nest": "exists",
+      "nestNote": "`closeCount` of `ServerMqtt.listen`, `discardClient` of `ClientMqtt`",
+      "source": "mqtt-mono/workspaces/base/README.md, Connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A connection can be marked optional: the application starts without it and tries it again in the background",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "a microservice that cannot connect fails the start; optional is code by hand (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "While an optional connection is down its publishes fail at once with one clear error, and the outage is logged once",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttUnavailableError` (503)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Only an unreachable server marks a connection down; a quota or a timeout fails that call only",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttQuotaError`, `MqttTimeoutError` leave it up (mqtt-t91, mqtt-t93)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "The subscribers of an optional connection subscribe once it is back, retried with backoff, and keep their registration meanwhile",
+      "leyyo": "exists",
+      "leyyoNote": "`ConnectionSpec.restore`; 1 s doubling up to 30 s (mqtt-t237)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "The health check of an optional connection shows that it is not required, who uses it and which subscribers still wait",
+      "leyyo": "exists",
+      "leyyoNote": "`required: false`, `usedBy`, `waiting`, `connection: 'restoring'`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Errors",
+      "feature": "Failures of the server are typed errors with an HTTP status: unavailable, too large, publish refused, subscription refused, quota, timeout, authentication",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttUnavailableError` 503, `MqttMessageTooLargeError` 413, `MqttPublishRefusedError` 403, `MqttSubscriptionRefusedError` 403, `MqttQuotaError` 429, `MqttTimeoutError` 504, `MqttAuthenticationError` 500",
+      "nest": "partial",
+      "nestNote": "the errors of MQTT.js as they are, plus `MaxPacketLengthExceededException`, `MaxMqttTopicLengthExceededException`, `InvalidMqttTopicNameException`",
+      "source": "mqtt-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Each driver maps its library's errors to the same classes, so code handles a refusal the same way on every server",
+      "leyyo": "exists",
+      "leyyoNote": "`errorClassOf`",
+      "nest": "absent",
+      "nestNote": "one client library",
+      "source": "mqtt-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A quota refusal of the server (reason code 0x97) is told apart from other refusals",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttQuotaError` (429)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Developer mistakes are errors with a key, a hint and a fix",
+      "leyyo": "exists",
+      "leyyoNote": "about 45 keys under `leyyo.mqtt.*`, each with `hint` and `fix`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/*/src"
+    },
+    {
+      "group": "Errors",
+      "feature": "The texts of the errors and of the option values are in a language file and can be translated",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/i18n/en.json`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/src/assets/i18n/en.json"
+    },
+    {
+      "group": "Health",
+      "feature": "Every connection has a health check on the readiness report without code",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt-<name>` through `healthChecks` of `@leyyo/core`; shown by `@leyyo/app-infra`",
+      "nest": "partial",
+      "nestNote": "`MicroserviceHealthIndicator.pingCheck` of `@nestjs/terminus`, written into a health controller; it takes the transport options, not the application's connection",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The health check asks the server a question that changes nothing, within a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "an UNSUBSCRIBE of `leyyo/ping/<uuid>` and its UNSUBACK; `ping()`",
+      "nest": "partial",
+      "nestNote": "`pingCheck(...).withTimeout(ms)` of `@nestjs/terminus`",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "A connection not opened yet reads as idle instead of down; a required one is opened by its check",
+      "leyyo": "exists",
+      "leyyoNote": "`{ connection: 'idle' }`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The health check lists the subscribers of the pod with their filters, group, status and whether a handler runs",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt.subscribers()`: `running`, `starting`, `paused`, `down`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "A failing MQTT connection degrades the service instead of taking it out of traffic",
+      "leyyo": "exists",
+      "leyyoNote": "the check is non-critical: `DEGRADED`",
+      "nest": "partial",
+      "nestNote": "the team decides in its health controller",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "Exceptions from the TLS rule are listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Published messages are counted per connection and topic template",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt_messages_published_total`",
+      "nest": "package",
+      "nestNote": "`@willsoto/nestjs-prometheus` with counters written by hand (use-cases, 'At parity with NestJS')",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Received messages are counted per connection, filter and result: ok, failed, invalid, dropped, expired, unmatched",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt_messages_received_total`, `MqttReceiveResult`",
+      "nest": "package",
+      "nestNote": "`@willsoto/nestjs-prometheus` with counters written by hand",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The time a handler takes is measured per connection and filter",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt_message_duration_seconds`",
+      "nest": "package",
+      "nestNote": "`@willsoto/nestjs-prometheus` with a histogram written by hand",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Metric labels never carry a filled topic, so device ids cannot make label values without bound",
+      "leyyo": "exists",
+      "leyyoNote": "the filter, the template or `(direct)` (`DIRECT_TOPIC`)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Without a metrics package nothing is measured, and the MQTT package never imports one",
+      "leyyo": "exists",
+      "leyyoNote": "`metricFactory` of `@leyyo/core`",
+      "nest": "unknown",
+      "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Tracing",
+      "feature": "A publish writes the trace context into the message, and the handler's span continues the publisher's trace",
+      "leyyo": "exists",
+      "leyyoNote": "`traceparent` user property on MQTT 5; span `process <filter>` with `@leyyo/app-otel`",
+      "nest": "partial",
+      "nestNote": "the hooks exist (`setOnDispatchHook`, `setOnProcessingStartHook`); writing and reading the trace context is the team's or an instrumentation's work (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, A device message's span continues the publisher's trace"
+    },
+    {
+      "group": "Tracing",
+      "feature": "Spans are named after the filter, never the topic, so span names stay few however many devices publish",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Tracing",
+      "feature": "The span carries the messaging attributes: system, destination filter, shared group, correlation id",
+      "leyyo": "exists",
+      "leyyoNote": "`messaging.system`, `messaging.destination.name`, `messaging.consumer.group.name`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Tracing",
+      "feature": "The log lines written after a handler, such as its failure, carry the trace ids",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Tracing",
+      "feature": "The trace context is read from every publisher, also when its baggage is not trusted",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Hooks and the inventory of endpoints",
+      "feature": "A hook learns which MQTT connections the service opens and closes, with their options and no secret",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtts.hook({ opened, closed })`; `@Secret()` fields as HMAC-SHA256 digests (mqtt-t99, mqtt-t167)",
+      "nest": "absent",
+      "nestNote": "nothing reports transports (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the inventory of endpoints",
+      "feature": "Hooks attach at three levels: every data source, every MQTT connection, one connection",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `mqtts.hook`, `.hook(...)` of a setup; `{ override: true }`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the inventory of endpoints",
+      "feature": "A failing hook is logged and dropped; it never fails a connect or a close, and nothing is built while no hook is attached",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the inventory of endpoints",
+      "feature": "Subscribers and publishers are reported as endpoints: declared at start, observed at their first message, by filter or template",
+      "leyyo": "exists",
+      "leyyoNote": "channels `mqtt.endpoint-declared`, `mqtt.endpoint-observed` (mqtt-t102, mqtt-t255)",
+      "nest": "absent",
+      "nestNote": "topics are strings in decorators; no inventory (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, Topic policies and endpoint reports"
+    },
+    {
+      "group": "Hooks and the inventory of endpoints",
+      "feature": "A hook attached late still learns the living subscribers and declared publishers, once",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t371 to mqtt-t374, mqtt-t380)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the inventory of endpoints",
+      "feature": "A publisher can be declared before its first message",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt.declare(topic)`, `mqttPublishers.declare()` at bootstrap for every `@PublishTopic`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the inventory of endpoints",
+      "feature": "A topic or filter carries a policy that names its owner, readers and writers; a subscriber or declared publisher outside it stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`MessagingPolicy`; `leyyo.core.messaging.not-allowed`",
+      "nest": "absent",
+      "nestNote": "no check (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, Topic policies and endpoint reports"
+    },
+    {
+      "group": "Hooks and the inventory of endpoints",
+      "feature": "A publish outside the writers of a policy still goes, with one warning",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Pausing subscribers",
+      "feature": "An operator pauses and resumes named subscribers on every pod with one command, without a deploy",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_MESSAGING_COMMANDS=mqtt` of `@leyyo/app-hub`; `mqtt.pause-reader`, `mqtt.resume-reader` (mqtt-t104)",
+      "nest": "absent",
+      "nestNote": "no runtime control of handlers; a feature flag or a redeploy (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, Pausing subscribers from the hub, on every pod"
+    },
+    {
+      "group": "Pausing subscribers",
+      "feature": "A pod or subscriber that starts while a pause holds starts paused",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Pausing subscribers"
+    },
+    {
+      "group": "Pausing subscribers",
+      "feature": "A resume subscribes again with the same QoS, shared group and subscription identifier",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Pausing subscribers"
+    },
+    {
+      "group": "Pausing subscribers",
+      "feature": "Messages the server sent before it took the pause are kept, bounded, and handled first on the resume",
+      "leyyo": "exists",
+      "leyyoNote": "at most 1000 per subscriber",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Pausing subscribers"
+    },
+    {
+      "group": "Pausing subscribers",
+      "feature": "A pause aborts no running handler, and the new state is reported with the reason and who asked",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt.endpoint-paused`, `mqtt.endpoint-resumed`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Pausing subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A rare, heavy subscriber is subscribed at start but its class is imported only when its first message comes",
+      "leyyo": "exists",
+      "leyyoNote": "`mqttSubscribers.lazy(fqn, { filters, qos, group })` with a unit of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "`LazyModuleLoader` loads a module only from code that calls it; a handler's class loads with its module (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, A rarely used subscriber loaded on its first message"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A lazy subscriber can keep its declaration on the class; a build step records it so the start imports nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy()` with `leyyo extract`, record kind `mqtt-subscriber` in `src/leyyo/gen/lazy.ts`",
+      "nest": "absent",
+      "source": "mqtt-mono/docs/use-cases.md, A lazy subscriber declared on its class"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A wrong lazy declaration stops the start or is refused at once: an unknown class name, no filters, a bad filter, a second declaration, a call after the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.lazy-without-unit`, `no-filters`, `invalid-filter`, `invalid-subscriber`, `duplicate-subscriber`, `lazy-after-start`, `lazy-declared-twice`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "Concurrent first messages share one load, and a failed load fails only that message; the next message loads again",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.lazy-load-failed`, `lazy-not-a-subscriber` (mqtt-t212)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A lazy class whose filters differ from its declaration or stale record fails its messages with the filters named, and warns",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.lazy-filters-mismatch`, `leyyo.core.lazy.stale.record` (mqtt-t216)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "Handlers a lazy class inherits from base classes of the package count as its own",
+      "leyyo": "exists",
+      "leyyoNote": "`lazyRecords.hostDataOf`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "One variable loads every lazy subscriber at start, for tests",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_LAZY=off`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Lazy subscribers"
+    },
+    {
+      "group": "Lazy subscribers",
+      "feature": "A heavy subscriber can run every message in a worker thread of its own that ends after the message, so its imports are freed",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy() @Isolated()`; about 80 to 170 ms a message (mqtt-t245)",
+      "nest": "absent",
+      "nestNote": "a worker thread has none of the application's providers; wired by hand (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/workspaces/base/README.md, A subscriber marked @Lazy() @Isolated()"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "Code in a worker thread publishes through the main thread's connection, so a pod keeps one connection whatever runs in its workers",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.relay`: `leyyo.mqtt.publish`, `leyyo.mqtt.clear-retained`; about 25 µs a publish",
+      "nest": "absent",
+      "nestNote": "the team creates a client in the worker or posts its own messages (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, A job in an isolated worker publishes on the main thread's connection"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A relayed publish keeps the worker's correlation id, propagated fields and trace, and the order in which the worker made its publishes",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t276, mqtt-t278)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Publishers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "An error of the main thread fails the worker's call as its own error class",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Publishers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "In a worker nothing opens, subscribes or binds a port, and a call that cannot be relayed is a developer error instead of passing silently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.isolated-not-relayed` (mqtt-t254)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Publishers in an isolated worker"
+    },
+    {
+      "group": "Config while running",
+      "feature": "Timeouts and bounds of a connection can change while the service runs; the URL, the client id and the certificates cannot",
+      "leyyo": "exists",
+      "leyyoNote": "`@Sealed` fields of the drivers' configs (mqtt-t168)",
+      "nest": "absent",
+      "nestNote": "the transport options are read once at bootstrap (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, Connection fields a change while running cannot touch"
+    },
+    {
+      "group": "Config while running",
+      "feature": "The URL of a connection, which may hold a password, is a secret that leaves the environment after it was loaded",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret()` on `MQTT_JS_URL` and the passwords",
+      "nest": "absent",
+      "nestNote": "the URL stays in `process.env` (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, Connection fields a change while running cannot touch"
+    },
+    {
+      "group": "Transport security of the client",
+      "feature": "Off loopback a connection without TLS, or with the certificate check turned off, is refused at start in every environment",
+      "leyyo": "exists",
+      "leyyoNote": "`transportPolicy` of `@leyyo/core`; `leyyo.core.transport.refused` (mqtt-t248, mqtt-t250)",
+      "nest": "absent",
+      "nestNote": "`mqtt://` is the default URL; `rejectUnauthorized: false` passes",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Transport security of the client",
+      "feature": "An exception from the TLS rule needs a written reason in staging and production and is warned about once",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }`, `MQTT_JS_INSECURE_REASON`, `TRANSPORT_TRUSTED_HOSTS`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Transport security of the client",
+      "feature": "Client certificates and a private CA are given for TLS",
+      "leyyo": "exists",
+      "leyyoNote": "`.native({ ca, cert, key })`; `certPath`, `keyPath`, `caPath` of `MqttAws`",
+      "nest": "exists",
+      "nestNote": "`key`, `cert`, `ca` of the client options",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Transport security of the client",
+      "feature": "A user name and a password sign the connection in",
+      "leyyo": "exists",
+      "leyyoNote": "`MQTT_JS_USERNAME`, `MQTT_JS_PASSWORD` (secret)",
+      "nest": "exists",
+      "nestNote": "`username`, `password`",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Transport security of the client",
+      "feature": "MQTT runs over TCP, TLS and WebSocket",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt`, `mqtts`, `ws`, `wss` URLs of `MqttJs`",
+      "nest": "exists",
+      "nestNote": "`protocol` of the client options",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Transport security of the client",
+      "feature": "A SOCKS proxy is set by an environment key",
+      "leyyo": "exists",
+      "leyyoNote": "`MQTT_JS_SOCKS_PROXY`",
+      "nest": "unknown",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: MQTT.js, for any MQTT 3.1.1 or 5 server",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttJs` of `@leyyo/mqtt-js`: keepalive, client id, clean session, connect timeout, reconnect period, packet limit; experimental",
+      "nest": "exists",
+      "nestNote": "the MQTT transport runs on MQTT.js",
+      "source": "mqtt-mono/workspaces/js/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: AWS IoT Core on aws-crt, with the same subscribers, publishers, metrics and hooks",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttAws` of `@leyyo/mqtt-aws`; always MQTT 5; experimental, not yet tried on an AWS account (use-cases)",
+      "nest": "absent",
+      "nestNote": "plain MQTT.js; the AWS IoT Device SDK is wired by hand outside the transport (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "AWS IoT sign-in with a device certificate (X.509) from files",
+      "leyyo": "exists",
+      "leyyoNote": "`auth: 'x509'`, `MQTT_AWS_CERT_PATH`, `MQTT_AWS_KEY_PATH`",
+      "nest": "partial",
+      "nestNote": "works through the TLS options of MQTT.js (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "AWS IoT sign-in with SigV4 over WebSocket from the default credentials chain, such as a pod's IAM role",
+      "leyyo": "exists",
+      "leyyoNote": "`auth: 'sigv4'`, `credentialsProvider`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "AWS IoT custom authorizers, PKCS#11 and a certificate from memory",
+      "leyyo": "exists",
+      "leyyoNote": "`auth: 'none'` with the transport in `.native(...)`, built with `awsCrt` of `/sdk`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Back-pressure on a client library that delivers every message at once",
+      "leyyo": "exists",
+      "leyyoNote": "`maxPending` is the bound for aws-crt",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "A driver of the application's own can be written on the base class and checked by the shared tests",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttBase` (`open`, `send`, `subscribeWire`, ...), `MqttSetup`, `mqttSuite`",
+      "nest": "exists",
+      "nestNote": "`CustomTransportStrategy` and a `ClientProxy` subclass",
+      "source": "mqtt-mono/workspaces/base/README.md, Tests"
+    },
+    {
+      "group": "Drivers",
+      "feature": "HTTP routes and MQTT subscribers run in one application with one lifecycle",
+      "leyyo": "exists",
+      "leyyoNote": "the MQTT module is imported into the application",
+      "nest": "exists",
+      "nestNote": "a hybrid application: `connectMicroservice()`; global pipes and guards apply only with `inheritAppConfig`",
+      "source": "vs-nest-mono/workspaces/messaging/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "An MQTT broker runs inside the application's process, started before the connections open and closed after them",
+      "leyyo": "exists",
+      "leyyoNote": "`AedesProvider` of `@leyyo/mqtt-aedes` (Aedes, MQTT 3.1 and 3.1.1); `MqttBrokerHost`; experimental",
+      "nest": "absent",
+      "nestNote": "Nest has no broker; Aedes is embedded and ordered by hand (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, A broker inside the process"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "The embedded broker listens on loopback by default, and on another host it refuses to start without authentication",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.unauthenticated-broker`; `isAnonymousAllowed` for local development",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "The broker authenticates clients and authorizes each publish and subscribe with functions of the application",
+      "leyyo": "exists",
+      "leyyoNote": "`.aedes({ authenticate, authorizePublish, authorizeSubscribe })`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "The broker also listens over WebSocket on a port of its own, for browsers and devices behind HTTP proxies",
+      "leyyo": "exists",
+      "leyyoNote": "`wsPort`; a client without the MQTT subprotocol is closed (1002), a plain request answered 426 (mqtt-t284)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "A packet over a size limit closes the client before the packet is buffered, also before the client is authenticated",
+      "leyyo": "exists",
+      "leyyoNote": "`maxPacketBytes` (1 MiB by default), `PacketLimitStream`; the same limit on WebSocket",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/src/packet-limit.ts"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "The broker picks a free port on request and tells its address",
+      "leyyo": "exists",
+      "leyyoNote": "`port: 0`, `broker.address`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "The broker has a health check, and a broker that needs more to work can make the pod not ready",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt-broker-<name>`; `isHealthCritical` (mqtt-t331, mqtt-t365)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, A broker inside the process"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "A broker attached late listens as it is attached, before a connection attached with it opens, and a failed listen stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttBrokerHost.connectLate` (mqtt-t346 to mqtt-t351)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, A broker inside the process"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "An error of the broker's TCP server after the start is logged and the broker keeps running; client errors are logged without the client id",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "Nothing is sent to a client before its CONNACK, also when a message is published while it connects",
+      "leyyo": "exists",
+      "leyyoNote": "`ConnackHold` (mqtt-t360)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "The broker acknowledges a QoS 1 message only after it was published, stored and queued, so a failed publish is sent again by its client",
+      "leyyo": "exists",
+      "leyyoNote": "`Qos1Repair` (mqtt-t392)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "A client that subscribes to its own topic gets its message after the acknowledgement, and the broker reads no more from a client that does not read",
+      "leyyo": "exists",
+      "leyyoNote": "`OwnHold` (mqtt-t397 to mqtt-t401)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "A QoS 2 message whose forward failed after it was stored is not answered as a duplicate when the client sends it again",
+      "leyyo": "exists",
+      "leyyoNote": "`Qos2Repair`; at most 10 000 remembered per pod (mqtt-t361, mqtt-t362)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "A message another one overtook still reaches a connected subscriber",
+      "leyyo": "exists",
+      "leyyoNote": "`DuplicateWindow`: the last 64 messages of each client (mqtt-t378)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "A store that fails while it reads retained messages for a new subscription is logged instead of ending the process",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t332)",
+      "nest": "absent",
+      "nestNote": "the hand-wired libraries end the process (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A broker inside the process",
+      "feature": "A persistence and a message queue of the application's own can be passed to the broker",
+      "leyyo": "exists",
+      "leyyoNote": "`.aedes({ persistence, mq })`; refused next to `.cluster(...)` (`leyyo.mqtt.aedes.cluster-conflict`)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes/README.md"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "Several pods run the embedded broker behind one address: sessions, queues, retained messages and wills are shared",
+      "leyyo": "exists",
+      "leyyoNote": "`.cluster(AedesRedis.create({ cache }))` of `@leyyo/mqtt-aedes-redis`; experimental",
+      "nest": "absent",
+      "nestNote": "Aedes's Redis libraries are wired by hand with a Redis connection of their own (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, Several pods of the broker on Redis"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "The clustered broker uses the Redis connection the application already has: one URL, one TLS policy, one password",
+      "leyyo": "exists",
+      "leyyoNote": "a `CacheIoredis` connection by name; three connections of the broker's own made from it",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, Options"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "A pod that stops or dies loses nothing: its clients find their session and queued messages on another pod",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t316, mqtt-t317)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, What holds, and what does not"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "The will of a client whose pod died is published by another pod",
+      "leyyo": "exists",
+      "leyyoNote": "after the heartbeats stopped (mqtt-t318)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, What holds, and what does not"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "The same client id connecting to another pod closes the older connection",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t320)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, What holds, and what does not"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "QoS 2 is delivered once also when the two steps of a client reach different pods",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t315)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, Quality of service between pods"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "Two brokers on one Redis stay apart: every key and channel carries the cache prefix and a namespace",
+      "leyyo": "exists",
+      "leyyoNote": "`namespace` (`mqtt-broker`); `ChannelPrefix` (mqtt-t319)",
+      "nest": "absent",
+      "source": "mqtt-mono/docs/use-cases.md, Two brokers on one Redis stay apart"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "Messages queued for a client that is away can be given a lifetime, and the number delivered at connect is bounded",
+      "leyyo": "exists",
+      "leyyoNote": "`packetTtlSeconds`, `maxSessionDelivery` (1000)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, Options"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "A Redis setup the broker cannot run on is refused at start by name: another cache driver, a Redis Cluster, a proxy, a replica role",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.mqtt.aedes-redis.not-ioredis`, `.topology`, `.sentinel-options`, `.invalid-options` (mqtt-t312, mqtt-t368)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, Options"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "A Redis that cannot be reached at start fails the start and leaves no listening port",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttUnavailableError` (503) (mqtt-t313, mqtt-t314)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, Options"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "A pod takes messages only while all its Redis connections are up and subscribed again, so it never acknowledges what it cannot deliver",
+      "leyyo": "exists",
+      "leyyoNote": "`RedisLink` (mqtt-t326, mqtt-t359)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, Options"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "While Redis is away a command fails at once and is never sent later, so a late write cannot turn a message into a false duplicate",
+      "leyyo": "exists",
+      "leyyoNote": "no offline queue on the store and publishing connections",
+      "nest": "absent",
+      "nestNote": "with the libraries' default connections a queued command is sent when Redis is back (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, A pod whose broker lost Redis is seen, and its clients are told the truth"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "While Redis is away a publisher is refused by closing it, at every QoS, and a client that sends again once Redis is back has the message delivered",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t325, mqtt-t326, mqtt-t392)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, What holds, and what does not"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "A subscribe made while Redis is away is answered and takes messages once Redis is back",
+      "leyyo": "exists",
+      "leyyoNote": "(mqtt-t327)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, What holds, and what does not"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "A pod whose broker lost Redis is not ready and gets no new connection, and it is not restarted",
+      "leyyo": "exists",
+      "leyyoNote": "the check is critical (`isCritical` of `AedesRedis`); details per connection (mqtt-t329, mqtt-t367, mqtt-t369)",
+      "nest": "absent",
+      "nestNote": "a health indicator written by hand (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, Options"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "A lost Redis is logged once per connection and once when it is back, and a shutdown while it is away still ends within seconds",
+      "leyyo": "exists",
+      "leyyoNote": "the store is released after 5 s (mqtt-t311, mqtt-t321)",
+      "nest": "absent",
+      "nestNote": "the hand-wired libraries hang the shutdown or throw (use-cases, 'In NestJS')",
+      "source": "mqtt-mono/docs/use-cases.md, A clustered broker says what a lost Redis costs"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "The clustered broker runs on Redis Sentinel and follows a failover within seconds",
+      "leyyo": "exists",
+      "leyyoNote": "`failoverDetector` always on; all connections must be on one server (mqtt-t375, mqtt-t376)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, On Redis Sentinel"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "A SUBSCRIBE with several filters of a persistent session is answered, also when Redis is lost on the way",
+      "leyyo": "exists",
+      "leyyoNote": "`SubscriptionGuard` (mqtt-t377)",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, Quality of service between pods"
+    },
+    {
+      "group": "A clustered broker on Redis",
+      "feature": "The documentation says what each failure costs: a table per event, and measured losses of a failover",
+      "leyyo": "exists",
+      "leyyoNote": "'What holds, and what does not', 'What a failover costs'",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/aedes-redis/README.md, What holds, and what does not"
+    },
+    {
+      "group": "Tests",
+      "feature": "An MQTT server in memory runs the real subscribe, acknowledge and context code in tests, without a broker",
+      "leyyo": "exists",
+      "leyyoNote": "`MqttMemory` of `@leyyo/mqtt/testing`; opens at bootstrap",
+      "nest": "partial",
+      "nestNote": "tests mock `ClientProxy` (use-cases, 'In NestJS'); `@nestjs/testing` has no MQTT fake",
+      "source": "mqtt-mono/docs/use-cases.md, Connection hooks, a memory server and the shared suite"
+    },
+    {
+      "group": "Tests",
+      "feature": "The memory server keeps every published and retained message for assertions and can act as MQTT 3.1.1",
+      "leyyo": "exists",
+      "leyyoNote": "`mqtt.native` (`published`, `retained`); `{ hasProperties: false }`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/README.md, Tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "One shared test suite holds the behaviour every driver must have, run by each driver against its own server",
+      "leyyo": "exists",
+      "leyyoNote": "`mqttSuite(file, factory)` of `@leyyo/mqtt-testing`, on Vitest; a topic prefix per run",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "Test helpers read the key of a developer error and load the config from given keys only",
+      "leyyo": "exists",
+      "leyyoNote": "`mqttTesting.codeOf`, `mqttTesting.loadConfig`",
+      "nest": "absent",
+      "source": "mqtt-mono/workspaces/base/src/testing/helpers.ts"
+    },
+    {
+      "group": "Tests",
+      "feature": "The test package is a dev dependency only, so production installs carry neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/mqtt-testing` apart from `@leyyo/mqtt/testing`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/testing` is a dev dependency",
+      "source": "mqtt-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "An embedded broker serves integration tests without a container",
+      "leyyo": "exists",
+      "leyyoNote": "`AedesProvider` with `port: 0`",
+      "nest": "absent",
+      "nestNote": "Aedes by hand",
+      "source": "mqtt-mono/docs/use-cases.md, A broker inside the process"
+    }
+  ]
+}

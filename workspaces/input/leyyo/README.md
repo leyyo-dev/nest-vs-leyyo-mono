@@ -51,13 +51,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-input-leyyo
+# @leyyo/vs-nest-input-leyyo
 
 Hostile input: the Leyyo application of the topic: Leyyo on the `node:http` server, one entry point per variant.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-input-leyyo
-npm start -w @leyyo/nest-vs-leyyo-input-leyyo   # dist/naive.main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-input-leyyo
+npm start -w @leyyo/vs-nest-input-leyyo   # dist/naive.main.js; PORT, 8040 by default
 node dist/dos.main.js                           # in this folder: any other entry point
 ```
 

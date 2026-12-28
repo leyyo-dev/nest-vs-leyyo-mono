@@ -52,15 +52,15 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-migration-leyyo
+# @leyyo/vs-nest-migration-leyyo
 
 A migration after a schema change: the Leyyo application of the topic: Leyyo on the `node:http`
 server, `@leyyo/sql` with its PostgreSQL driver and `@leyyo/sql-migrate`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-migration-leyyo
-leyyo migrate -w @leyyo/nest-vs-leyyo-migration-leyyo   # the task sql.migrate; SQL_POSTGRES_*
-npm start -w @leyyo/nest-vs-leyyo-migration-leyyo       # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-migration-leyyo
+leyyo migrate -w @leyyo/vs-nest-migration-leyyo   # the task sql.migrate; SQL_POSTGRES_*
+npm start -w @leyyo/vs-nest-migration-leyyo       # dist/main.js; PORT, 8040 by default
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                       |

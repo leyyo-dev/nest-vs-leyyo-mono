@@ -1,0 +1,68 @@
+{
+  "abort-outgoing-call": {
+    "kind": "same",
+    "why": "Both cancel the outgoing call with nothing written: Leyyo's client takes the signal of the call it is made in, NestJS unsubscribes from the observable the handler returned and `HttpService` cancels its request. The forms differ (an awaited call on Leyyo, a returned observable on NestJS); the result at the warehouse is the same.",
+    "verdict": "equal",
+    "source": "workspaces/abort/README.md, The client leaves after 100 ms; Where NestJS is ahead or equal; nvl-t543, nvl-t547, nvl-t552, nvl-t558"
+  },
+  "abort-outliving-call": {
+    "kind": "chosen",
+    "why": "Leyyo's client cancels every outgoing call with its caller, so a call that must go on (an audit record, a notification) needs one line: a signal of its own that never aborts. NestJS's awaited call follows no signal, so it goes on with nothing written. This row is the other side of abort-awaited-no-signal.",
+    "buys": "A call for a client that left frees the connection, the pool and the downstream's work at once, on every route, with nothing to remember.",
+    "protects": "Every awaited outgoing call is tied to the life of its caller; without it the downstream does its whole work for nobody on each route where the developer forgot the signal. The cost is real too: a call that should outlive its caller and got no signal of its own is canceled, without a warning.",
+    "decision": "workspaces/abort/README.md, What silently keeps running when the developer forgets (\"The default stays\", decided 2026-12-26, nvl-1040)",
+    "verdict": "none",
+    "verdictWhy": "One default, two rows: the same choice that costs one line here saves the work in abort-awaited-no-signal; each side has one thing to forget.",
+    "source": "workspaces/abort/README.md, nvl-t543, nvl-t551"
+  },
+  "abort-timeout-status": {
+    "kind": "same",
+    "why": "Each side answers its own status on every run: 504 on Leyyo (the handler is the slow party behind the caller), 408 from the `TimeoutInterceptor` of the NestJS documentation. Neither changes from run to run.",
+    "verdict": "equal",
+    "source": "workspaces/abort/README.md, A time limit of 300 ms on the handler; nvl-t548, nvl-t559"
+  },
+  "abort-signal-passed": {
+    "kind": "same",
+    "why": "With the signal passed on by hand both stop the outgoing call and the step work the same way. NestJS first needs the hand-written decorator that makes the signal (see abort-signal-source).",
+    "verdict": "equal",
+    "source": "workspaces/abort/README.md, nvl-t542, nvl-t544, nvl-t550, nvl-t553"
+  },
+  "abort-steps-forgotten": {
+    "kind": "same",
+    "dominatedBy": "node",
+    "why": "Neither framework can stop a promise: work between awaits that never reads the signal runs to its end in Node.js on both sides, with no warning.",
+    "verdict": "equal",
+    "source": "workspaces/abort/README.md, What silently keeps running when the developer forgets; nvl-t545, nvl-t554"
+  },
+  "abort-signal-source": {
+    "kind": "design",
+    "why": "Every Leyyo handler gets `ctx.signal`, aborted when the client is gone, when `@Timeout` answered and when the caller's deadline passed. NestJS has no signal for a plain route (`@SseSignal()` is for `@Sse()` handlers, `@Signal()` of `@nestjs/resilience` aborts on its time limit only), so the team writes a decorator of 15 lines, and the form most often written (the request's `close`) answers 500 on every route with a body.",
+    "verdict": "leyyo",
+    "source": "workspaces/abort/README.md, What each side writes; Code; nvl-t555, nvl-t556"
+  },
+  "abort-awaited-no-signal": {
+    "kind": "design",
+    "why": "Leyyo's HTTP client takes the signal of the call when a request is given none, so the awaited call is canceled when the client leaves. NestJS's awaited call has no signal unless the developer makes and passes one; the warehouse does all its work for nobody. The price on Leyyo is abort-outliving-call.",
+    "verdict": "leyyo",
+    "source": "workspaces/abort/README.md, nvl-t543, nvl-t551; Findings on the Leyyo side, 2"
+  },
+  "abort-post-body": {
+    "kind": "same",
+    "why": "Leyyo's server and the hand-written `@GoneSignal()` of the NestJS side both watch the response's `close`, so the client that stays gets its 201 and the one that leaves stops the work. The NestJS form is 15 lines the team writes; the first-written form on the request's `close` answers 500 to the client that stays and is not the scoring row.",
+    "verdict": "equal",
+    "source": "workspaces/abort/README.md, The client leaves after 100 ms; nvl-t546, nvl-t555, nvl-t556"
+  },
+  "abort-time-limit-work": {
+    "kind": "design",
+    "why": "Leyyo's `@Timeout` aborts `ctx.signal`, the one signal of the call, so outgoing calls and signalled steps stop with the 504. The `TimeoutInterceptor` of the NestJS documentation answers 408 and has no signal; the work goes on unless each handler joins `AbortSignal.timeout` to its signal by hand. `@Timeout()` with `@Signal()` of `@nestjs/resilience` gives a signal for the time limit; this topic did not measure it.",
+    "verdict": "leyyo",
+    "verdictWhy": "Leyyo stays ahead (nothing to write), but the row measures the documented interceptor only; with the official `@nestjs/resilience` the gap is likely smaller and is not measured here.",
+    "source": "workspaces/abort/README.md, A time limit of 300 ms on the handler; nvl-t547, nvl-t557, nvl-t558; @nestjs/resilience 1.0.0, dist/decorators/signal.decorator.d.ts"
+  },
+  "abort-request-timeout": {
+    "kind": "design",
+    "why": "Leyyo reads the caller's `Request-Timeout` into the deadline of the call: it aborts `ctx.signal`, cuts outgoing calls at the time left and sends the header on. NestJS does not read the header; it would take a middleware, the hand-written signal and an axios interceptor.",
+    "verdict": "leyyo",
+    "source": "workspaces/abort/README.md, The caller's deadline; nvl-t548, nvl-t559"
+  }
+}

@@ -1,5 +1,5 @@
 import { Field, Fqn } from '@leyyo/core';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** Articles held back, as a caller reads them. */
 export interface Reservation {

@@ -1,0 +1,2622 @@
+{
+  "area": "Server",
+  "summary": "The HTTP server: controllers that implement a shared contract, one router and one body reader on every framework and cloud, with time limits, connection limits, back-pressure, a bounded drain, uploads, streams, static files and signed links.",
+  "features": [
+    {
+      "group": "Contract and controllers",
+      "feature": "One class declares the routes of an API; the server implements it and the HTTP client calls it, so both sides read one declaration",
+      "leyyo": "exists",
+      "leyyoNote": "`@HttpApi` of `@leyyo/common-http`, `@Controller() class X extends XApi`",
+      "nest": "absent",
+      "nestNote": "the controller is the only declaration; a client is written by hand or generated from the OpenAPI document (use-cases.md, \"One HTTP contract for the server and the client\")",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "A controller without a contract declares its routes itself",
+      "leyyo": "exists",
+      "leyyoNote": "`@Controller({ path })` with `@Get`, `@Post`, `@Put`, `@Patch`, `@Delete`",
+      "nest": "exists",
+      "nestNote": "`@Controller()`, `@Get()` ... of `@nestjs/common`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "A contract method the controller did not implement answers a named error instead of an empty answer",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.not-implemented`",
+      "nest": "absent",
+      "nestNote": "no contract class",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "One input class takes its fields from the path, the query, a header, a cookie and the body, each field naming its source",
+      "leyyo": "exists",
+      "leyyoNote": "`@Path`, `@Query`, `@Header`, `@Cookie`, `@Body`, `@Upload` on DTO fields",
+      "nest": "partial",
+      "nestNote": "the sources are parameter decorators of the handler (`@Param`, `@Query`, `@Headers`, `@Body`), one parameter per source; no single DTO over several sources (use-cases.md, \"One input DTO with a source per field\")",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "A field without a source decorator is read from the query on GET and DELETE, from the body on POST, PUT and PATCH, and from the path when the route has a parameter of its name",
+      "leyyo": "exists",
+      "leyyoNote": "the default of the input",
+      "nest": "absent",
+      "nestNote": "every parameter names its source",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "An input typed by an interface or a type alias works without decorators, its fields read from the recorded type",
+      "leyyo": "exists",
+      "leyyoNote": "`types.json` of `leyyo extract`",
+      "nest": "absent",
+      "nestNote": "a DTO must be a class to be validated (use-cases.md, \"Interfaces and type aliases as DTOs\")",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "A field of an interface input comes from a header or a cookie when its type says so",
+      "leyyo": "exists",
+      "leyyoNote": "`InHeader<T, name>`, `InCookie<T, name>` of `@leyyo/rule-types`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "A route can take the request as it is, with no input type",
+      "leyyo": "exists",
+      "leyyoNote": "`@RawInput()`",
+      "nest": "exists",
+      "nestNote": "`@Req()`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "A list route answers one envelope, the items and how the list was cut, also when it is not paged",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpList.type(X)`, `HttpList.of(items, { limit, offset, total })`",
+      "nest": "absent",
+      "nestNote": "the team writes the envelope",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "A handler answers plain text (Prometheus metrics) by setting the media type and returning a string; errors stay JSON",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.find(HTTP_RESPONSE)?.setContentType(...)`",
+      "nest": "exists",
+      "nestNote": "`@Header('Content-Type', ...)` or the response object",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "A package that only sets a header or reads the request needs no dependency on the server",
+      "leyyo": "exists",
+      "leyyoNote": "`HTTP_RESPONSE`, `HTTP_REQUEST` live in `@leyyo/common-http`",
+      "nest": "partial",
+      "nestNote": "the request and response are the framework's objects (`express`, `fastify` types)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "One route reads a second body shape by media type (a JSON Patch beside a merge patch), checked with the type of that media type",
+      "leyyo": "exists",
+      "leyyoNote": "`@InputFor(mediaType, type)`, `ctx.inputMediaType`",
+      "nest": "absent",
+      "nestNote": "the handler branches on `Content-Type` by hand (use-cases.md, \"A JSON Patch beside a merge patch on one route\")",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "A field can take the whole body (an array body) while other fields come from the path or the query",
+      "leyyo": "exists",
+      "leyyoNote": "`@Body({ whole: true })`",
+      "nest": "exists",
+      "nestNote": "`@Body()` beside `@Param()`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "A handler sets cookies with their attributes; each goes out as its own `Set-Cookie` header",
+      "leyyo": "exists",
+      "leyyoNote": "`setCookie(name, value, { httpOnly, secure, sameSite, maxAge })`",
+      "nest": "exists",
+      "nestNote": "built-in cookies of `NestApplicationOptions.cookies`, `CookieSerializeOptions` (@nestjs/common 12)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "Cookies can be signed with a secret and read back as verified",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository",
+      "nest": "exists",
+      "nestNote": "`cookies.secret`, `setCookie(..., { signed: true })`, `@SignedCookies()` (@nestjs/common 12)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Contract and controllers",
+      "feature": "A handler may return an rxjs Observable",
+      "leyyo": "absent",
+      "leyyoNote": "handlers return promises and async iterables",
+      "nest": "exists",
+      "nestNote": "the router subscribes to the returned Observable",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Editor checks",
+      "feature": "The editor warns when a controller does not override a route method of its contract, with a quick fix that adds the method",
+      "leyyo": "exists",
+      "leyyoNote": "rule `leyyo.http.contract-method` of `@leyyo/server/editor`, loaded by `@leyyo/cli-ts`",
+      "nest": "absent",
+      "nestNote": "no editor plugin in the installed `@nestjs/*` packages",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Editor checks",
+      "feature": "The editor warns when an override carries route decorators that differ from the contract, with a quick fix",
+      "leyyo": "exists",
+      "leyyoNote": "rule `leyyo.http.contract-route`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Editor checks",
+      "feature": "The editor marks a path parameter no input field reads, or a path field the route path lacks, as an error while typing",
+      "leyyo": "exists",
+      "leyyoNote": "rule `leyyo.http.path-param`",
+      "nest": "absent",
+      "nestNote": "a wrong `@Param('name')` gives `undefined` at run time",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Versions of a route",
+      "feature": "One method and path can have several versions, picked by the media type of the request",
+      "leyyo": "exists",
+      "leyyoNote": "`@Version(2)`, `mediaVersion.pick` on `Content-Type` and `Accept`",
+      "nest": "exists",
+      "nestNote": "`enableVersioning({ type: VersioningType.MEDIA_TYPE, key })`, `@Version()`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Versions of a route",
+      "feature": "A version can be picked by a part of the URI (`/v2/orders`)",
+      "leyyo": "absent",
+      "leyyoNote": "versions are in the media type only; a path of its own is written by hand",
+      "nest": "exists",
+      "nestNote": "`VersioningType.URI`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Versions of a route",
+      "feature": "A version can be picked by a custom header or a function of the request",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`VersioningType.HEADER`, `VersioningType.CUSTOM` with `extractor`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Versions of a route",
+      "feature": "A route can answer every version, and the application can set a default version",
+      "leyyo": "partial",
+      "leyyoNote": "a route without `@Version` is version 1; no version-neutral route",
+      "nest": "exists",
+      "nestNote": "`VERSION_NEUTRAL`, `defaultVersion`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Versions of a route",
+      "feature": "A version the route lacks answers 415 for the body and 406 for `Accept`, through the route's error filters and language",
+      "leyyo": "exists",
+      "leyyoNote": "`UnsupportedVersionError`, `UnacceptableVersionError`",
+      "nest": "unknown",
+      "nestNote": "not checked what an unknown media type version answers",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Versions of a route",
+      "feature": "An answer names its version from 2 on, and a path with several versions answers `Vary: Accept`",
+      "leyyo": "exists",
+      "leyyoNote": "`application/json; charset=utf-8; version=2`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Versions of a route",
+      "feature": "Versions of one route may name their path parameters differently",
+      "leyyo": "exists",
+      "leyyoNote": "matched by position",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Versions of a route",
+      "feature": "`Vary` values of CORS, compression and versions are joined, never replaced",
+      "leyyo": "exists",
+      "leyyoNote": "`vary.ts`",
+      "nest": "unknown",
+      "nestNote": "each middleware appends on its own",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "A path part can be a parameter that takes only values a pattern matches, so two routes share one place",
+      "leyyo": "exists",
+      "leyyoNote": "`:orderId(\\\\d+)`, checked when declared (no group, backreference or slash, at most 100 characters)",
+      "nest": "unknown",
+      "nestNote": "depends on the adapter's path syntax; not checked",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "The last path part can be a wildcard that takes the rest of the path",
+      "leyyo": "exists",
+      "leyyoNote": "`*path`, never an empty rest",
+      "nest": "exists",
+      "nestNote": "wildcards of the adapter (`core/router/legacy-route-converter`)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "Routes match by specificity, never by the order they were written, the same on every provider",
+      "leyyo": "exists",
+      "leyyoNote": "`compareRoutePaths`: a fixed part wins over a `:param`",
+      "nest": "partial",
+      "nestNote": "opt-in: `routeResolutionStrategy: 'specificity'`; the default is `'declaration'` (NestApplicationOptions, @nestjs/common 12)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "Paths match case-sensitively on every provider",
+      "leyyo": "exists",
+      "leyyoNote": "Express is given `case sensitive routing`",
+      "nest": "unknown",
+      "nestNote": "the adapters keep their framework's default; not checked",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "A controller, or the whole server, can match its fixed path parts in any case to imitate a legacy API",
+      "leyyo": "exists",
+      "leyyoNote": "`@Controller({ isCaseInsensitive: true })`, `.http({ isCaseInsensitive: true })`",
+      "nest": "partial",
+      "nestNote": "app-wide through the framework's own option (`app.set(...)`, Fastify options); not per controller",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "A trailing slash is ignored on every provider",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "The metrics and the access log name a route by its template without the parameter patterns",
+      "leyyo": "exists",
+      "leyyoNote": "`route` label",
+      "nest": "package",
+      "nestNote": "metrics come from a community package (notes/nvl-1070, item 37)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "A successful call answers 200, a POST 201 and a handler that returns nothing 204, unless the route says otherwise",
+      "leyyo": "exists",
+      "leyyoNote": "`@Status`",
+      "nest": "partial",
+      "nestNote": "200 and 201 for POST by default, `@HttpCode()`; a handler that returns nothing still answers 200",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "A path that has routes of other methods answers 405 with `Allow`",
+      "leyyo": "exists",
+      "leyyoNote": "`MethodNotAllowedError`",
+      "nest": "absent",
+      "nestNote": "no `Allow` answer in @nestjs/core or the adapters; such a request is 404",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "`OPTIONS` outside a CORS preflight answers 204 with `Allow`",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "`HEAD` is answered by the `GET` route without the body",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "by Express and Fastify",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "A route of its own can answer `HEAD` or `OPTIONS` instead of the automatic answer",
+      "leyyo": "exists",
+      "leyyoNote": "`@Head(path)`, `@Options(path)` of `@leyyo/common-http`",
+      "nest": "exists",
+      "nestNote": "`@Head()`, `@Options()`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "Answers without a route (404, 405, the `OPTIONS` 204) run in a call context: correlation id in header and body, error filters, metrics and access log",
+      "leyyo": "exists",
+      "leyyoNote": "checked by `serverSuite` on every provider",
+      "nest": "partial",
+      "nestNote": "global exception filters see a 404; no correlation id, metrics or access log without community packages",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "Queries and bodies are parsed by one reader on every provider, so a request reads the same on Express, Fastify and the others",
+      "leyyo": "exists",
+      "leyyoNote": "`parseQuery`, `readBody`; Fastify's own parsers are not used",
+      "nest": "partial",
+      "nestNote": "Express (body-parser, `qs`) and Fastify (its own parsers) read differently",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "A query or body key named `__proto__` or `toString` stays an own key and never reaches a prototype",
+      "leyyo": "exists",
+      "leyyoNote": "`inputSuite`",
+      "nest": "unknown",
+      "nestNote": "left to body-parser, `qs` and Fastify's `onProtoPoisoning`; not checked",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "JSON vendor media types (`+json`) are parsed as JSON; text and XML arrive as text, other types as bytes",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "the adapters treat `+json` as JSON (`isJsonContentType`); other types need `useBodyParser`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "The query can be read as nested objects and lists, or kept flat",
+      "leyyo": "exists",
+      "leyyoNote": "`.http({ query: 'nested' })` by `qs`; `flat` is the default",
+      "nest": "partial",
+      "nestNote": "Express reads nested queries by `qs`; Fastify keeps them flat",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "A path with an empty segment, a backslash or a dot segment (also as `%2e`) is answered 400 before routing, so a gateway rule cannot be passed around",
+      "leyyo": "exists",
+      "leyyoNote": "`requestTarget.check`, `InvalidPathError`, protocol upgrades too",
+      "nest": "unknown",
+      "nestNote": "left to the framework; not checked",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "The server logs one line when it listens, with the provider, the port and the number of routes",
+      "leyyo": "exists",
+      "leyyoNote": "`http server listening`",
+      "nest": "exists",
+      "nestNote": "`Nest application successfully started`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "On a developer machine every route is logged at start; a deployed service logs only the count",
+      "leyyo": "exists",
+      "leyyoNote": "by `DEPLOY_ENV` / `NODE_ENV`",
+      "nest": "partial",
+      "nestNote": "every mapped route is logged in every environment (`Mapped {/x, GET} route`)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "A path prefix for the whole service",
+      "leyyo": "exists",
+      "leyyoNote": "`.http({ contextPath })`",
+      "nest": "exists",
+      "nestNote": "`setGlobalPrefix(prefix, { exclude })`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "Some routes can be left out of the global prefix",
+      "leyyo": "absent",
+      "leyyoNote": "everything is below the context path",
+      "nest": "exists",
+      "nestNote": "`GlobalPrefixOptions.exclude`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "A controller can be bound to a host name, with parameters read from the host",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`@Controller({ host })`, `@HostParam()`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Paths and matching",
+      "feature": "Routes can carry the framework's own route options: a schema, constraints, a config",
+      "leyyo": "absent",
+      "leyyoNote": "the framework only takes requests; its route options are not used",
+      "nest": "exists",
+      "nestNote": "`@RouteSchema`, `@RouteConstraints`, `@RouteConfig` of `@nestjs/platform-fastify`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "Route problems found at start never stop the start: the faulty route is closed (500, the problem in the log) and the others run",
+      "leyyo": "exists",
+      "leyyoNote": "`DeveloperWarning` per problem, also written to `.TODO.md` on a developer machine",
+      "nest": "absent",
+      "nestNote": "a detected conflict either warns or throws (`RouteConflictException`)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "The same route declared twice is found at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.duplicate`; the second is not mounted",
+      "nest": "partial",
+      "nestNote": "opt-in: `routeConflictPolicy.duplicate` (`off` by default)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "Two routes of one shape with other parameter names (`/:id`, `/:slug`) are found at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.ambiguous`",
+      "nest": "partial",
+      "nestNote": "opt-in: `routeConflictPolicy.shadow` (`off` by default)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "A path field whose `:param` the path lacks is found at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.param.unknown`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "A `:param` that no field of the input reads is found at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.param.unread`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "One parameter name twice in a path is found at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.param.repeated`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "A `:param` that is not a whole path part (`/:name.pdf`) is found at start, as providers read it differently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.param.partial`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "Body fields in the input of a GET or DELETE are found at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.body.unsent`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "A 204 route that declares an output value is found at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.output.dropped`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "A route with neither security nor a public mark is found at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.unsecured`",
+      "nest": "absent",
+      "nestNote": "guards are opt-in and nothing warns (notes/nvl-1070, item 4)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "A route without security is closed in production and staging, so a forgotten authentication never ships an open route",
+      "leyyo": "exists",
+      "leyyoNote": "closed unless `@Public`; `SERVER_SHOULD_CLOSE_UNSECURED_ROUTES=false` keeps it open with the warning",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "A controller that decides itself who may call it is left out of the security check without opening anything",
+      "leyyo": "exists",
+      "leyyoNote": "`@Controller({ hasOwnSecurity: true })`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "Advice at start: a path part with a capital letter or an underscore",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.path.case`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "Advice at start: a path part twice in a row (`/api/api/orders`)",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.path.repeated`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "Advice at start: two routes whose paths differ only in case",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.path.twin`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "Advice at start: a GET that answers a plain array instead of a list envelope",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.output.list`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "Advice at start: an answer type that is a database entity, whose internal fields would go out",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.route.output.entity`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "A route warning can be silenced on purpose with a written reason, and the route stays open",
+      "leyyo": "exists",
+      "leyyoNote": "`@Suppress(key, reason)`, `suppress` of `WarningSettings`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "A path reserved for the framework's own endpoints is refused for application routes at start",
+      "leyyo": "exists",
+      "leyyoNote": "`/leyyo/` below the context path, `leyyo.http.reserved-path`",
+      "nest": "absent",
+      "nestNote": "no reserved path",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Route checks at start",
+      "feature": "A route a package adds by code is checked like a controller's",
+      "leyyo": "exists",
+      "leyyoNote": "`httpServer.addRoute`: duplicate, ambiguous and reserved path",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "A handler that returns an async iterable streams its items as newline-delimited JSON",
+      "leyyo": "exists",
+      "leyyoNote": "`application/x-ndjson`, each item through the output pipeline",
+      "nest": "exists",
+      "nestNote": "an async iterable, a `ReadableStream` or a web `Response` is sent as produced, objects as NDJSON (`core/router/streaming-body`, @nestjs/core 12)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "Every streamed item passes the output whitelist of the route",
+      "leyyo": "exists",
+      "leyyoNote": "`@Output` is the item type",
+      "nest": "absent",
+      "nestNote": "items are serialized as they are",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "The same handler answers server-sent events when the client asks for them",
+      "leyyo": "exists",
+      "leyyoNote": "`Accept: text/event-stream`",
+      "nest": "absent",
+      "nestNote": "SSE is a route of its own (`@Sse()`)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "A route can be declared as server-sent events, with the id, the event name and `retry` of each event",
+      "leyyo": "exists",
+      "leyyoNote": "`@EventStream` of `@leyyo/common-http`",
+      "nest": "exists",
+      "nestNote": "`@Sse()`, `MessageEvent` with `id`, `type`, `retry`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "The id of an event comes from a field of the item, so a client can resume with `Last-Event-ID`",
+      "leyyo": "exists",
+      "leyyoNote": "`@EventStream` names the field",
+      "nest": "partial",
+      "nestNote": "ids are numbered by the stream; the handler reads `Last-Event-ID` itself (notes/nvl-1070, item 26)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "The head of an event stream is written at once, not with the first event",
+      "leyyo": "exists",
+      "leyyoNote": "`retry:` or an `: open` comment",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "An idle event stream sends a keep-alive comment, so proxies do not close it",
+      "leyyo": "exists",
+      "leyyoNote": "`keepAliveMs`, 15 seconds",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "A failure ends an event stream with an `error` event holding the public error, which an error filter can shape",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpErrorCase.isStreamEvent`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "A failure breaks an NDJSON answer instead of ending it as if complete",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "A client that goes away stops the handler's stream at once, also while it waits for its next item",
+      "leyyo": "exists",
+      "leyyoNote": "`return()` of the iterator",
+      "nest": "exists",
+      "nestNote": "`@SseSignal()`, the streaming body is stopped (`openStreamingBody`)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "An event stream route that does not return an async iterable is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.event-stream-not-iterable`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "A streamed answer is written with back-pressure: the next item is asked for only when the socket has room",
+      "leyyo": "exists",
+      "leyyoNote": "`pipeStream`, `guardStall`",
+      "nest": "exists",
+      "nestNote": "the router waits for `drain` (`writableNeedDrain`)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "A client that reads nothing of a streamed answer is cut after a time limit, and one warning is logged",
+      "leyyo": "exists",
+      "leyyoNote": "`streamWriteStallMs`, 60 seconds, `SERVER_STREAM_WRITE_STALL_MS`",
+      "nest": "absent",
+      "nestNote": "measured \"no limit\" on Express and Fastify (vs-nest-mono/workspaces/slow-client/README.md)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "A client that reads nothing of a whole answer (JSON, bytes) is cut after the same limit",
+      "leyyo": "exists",
+      "leyyoNote": "warning with `status` and `bufferedBytes`, in the call's context",
+      "nest": "absent",
+      "nestNote": "measured \"no limit\" (vs-nest-mono/workspaces/slow-client/README.md)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "The time a stream waits for its own next item never counts as a stall",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no stall limit",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "Server-sent events have a shorter stall limit of their own",
+      "leyyo": "exists",
+      "leyyoNote": "`eventStreamWriteStallMs`, 5 seconds, `SERVER_EVENT_STREAM_WRITE_STALL_MS`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "An event source nobody can pause is read ahead into a queue counted in bytes, and a reader too far behind is cut at once",
+      "leyyo": "exists",
+      "leyyoNote": "`@EventStream({ source: 'push' })`, `eventStreamMaxQueuedBytes` 1 MiB",
+      "nest": "exists",
+      "nestNote": "`maxPendingDataLength` of `@Sse()` cuts a reader by the data queued for it",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "An event source that can be paused is pulled, so a slow reader gets every event",
+      "leyyo": "exists",
+      "leyyoNote": "the default `pull` source",
+      "nest": "partial",
+      "nestNote": "an Observable cannot be paused; events queue up to `maxPendingDataLength`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "The warning of a stalled event stream names its source kind and hints at the right one",
+      "leyyo": "exists",
+      "leyyoNote": "`eventSource`, once per route",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "Log lines of a stream written after its call returned still carry the call's correlation id",
+      "leyyo": "exists",
+      "leyyoNote": "`runInCall` of `HttpReplyStream`",
+      "nest": "absent",
+      "nestNote": "no call context without `nestjs-cls`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "A handler answers bytes as a stream (a large file, an export) with its own media type, never held whole in memory",
+      "leyyo": "exists",
+      "leyyoNote": "an async iterable of `Uint8Array` or strings, a `Readable`, a `ReadableStream`",
+      "nest": "exists",
+      "nestNote": "`StreamableFile`, a returned `Readable` or `ReadableStream`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "A header the platform refuses (a value outside Latin-1) answers 500 and aborts the call's signal instead of crashing",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "An item of a byte stream that is neither bytes nor text ends the stream with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.byte-stream-item`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "A HEAD request for a streamed download sends the head only; the chunks are never read",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams and server-sent events",
+      "feature": "On function platforms, which cannot send in parts, a stream is read to its end within a time limit and an endless one answers 504 instead of hanging",
+      "leyyo": "exists",
+      "leyyoNote": "`StreamBufferTimeoutError`, `requestTimeoutMs`; each `@EventStream` route is warned of at mount",
+      "nest": "absent",
+      "nestNote": "no function platform provider",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "Bodies are read within a size limit",
+      "leyyo": "exists",
+      "leyyoNote": "`bodyLimitBytes`, 1 MiB",
+      "nest": "exists",
+      "nestNote": "the body parser's `limit` (100 KB on Express, 1 MiB on Fastify)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "One route or controller can have its own body limit, larger or smaller, for every kind of body",
+      "leyyo": "exists",
+      "leyyoNote": "`@BodyLimit(bytes)` of `@leyyo/common-http`",
+      "nest": "partial",
+      "nestNote": "app-wide per parser type (`useBodyParser(type, { limit })`); per route by hand",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "The body limit of a route stands in the contract, so the client and the API document read the same number",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpRoute.bodyLimitBytes`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "A compressed request body (gzip, deflate, brotli) is decompressed while read, and the limit counts the decompressed bytes, so a small body cannot unpack into a large one",
+      "leyyo": "exists",
+      "leyyoNote": "on every provider; 413 at the limit, 400 for broken bytes",
+      "nest": "partial",
+      "nestNote": "Express: `inflate` of body-parser (on by default); Fastify does not decompress",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "The rest of a refused body is read and dropped before the answer, so the client reads the 413 or 400 instead of a connection reset",
+      "leyyo": "exists",
+      "leyyoNote": "`BODY_DRAIN_LIMIT_BYTES` 8 MiB, then a lingering close of `BODY_LINGER_MS` 5 seconds",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "A client that keeps writing past a refused body has its socket destroyed, so it cannot keep the server reading",
+      "leyyo": "exists",
+      "leyyoNote": "after the lingering close",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "A JSON body with more keys than the input may have is refused before it is parsed",
+      "leyyo": "exists",
+      "leyyoNote": "`jsonRootKeys` scan, `INPUT_MAX_KEYS` 1000, 422 at `$`",
+      "nest": "partial",
+      "nestNote": "the body size limit only; no cap on the keys of a JSON body (notes/nvl-1070, item 10)",
+      "source": "server-mono/docs/design.md, \"A JSON body of too many keys is refused before it is parsed\""
+    },
+    {
+      "group": "Request bodies",
+      "feature": "The input object of a body is not copied when all fields come from the body, so a large body is listed once",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "The bytes of a body as the client sent them are kept for signature checks, as a view and never a copy",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpRequest.rawBody`, on every provider",
+      "nest": "exists",
+      "nestNote": "`rawBody: true` of `NestFactory.create`, `RawBodyRequest`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "A large body that is no form and no JSON reaches its route as a stream, within the body limit",
+      "leyyo": "exists",
+      "leyyoNote": "`@StreamBody()`, `HttpRequest.bodyStream`",
+      "nest": "partial",
+      "nestNote": "with the body parser off (`bodyParser: false`) the handler reads `@Req()` itself, without a limit",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "A chunk of a resumable upload that was cut reaches its route with the bytes that arrived, so the client resumes after them",
+      "leyyo": "exists",
+      "leyyoNote": "tus, `application/offset+octet-stream`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "A body sent as a file (any type that is not text, JSON, XML or a form) reaches the handler as bytes",
+      "leyyo": "exists",
+      "leyyoNote": "`Uint8Array`",
+      "nest": "partial",
+      "nestNote": "needs `useBodyParser('raw', ...)` or a content type parser",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Request bodies",
+      "feature": "url-encoded forms are read like a query; a repeated field is a list",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`urlencoded` parser",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "Multipart forms are read within a total size limit, files and fields together",
+      "leyyo": "exists",
+      "leyyoNote": "`uploadLimitBytes`",
+      "nest": "partial",
+      "nestNote": "`limits` of multer or of the Fastify multipart module: per file and per field, no total",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A form is limited in its number of parts and files",
+      "leyyo": "exists",
+      "leyyoNote": "1000 parts, 100 files; `TooManyPartsError`, `TooManyFilesError`",
+      "nest": "exists",
+      "nestNote": "`limits.parts`, `limits.files`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A route that declares no upload field takes no file, and reads a form only within the body limit",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "a form is read only by a route with a file interceptor; `NoFilesInterceptor`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A file field takes a declared number of files, and the read stops at the file past it",
+      "leyyo": "exists",
+      "leyyoNote": "`@Upload({ maxCount })`, `UploadCountError` 413",
+      "nest": "exists",
+      "nestNote": "`maxCount` of `FilesInterceptor`, `FileFieldsInterceptor`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A file past the size limit of its own field stops the read as it passes the limit, never received whole first",
+      "leyyo": "exists",
+      "leyyoNote": "`@Upload({ maxSizeBytes })`, `UploadTooLargeError` 413",
+      "nest": "partial",
+      "nestNote": "`limits.fileSize` for every file of the route; `MaxFileSizeValidator` runs after the file was received",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "The declared media type of an uploaded file is checked",
+      "leyyo": "exists",
+      "leyyoNote": "`@Upload({ types })`, `UploadTypeError` 422",
+      "nest": "exists",
+      "nestNote": "`FileTypeValidator`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "The first bytes of an uploaded file are checked against its declared type, so a program sent as an image is refused",
+      "leyyo": "exists",
+      "leyyoNote": "with `@leyyo/file-probe` imported; `UploadContentMismatchError` 422",
+      "nest": "exists",
+      "nestNote": "`FileTypeValidator` reads the magic numbers by default (`skipMagicNumbersValidation` turns it off)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A route whose upload content cannot be checked is warned of once at mount, never per request",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.upload.content.unchecked`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A file in a field the route does not declare is refused before any of it is kept",
+      "leyyo": "exists",
+      "leyyoNote": "`UnexpectedUploadError` 400",
+      "nest": "exists",
+      "nestNote": "multer's `LIMIT_UNEXPECTED_FILE`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "Uploaded files are kept in memory, in temp files, or in memory up to a size and then on disk",
+      "leyyo": "exists",
+      "leyyoNote": "`uploadStorage`: `'temp'`, `{ spillBytes }`; `@UploadStorage(...)` per controller or route",
+      "nest": "partial",
+      "nestNote": "memory or disk storage (`dest`, `storage`); no spill from memory to disk",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A temp file of an upload has a random name and mode 0600, never the client's name",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo-upload-<pid>-<random>`",
+      "nest": "partial",
+      "nestNote": "multer's disk storage gives random names; the mode is not set",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "Temp files of an upload are removed when the call ends, also after an error or a stopped stream",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "files of a refused form are removed; files of a finished call stay until the application deletes them",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "Temp files a crashed process left behind are removed at the next start",
+      "leyyo": "exists",
+      "leyyoNote": "by process id",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "The folder of temp files is a setting, so a pod mounts a volume there",
+      "leyyo": "exists",
+      "leyyoNote": "`SERVER_UPLOAD_TEMP_DIR`, `.http({ uploadTempDir })`",
+      "nest": "exists",
+      "nestNote": "`dest`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A handler gets one file shape whether the file is in memory or on disk, and can move it to keep it",
+      "leyyo": "exists",
+      "leyyoNote": "`UploadedFile`: `stream()`, `arrayBuffer()`, `path`, `moveTo(destination)`",
+      "nest": "partial",
+      "nestNote": "the file has `buffer` or `path` by storage; moving is `fs` by hand",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A file kept in memory is held once: its chunks are let go and a move streams it",
+      "leyyo": "exists",
+      "leyyoNote": "measured 613 MiB RSS for a 500 MB file against 1080 MiB",
+      "nest": "partial",
+      "nestNote": "multer's memory storage holds the chunks and the joined buffer (vs-nest-mono, large-upload)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "The name a file arrives with is cut to its last path segment, and an empty or dot name becomes the field name",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "multer strips the path unless `preservePath`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A server without a disk refuses temp storage at mount for every route that takes files",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.upload-storage-unsupported`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "On function platforms a form gets the same limits and answers, read once the route is known",
+      "leyyo": "exists",
+      "leyyoNote": "`UnreadFunctionRequest`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A request no route takes is answered without reading its body",
+      "leyyo": "exists",
+      "leyyoNote": "404, 405 on function platforms",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A route of several versions takes the file fields of all of them",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "Uploads can go through a storage engine of the application's own",
+      "leyyo": "partial",
+      "leyyoNote": "memory, temp and spill only; a handler streams the file on itself",
+      "nest": "exists",
+      "nestNote": "`storage` of multer; `MultipartStorageEngine` of `@nestjs/platform-fastify`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Uploads",
+      "feature": "A multipart file can be handed to the handler as a stream while the form is read",
+      "leyyo": "partial",
+      "leyyoNote": "a file is read into memory or a temp file first; `@StreamBody` streams non-form bodies",
+      "nest": "partial",
+      "nestNote": "`FileStreamInterceptor` of `@nestjs/platform-fastify`; not on Express",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits of a connection",
+      "feature": "The whole request, a slow upload included, has a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`requestTimeoutMs`, 300 seconds",
+      "nest": "partial",
+      "nestNote": "on Express Node.js's default of 300 s; on Fastify none (Fastify sets 0) (vs-nest-mono/workspaces/slow-client/README.md)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits of a connection",
+      "feature": "The headers of a request have a time limit, so a client that sends a byte now and then cannot hold a connection",
+      "leyyo": "exists",
+      "leyyoNote": "`headersTimeoutMs`, 60 seconds, at most `requestTimeoutMs`",
+      "nest": "exists",
+      "nestNote": "Node.js's default of 60 s on both adapters (vs-nest-mono/workspaces/slow-client/README.md)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits of a connection",
+      "feature": "An idle keep-alive connection is kept longer than a load balancer keeps it (72 s), so no request lands on a closing connection",
+      "leyyo": "exists",
+      "leyyoNote": "`keepAliveTimeoutMs` of `.http(...)`",
+      "nest": "partial",
+      "nestNote": "on Fastify 72 s; on Express Node.js's default of 5 s, set by hand on the server object (vs-nest-mono/workspaces/slow-client/README.md)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits of a connection",
+      "feature": "Requests past their time limits are looked for often enough that a short limit acts in time",
+      "leyyo": "exists",
+      "leyyoNote": "a quarter of the smaller limit, 250 ms to 30 s; `timeoutCheckMs`",
+      "nest": "absent",
+      "nestNote": "Node.js's default of every 30 s (vs-nest-mono/workspaces/slow-client/README.md)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits of a connection",
+      "feature": "A request past its limit is answered 408 in the error shape of the application, with the error filters' headers",
+      "leyyo": "exists",
+      "leyyoNote": "`RequestTooSlowError` with `{ limitMs }`",
+      "nest": "partial",
+      "nestNote": "Fastify answers a JSON 408; Express a bare 408 without a body (vs-nest-mono/workspaces/slow-client/README.md)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits of a connection",
+      "feature": "A request cut for being slow is logged once as a warning, saying whether the headers or the body were slow",
+      "leyyo": "exists",
+      "leyyoNote": "`part`: `headers` or `body`",
+      "nest": "absent",
+      "nestNote": "Node.js answers and logs nothing",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits of a connection",
+      "feature": "The 408 of a slow body carries the correlation id the client sent, and the method and path in its log line",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits of a connection",
+      "feature": "The 408 of slow headers is answered and logged in the application's context",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/docs/design.md, \"The 408 of slow headers is answered in the application's context\""
+    },
+    {
+      "group": "Time limits of a connection",
+      "feature": "A connection that sends and reads nothing for a time can be closed at any point",
+      "leyyo": "exists",
+      "leyyoNote": "`.http({ socketTimeoutMs })`, off by default",
+      "nest": "partial",
+      "nestNote": "by hand on `getHttpServer()` or Fastify's `connectionTimeout`; none by default (vs-nest-mono/workspaces/slow-client/README.md)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits of a connection",
+      "feature": "The frameworks' own timeout options still win where the developer sets them",
+      "leyyo": "exists",
+      "leyyoNote": "`.node({ ... })`, `.fastify({ requestTimeout, keepAliveTimeout })`",
+      "nest": "exists",
+      "nestNote": "the adapter takes the framework's options",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits on connections",
+      "feature": "The number of connections held at once can be capped; one past the cap is closed without a byte",
+      "leyyo": "exists",
+      "leyyoNote": "`.http({ maxConnections })`, no cap by default",
+      "nest": "partial",
+      "nestNote": "by hand on `getHttpServer().maxConnections`; no option (vs-nest-mono/workspaces/slow-client/README.md)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits on connections",
+      "feature": "Connections dropped at the cap are warned of, the first at once and then at most once a minute, so a cap set too low shows in the log",
+      "leyyo": "exists",
+      "leyyoNote": "with `maxConnections` and `dropped`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits on connections",
+      "feature": "The connections of one address that are still sending their first headers can be capped",
+      "leyyo": "exists",
+      "leyyoNote": "`.http({ maxPendingHeadersPerAddress })`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits on connections",
+      "feature": "A failure of the listening socket (out of file descriptors) is logged and the server goes on, never an uncaught error that ends the process",
+      "leyyo": "exists",
+      "leyyoNote": "an `error` listener for the server's whole life",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits on connections",
+      "feature": "A port that cannot be taken fails the start",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`listen` rejects",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits on connections",
+      "feature": "Starting the server twice gives the same start, and a close waits for a start still under way",
+      "leyyo": "exists",
+      "leyyoNote": "`httpServer.listen()`, `close()`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits on connections",
+      "feature": "An error a framework or its middleware raises before a route runs is answered in the application's error shape, never as the framework's page with a stack",
+      "leyyo": "exists",
+      "leyyoNote": "`serveGuarded`, `answerFailure`",
+      "nest": "partial",
+      "nestNote": "exception filters cover errors inside the router; errors of the framework itself keep its answer",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "On shutdown the server waits for the running requests",
+      "leyyo": "exists",
+      "leyyoNote": "the drain hook of the application",
+      "nest": "exists",
+      "nestNote": "`enableShutdownHooks()`, `app.close()`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "The wait for running requests has a time limit; then open streams are stopped and every connection is closed",
+      "leyyo": "exists",
+      "leyyoNote": "`drainTimeoutMs`, 10 seconds",
+      "nest": "partial",
+      "nestNote": "`forceCloseConnections` closes what is open when the server closes; no time limit of its own",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "An endless stream (server-sent events) or an upgraded socket (WebSocket) never keeps the process from stopping",
+      "leyyo": "exists",
+      "leyyoNote": "upgraded sockets are closed at the end of the drain",
+      "nest": "partial",
+      "nestNote": "with `forceCloseConnections`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "While it drains, a keep-alive connection closes as soon as its answer is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`Connection: close` on the answer",
+      "nest": "exists",
+      "nestNote": "both adapters set `Connection: close` while shutting down (@nestjs/platform-express, -fastify 12)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "A connection that never sent a byte closes at once on shutdown",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "idle connections are closed; the keep-alive time is cut to 1 s (`SHUTDOWN_KEEP_ALIVE_TIMEOUT`, @nestjs/core 12)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "The drain ends shortly before the time limit of its hook, so the hook never fails because the drain used all its time",
+      "leyyo": "exists",
+      "leyyoNote": "a tenth of the limit, at most a second",
+      "nest": "absent",
+      "nestNote": "lifecycle hooks have no time limit (notes/nvl-1070, item 18)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "While shutting down, new requests can be answered 503 instead of being refused",
+      "leyyo": "partial",
+      "leyyoNote": "the readiness probe answers 503 on the internal port; requests on kept connections are still served",
+      "nest": "exists",
+      "nestNote": "`return503OnClosing`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "A handler still running when the drain ends loses its connection, but its outgoing calls go on, so a deploy cuts no payment in flight",
+      "leyyo": "exists",
+      "leyyoNote": "the call's signal says the client left or the deadline passed, never that the server stops",
+      "nest": "unknown",
+      "nestNote": "no abort signal of a call",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "The abort signal of a call",
+      "feature": "A handler gets an abort signal that fires when its client leaves",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.signal`, `HttpRequest.signal`, `ClientGoneError`",
+      "nest": "partial",
+      "nestNote": "`@SseSignal()` for event streams; elsewhere `req.on('close')` by hand (notes/nvl-1070, item 29)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "The abort signal of a call",
+      "feature": "Outgoing calls of a handler take the call's signal by themselves",
+      "leyyo": "exists",
+      "leyyoNote": "`callSignal.signal`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "The abort signal of a call",
+      "feature": "A stream stopped by its client aborts the signal with a reason of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`StreamStoppedError`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "The abort signal of a call",
+      "feature": "The caller's deadline arrives in a header and aborts the call when it passes; a call that comes with no time left answers 504 before its handler runs",
+      "leyyo": "exists",
+      "leyyoNote": "`Request-Timeout`, `callDeadline`, `CallDeadlineError`",
+      "nest": "absent",
+      "nestNote": "no deadline passed on (notes/nvl-1070, item 28)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "The abort signal of a call",
+      "feature": "The time left of a call is sent on by the HTTP client",
+      "leyyo": "exists",
+      "leyyoNote": "leyyo/http-mono",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Answers: CORS and security headers",
+      "feature": "CORS with origins, methods, headers, exposed headers and max age; preflights are answered before any route",
+      "leyyo": "exists",
+      "leyyoNote": "`.http({ cors })`",
+      "nest": "exists",
+      "nestNote": "`enableCors()`, `cors` of `NestFactory.create`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Answers: CORS and security headers",
+      "feature": "A wildcard origin together with credentials is refused",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "left to the `cors` package",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Answers: CORS and security headers",
+      "feature": "CORS and security headers go on every answer, errors and unknown routes included",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Answers: CORS and security headers",
+      "feature": "Security headers (HSTS, nosniff, frame options, referrer policy, CSP)",
+      "leyyo": "exists",
+      "leyyoNote": "`.http({ securityHeaders })`, helmet's options",
+      "nest": "exists",
+      "nestNote": "`useSecurityHeaders(options)` (@nestjs/common 12)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Answers: CORS and security headers",
+      "feature": "Protection against cross-site request forgery",
+      "leyyo": "exists",
+      "leyyoNote": "`@CallerCsrf()` of `@leyyo/caller-csrf` (leyyo/caller-mono), not this repository",
+      "nest": "exists",
+      "nestNote": "`enableCsrfProtection({ trustedOrigins, exclude })` (@nestjs/common 12)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Answers: CORS and security headers",
+      "feature": "One origin rule for every transport that upgrades from HTTP (WebSocket, GraphQL over WebSocket)",
+      "leyyo": "exists",
+      "leyyoNote": "`originCheck.isAllowed`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/src/server/origin-check.ts"
+    },
+    {
+      "group": "Answers: options after the handler",
+      "feature": "A client can ask a route to only check its input, so a form shows its errors while it is filled",
+      "leyyo": "exists",
+      "leyyoNote": "`.http({ precognition: true })`, `ctx.isValidateOnly`, `Precognition-Validate-Only`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Answers: options after the handler",
+      "feature": "Answers are compressed (Brotli, zstd, gzip) by `Accept-Encoding`, above a size, on the thread pool",
+      "leyyo": "exists",
+      "leyyoNote": "`.http({ compression: true | { thresholdBytes, encodings } })`",
+      "nest": "package",
+      "nestNote": "`compression` (Express) or `@fastify/compress`, added by the team",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Answers: options after the handler",
+      "feature": "A weak `ETag` on successful GET answers, and 304 for `If-None-Match`",
+      "leyyo": "exists",
+      "leyyoNote": "`.http({ etag: true })`; a handler's own strong tag is kept",
+      "nest": "partial",
+      "nestNote": "Express sets a weak ETag by itself; Fastify needs `@fastify/etag`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Answers: options after the handler",
+      "feature": "`Server-Timing` with the time of the call",
+      "leyyo": "exists",
+      "leyyoNote": "`.http({ serverTiming: true })`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Answers: options after the handler",
+      "feature": "The time of a request is measured only when a metric, the access log or `Server-Timing` reads it",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/docs/design.md, \"What was cut\""
+    },
+    {
+      "group": "Downloads and redirects",
+      "feature": "A route answers a file with a name made from its result, inline or as an attachment",
+      "leyyo": "exists",
+      "leyyoNote": "`@Download({ fileName, content, contentType, isInline })`, `httpDownload.attach(ctx, ...)`",
+      "nest": "exists",
+      "nestNote": "`StreamableFile` with `type`, `disposition`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Downloads and redirects",
+      "feature": "Non-ASCII file names are written as `filename*`",
+      "leyyo": "exists",
+      "leyyoNote": "by `content-disposition`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Downloads and redirects",
+      "feature": "A route redirects after its handler, to a fixed address or one made from the result",
+      "leyyo": "exists",
+      "leyyoNote": "`@Redirect(...)`, `httpRedirect.to(ctx, ...)`; 303 after POST, 302 after GET",
+      "nest": "exists",
+      "nestNote": "`@Redirect(url, status)`, a returned `{ url, statusCode }`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Downloads and redirects",
+      "feature": "A redirect goes only to a path of this site unless it says otherwise, so an address taken from the input never leads away",
+      "leyyo": "exists",
+      "leyyoNote": "`{ isExternal: true }` for another site; `leyyo.http.redirect.invalid-location`",
+      "nest": "absent",
+      "nestNote": "any address is sent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Downloads and redirects",
+      "feature": "Characters above ASCII in a redirect address are percent-encoded",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Downloads and redirects",
+      "feature": "Decorators that belong to one route are refused as application-wide middleware at start",
+      "leyyo": "exists",
+      "leyyoNote": "`ROUTE_ONLY_TAG`, `leyyo.core.middleware.route-only`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Static files",
+      "feature": "Static files are served without a framework middleware, the same on every provider and on function platforms",
+      "leyyo": "exists",
+      "leyyoNote": "`httpStatic.serve('/static')`",
+      "nest": "partial",
+      "nestNote": "`useStaticAssets` (Express, Fastify); not the same code on both",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Static files",
+      "feature": "Static files are found in layers: the application's folder over the packages'",
+      "leyyo": "exists",
+      "leyyoNote": "`dist/assets/public`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Static files",
+      "feature": "A route of a controller wins over a file of the same path",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Static files",
+      "feature": "Static files get a media type by extension and `X-Content-Type-Options: nosniff`",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "the media type by the framework's static middleware; `nosniff` with the security headers",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Static files",
+      "feature": "Static files have a strong `ETag` and `Last-Modified`, and answer 304",
+      "leyyo": "exists",
+      "leyyoNote": "a content hash up to 1 MiB, size and time above",
+      "nest": "exists",
+      "nestNote": "by `serve-static` / `@fastify/static`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Static files",
+      "feature": "A file name with a content hash is cached as immutable for a year; others for five minutes",
+      "leyyo": "exists",
+      "leyyoNote": "`hashedNames`, `cacheControl`",
+      "nest": "partial",
+      "nestNote": "`maxAge`, `immutable` set by hand for the whole folder (`ServeStaticOptions`)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Static files",
+      "feature": "Static files answer byte ranges, and 416 for a range outside the file",
+      "leyyo": "exists",
+      "leyyoNote": "`Range`, `If-Range`, `FileRangeError`",
+      "nest": "exists",
+      "nestNote": "by the framework's static middleware",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Static files",
+      "feature": "No folder is listed, hidden files and paths or links that leave the folder answer 404",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`dotfiles` of `ServeStaticOptions`; traversal refused by the middleware",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Static files",
+      "feature": "A static file is streamed from disk, never read whole into memory",
+      "leyyo": "exists",
+      "nest": "exists",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Static files",
+      "feature": "A wrong static path or folder, or two that overlap, stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.static.invalid-path`, `.invalid-folder`, `.duplicate-path`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Static files",
+      "feature": "A folder can answer its index file, also as a fallback for a single-page application",
+      "leyyo": "absent",
+      "leyyoNote": "no index file is answered for a folder",
+      "nest": "exists",
+      "nestNote": "`index` of `ServeStaticOptions`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Language of answers",
+      "feature": "Error answers carry their message in the language of the call",
+      "leyyo": "exists",
+      "leyyoNote": "`callLanguage`, error texts in `src/assets/i18n/{language}.json`, `errorI18n.use(source)`",
+      "nest": "unknown",
+      "nestNote": "`@nestjs/i18n` is installed; how it localizes errors was not checked",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Language of answers",
+      "feature": "The items of a combined error are localized one by one",
+      "leyyo": "exists",
+      "leyyoNote": "`MultipleError`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Language of answers",
+      "feature": "An answer that carries localized texts names their locale in `Content-Language` and adds `Vary: Accept-Language`",
+      "leyyo": "exists",
+      "leyyoNote": "one rule on HTTP, GraphQL, gRPC and WebSocket",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Language of answers",
+      "feature": "Errors before a route runs use the default language",
+      "leyyo": "exists",
+      "leyyoNote": "`callLanguage.setDefault`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Call context and addresses",
+      "feature": "Every call writes its method, route template and path into the call context, named after the OpenTelemetry conventions",
+      "leyyo": "exists",
+      "leyyoNote": "`httpCall.method`, `.route`, `.path`",
+      "nest": "absent",
+      "nestNote": "no call context without `nestjs-cls`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Call context and addresses",
+      "feature": "On a function platform the invocation id and whether it is a cold start are in the call context",
+      "leyyo": "exists",
+      "leyyoNote": "`faasCall.invocationId`, `faasCall.isColdStart`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Call context and addresses",
+      "feature": "The request has an address no header can change, taken from the socket, apart from the address the framework reports",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpRequest.peer` beside `HttpRequest.ip`",
+      "nest": "partial",
+      "nestNote": "`@Ip()` gives the framework's `req.ip`, which follows its trust-proxy setting",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Call context and addresses",
+      "feature": "A client's `X-Forwarded-For` never becomes the peer; checked on every provider",
+      "leyyo": "exists",
+      "leyyoNote": "`serverSuite`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Call context and addresses",
+      "feature": "On function platforms the peer is what the platform's front end saw",
+      "leyyo": "exists",
+      "leyyoNote": "`platformPeer.lastForwarded`, API Gateway's `sourceIp`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Call context and addresses",
+      "feature": "Aliases of the framework's headers (`X-Correlation-Id`, `X-Idempotency-Key`) are renamed to their plain names before any middleware",
+      "leyyo": "exists",
+      "leyyoNote": "`headerAliases.rename`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Call context and addresses",
+      "feature": "The hops of a call are kept from `Via` and sent on by the HTTP client",
+      "leyyo": "exists",
+      "leyyoNote": "`viaHeader`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Call context and addresses",
+      "feature": "Context fields another service sends in `baggage` are read only from a verified service, so an outside caller can set nothing",
+      "leyyo": "exists",
+      "leyyoNote": "held until a machine token is verified; `isBaggageTrusted`, `SERVER_IS_BAGGAGE_TRUSTED`, `PROPAGATION_TRUSTED_KINDS`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Call context and addresses",
+      "feature": "The trace context (`traceparent`) is read either way, so traces link",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "OpenTelemetry instrumentation, added by the team",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Preferences and links",
+      "feature": "`Prefer: return=minimal` drops the body of a successful write, and the answer names what was applied",
+      "leyyo": "exists",
+      "leyyoNote": "`httpPrefer`, `Preference-Applied`, `Vary: Prefer`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Preferences and links",
+      "feature": "A handler reads and applies other preferences (`respond-async`, `wait`)",
+      "leyyo": "exists",
+      "leyyoNote": "`httpPrefer.has`, `.apply`, `.valueOf`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Preferences and links",
+      "feature": "A page of a list links its next and previous page in `Link`, as query-only references that survive a gateway prefix",
+      "leyyo": "exists",
+      "leyyoNote": "`listLinks.of`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Preferences and links",
+      "feature": "A link can be put on every answer (the API document as `service-desc`)",
+      "leyyo": "exists",
+      "leyyoNote": "`answerLinks.add({ href, rel, type })`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Preferences and links",
+      "feature": "Every `Link` value joins the handler's own into one header",
+      "leyyo": "exists",
+      "leyyoNote": "`linkHeader.add`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Deprecated routes",
+      "feature": "A deprecated route says so in every answer, errors included",
+      "leyyo": "exists",
+      "leyyoNote": "`@Deprecated` of `@leyyo/core`: `Deprecation` (RFC 9745), `Sunset` (RFC 8594)",
+      "nest": "absent",
+      "nestNote": "`@ApiOperation({ deprecated })` marks the document only",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Deprecated routes",
+      "feature": "A deprecated route links its successor and its notice",
+      "leyyo": "exists",
+      "leyyoNote": "`Link: rel=\"successor-version\"`, `rel=\"deprecation\"`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Deprecated routes",
+      "feature": "A method's deprecation wins over its class's, and a deprecated class covers its routes",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every error answers one body: name, message, params, items, time, correlation id",
+      "leyyo": "exists",
+      "leyyoNote": "`ErrorResponse` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "`{ statusCode, message, error }`; no params, items or correlation id",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A 5xx answers without details",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.InternalError`, `ServiceUnavailableError`, `GatewayTimeoutError`",
+      "nest": "exists",
+      "nestNote": "`Internal server error` for an unknown error (notes/nvl-1070, item 22)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "The services an error passed are listed only for a caller inside the platform",
+      "leyyo": "exists",
+      "leyyoNote": "`services`, `ERRORS_SERVICES_MAX`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "The name of the error is the status text of the answer, so a log tells the error without the body",
+      "leyyo": "exists",
+      "leyyoNote": "`HTTP/1.1 404 leyyo.http.RouteNotFoundError`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "An error answer carries the headers its error asked for (`WWW-Authenticate`, `Retry-After`), and those of its causes",
+      "leyyo": "exists",
+      "leyyoNote": "`errorHeaders.set`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Error filters change the error answer, for a route, a controller or the application",
+      "leyyo": "exists",
+      "leyyoNote": "`@ErrorFilter(filter)`, `httpErrorFilters.add`",
+      "nest": "exists",
+      "nestNote": "`@UseFilters()`, `useGlobalFilters()`, `@Catch()`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Error filters also see the errors outside a route (no route, an unreadable body)",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "global filters catch `NotFoundException`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "An error filter that throws is logged and skipped, and the standard answer goes out",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A filter that changes the status keeps the body's status in step",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Errors can answer as `application/problem+json`",
+      "leyyo": "exists",
+      "leyyoNote": "`problemJsonFilter` (RFC 9457)",
+      "nest": "absent",
+      "nestNote": "no problem+json (notes/nvl-1070, item 22)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Maintenance and the hub",
+      "feature": "Routes can be turned off for maintenance from a central application, answering 503 with a reason, an end and `Retry-After`",
+      "leyyo": "exists",
+      "leyyoNote": "`SERVER_MAINTENANCE_CAN_SWITCH_FROM_HUB`, `RouteMaintenanceError`, `httpMaintenance.find(route)`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Maintenance and the hub",
+      "feature": "The framework's own routes (probes, metrics) are never turned off",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Maintenance and the hub",
+      "feature": "Maintenance commands from outside are bounded: ended ones dropped, at most 1,000 kept, a page over 64 KiB refused",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Maintenance and the hub",
+      "feature": "Every route is reported to the central application when mounted and at its first call, metadata only",
+      "leyyo": "exists",
+      "leyyoNote": "`http.endpoint-declared`, `http.endpoint-observed`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Maintenance and the hub",
+      "feature": "Every mounted route is a node of the application graph, with an edge to its controller",
+      "leyyo": "exists",
+      "leyyoNote": "`appGraph.of()`",
+      "nest": "partial",
+      "nestNote": "the devtools graph of `@nestjs/core` lists controllers and providers; routes were not checked",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Metrics and access log",
+      "feature": "The server measures every route itself: a request counter and a duration histogram by method, route template and status",
+      "leyyo": "exists",
+      "leyyoNote": "`http_server_requests_total`, `http_server_request_duration_seconds`, with `@leyyo/app-infra`",
+      "nest": "package",
+      "nestNote": "a community Prometheus package (notes/nvl-1070, item 37)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Metrics and access log",
+      "feature": "A request no route took is counted without a route label and an unknown method as one value, so made-up paths add no series",
+      "leyyo": "exists",
+      "leyyoNote": "`route=\"\"`, `_OTHER`",
+      "nest": "unknown",
+      "nestNote": "depends on the package",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Metrics and access log",
+      "feature": "One access log line per request, on by default in development only",
+      "leyyo": "exists",
+      "leyyoNote": "`SERVER_SHOULD_LOG_ACCESS`, `leyyo.http.Access`",
+      "nest": "package",
+      "nestNote": "`nestjs-pino` (pino-http)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Metrics and access log",
+      "feature": "The access log never writes the query of a path",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Metrics and access log",
+      "feature": "The server watches the event loop and warns when one piece of work held it, naming the routes that ran",
+      "leyyo": "exists",
+      "leyyoNote": "`SERVER_LOOP_HOLD_WARN_MS`, 1 second",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "The server's keys are one typed config section",
+      "leyyo": "exists",
+      "leyyoNote": "`ServerConfig` (`SERVER_*`), `MaintenanceConfig`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/config`; the team writes the section and passes the values on",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "The port falls back from the setup to `SERVER_PORT`, to `PORT`, to a default",
+      "leyyo": "exists",
+      "leyyoNote": "8040",
+      "nest": "absent",
+      "nestNote": "`app.listen(process.env.PORT ?? 3000)` is written by the team",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "Internal routes (probes, metrics) are served on a second port only, and the main port answers 404 for them",
+      "leyyo": "exists",
+      "leyyoNote": "`SERVER_INTERNAL_PORT`, `.http({ internalPort })`, `@Controller({ isInternal: true })`",
+      "nest": "absent",
+      "nestNote": "a second application or adapter by hand",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "The internal listener closes after the main server drained, so the readiness probe answers 503 meanwhile",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "A platform with one entry point answers 404 for internal routes and tells the developer once",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.internal.port.unserved`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "Controllers and what they inject are made once the server listens, one route per turn of the event loop, so first calls are not slow",
+      "leyyo": "exists",
+      "leyyoNote": "`SERVER_SHOULD_WARM_UP`, `httpServer.isWarm`; the startup probe answers 503 until done",
+      "nest": "exists",
+      "nestNote": "providers are made at bootstrap",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "The time-zone data of the process is loaded before the first call",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "at start, in the logger (server README, warm-up)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "The HTTP server is one of many frameworks behind one interface, chosen at setup",
+      "leyyo": "exists",
+      "leyyoNote": "`XProvider.create().http({...}).attach()`",
+      "nest": "exists",
+      "nestNote": "`NestFactory.create(AppModule, adapter)`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "A server attached after the application mounted its routes is refused with a developer error, not ignored silently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.late-server`",
+      "nest": "exists",
+      "nestNote": "the adapter is an argument of `NestFactory.create`, so it cannot come late",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "Only the controllers of the application's own container are mounted, never every controller defined in the process",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpServerHost`",
+      "nest": "exists",
+      "nestNote": "controllers of the imported modules",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "The framework object stays reachable for its own middleware and settings",
+      "leyyo": "exists",
+      "leyyoNote": "`native` of every provider",
+      "nest": "exists",
+      "nestNote": "`getHttpAdapter().getInstance()`, `app.use()`, `register()`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "A library that speaks its own protocol over HTTP takes the requests of a path prefix before any routing",
+      "leyyo": "exists",
+      "leyyoNote": "`addRawPath({ path, handle })`; refused on function platforms (`leyyo.http.raw-path-unsupported`)",
+      "nest": "exists",
+      "nestNote": "`app.use(path, handler)`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "A protocol upgrade (WebSocket) is handed over by path",
+      "leyyo": "exists",
+      "leyyoNote": "`addUpgrade`, `NodeHttpUpgrade`",
+      "nest": "exists",
+      "nestNote": "`useWebSocketAdapter()`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Config, ports and start",
+      "feature": "The server can listen with TLS itself",
+      "leyyo": "absent",
+      "leyyoNote": "the providers create a plain `node:http` server; TLS ends in front",
+      "nest": "exists",
+      "nestNote": "`httpsOptions` of `NestFactory.create`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "A controller's file is not imported at start; its routes are mounted from a generated record and the class loads on the first call",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy() @Controller()`, record by `leyyo extract`",
+      "nest": "absent",
+      "nestNote": "lazy modules cannot hold controllers (use-cases.md, \"Lazy units found by name\")",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "Calls that come while a lazy controller loads share one load",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "Route checks that need the class run at its first load, and a route they close answers 500 from then on",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "A failed load of a lazy controller answers a hidden 500, is logged, and the next call tries again",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.lazy-load-failed`, `.lazy-not-a-controller`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "A record that differs from its class is warned of, not run silently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.lazy.stale.record`, `leyyo extract --check`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "The body limit of a lazy route holds from the first call, before its class is loaded",
+      "leyyo": "exists",
+      "leyyoNote": "`bodyLimitBytes` of the record",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "Every lazy controller can be loaded on demand, for what is built from all controllers (the API document)",
+      "leyyo": "exists",
+      "leyyoNote": "`httpServer.loadLazy()`; never throws",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "Lazy loading can be turned off for tests",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_LAZY=off`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "A controller can run every call in a worker thread of its own that ends after the call, freeing what it loaded",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy() @Isolated() @Controller()`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "The caller of an isolated route is authenticated on the main thread; a refused caller never starts a worker, and tokens never cross",
+      "leyyo": "exists",
+      "leyyoNote": "`isolatedCodec`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "Application middleware an isolated worker lacks closes the route rather than run without it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.isolated-middleware-missing`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "The client's abort reaches the worker and ends it",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.signal`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lazy and isolated controllers",
+      "feature": "An isolated route that would stream or take event streams is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.isolated-event-stream`, `.isolated-stream`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Calls without a network",
+      "feature": "A request is answered through the mounted routes without a network (the entries of a bulk request)",
+      "leyyo": "exists",
+      "leyyoNote": "`httpServer.dispatch(request, { maxBytes })`",
+      "nest": "partial",
+      "nestNote": "Fastify's `inject()`; nothing on Express",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Calls without a network",
+      "feature": "A stream answer read into memory is bounded in bytes and time, answering 507 at the bound",
+      "leyyo": "exists",
+      "leyyoNote": "`StreamBufferTooLargeError`, `bufferReply`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Calls without a network",
+      "feature": "Tests answer requests without a port through a memory server",
+      "leyyo": "exists",
+      "leyyoNote": "`MemoryHttpProvider.create().attach()`, `inject({ method, path })`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/testing` with supertest, or Fastify's `inject()`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Calls without a network",
+      "feature": "An injected test body is read as strictly as over the network",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Calls without a network",
+      "feature": "A test signs the raw bytes it injects",
+      "leyyo": "exists",
+      "leyyoNote": "`inject({ rawBody })`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Signed links",
+      "feature": "Signed links to the application's own routes work without a token (unsubscribe, e-mail verification)",
+      "leyyo": "exists",
+      "leyyoNote": "`@Signed()`, `signedRoutes.url([Controller, 'method'], params, { ttlMs })`",
+      "nest": "absent",
+      "nestNote": "nothing (notes/nvl-1070, item 27)",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Signed links",
+      "feature": "The signature covers the path and the query in canonical order, with the end inside it",
+      "leyyo": "exists",
+      "leyyoNote": "HMAC-SHA256 by the key ring of `@leyyo/protect`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Signed links",
+      "feature": "Signing keys rotate and can be revoked",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/protect`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Signed links",
+      "feature": "A missing, changed or expired signature is refused with its own error before the input is read",
+      "leyyo": "exists",
+      "leyyoNote": "`UrlSignatureMissingError`, `UrlSignatureInvalidError`, `UrlSignatureExpiredError` (403)",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Signed links",
+      "feature": "A signed route counts as secured by itself, and a signed controller cannot be opened by skipping the check",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.middleware.skip-security`",
+      "nest": "absent",
+      "source": "server-mono/docs/design.md, \"`@Signed` secures its route by itself\""
+    },
+    {
+      "group": "Signed links",
+      "feature": "A link can be made for one use: it works once, also when two clicks come at once or the handler fails",
+      "leyyo": "exists",
+      "leyyoNote": "`@Signed({ once: true })`, `UrlSignatureUsedError`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Signed links",
+      "feature": "The marks of used links live in the application's database, never a cache",
+      "leyyo": "exists",
+      "leyyoNote": "`signedLinks.attach(name, store)`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Signed links",
+      "feature": "A memory store of used links is refused outside development unless a reason is given",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.signed-link.memory-refused`, `SERVER_SIGNED_LINK_MEMORY_REASON`",
+      "nest": "absent",
+      "source": "server-mono/docs/design.md, \"When a memory store of signed links is checked\""
+    },
+    {
+      "group": "Signed links",
+      "feature": "A signed link is made absolute with a base address that includes the prefix a gateway strips",
+      "leyyo": "exists",
+      "leyyoNote": "`SERVER_SIGNED_URL_BASE_URL`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Signed links",
+      "feature": "Store of used links: SQL (PostgreSQL, CockroachDB, YugabyteDB, SQLite, MySQL, TiDB, SQL Server, Oracle, Spanner)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-link-sql`: table `signed_link_uses`, a mark is an insert on the key, ended marks pruned hourly",
+      "nest": "absent",
+      "source": "server-mono/workspaces/link-sql/README.md"
+    },
+    {
+      "group": "Signed links",
+      "feature": "Store of used links: document stores (MongoDB, Couchbase, DynamoDB, Firestore, Cosmos DB)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-link-document`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/link-document/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: `node:http` without a framework",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-node`: the smallest footprint and the fastest start",
+      "nest": "absent",
+      "nestNote": "an adapter is Express or Fastify",
+      "source": "server-mono/workspaces/node/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Express",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-express`: routes handed over sorted by specificity; Express's own errors get the application's error answer",
+      "nest": "exists",
+      "nestNote": "`@nestjs/platform-express`",
+      "source": "server-mono/workspaces/express/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Fastify",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-fastify`: Fastify's parsers and `bodyLimit` replaced by the shared reader",
+      "nest": "exists",
+      "nestNote": "`@nestjs/platform-fastify`",
+      "source": "server-mono/workspaces/fastify/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Koa",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-koa`: the router runs at the end of Koa's middleware",
+      "nest": "absent",
+      "source": "server-mono/workspaces/koa/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Hono, on fetch runtimes and on Node.js with its own listener",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-hono`, `HonoNodeProvider` with the time limits and the drain of `node:http`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/hono/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Elysia, on Bun and on Node.js with its own listener",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-elysia`, `ElysiaNodeProvider`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/elysia/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: a standard `Request` to a `Response` (Bun, Deno, Vercel and Netlify functions)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-fetch`: streams go out as they come; tested on workerd, Bun and Deno",
+      "nest": "absent",
+      "source": "server-mono/workspaces/fetch/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Cloudflare Workers",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-cloudflare`: the peer from `CF-Connecting-IP`, the ray id as invocation and correlation id",
+      "nest": "unknown",
+      "nestNote": "no official package installed; not checked",
+      "source": "server-mono/workspaces/cloudflare/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: AWS Lambda behind API Gateway (REST, HTTP APIs, function URLs) and ALB",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-aws`: the answer in the shape of the event; non-HTTP events go to `triggers`",
+      "nest": "package",
+      "nestNote": "a documented recipe with a serverless adapter package (notes/nvl-1070, item 24)",
+      "source": "server-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Azure Functions",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-azure`: one function for every path",
+      "nest": "unknown",
+      "nestNote": "an official `@nestjs/azure-func-http` is not installed here; not checked",
+      "source": "server-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Google Cloud Run functions",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server-gcp`: the framework's parsers no longer read the body first, so the route's limits hold",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "server-mono/workspaces/gcp/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Every provider passes one shared test suite, so routes, inputs, errors and limits behave alike on all of them",
+      "leyyo": "exists",
+      "leyyoNote": "`serverSuite`, `inputSuite` of `@leyyo/server-testing`",
+      "nest": "partial",
+      "nestNote": "Express and Fastify differ in parsing and defaults (notes/nvl-1070, item 24)",
+      "source": "server-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "On a function platform the first call starts the application and calls that come meanwhile wait for it",
+      "leyyo": "exists",
+      "leyyoNote": "`lifecycle.startOnce()`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "A function platform without a correlation header takes the platform's request id as the correlation id",
+      "leyyo": "exists",
+      "leyyoNote": "`correlateRequestId`, `correlateInvocationId`, `correlateTraceId`, `correlateRayId`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Work a call deferred goes to the platform's `waitUntil`, or is waited for within a limit where the platform freezes the process",
+      "leyyo": "exists",
+      "leyyoNote": "`settleMs`, `SERVER_AWS_SETTLE_MS`, `SERVER_AZURE_SETTLE_MS`, `SERVER_GCP_SETTLE_MS` (2 seconds)",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "A call waits only for the work it deferred itself, never for all deferred work of the process",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "A built function finds the application's assets next to its entry module, whatever main script the platform runs",
+      "leyyo": "exists",
+      "leyyoNote": "`functionEntry.useAssets()`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "A function platform that runs an older Node.js than the framework needs is warned of at its first call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.server.platform.node`, `nodeRuntime`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "A provider can be written against a small base: a listening one or a function one",
+      "leyyo": "exists",
+      "leyyoNote": "`NodeHttpServerProvider`, `HttpFunctionProvider`, `FetchServerProvider`, `HttpRouter`, `readBody`",
+      "nest": "exists",
+      "nestNote": "`AbstractHttpAdapter`",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "The framework a provider wraps is installed by that provider only and imported from it",
+      "leyyo": "exists",
+      "leyyoNote": "`import { express } from '@leyyo/server-express'`",
+      "nest": "partial",
+      "nestNote": "the platform packages depend on their framework; types are imported from the framework",
+      "source": "server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Pages",
+      "feature": "A route answers an HTML page of a template from the same result it would send as JSON",
+      "leyyo": "exists",
+      "leyyoNote": "`@Render('template')` of `@leyyo/server-render`, template engines of `@leyyo/template`",
+      "nest": "exists",
+      "nestNote": "`@Render()`, `setViewEngine()`",
+      "source": "server-mono/workspaces/render/README.md"
+    },
+    {
+      "group": "Pages",
+      "feature": "The template can be picked by the answer",
+      "leyyo": "exists",
+      "leyyoNote": "`@Render((r) => name)`",
+      "nest": "partial",
+      "nestNote": "by answering through the response object by hand",
+      "source": "server-mono/workspaces/render/README.md"
+    },
+    {
+      "group": "Pages",
+      "feature": "Errors of a page route answer an error page, by the error's name, its base classes or its status",
+      "leyyo": "exists",
+      "leyyoNote": "`errors: { RecordNotFoundError: 'not-found', 404: 'missing' }`, `httpRender.configure`",
+      "nest": "partial",
+      "nestNote": "an exception filter that renders, written by the team",
+      "source": "server-mono/workspaces/render/README.md"
+    },
+    {
+      "group": "Pages",
+      "feature": "An error page that fails falls back to a plain page with every value escaped",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/render/README.md"
+    },
+    {
+      "group": "Pages",
+      "feature": "A missing or ambiguous template engine stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.render.no-engine`",
+      "nest": "unknown",
+      "source": "server-mono/workspaces/render/README.md"
+    },
+    {
+      "group": "Pages",
+      "feature": "A route off for maintenance answers a maintenance page",
+      "leyyo": "exists",
+      "leyyoNote": "`maintenance` of `@Render`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/render/README.md"
+    },
+    {
+      "group": "Pages",
+      "feature": "A page route that answers bytes, a stream or a download is a developer error",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "server-mono/workspaces/render/README.md"
+    },
+    {
+      "group": "Pages",
+      "feature": "Other answer formats plug in as body writers",
+      "leyyo": "exists",
+      "leyyoNote": "`httpBodyWriters`",
+      "nest": "partial",
+      "nestNote": "interceptors or the response object",
+      "source": "server-mono/workspaces/render/README.md"
+    },
+    {
+      "group": "Platform catalog",
+      "feature": "The platforms the framework runs on, and those it cannot, are data other tools read",
+      "leyyo": "exists",
+      "leyyoNote": "`platformCatalog` of `@leyyo/platform`: 12 supported, 3 unsupported with the reason",
+      "nest": "absent",
+      "source": "server-mono/workspaces/platform/README.md"
+    },
+    {
+      "group": "Platform catalog",
+      "feature": "A preset per container platform (Fly.io, Heroku, Railway, Render) names the header its proxy writes the client address into",
+      "leyyo": "exists",
+      "leyyoNote": "`import '@leyyo/platform/fly'`",
+      "nest": "absent",
+      "nestNote": "`trust proxy` is set by hand",
+      "source": "server-mono/workspaces/platform/README.md"
+    },
+    {
+      "group": "Platform catalog",
+      "feature": "No preset trusts a proxy by an invented address range",
+      "leyyo": "exists",
+      "leyyoNote": "`CALLER_IP_TRUSTED_PROXIES` stays the deployment's",
+      "nest": "absent",
+      "source": "server-mono/workspaces/platform/README.md"
+    },
+    {
+      "group": "Platform catalog",
+      "feature": "On a container platform the start warns of a missing preset, of proxies not trusted yet, and of a preset no package reads",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.platform.preset.missing`, `.proxy.untrusted`, `.preset.unread`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/platform/README.md"
+    },
+    {
+      "group": "Shared tests",
+      "feature": "A shared suite of odd inputs runs against every provider: inherited keys, vendor media types, multipart edge cases, path case",
+      "leyyo": "exists",
+      "leyyoNote": "`inputSuite`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Shared tests",
+      "feature": "A shared suite checks any store of used signed links",
+      "leyyo": "exists",
+      "leyyoNote": "`signedLinkStoreSuite`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Shared tests",
+      "feature": "A test checks that a built function called from another main script finds its assets",
+      "leyyo": "exists",
+      "leyyoNote": "`entryRun`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Shared tests",
+      "feature": "A test checks that loading a second copy of a package fails",
+      "leyyo": "exists",
+      "leyyoNote": "`guardSuite`",
+      "nest": "absent",
+      "source": "server-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Shared tests",
+      "feature": "Benches time a request, a start with 10, 100 and 500 routes and the first minute of a process",
+      "leyyo": "exists",
+      "leyyoNote": "`npm run bench`",
+      "nest": "unknown",
+      "source": "server-mono/README.md, Commands"
+    }
+  ]
+}

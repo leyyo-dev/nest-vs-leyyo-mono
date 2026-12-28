@@ -2,22 +2,22 @@
 
 Module options: `forRoot` and `forRootAsync` against a package that reads its own config (A19): the same scenario on both sides, run by the suite in `suite/`. `leyyo/` and `nest/` are the two applications, and `prices-leyyo/`, `prices-nest/` the rows beside them. The pitfalls named here (A19) are the ones of the root README, "What each answers".
 
-Tested (2026-12-26; nvl-t1142 and nvl-t1143 on 2026-12-27 with `@leyyo/common-http` 2.0.99, `@leyyo/core` 2.0.313, `@leyyo/server` 2.0.167, `@leyyo/server-node` 2.0.46; macOS, Apple M3 Max): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/common` 12.7.6, `@nestjs/config` 12.1.2, `@nestjs/core` 12.7.6, `@nestjs/platform-express` 12.7.6, `class-transformer` 0.5.1, `class-validator` 0.15.1; `@leyyo/common-http` 2.0.90, `@leyyo/core` 2.0.298, `@leyyo/nest-vs-leyyo-options-prices-leyyo` 1.0.0, `@leyyo/server` 2.0.155, `@leyyo/server-node` 2.0.45.
+Tested (2026-12-26; nvl-t1142 and nvl-t1143 on 2026-12-27 with `@leyyo/common-http` 2.0.99, `@leyyo/core` 2.0.313, `@leyyo/server` 2.0.167, `@leyyo/server-node` 2.0.46; macOS, Apple M3 Max): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/common` 12.7.6, `@nestjs/config` 12.1.2, `@nestjs/core` 12.7.6, `@nestjs/platform-express` 12.7.6, `class-transformer` 0.5.1, `class-validator` 0.15.1; `@leyyo/common-http` 2.0.90, `@leyyo/core` 2.0.298, `@leyyo/vs-nest-options-prices-leyyo` 1.0.0, `@leyyo/server` 2.0.155, `@leyyo/server-node` 2.0.45.
 
 ## Run it
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-options
+npm test -w @leyyo/vs-nest-options
 ```
 
 ## What each answers
 
-| Pitfall                                                                   | NestJS answers                                                                                                                                                                                                    | Leyyo answers                                                                                                                                                                               |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A19 a configured package (`forRootAsync`) imported by two feature modules | first written (`forRootAsync` in each feature): two instances, two connections, no line in the log (nvl-t1009); as documented (configured once in a core module that exports it): one instance, equal (nvl-t1128) | one instance: the package reads its own `@Config`, nothing to import it into (nvl-t1009)                                                                                                    |
-| A code value (a function) given to the package                            | `forRoot({ round: Math.ceil })` in `imports`, 1 line; the package's module 15 lines (nvl-t1142)                                                                                                                   | `container.provide(PRICE_ROUNDING, { useValue: Math.ceil })` and the import of the token, 2 lines; the package's token and service 11 lines (nvl-t1142)                                     |
-| The code value left out                                                   | does not start: "can't resolve dependencies of the RoundedPrices (?)", the argument `CONFIGURABLE_MODULE_OPTIONS[<random id>]`; `forRoot` is not named (nvl-t1143)                                                | does not start: no provider for `Token(nest-vs-leyyo.prices.PriceRounding)`, required by `RoundedPrices._round`, and the fix `container.provide(Token(...), { useValue: ... })` (nvl-t1143) |
-| A19 `forRootAsync` without `imports: [ConfigModule]`                      | does not start: "can't resolve dependencies of the `CONFIGURABLE_MODULE_OPTIONS[…]` (?)" (nvl-t1010)                                                                                                              | no such step                                                                                                                                                                                |
+| Pitfall                                                                   | NestJS answers                                                                                                                                                                                                    | Leyyo answers                                                                                                                                                                         |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A19 a configured package (`forRootAsync`) imported by two feature modules | first written (`forRootAsync` in each feature): two instances, two connections, no line in the log (nvl-t1009); as documented (configured once in a core module that exports it): one instance, equal (nvl-t1128) | one instance: the package reads its own `@Config`, nothing to import it into (nvl-t1009)                                                                                              |
+| A code value (a function) given to the package                            | `forRoot({ round: Math.ceil })` in `imports`, 1 line; the package's module 15 lines (nvl-t1142)                                                                                                                   | `container.provide(PRICE_ROUNDING, { useValue: Math.ceil })` and the import of the token, 2 lines; the package's token and service 11 lines (nvl-t1142)                               |
+| The code value left out                                                   | does not start: "can't resolve dependencies of the RoundedPrices (?)", the argument `CONFIGURABLE_MODULE_OPTIONS[<random id>]`; `forRoot` is not named (nvl-t1143)                                                | does not start: no provider for `Token(vs-nest.prices.PriceRounding)`, required by `RoundedPrices._round`, and the fix `container.provide(Token(...), { useValue: ... })` (nvl-t1143) |
+| A19 `forRootAsync` without `imports: [ConfigModule]`                      | does not start: "can't resolve dependencies of the `CONFIGURABLE_MODULE_OPTIONS[…]` (?)" (nvl-t1010)                                                                                                              | no such step                                                                                                                                                                          |
 
 ## A code value
 
@@ -27,9 +27,7 @@ application provides it before the start, with no provider and no `attach`:
 
 ```ts
 // the package
-export const PRICE_ROUNDING = token<(price: number) => number>(
-  'nest-vs-leyyo.prices.PriceRounding',
-);
+export const PRICE_ROUNDING = token<(price: number) => number>('vs-nest.prices.PriceRounding');
 
 // the application, before lifecycle.start()
 container.provide(PRICE_ROUNDING, { useValue: Math.ceil });

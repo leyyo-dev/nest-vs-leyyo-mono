@@ -1,0 +1,2024 @@
+{
+  "area": "gRPC",
+  "summary": "A gRPC server and gRPC clients on two interchangeable libraries (grpc-js, Connect-ES), proto-first or code-first, with the same middleware, errors, context, deadlines and security rules as HTTP, plus health, reflection, metrics and gRPC-Web for browsers.",
+  "features": [
+    {
+      "group": "Packages and providers",
+      "feature": "A gRPC server and gRPC clients are part of the framework, set up in a few lines",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/grpc` with one provider package",
+      "nest": "exists",
+      "nestNote": "`Transport.GRPC` of `@nestjs/microservices`, `ClientsModule`",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Packages and providers",
+      "feature": "The gRPC library can be changed without touching controllers or clients: two interchangeable libraries serve and call the same code",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/grpc-grpcjs` (`@grpc/grpc-js`) or `@leyyo/grpc-connect` (Connect-ES)",
+      "nest": "absent",
+      "nestNote": "only `@grpc/grpc-js`, loaded by ServerGrpc and ClientGrpcProxy; @nestjs/microservices 12.7.6",
+      "source": "grpc-mono/docs/design.md, Packages"
+    },
+    {
+      "group": "Packages and providers",
+      "feature": "The two libraries are proved against each other on the wire: a server of one is called by a client of the other in the tests",
+      "leyyo": "exists",
+      "leyyoNote": "`grpcSuite` run across the libraries in `workspaces/connect`",
+      "nest": "absent",
+      "nestNote": "one library only",
+      "source": "grpc-mono/docs/design.md, Tests"
+    },
+    {
+      "group": "Packages and providers",
+      "feature": "The application does not install the gRPC library itself: the provider package re-exports it, so there is one copy",
+      "leyyo": "exists",
+      "leyyoNote": "`grpcJs`, `connect`, `connectNode` exports",
+      "nest": "absent",
+      "nestNote": "`@grpc/grpc-js` and `@grpc/proto-loader` are installed by the application and loaded by name (ClientGrpcProxy, `protoLoader`)",
+      "source": "grpc-mono/workspaces/grpcjs/README.md"
+    },
+    {
+      "group": "Packages and providers",
+      "feature": "A second copy of a gRPC package in the process stops the start instead of giving two registries",
+      "leyyo": "exists",
+      "leyyoNote": "the guard imported first in every `index.ts`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "Packages and providers",
+      "feature": "A provider of another gRPC library can be written on documented base classes and checked with the shared tests",
+      "leyyo": "exists",
+      "leyyoNote": "`GrpcServerProvider`, `GrpcClientProvider`, `GrpcChannel`, `GrpcInbound`, `grpcSuite`",
+      "nest": "partial",
+      "nestNote": "`CustomTransportStrategy` and a custom `ClientProxy` exist for any transport; no shared test suite",
+      "source": "grpc-mono/docs/design.md, Packages"
+    },
+    {
+      "group": "Packages and providers",
+      "feature": "The contract is a `.proto` file, so services in other languages call and serve the same API",
+      "leyyo": "exists",
+      "leyyoNote": "proto-first with `buf generate` and protobuf-es",
+      "nest": "exists",
+      "nestNote": "`protoPath` and `package` of GrpcOptions",
+      "source": "grpc-mono/docs/design.md, Proto-first"
+    },
+    {
+      "group": "Packages and providers",
+      "feature": "Messages and services are typed TypeScript generated from the `.proto`, so a wrong field name does not compile",
+      "leyyo": "exists",
+      "leyyoNote": "`GenService` and `GenMessage` of protobuf-es; handlers and `client.call(...)` are typed by them",
+      "nest": "partial",
+      "nestNote": "the `.proto` is loaded at runtime; `getService<T>(name)` takes an interface the team writes or generates with a tool of its own (client-grpc.d.ts)",
+      "source": "grpc-mono/docs/design.md, Proto-first"
+    },
+    {
+      "group": "Packages and providers",
+      "feature": "A `.proto` file is loaded at runtime, without a code generation step",
+      "leyyo": "absent",
+      "leyyoNote": "generated code is required (no `@grpc/proto-loader`)",
+      "nest": "exists",
+      "nestNote": "`protoPath` with `@grpc/proto-loader`",
+      "source": "grpc-mono/docs/design.md, Proto-first"
+    },
+    {
+      "group": "Packages and providers",
+      "feature": "How the loader turns proto values into JavaScript is configurable (field name case, 64-bit numbers, enums, defaults, oneofs, include folders)",
+      "leyyo": "absent",
+      "leyyoNote": "one fixed conversion, that of protobuf-es (bigint for 64-bit, generated enums)",
+      "nest": "exists",
+      "nestNote": "`loader: { keepCase, longs, enums, bytes, defaults, arrays, objects, oneofs, json, includeDirs }` of GrpcOptions",
+      "source": "grpc-mono/docs/design.md, Proto-first"
+    },
+    {
+      "group": "Packages and providers",
+      "feature": "Another proto loader module, or a ready package definition, can be given instead of the default loader",
+      "leyyo": "partial",
+      "leyyoNote": "a provider takes generated descriptors only; there is no loader to swap",
+      "nest": "exists",
+      "nestNote": "`protoLoader`, `packageDefinition` of GrpcOptions",
+      "source": "grpc-mono/docs/design.md, Proto-first"
+    },
+    {
+      "group": "Server setup",
+      "feature": "The gRPC server listens on a port of its own next to the HTTP server, so one service can serve both",
+      "leyyo": "exists",
+      "leyyoNote": "50052 for gRPC, 8040 for HTTP by default",
+      "nest": "exists",
+      "nestNote": "a hybrid application: `connectMicroservice({ transport: Transport.GRPC })`; vs-nest-mono/workspaces/rate-limit/README.md",
+      "source": "grpc-mono/docs/design.md, Own port"
+    },
+    {
+      "group": "Server setup",
+      "feature": "Port and host of the server are options; port 0 picks a free port",
+      "leyyo": "exists",
+      "leyyoNote": "`.grpc({ port, host })`, default `0.0.0.0:50052`",
+      "nest": "exists",
+      "nestNote": "`url`, default `localhost:5000` (constants.d.ts)",
+      "source": "grpc-mono/docs/design.md, Setup"
+    },
+    {
+      "group": "Server setup",
+      "feature": "A request message larger than a limit is refused with `RESOURCE_EXHAUSTED`; 4 MB by default",
+      "leyyo": "exists",
+      "leyyoNote": "`maxReceiveMessageBytes`",
+      "nest": "exists",
+      "nestNote": "`maxReceiveMessageLength`; 4 MB is the default of grpc-js",
+      "source": "grpc-mono/docs/design.md, Setup"
+    },
+    {
+      "group": "Server setup",
+      "feature": "An answer message larger than a limit is refused; 4 MB by default",
+      "leyyo": "exists",
+      "leyyoNote": "`maxSendMessageBytes`, 4 MB by default",
+      "nest": "partial",
+      "nestNote": "`maxSendMessageLength` exists; without it grpc-js has no send limit (constants.js: -1)",
+      "source": "grpc-mono/docs/design.md, Setup"
+    },
+    {
+      "group": "Server setup",
+      "feature": "The message limits are the framework's on every library: the library's own size options cannot override them by accident",
+      "leyyo": "exists",
+      "leyyoNote": "`grpc.max_*_message_length`, `readMaxBytes`, `writeMaxBytes` are overridden by Leyyo's",
+      "nest": "partial",
+      "nestNote": "the named options are copied over `channelOptions` (server-grpc.js); one library",
+      "source": "grpc-mono/workspaces/grpcjs/README.md"
+    },
+    {
+      "group": "Server setup",
+      "feature": "The size of the metadata a call may carry is limited by a named option",
+      "leyyo": "partial",
+      "leyyoNote": "only as the grpc-js channel option `grpc.max_metadata_size` in `.grpcJs(...)`; no Leyyo option",
+      "nest": "exists",
+      "nestNote": "`maxMetadataSize` of GrpcOptions",
+      "source": "grpc-mono/workspaces/grpcjs/README.md"
+    },
+    {
+      "group": "Server setup",
+      "feature": "Every option of the underlying library can be passed through",
+      "leyyo": "exists",
+      "leyyoNote": "`.grpcJs({...})` channel options, `.connect({...})` adapter or transport options",
+      "nest": "exists",
+      "nestNote": "`channelOptions`",
+      "source": "grpc-mono/docs/design.md, Setup"
+    },
+    {
+      "group": "Server setup",
+      "feature": "The calls one connection may run at once can be limited",
+      "leyyo": "partial",
+      "leyyoNote": "the grpc-js channel option `'grpc.max_concurrent_streams'` in `.grpcJs(...)`; no default and no Leyyo option; not documented for Connect",
+      "nest": "partial",
+      "nestNote": "`'grpc.max_concurrent_streams'` in `channelOptions`; no default",
+      "source": "grpc-mono/docs/design.md, Setup"
+    },
+    {
+      "group": "Server setup",
+      "feature": "A connection left idle is closed after a time, so abandoned connections do not pile up",
+      "leyyo": "partial",
+      "leyyoNote": "Connect server: `idleTimeoutMs`, 5 minutes by default; grpc-js: only its own channel options by hand",
+      "nest": "partial",
+      "nestNote": "only grpc-js channel options in `channelOptions`, no default",
+      "source": "grpc-mono/workspaces/connect/README.md"
+    },
+    {
+      "group": "Server setup",
+      "feature": "A wrong option value (a fraction, a negative number) stops the start with an error that names the option and the fix",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.invalid-options`",
+      "nest": "absent",
+      "nestNote": "options are passed to grpc-js as they are",
+      "source": "grpc-mono/workspaces/base/src/server/provider.ts"
+    },
+    {
+      "group": "Server setup",
+      "feature": "A second `listen` never binds the port twice; a failed start can be tried again, and a close waits for a start under way",
+      "leyyo": "exists",
+      "leyyoNote": "`grpcServer.listen()`, `close()`",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, intro (grpc-t60, grpc-t175)"
+    },
+    {
+      "group": "Server setup",
+      "feature": "The raw server object of the library can be reached for what the framework does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`native` of the server provider",
+      "nest": "exists",
+      "nestNote": "`unwrap()`, `onLoadPackageDefinition(pkg, server)`",
+      "source": "grpc-mono/workspaces/grpcjs/src/grpc-js-server.ts"
+    },
+    {
+      "group": "Server setup",
+      "feature": "A server attached late (in a later ready hook, or while the application runs) is mounted and listens, instead of being ignored without a word",
+      "leyyo": "exists",
+      "leyyoNote": "the attach watch of `GrpcServerHost`",
+      "nest": "unknown",
+      "source": "grpc-mono/docs/design.md, A server attached after the host mounted"
+    },
+    {
+      "group": "Server setup",
+      "feature": "Controllers without a server stop the start with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.no-server`",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "A class serves a gRPC service; a decorator on a method names the RPC it handles",
+      "leyyo": "exists",
+      "leyyoNote": "`@GrpcController(service)`, `@GrpcMethod(name)`",
+      "nest": "exists",
+      "nestNote": "`@Controller()` or `@GrpcService()`, `@GrpcMethod(service, method)`",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "A handler name that is not in the service stops the start, so a typo is not a silent dead method",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.unknown-method`, `leyyo.grpc.invalid-method`",
+      "nest": "unknown",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "Two handlers for one method, or two controllers declared twice, stop the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.duplicate-method`, `leyyo.grpc.duplicate-controller`",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, Lazy controllers"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "A method of the service without a handler answers `UNIMPLEMENTED`",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "The same middleware (authentication, tenant check, interceptors) runs on gRPC handlers as on HTTP routes, written once",
+      "leyyo": "exists",
+      "leyyoNote": "handlers are compiled with `compileHandler`; middleware of the `grpc` context",
+      "nest": "partial",
+      "nestNote": "guards, interceptors, pipes and filters run on gRPC handlers; each tells the transport apart with `switchToRpc()` and HTTP middleware does not run; common-mono/docs/use-cases.md, One middleware model",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "An HTTP-only middleware put on a gRPC handler is refused when the handler is compiled, not ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`contexts` of a middleware",
+      "nest": "absent",
+      "nestNote": "common-mono/docs/use-cases.md, One middleware model",
+      "source": "common-mono/docs/use-cases.md, One middleware model on every transport"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "A handler returns plain data or a message; the server builds the answer message from the schema",
+      "leyyo": "exists",
+      "leyyoNote": "`messageTool.restore`",
+      "nest": "exists",
+      "nestNote": "the handler returns an object, serialized by the loaded definition",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "Output views of the framework (fields hidden per caller) work on gRPC answers as on HTTP",
+      "leyyo": "exists",
+      "leyyoNote": "the output pipeline of `compileHandler`",
+      "nest": "unknown",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "A unary handler that returns a stream, or a streaming one that returns none, fails with `INTERNAL` and a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.wrong-answer`",
+      "nest": "partial",
+      "nestNote": "a null or missing response fails the call with an internal error (createNoResponseError, createNullResponseError)",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "A server mounts only the controllers of its own application, never every controller defined in the process",
+      "leyyo": "exists",
+      "leyyoNote": "the container of `GrpcServerHost`; `grpcServer.mount({ controllers | container })`",
+      "nest": "exists",
+      "nestNote": "controllers come from the modules of the application",
+      "source": "grpc-mono/workspaces/base/README.md, intro (grpc-t158)"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "One server serves services of several proto packages",
+      "leyyo": "exists",
+      "leyyoNote": "every mounted controller, whatever its package",
+      "nest": "exists",
+      "nestNote": "`package: string[]`, `protoPath: string[]`",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "A handler can take the raw call object of the library (a pass-through handler)",
+      "leyyo": "absent",
+      "leyyoNote": "`GRPC_CALL` gives metadata, peer, deadline and signal, not the library call",
+      "nest": "exists",
+      "nestNote": "`@GrpcStreamCall()`, and the third argument of every handler",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "A handler can send response metadata of its own",
+      "leyyo": "absent",
+      "leyyoNote": "only `content-language` is sent by the server",
+      "nest": "exists",
+      "nestNote": "`call.sendMetadata(...)` on the third handler argument (ServerGrpc GrpcCall)",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "Binary metadata (`-bin` keys) can be read and set in application code",
+      "leyyo": "absent",
+      "leyyoNote": "text metadata only; `-bin` keys are refused in client metadata",
+      "nest": "partial",
+      "nestNote": "on `call.metadata` (a grpc-js `Metadata`); the processing hooks see text entries only (server-grpc.d.ts)",
+      "source": "grpc-mono/workspaces/base/README.md, Metadata values"
+    },
+    {
+      "group": "Controllers and handlers",
+      "feature": "A handler takes a time limit from a decorator and answers `DEADLINE_EXCEEDED` past it",
+      "leyyo": "exists",
+      "leyyoNote": "`@Timeout(ms)` of `@leyyo/core`, the same on every transport",
+      "nest": "exists",
+      "nestNote": "`@Timeout()` of `@nestjs/resilience` on microservice handlers",
+      "source": "common-mono/docs/use-cases.md, Time limits on every call"
+    },
+    {
+      "group": "Streams",
+      "feature": "All four kinds of method are served: unary, server streaming, client streaming and bidirectional",
+      "leyyo": "exists",
+      "leyyoNote": "`@GrpcMethod` on each; the kind comes from the schema",
+      "nest": "exists",
+      "nestNote": "`@GrpcMethod`, `@GrpcStreamMethod`, `@GrpcStreamCall`",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Streams",
+      "feature": "Streams are plain `AsyncIterable`s: a handler is an `async function*`, a client reads with `for await`",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "rxjs `Observable` and `Subject`",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Streams",
+      "feature": "Streams are rxjs Observables, on the server and on the client",
+      "leyyo": "absent",
+      "leyyoNote": "`AsyncIterable` instead",
+      "nest": "exists",
+      "nestNote": "`@GrpcStreamMethod` takes and returns an `Observable`; client methods return one",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Streams",
+      "feature": "A server stream is produced only as fast as the client reads it: the next message is pulled when the last one could be written",
+      "leyyo": "exists",
+      "leyyoNote": "the handler is pulled one message at a time; grpc-js waits for `drain`",
+      "nest": "partial",
+      "nestNote": "an Observable cannot be paused: what it emits while the client does not read waits in memory, up to `maxPendingResponses`",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Streams",
+      "feature": "A stream whose client does not read cannot grow the memory of the server without limit",
+      "leyyo": "exists",
+      "leyyoNote": "nothing is produced ahead of the client",
+      "nest": "exists",
+      "nestNote": "`maxPendingResponses` (1000): the call fails with `RESOURCE_EXHAUSTED` and the Observable is unsubscribed",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Streams",
+      "feature": "A streaming call whose client stopped reading is ended by the server",
+      "leyyo": "partial",
+      "leyyoNote": "on gRPC-Web after `streamWriteStallMs` (60 s); on the gRPC port the handler waits until the deadline, a cancel or the idle timeout of Connect",
+      "nest": "partial",
+      "nestNote": "only once more than `maxPendingResponses` answers wait; a slow emitter is never ended",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "Streams",
+      "feature": "On a bidirectional call the requests stop being read while the client does not read the answers",
+      "leyyo": "exists",
+      "leyyoNote": "requests are read when the handler asks for the next one",
+      "nest": "exists",
+      "nestNote": "writeObservableToGrpc (server-grpc.d.ts)",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Streams",
+      "feature": "A client that sends a stream waits when the connection is full, and stops at once when the server ends the call first",
+      "leyyo": "exists",
+      "leyyoNote": "grpc-js client waits for `drain` or the end of the call; the `inputs` get their `return()`",
+      "nest": "unknown",
+      "nestNote": "writeRequestStream writes each value as it is emitted",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Streams",
+      "feature": "When the client cancels or the deadline passes, the stream handler is stopped and its `finally` runs",
+      "leyyo": "exists",
+      "leyyoNote": "`return()` of the generator; `GRPC_CALL.signal` aborts",
+      "nest": "exists",
+      "nestNote": "the Observable is unsubscribed on the `cancelled` event",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Streams",
+      "feature": "An error thrown in the middle of a stream ends it with that failure, after the messages already sent",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Streams",
+      "feature": "The middleware runs once per call of a stream, and the outcome, the duration and the status are written when the stream ends",
+      "leyyo": "exists",
+      "leyyoNote": "`grpcCall.status` at the end of the stream",
+      "nest": "unknown",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Streams",
+      "feature": "A bidirectional method can be handled one request at a time, each in a context of its own, so values of one request never reach the next",
+      "leyyo": "exists",
+      "leyyoNote": "`@GrpcMethod('chat', { each: true })`, `@Rpc({ stream: 'bidi', each: true })`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, A bidi handler per request"
+    },
+    {
+      "group": "Streams",
+      "feature": "The per-request option on a method that is not bidirectional stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.each-not-bidi`",
+      "nest": "absent",
+      "nestNote": "no such option",
+      "source": "grpc-mono/workspaces/base/README.md, A bidi handler per request"
+    },
+    {
+      "group": "Streams",
+      "feature": "Each request of a client stream is checked and converted when the handler reads it; a bad one fails the call like a bad unary request",
+      "leyyo": "exists",
+      "leyyoNote": "`streamInput` of `compileHandler`",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, Code first"
+    },
+    {
+      "group": "Streams",
+      "feature": "A request stream on the client that throws cancels the call, and the caller gets that error as it is, on every library",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Streams",
+      "feature": "Leaving a `for await` loop over a server stream early cancels the call",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "unsubscribing calls `call.cancel()` (client-grpc.js)",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Call context and metadata",
+      "feature": "Every call runs in a context of its own that code deep in the call can read, without set-up per transport",
+      "leyyo": "exists",
+      "leyyoNote": "a context of kind `grpc`",
+      "nest": "package",
+      "nestNote": "`nestjs-cls` with `ClsInterceptor` on the gRPC controller; vs-nest-mono/workspaces/context/README.md",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Call context and metadata",
+      "feature": "The correlation id of the caller is read from the metadata, or a new one is made",
+      "leyyo": "exists",
+      "leyyoNote": "`correlation-id` metadata",
+      "nest": "package",
+      "nestNote": "`nestjs-cls`, with an id reader written for gRPC; vs-nest-mono/workspaces/context/README.md",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Call context and metadata",
+      "feature": "The service, the method, the kind and the status of the call are fields of the context, so logs and spans carry them",
+      "leyyo": "exists",
+      "leyyoNote": "`grpcCall` (`GrpcCallFields`)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Call context and metadata",
+      "feature": "A handler reads the metadata, the peer, the deadline and an abort signal of its call from one typed object",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.get(GRPC_CALL)`",
+      "nest": "partial",
+      "nestNote": "metadata as the second argument, the call as the third; no deadline field and no AbortSignal",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "Call context and metadata",
+      "feature": "The metadata and the caller's address are exposed as on HTTP, so authentication and caller middleware written for HTTP work unchanged",
+      "leyyo": "exists",
+      "leyyoNote": "`CALL_REQUEST` of `@leyyo/core`; `authorization: Bearer ...` in the metadata",
+      "nest": "absent",
+      "nestNote": "a guard reads `switchToRpc().getContext()` for gRPC and the request for HTTP; common-mono/docs/use-cases.md, One middleware model",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Call context and metadata",
+      "feature": "The caller's address is the connection's, from the socket; metadata such as `x-forwarded-for` cannot change it",
+      "leyyo": "exists",
+      "leyyoNote": "`peer` and `ip` of `CALL_REQUEST` (grpc-t154)",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Call context and metadata",
+      "feature": "The answer says in which language its texts are, when the caller asked for one",
+      "leyyo": "exists",
+      "leyyoNote": "`content-language` response header, sent before the first message",
+      "nest": "absent",
+      "nestNote": "the language reaches a gRPC service as metadata written by hand; vs-nest-mono/workspaces/context/README.md",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Call context and metadata",
+      "feature": "The message of an error is in the language of the call",
+      "leyyo": "exists",
+      "leyyoNote": "`@CallerLanguage` reads the metadata; error texts",
+      "nest": "absent",
+      "nestNote": "vs-nest-mono/workspaces/context/README.md (the language over gRPC: metadata by hand)",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Methods without security",
+      "feature": "The start warns of every gRPC method that states neither a security rule nor that it is public",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.method.unsecured` at `grpcServer.mount`",
+      "nest": "absent",
+      "nestNote": "a handler without a guard is open",
+      "source": "grpc-mono/workspaces/base/README.md, Methods without security"
+    },
+    {
+      "group": "Methods without security",
+      "feature": "In production and staging a method without a security statement is closed: it answers `INTERNAL` and the log names it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.unsecured-method`; `GRPC_SERVER_SHOULD_CLOSE_UNSECURED_HANDLERS`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Methods without security"
+    },
+    {
+      "group": "Methods without security",
+      "feature": "An environment that is not stated counts as production for this check",
+      "leyyo": "exists",
+      "leyyoNote": "`DEPLOY_ENV`, else `NODE_ENV`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Methods without security"
+    },
+    {
+      "group": "Methods without security",
+      "feature": "A method is opened to everyone with one explicit decorator, and the warning can be silenced with a written reason",
+      "leyyo": "exists",
+      "leyyoNote": "`@Public()`, `@Suppress('leyyo.grpc.method.unsecured', reason)`",
+      "nest": "absent",
+      "nestNote": "no check to silence",
+      "source": "grpc-mono/workspaces/base/README.md, Methods without security"
+    },
+    {
+      "group": "Methods without security",
+      "feature": "The warning is also written to a to-do file of the developer machine",
+      "leyyo": "exists",
+      "leyyoNote": "`.TODO.md`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Methods without security"
+    },
+    {
+      "group": "Deadlines and cancellation",
+      "feature": "Every outgoing call has a deadline: a call without one from the call, the client or the provider is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs`; `leyyo.grpc.client.missing-timeout`",
+      "nest": "partial",
+      "nestNote": "a deadline is a grpc-js call option the caller passes by hand on each call; without it the call waits for ever",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadlines and cancellation",
+      "feature": "A default deadline is set once for all clients, per client, or per call; the nearest wins",
+      "leyyo": "exists",
+      "leyyoNote": "`.client({ timeoutMs })`, `.options({ timeoutMs })`, `call(..., { timeoutMs })`",
+      "nest": "absent",
+      "nestNote": "per call by hand",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Deadlines and cancellation",
+      "feature": "The deadline covers the whole call, a stream too, and is fixed when the call is made, so a stream read later does not get more time",
+      "leyyo": "exists",
+      "leyyoNote": "`GrpcCallRequest.deadline` (grpc-t68, grpc-t59)",
+      "nest": "unknown",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Deadlines and cancellation",
+      "feature": "A call made inside a handler never gets a later deadline than the call the handler serves",
+      "leyyo": "exists",
+      "leyyoNote": "`callDeadline` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadlines and cancellation",
+      "feature": "The deadline of an HTTP request (`Request-Timeout`) or of a queue job also bounds the gRPC calls made inside it",
+      "leyyo": "exists",
+      "leyyoNote": "grpc-t190, grpc-t227",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadlines and cancellation",
+      "feature": "A caller can give a shorter time limit than the gRPC deadline in the metadata; the earlier one holds",
+      "leyyo": "exists",
+      "leyyoNote": "`request-timeout` metadata (grpc-t189)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadlines and cancellation",
+      "feature": "When the caller cancels or its connection is lost, the handler gets an abort signal, and the calls it makes (HTTP and gRPC) are cancelled with it",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.signal`, `GrpcCallerGoneError`, `callSignal`",
+      "nest": "partial",
+      "nestNote": "a returned Observable is unsubscribed; a promise handler goes on, and outgoing calls are not tied to it",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadlines and cancellation",
+      "feature": "At the deadline the handler signal aborts with an error class of its own, told apart from a caller that went away",
+      "leyyo": "exists",
+      "leyyoNote": "`CallDeadlineError` and `GrpcCallerGoneError`",
+      "nest": "absent",
+      "nestNote": "grpc-js reports both through the `cancelled` event alone (server-grpc.js)",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadlines and cancellation",
+      "feature": "A client call takes an `AbortSignal`",
+      "leyyo": "exists",
+      "leyyoNote": "`call(method, input, { signal })`",
+      "nest": "partial",
+      "nestNote": "unsubscribing the Observable cancels the call; no AbortSignal",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Deadlines and cancellation",
+      "feature": "A deploy does not cut an outgoing HTTP or gRPC call in flight (a payment): past the drain time the gRPC connections are cut, but the handler signal does not abort for it",
+      "leyyo": "exists",
+      "leyyoNote": "`isServerCut` of `GrpcInbound` (grpc-t221 to grpc-t225)",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Deadlines and cancellation",
+      "feature": "Timeout, cancel and unreachable server are three error classes on the client",
+      "leyyo": "exists",
+      "leyyoNote": "`GrpcClientTimeoutError`, `GrpcClientCanceledError`, `GrpcClientNetworkError`",
+      "nest": "absent",
+      "nestNote": "the grpc-js error with its numeric code",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Clients",
+      "feature": "A client of a target service is set up once with a name and found anywhere by that name",
+      "leyyo": "exists",
+      "leyyoNote": "`GrpcClient.create('orders')...attach()`, `grpcClients.get('orders')`",
+      "nest": "exists",
+      "nestNote": "`ClientsModule.register([{ name, transport, options }])`, `@Inject(name)`, `@Client()`",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Clients",
+      "feature": "Calls are typed by the service: the method name, the input and the answer are checked by the compiler",
+      "leyyo": "exists",
+      "leyyoNote": "`orders.call('getOrder', {...})`",
+      "nest": "partial",
+      "nestNote": "`getService<T>(name)` with an interface written by the team",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Clients",
+      "feature": "The client calls all four kinds of method",
+      "leyyo": "exists",
+      "leyyoNote": "`call`, `callServerStream`, `callClientStream`, `callBidiStream`",
+      "nest": "exists",
+      "nestNote": "createUnaryServiceMethod, createStreamServiceMethod",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Clients",
+      "feature": "The connection is opened at the first call and closed at shutdown",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`ClientsModule` closes the clients on application shutdown",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Clients",
+      "feature": "Client options can come from the configuration at start",
+      "leyyo": "exists",
+      "leyyoNote": "a target from a function: `grpcTarget: () => config.get(...)`",
+      "nest": "exists",
+      "nestNote": "`ClientsModule.registerAsync`",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "Clients",
+      "feature": "Fixed metadata can be set for every call of a client, and more per call",
+      "leyyo": "exists",
+      "leyyoNote": "`.options({ metadata })`, `call(..., { metadata })`",
+      "nest": "partial",
+      "nestNote": "a `Metadata` object per call; for every call through `setOnDispatchHook`",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Clients",
+      "feature": "A mistake in the set-up of a client stops the start with a named error and a fix: a missing service or target, a target that is not `host:port`, a name used twice, an option given twice, a set-up reused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.client.missing-options`, `.invalid-target`, `.duplicate-name`, `.repeated-option`, `.attached`",
+      "nest": "partial",
+      "nestNote": "an unknown package or service throws `InvalidGrpcPackageException` / `InvalidGrpcServiceException`",
+      "source": "grpc-mono/workspaces/base/src/client/client.ts"
+    },
+    {
+      "group": "Clients",
+      "feature": "Clients without a provider stop the start, not the first call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.client.no-provider` (`GrpcClientHost`)",
+      "nest": "unknown",
+      "source": "grpc-mono/docs/design.md, A server attached after the host mounted"
+    },
+    {
+      "group": "Clients",
+      "feature": "A call to a method the service does not have is a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.client.unknown-method`",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/src/client/client.ts"
+    },
+    {
+      "group": "Clients",
+      "feature": "A client answers the target method name and the remote service name for the service map; an IP address names no service",
+      "leyyo": "exists",
+      "leyyoNote": "`remote` option, else the first label of the host",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Call endpoints on the hub"
+    },
+    {
+      "group": "Clients",
+      "feature": "An integer field given a fraction, or a date field given no valid date, is refused on the client before the call is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`IntegerInvalidError`, `TimestampInvalidError` (400)",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Clients",
+      "feature": "A hook sees every outgoing call and may add metadata, for tracing libraries",
+      "leyyo": "partial",
+      "leyyoNote": "the client sends the context itself; own interceptors only as an option of the library (`interceptors` of Connect)",
+      "nest": "exists",
+      "nestNote": "`setOnDispatchHook` of `ClientProxy`",
+      "source": "grpc-mono/workspaces/connect/README.md"
+    },
+    {
+      "group": "Clients",
+      "feature": "The clients reconnect with a backoff after a lost connection",
+      "leyyo": "partial",
+      "leyyoNote": "the behaviour of the library; its options pass through `.grpcJs(...)` or `.connect(...)`, none is set by Leyyo",
+      "nest": "partial",
+      "nestNote": "the behaviour of grpc-js; `'grpc.initial_reconnect_backoff_ms'`, `'grpc.max_reconnect_backoff_ms'` in `channelOptions`",
+      "source": "grpc-mono/docs/design.md, Setup"
+    },
+    {
+      "group": "Clients",
+      "feature": "A client-side service config of gRPC (load balancing, library retries) can be given",
+      "leyyo": "partial",
+      "leyyoNote": "grpc-js only: `'grpc.service_config'` in `.grpcJs(...)`",
+      "nest": "exists",
+      "nestNote": "`'grpc.service_config'` in `channelOptions`",
+      "source": "grpc-mono/workspaces/grpcjs/README.md"
+    },
+    {
+      "group": "The audience of a client",
+      "feature": "A client says whether it calls a service of the same system or a third party, and safe defaults follow from it",
+      "leyyo": "exists",
+      "leyyoNote": "`audience: 'internal' | 'external'`; the same option as on the HTTP client",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, The audience of a client"
+    },
+    {
+      "group": "The audience of a client",
+      "feature": "A client of a third party sends none of the call context: no correlation id and no baggage",
+      "leyyo": "exists",
+      "leyyoNote": "grpc-t160, grpc-t164; `shouldSendCorrelationId`, `shouldPropagate` override",
+      "nest": "absent",
+      "nestNote": "nothing is sent unless written by hand, so nothing leaks either",
+      "source": "grpc-mono/workspaces/base/README.md, The audience of a client"
+    },
+    {
+      "group": "The audience of a client",
+      "feature": "An error text of a third party never reaches the caller of this service: its message goes to the sensitive part of the error, kept for the log",
+      "leyyo": "exists",
+      "leyyoNote": "an `external` client gives the HTTP error class of the status with its own message (grpc-t162, grpc-t165)",
+      "nest": "absent",
+      "nestNote": "the grpc-js error is passed on as it is unless caught",
+      "source": "grpc-mono/workspaces/base/README.md, The audience of a client"
+    },
+    {
+      "group": "The audience of a client",
+      "feature": "A remote that refuses this service's own credentials is reported as a bad gateway (502), not as 401 or 403 that would sign the end user out",
+      "leyyo": "exists",
+      "leyyoNote": "`GrpcClientUpstreamError`; `shouldPassAuthErrors`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, The audience of a client"
+    },
+    {
+      "group": "The audience of a client",
+      "feature": "A client of a contract of another `.proto` counts as external unless stated otherwise, since that `.proto` may be a third party's",
+      "leyyo": "exists",
+      "leyyoNote": "grpc-t170",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, The audience of a client"
+    },
+    {
+      "group": "The audience of a client",
+      "feature": "An unknown audience value stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.client.invalid-options`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, The audience of a client"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "A service called over HTTP and gRPC is described once (addresses, token, time limit, retry, circuit) and both clients take it",
+      "leyyo": "exists",
+      "leyyoNote": "`@RemoteService` of `@leyyo/util-remote`; `.options({ remoteService })`",
+      "nest": "absent",
+      "nestNote": "the HTTP client and the gRPC client are configured apart",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "A service token is added to every call that carries no authorization of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`token` of `@RemoteService` (`oidcClientCredentials`, `oidcTokenExchange`)",
+      "nest": "absent",
+      "nestNote": "a `Metadata` by hand, or `credentials` of grpc-js",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "A token the server refused is dropped, so the next call asks for a new one",
+      "leyyo": "exists",
+      "leyyoNote": "`RefusableTokenProvider.refuse` (grpc-t219)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "Fetching the token is bounded by the time limit of the call",
+      "leyyo": "exists",
+      "leyyoNote": "grpc-t219",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "A unary call is tried again when the server could not be reached",
+      "leyyo": "exists",
+      "leyyoNote": "`retry: { times }` of `@RemoteService`",
+      "nest": "partial",
+      "nestNote": "`RetryPolicy` of `@nestjs/resilience` around a call in a service, or the retry of the gRPC service config",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "A call that timed out or was answered is never retried: it may have been done",
+      "leyyo": "exists",
+      "leyyoNote": "grpc-t192",
+      "nest": "unknown",
+      "nestNote": "depends on the retry predicate the team writes",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "After a connection lost mid-call, only a method declared free of side effects or idempotent is retried, so a write is not done twice",
+      "leyyo": "exists",
+      "leyyoNote": "`idempotency_level` of the `.proto`, `@Rpc({ idempotency })`, `{ isIdempotent: true }` (grpc-t203 to grpc-t207, grpc-t226)",
+      "nest": "absent",
+      "nestNote": "`@Retry({ idempotent })` of `@nestjs/resilience` is a statement on an inbound handler; nothing reads `idempotency_level`",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "A method not declared idempotent is still retried when the library knows the server never processed it (no connection, a refused stream)",
+      "leyyo": "exists",
+      "leyyoNote": "`GrpcFailure.isUnsent`",
+      "nest": "partial",
+      "nestNote": "transparent retries of grpc-js itself; not surfaced by NestJS",
+      "source": "grpc-mono/docs/design.md, Setup"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "Every retry has a deadline of its own, and all of them stay inside the deadline of the call they are made in",
+      "leyyo": "exists",
+      "leyyoNote": "grpc-t192",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "Streams are never retried",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "A connection lost during a call is one error class on every library, so retries and the circuit count it the same",
+      "leyyo": "exists",
+      "leyyoNote": "`GrpcClientNetworkError` (grpc-t209 to grpc-t214)",
+      "nest": "absent",
+      "nestNote": "one library; its raw error",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "A circuit breaker per remote service stops calls to a service that cannot be reached, without sending them",
+      "leyyo": "exists",
+      "leyyoNote": "`circuit` of `@RemoteService`; `CircuitOpenError`",
+      "nest": "exists",
+      "nestNote": "`CircuitBreakerPolicy`, `@CircuitBreaker()` of `@nestjs/resilience`, by name",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "The circuit of a service is shared by its HTTP and gRPC clients",
+      "leyyo": "exists",
+      "leyyoNote": "named after the FQN of the service",
+      "nest": "partial",
+      "nestNote": "possible by giving both the same named breaker by hand",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "The circuit counts only calls that could not reach the server or timed out, never an answer of the service",
+      "leyyo": "exists",
+      "leyyoNote": "grpc-t193",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "A client of a remote service: token, retries, circuit",
+      "feature": "A handler limits the calls it runs at once (a bulkhead)",
+      "leyyo": "absent",
+      "leyyoNote": "not in grpc-mono; a limit elsewhere in the framework was not checked here",
+      "nest": "exists",
+      "nestNote": "`@Bulkhead()` of `@nestjs/resilience` on microservice handlers",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/README.md"
+    },
+    {
+      "group": "Dead connections and keepalive",
+      "feature": "A connection that died without a word is found by a ping and replaced, instead of failing calls for about 15 minutes",
+      "leyyo": "exists",
+      "leyyoNote": "`keepAliveMs` (grpc-t204, grpc-t206, grpc-t208)",
+      "nest": "partial",
+      "nestNote": "`keepalive: { keepaliveTimeMs, ... }` exists; no pings unless set",
+      "source": "grpc-mono/workspaces/base/README.md, Dead connections"
+    },
+    {
+      "group": "Dead connections and keepalive",
+      "feature": "Keepalive pings are on by default: every 30 s for a client of the same system",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "off unless `keepalive` is given",
+      "source": "grpc-mono/workspaces/base/README.md, Dead connections"
+    },
+    {
+      "group": "Dead connections and keepalive",
+      "feature": "The default ping interval to a third party is 6 minutes, since public gRPC servers close a connection pinged more often than every 5",
+      "leyyo": "exists",
+      "leyyoNote": "the default of an `external` client",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Dead connections"
+    },
+    {
+      "group": "Dead connections and keepalive",
+      "feature": "The ping interval is one option with one name on every library, per client or for all clients; 0 turns pings off",
+      "leyyo": "exists",
+      "leyyoNote": "`keepAliveMs` on `.options(...)` or `.client(...)`",
+      "nest": "exists",
+      "nestNote": "`keepalive.keepaliveTimeMs`, per client",
+      "source": "grpc-mono/workspaces/base/README.md, Dead connections"
+    },
+    {
+      "group": "Dead connections and keepalive",
+      "feature": "A ping interval that is negative or a fraction stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`checkKeepAlive`, `leyyo.grpc.client.invalid-options`",
+      "nest": "absent",
+      "nestNote": "passed to grpc-js as it is",
+      "source": "grpc-mono/workspaces/base/src/client/provider.ts"
+    },
+    {
+      "group": "Dead connections and keepalive",
+      "feature": "The finer keepalive settings are named options: ping timeout, pings without calls, and what the server tolerates from clients (minimum interval, strikes)",
+      "leyyo": "partial",
+      "leyyoNote": "only as the library's own options: `grpc.keepalive_timeout_ms` and others in `.grpcJs(...)`, `pingTimeoutMs`, `pingIdleConnection` in `.connect(...)`",
+      "nest": "exists",
+      "nestNote": "`keepaliveTimeoutMs`, `keepalivePermitWithoutCalls`, `http2MaxPingsWithoutData`, `http2MinTimeBetweenPingsMs`, `http2MinPingIntervalWithoutDataMs`, `http2MaxPingStrikes`",
+      "source": "grpc-mono/workspaces/base/README.md, Dead connections"
+    },
+    {
+      "group": "Metadata values",
+      "feature": "A metadata value that gRPC cannot carry (a line break, a control character, a non-ASCII character) is refused before anything is sent, as a 400 error",
+      "leyyo": "exists",
+      "leyyoNote": "`BadRequestError` (grpc-t163, grpc-t166)",
+      "nest": "partial",
+      "nestNote": "the dispatch hook path throws a plain `Error` for a key HTTP/2 cannot carry or a list value (client-grpc.js); values go to grpc-js",
+      "source": "grpc-mono/workspaces/base/README.md, Metadata values"
+    },
+    {
+      "group": "Metadata values",
+      "feature": "The refused metadata value never appears in the error or the log: only its key, the method and the target",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the error of grpc-js holds the value (as the Leyyo README records of grpc-js)",
+      "source": "grpc-mono/workspaces/base/README.md, Metadata values"
+    },
+    {
+      "group": "Metadata values",
+      "feature": "The same bad metadata value fails the same way on every library",
+      "leyyo": "exists",
+      "leyyoNote": "checked once the metadata of the client, the call and the context is complete",
+      "nest": "absent",
+      "nestNote": "one library",
+      "source": "grpc-mono/workspaces/base/README.md, Metadata values"
+    },
+    {
+      "group": "Metadata values",
+      "feature": "Metadata keys that are not lower-case, are binary or belong to the protocol (`grpc-`) are refused in code",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.client.invalid-metadata`",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/src/client/client.ts"
+    },
+    {
+      "group": "Slow calls",
+      "feature": "Every outgoing call is graded against expected, warn and error durations, and a slow one that did not fail is logged at that level",
+      "leyyo": "exists",
+      "leyyoNote": "`durationLimits: { expectedMs, warnMs, errorMs }` on the provider, the client or the call",
+      "nest": "absent",
+      "nestNote": "common-mono/docs/use-cases.md, Time limits on every call: duration classes are the team's own",
+      "source": "grpc-mono/workspaces/base/README.md, Slow calls"
+    },
+    {
+      "group": "Slow calls",
+      "feature": "An error of a call carries how long it took and the target for this service's log, and never tells them to the caller of this service",
+      "leyyo": "exists",
+      "leyyoNote": "`durationMs`, `durationKind`, `target` under `$internal`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Slow calls"
+    },
+    {
+      "group": "Slow calls",
+      "feature": "Inbound handlers are graded the same way as on HTTP",
+      "leyyo": "exists",
+      "leyyoNote": "`@Duration` through `compileHandler`",
+      "nest": "absent",
+      "nestNote": "common-mono/docs/use-cases.md, Time limits on every call",
+      "source": "grpc-mono/docs/design.md, Handlers"
+    },
+    {
+      "group": "TLS and plaintext policy",
+      "feature": "A client checks the server against the system CAs, own CAs, or a given server name",
+      "leyyo": "exists",
+      "leyyoNote": "`tls: true | { ca, serverName }`, PEM text",
+      "nest": "exists",
+      "nestNote": "`credentials` (a grpc-js credentials object)",
+      "source": "grpc-mono/workspaces/base/README.md, TLS"
+    },
+    {
+      "group": "TLS and plaintext policy",
+      "feature": "Mutual TLS on the client and on the server",
+      "leyyo": "exists",
+      "leyyoNote": "`tls: { ca, cert, key }`; server `isClientCertRequired`",
+      "nest": "exists",
+      "nestNote": "`credentials` of grpc-js on both sides",
+      "source": "grpc-mono/workspaces/base/README.md, TLS"
+    },
+    {
+      "group": "TLS and plaintext policy",
+      "feature": "TLS is set up the same way on every library, from PEM text of a secret",
+      "leyyo": "exists",
+      "leyyoNote": "`GrpcTls`, `grpcTlsTool`",
+      "nest": "partial",
+      "nestNote": "the credentials object of grpc-js is built by hand",
+      "source": "grpc-mono/workspaces/base/README.md, TLS"
+    },
+    {
+      "group": "TLS and plaintext policy",
+      "feature": "A wrong TLS combination (a key without a certificate, a required client certificate without a CA) stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.invalid-tls`",
+      "nest": "absent",
+      "nestNote": "left to grpc-js",
+      "source": "grpc-mono/workspaces/base/README.md, TLS"
+    },
+    {
+      "group": "TLS and plaintext policy",
+      "feature": "A plaintext client to a target off loopback is refused at set-up, so credentials never travel unencrypted by an oversight",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused`",
+      "nest": "absent",
+      "nestNote": "a client without `credentials` uses `createInsecure()` (client-grpc.js)",
+      "source": "grpc-mono/workspaces/base/README.md, TLS"
+    },
+    {
+      "group": "TLS and plaintext policy",
+      "feature": "Plaintext inside a cluster behind a mesh is allowed by one stated exception with a written reason, required in staging and production",
+      "leyyo": "exists",
+      "leyyoNote": "`TRANSPORT_TRUSTED_HOSTS`, `TRANSPORT_TRUSTED_REASON`, `insecure: { reason }`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, TLS"
+    },
+    {
+      "group": "TLS and plaintext policy",
+      "feature": "Every plaintext exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, TLS"
+    },
+    {
+      "group": "TLS and plaintext policy",
+      "feature": "Metadata keys that look like credentials are reported as credentials to the plaintext check",
+      "leyyo": "exists",
+      "leyyoNote": "`authorization`, `*-token`, `*-key`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, TLS"
+    },
+    {
+      "group": "TLS and plaintext policy",
+      "feature": "Throwaway certificates for TLS tests",
+      "leyyo": "exists",
+      "leyyoNote": "`grpcTestTls()` of `@leyyo/grpc/testing` (needs openssl)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, TLS"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "The gRPC status is derived from the error class (its HTTP status), never chosen per case: 404 is `NOT_FOUND`, 409 `ALREADY_EXISTS`, 429 `RESOURCE_EXHAUSTED`",
+      "leyyo": "exists",
+      "leyyoNote": "the table of `grpcStatus`",
+      "nest": "absent",
+      "nestNote": "an `HttpException` thrown in a gRPC handler is answered `UNKNOWN`; vs-nest-mono/workspaces/rate-limit/README.md (nvl-t338)",
+      "source": "grpc-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "One error class works on HTTP and gRPC: no gRPC-only exception to throw",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "`RpcException` or `GrpcException` for gRPC, `HttpException` for HTTP",
+      "source": "grpc-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "An exception class per gRPC status code, all sixteen",
+      "leyyo": "partial",
+      "leyyoNote": "statuses come from the HTTP status of an error; `ABORTED`, `OUT_OF_RANGE` and `DATA_LOSS` are reached only through an error filter",
+      "nest": "exists",
+      "nestNote": "`GrpcNotFoundException`, `GrpcAbortedException`, ... (grpc-exception.d.ts)",
+      "source": "grpc-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "The error travels by its name in the standard `google.rpc.Status` details, so other languages read it the standard way",
+      "leyyo": "exists",
+      "leyyoNote": "`google.rpc.ErrorInfo`: `reason` the name, `domain` `leyyo`, `metadata` the params",
+      "nest": "absent",
+      "nestNote": "a code and a message; `details` only when an error object carries them by hand",
+      "source": "grpc-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "The params of an error travel typed: strings as they are, other values as JSON, and come back as their types",
+      "leyyo": "exists",
+      "leyyoNote": "`$json` key of the `ErrorInfo` metadata",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "An error that holds several errors travels with each of them",
+      "leyyo": "exists",
+      "leyyoNote": "one `ErrorInfo` per item of a `MultipleError`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "The client throws the same error class the server threw, so `instanceof` works across services",
+      "leyyo": "exists",
+      "leyyoNote": "revived by name when the class is known and fits the status; `internal` clients only",
+      "nest": "absent",
+      "nestNote": "common-mono/docs/use-cases.md, Errors revived across services",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "A failure without a known class becomes the HTTP error class of its status (`NotFoundError`, `ServiceUnavailableError`), so callers handle one family of errors",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the grpc-js error object",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "A remote cannot force a status or inject object keys through its error details: reserved params and keys such as `__proto__` are dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`OBJECT_KEYS` in `wire/status.ts`; the status comes from the local class",
+      "nest": "absent",
+      "nestNote": "no revival, so nothing to guard",
+      "source": "grpc-mono/workspaces/base/src/wire/status.ts"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "A revived error keeps the time it happened and the services it went through",
+      "leyyo": "exists",
+      "leyyoNote": "`$time`, `$services` (grpc-t186)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "Unknown and developer errors go out as an internal error without their details; the real error is logged",
+      "leyyo": "exists",
+      "leyyoNote": "`INTERNAL`",
+      "nest": "exists",
+      "nestNote": "`UNKNOWN` with a generic message, logged (GrpcExceptionFilter)",
+      "source": "grpc-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "An error answer names the locale of its message in a standard detail",
+      "leyyo": "exists",
+      "leyyoNote": "`google.rpc.LocalizedMessage`; `grpcStatus.localeOf(failure)`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "Error details that cannot be read are left out; the status still says what failed",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Errors on the wire",
+      "feature": "A rejection the library would leave unhandled (and that would end the process) is logged and answered as an internal error",
+      "leyyo": "exists",
+      "leyyoNote": "a failure in the provider is logged and ends the call `INTERNAL` (grpc-js-server.ts)",
+      "nest": "exists",
+      "nestNote": "answerRejectedCall of ServerGrpc",
+      "source": "grpc-mono/workspaces/grpcjs/src/grpc-js-server.ts"
+    },
+    {
+      "group": "Error filters",
+      "feature": "The failure of an error class can be changed for the whole application",
+      "leyyo": "exists",
+      "leyyoNote": "`grpcErrorFilters.add(filter)`",
+      "nest": "exists",
+      "nestNote": "a global `RpcExceptionFilter`; `GrpcExceptionFilter`",
+      "source": "grpc-mono/workspaces/base/README.md, Error filters"
+    },
+    {
+      "group": "Error filters",
+      "feature": "Error filters on one controller or one method, asked before the application's",
+      "leyyo": "exists",
+      "leyyoNote": "`@GrpcErrorFilter(filter)`",
+      "nest": "exists",
+      "nestNote": "`@UseFilters()`",
+      "source": "grpc-mono/workspaces/base/README.md, Error filters"
+    },
+    {
+      "group": "Error filters",
+      "feature": "A filter gets the standard failure ready (status, message, details, in the language of the call) and changes only what it wants",
+      "leyyo": "exists",
+      "leyyoNote": "`GrpcErrorCase.standard`",
+      "nest": "partial",
+      "nestNote": "extend `BaseRpcExceptionFilter` and call `super.catch`",
+      "source": "grpc-mono/workspaces/base/README.md, Error filters"
+    },
+    {
+      "group": "Error filters",
+      "feature": "A filter that throws is logged and skipped; the call still gets the standard failure",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, Error filters"
+    },
+    {
+      "group": "Request rules",
+      "feature": "Requests are checked against the validation rules written in the `.proto` before the handler runs",
+      "leyyo": "exists",
+      "leyyoNote": "protovalidate (`buf.validate` options)",
+      "nest": "absent",
+      "nestNote": "a `ValidationPipe` with class-validator classes written apart from the `.proto`",
+      "source": "grpc-mono/workspaces/base/README.md, Request rules"
+    },
+    {
+      "group": "Request rules",
+      "feature": "Each request of a stream is checked as it comes",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, Request rules"
+    },
+    {
+      "group": "Request rules",
+      "feature": "A broken rule answers `INVALID_ARGUMENT` with the fields and the rules, never the values",
+      "leyyo": "exists",
+      "leyyoNote": "`MessageInvalidError.violations` (grpc-t117)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Request rules"
+    },
+    {
+      "group": "Request rules",
+      "feature": "A rule of the `.proto` that does not compile is a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.invalid-rules`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/src/server/validation.ts"
+    },
+    {
+      "group": "Request rules",
+      "feature": "The inputs of a code-first service are checked by their DTO definitions, as HTTP inputs are",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input`",
+      "nest": "exists",
+      "nestNote": "`ValidationPipe` on the payload",
+      "source": "grpc-mono/workspaces/base/README.md, Request rules"
+    },
+    {
+      "group": "Code first",
+      "feature": "A service can be written in TypeScript and its `.proto` generated from it, so other languages still get a `.proto`",
+      "leyyo": "exists",
+      "leyyoNote": "`@GrpcApi(name, { numbers })`, `@Rpc()`, `grpcContract.files(...)`",
+      "nest": "absent",
+      "nestNote": "proto-first only",
+      "source": "grpc-mono/workspaces/base/README.md, Code first"
+    },
+    {
+      "group": "Code first",
+      "feature": "The messages of a code-first service are DTO classes or plain interfaces",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input`, `@Output`, or the types `leyyo extract` records",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Code first"
+    },
+    {
+      "group": "Code first",
+      "feature": "Field and enum value numbers never change between generations; a removed field keeps its number reserved",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtoNumbers`, the generated numbers module (grpc-t88, grpc-t89)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Code first"
+    },
+    {
+      "group": "Code first",
+      "feature": "A stale generated `.proto` fails the check of the package, and one command writes it again",
+      "leyyo": "exists",
+      "leyyoNote": "a file snapshot test; `npm run test:fix`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Code first"
+    },
+    {
+      "group": "Code first",
+      "feature": "TypeScript types map to proto types by fixed rules: dates to `Timestamp`, lists to `repeated`, maps, optionals, enums with an `UNSPECIFIED` zero",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Code first"
+    },
+    {
+      "group": "Code first",
+      "feature": "A type the `.proto` cannot express (a tuple, another union, a generic DTO) is a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.contract.unsupported-type`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Code first"
+    },
+    {
+      "group": "Code first",
+      "feature": "A method with a parameter whose type is not known fails with a developer error instead of quietly taking an empty message",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.contract.untyped-input`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Code first"
+    },
+    {
+      "group": "Code first",
+      "feature": "A method without a parameter, or without an answer, uses the standard empty message",
+      "leyyo": "exists",
+      "leyyoNote": "`google.protobuf.Empty`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Code first"
+    },
+    {
+      "group": "Code first",
+      "feature": "Descriptions of the contract, its messages and its methods become the comments of the `.proto`",
+      "leyyo": "exists",
+      "leyyoNote": "`@Description`, `@Summary` of doc-mono",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Code first"
+    },
+    {
+      "group": "Code first",
+      "feature": "A contract served without its numbers, with a wrong name, without methods or with two messages of one name stops with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.contract.no-numbers`, `.invalid-name`, `.no-methods`, `.duplicate-message`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/src/contract"
+    },
+    {
+      "group": "Code first",
+      "feature": "A method of a code-first contract states that it is idempotent or free of side effects, and the `.proto` carries it",
+      "leyyo": "exists",
+      "leyyoNote": "`@Rpc({ idempotency: 'no-side-effects' | 'idempotent' })` (grpc-t226)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
+    },
+    {
+      "group": "Code first",
+      "feature": "The client of a code-first contract is called like a local object with DTOs",
+      "leyyo": "exists",
+      "leyyoNote": "`orders.asContract(OrderApi).getOrder(dto)`; `leyyo.grpc.client.other-contract` for another contract",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Code first"
+    },
+    {
+      "group": "A contract of another .proto",
+      "feature": "A service of another team or language is called or served with DTOs, while the wire stays exactly the other side's",
+      "leyyo": "exists",
+      "leyyoNote": "`@GrpcApi(name, { service })`",
+      "nest": "absent",
+      "nestNote": "the loaded messages are used as they are",
+      "source": "grpc-mono/workspaces/base/README.md, A contract of another .proto"
+    },
+    {
+      "group": "A contract of another .proto",
+      "feature": "Proto values become plain TypeScript values and back: 64-bit integers, timestamps, enums as literals without their prefix, oneof members, bytes",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "`loader` options choose the form of longs, enums and bytes; no dates or literals",
+      "source": "grpc-mono/workspaces/base/README.md, A contract of another .proto"
+    },
+    {
+      "group": "A contract of another .proto",
+      "feature": "A contract bound to a service under another name stops with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.contract.other-service`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/src/contract/grpc-api.ts"
+    },
+    {
+      "group": "Lazy controllers",
+      "feature": "A controller and what it imports are loaded on the first call of one of its methods, so heavy code is not in memory on every pod",
+      "leyyo": "exists",
+      "leyyoNote": "`grpcServer.lazy(entry, { service, methods })` with a unit of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "`LazyModuleLoader` cannot register controllers; vs-nest-mono/workspaces/lazy/README.md was not read for gRPC",
+      "source": "grpc-mono/workspaces/base/README.md, Lazy controllers"
+    },
+    {
+      "group": "Lazy controllers",
+      "feature": "Calls that arrive during the load share one load, which is logged with its duration",
+      "leyyo": "exists",
+      "leyyoNote": "`lazy grpc controller loaded`, `loadMs` (grpc-t180, grpc-t181)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Lazy controllers"
+    },
+    {
+      "group": "Lazy controllers",
+      "feature": "A failed load fails that call with `INTERNAL` and the next call loads again",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.lazy-load-failed` (grpc-t182, grpc-t183)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Lazy controllers"
+    },
+    {
+      "group": "Lazy controllers",
+      "feature": "Mistakes in a lazy declaration stop the start: a class no unit lists, a method the service lacks, a method served twice, an empty list, a declaration after the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.lazy-without-unit`, `.unknown-method`, `.duplicate-method`, `.no-methods`, `.lazy-after-start`, `.invalid-service`, `.invalid-controller`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Lazy controllers"
+    },
+    {
+      "group": "Lazy controllers",
+      "feature": "A lazy class that serves other methods than declared, or is no controller, is found at its load and named in the log",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.lazy-methods-mismatch`, `leyyo.grpc.lazy-not-a-controller`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Lazy controllers"
+    },
+    {
+      "group": "Health",
+      "feature": "Every server answers the standard gRPC health protocol on its own port, so Kubernetes probes it with `grpc:`",
+      "leyyo": "exists",
+      "leyyoNote": "`grpc.health.v1.Health`, on by default; `.grpc({ health: false })`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/terminus` ships the health `.proto` and `GRPCHealthIndicator`, a check of another service; a controller that serves the protocol is written by hand",
+      "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The health answer follows the readiness of the application: `NOT_SERVING` when a dependency is down",
+      "leyyo": "exists",
+      "leyyoNote": "`healthChecks.isReady()` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "written by hand in the health controller",
+      "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "Health is answered per service name: mounted services by name, `NOT_FOUND` for others",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The streaming health method is served: a watcher gets the status, and `NOT_SERVING` when the server starts to close",
+      "leyyo": "exists",
+      "leyyoNote": "`Watch`, checked every 5 s",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "From the moment the server starts to close, health answers `NOT_SERVING`, so the load balancer stops sending calls before they are refused",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "An application checks the gRPC health of another service as one of its own health checks",
+      "leyyo": "absent",
+      "leyyoNote": "no such indicator in grpc-mono",
+      "nest": "exists",
+      "nestNote": "`GRPCHealthIndicator.checkService()` of `@nestjs/terminus`",
+      "source": "vs-nest-mono/node_modules/@nestjs/terminus"
+    },
+    {
+      "group": "Health",
+      "feature": "The health messages are exported for tests and tools",
+      "leyyo": "exists",
+      "leyyoNote": "`Health`, `HealthCheckRequestSchema`, `grpcHealth`",
+      "nest": "partial",
+      "nestNote": "the `.proto` file in `@nestjs/terminus`",
+      "source": "grpc-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Calls are counted by service, method and status code, with the usual Prometheus names",
+      "leyyo": "exists",
+      "leyyoNote": "`grpc_server_handled_total{grpc_service, grpc_method, grpc_code}`",
+      "nest": "absent",
+      "nestNote": "no metrics in `@nestjs/microservices`; an interceptor of the team",
+      "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The duration of calls is measured by service and method",
+      "leyyo": "exists",
+      "leyyoNote": "`grpc_server_handling_seconds`",
+      "nest": "absent",
+      "nestNote": "no metrics in `@nestjs/microservices`",
+      "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "A stream is counted once, when its last message is sent; health probes are not counted",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The gRPC package does not depend on a metrics library: without one plugged in nothing is measured",
+      "leyyo": "exists",
+      "leyyoNote": "`metricFactory` of `@leyyo/core` (grpc-t177)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Server reflection",
+      "feature": "The server serves the standard reflection protocol, so grpcurl and Postman list services without the `.proto` files",
+      "leyyo": "exists",
+      "leyyoNote": "`.grpc({ reflection: true })`, `v1` and `v1alpha`",
+      "nest": "absent",
+      "nestNote": "not in `@nestjs/microservices`; `onLoadPackageDefinition` is the hook where a reflection library would be added",
+      "source": "grpc-mono/workspaces/base/README.md, Server reflection"
+    },
+    {
+      "group": "Server reflection",
+      "feature": "Reflection is off by default, since it shows the whole schema to whoever reaches the port",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no reflection",
+      "source": "grpc-mono/workspaces/base/README.md, Server reflection"
+    },
+    {
+      "group": "Baggage and trace",
+      "feature": "Context fields marked for propagation (tenant, flags, locale) travel to the called service in the W3C `baggage` metadata",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation.toHeaders`; `shouldPropagate`",
+      "nest": "absent",
+      "nestNote": "a `Metadata` by hand; common-mono/docs/use-cases.md, Context across services",
+      "source": "grpc-mono/workspaces/base/README.md, Baggage of the callers"
+    },
+    {
+      "group": "Baggage and trace",
+      "feature": "The correlation id of the current call is sent with every call to a service of the same system",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldSendCorrelationId`",
+      "nest": "absent",
+      "nestNote": "present with a `Metadata` by hand; vs-nest-mono/workspaces/context/README.md",
+      "source": "grpc-mono/docs/design.md, Clients"
+    },
+    {
+      "group": "Baggage and trace",
+      "feature": "Baggage of a caller is read only when the server trusts its callers; by default a caller cannot set the tenant or the flags of a call",
+      "leyyo": "exists",
+      "leyyoNote": "`.grpc({ isBaggageTrusted })`, `GRPC_SERVER_IS_BAGGAGE_TRUSTED`, `PROPAGATION_TRUSTED_KINDS`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Baggage of the callers"
+    },
+    {
+      "group": "Baggage and trace",
+      "feature": "The trace context of the caller is read on every call, trusted or not",
+      "leyyo": "exists",
+      "leyyoNote": "`traceparent`",
+      "nest": "partial",
+      "nestNote": "`setOnProcessingStartHook` gives instrumentation the metadata; reading it is the work of a tracing library",
+      "source": "grpc-mono/workspaces/base/README.md, Baggage of the callers"
+    },
+    {
+      "group": "Baggage and trace",
+      "feature": "The trace context is sent with outgoing calls",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation.toHeaders` writes `traceparent` of the active span",
+      "nest": "partial",
+      "nestNote": "`setOnDispatchHook` lets instrumentation add it",
+      "source": "common-mono/docs/use-cases.md, Context across services"
+    },
+    {
+      "group": "Call endpoints on the hub",
+      "feature": "Server and clients report which methods they serve and call, so a central application draws who calls whom",
+      "leyyo": "exists",
+      "leyyoNote": "`callEndpointTool`; `grpc.endpoint-declared`, `grpc.endpoint-observed`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Call endpoints on the hub"
+    },
+    {
+      "group": "Call endpoints on the hub",
+      "feature": "A reported endpoint is always the method template, never an address",
+      "leyyo": "exists",
+      "leyyoNote": "`orders.v1.OrderService/GetOrder` (grpc-t99, grpc-t100)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Call endpoints on the hub"
+    },
+    {
+      "group": "Call endpoints on the hub",
+      "feature": "The first real call of a method marks it as observed; every later call costs one boolean write",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Call endpoints on the hub"
+    },
+    {
+      "group": "Call endpoints on the hub",
+      "feature": "A hub attached after the server and the clients still learns their endpoints",
+      "leyyo": "exists",
+      "leyyoNote": "`callEndpointTool.registerSource` (grpc-t200 to grpc-t202)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Call endpoints on the hub"
+    },
+    {
+      "group": "Lifecycle, shutdown and drain",
+      "feature": "The server mounts and listens when the application is ready, only after the start checks passed",
+      "leyyo": "exists",
+      "leyyoNote": "`GrpcServerHost`: mount at `ready`, listen at `serve`",
+      "nest": "exists",
+      "nestNote": "`app.listen()` / `startAllMicroservices()`",
+      "source": "grpc-mono/docs/design.md, Lifecycle"
+    },
+    {
+      "group": "Lifecycle, shutdown and drain",
+      "feature": "On shutdown the server stops taking calls and waits for the running ones",
+      "leyyo": "exists",
+      "leyyoNote": "on by default, at the drain stage",
+      "nest": "partial",
+      "nestNote": "`gracefulShutdown: true`; off by default, when calls are cut at once",
+      "source": "grpc-mono/docs/design.md, Lifecycle"
+    },
+    {
+      "group": "Lifecycle, shutdown and drain",
+      "feature": "The wait for running calls has a limit, after which the rest are cut; 10 s by default",
+      "leyyo": "exists",
+      "leyyoNote": "`drainTimeoutMs`",
+      "nest": "exists",
+      "nestNote": "`gracePeriod`, 10 000 by default, with `gracefulShutdown`",
+      "source": "grpc-mono/docs/design.md, Setup"
+    },
+    {
+      "group": "Lifecycle, shutdown and drain",
+      "feature": "The drain of the gRPC server fits inside the drain time of the whole application",
+      "leyyo": "exists",
+      "leyyoNote": "the remaining stage time minus a margin (server.ts)",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/src/server/server.ts"
+    },
+    {
+      "group": "Lifecycle, shutdown and drain",
+      "feature": "A start that fails after the server was mounted releases it",
+      "leyyo": "exists",
+      "leyyoNote": "the rollback hook of `GrpcServerHost`",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/src/server/server.ts"
+    },
+    {
+      "group": "Lifecycle, shutdown and drain",
+      "feature": "Closing the server forgets its handlers, so tests mount anew",
+      "leyyo": "exists",
+      "leyyoNote": "`grpcServer.close()`, `grpcClients.$testReset()`",
+      "nest": "unknown",
+      "source": "grpc-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "Browsers call the gRPC services over gRPC-Web on the port of the HTTP server, through the same gateway as every route",
+      "leyyo": "exists",
+      "leyyoNote": "`import '@leyyo/grpc-web'`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "gRPC-Web calls reach the same handlers, middleware, errors and request checks as the gRPC port",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "The path of the gRPC-Web route is a configuration value",
+      "leyyo": "exists",
+      "leyyoNote": "`GRPC_WEB_PATH`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "The CORS set-up of the HTTP server allows and exposes the headers of gRPC-Web without extra work",
+      "leyyo": "exists",
+      "leyyoNote": "`x-grpc-web`, `grpc-timeout`, `grpc-status`, `grpc-message`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "A server stream to a browser is sent frame by frame as it is produced, holding nothing in memory",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "A browser that goes away aborts the handler at once",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "The message limits of the gRPC server hold on gRPC-Web too, together with the body limit of the HTTP server",
+      "leyyo": "exists",
+      "leyyoNote": "`maxReceiveMessageBytes`, `bodyLimitBytes`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "The deadline a browser gives bounds the handler",
+      "leyyo": "exists",
+      "leyyoNote": "`grpc-timeout`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "gRPC-Web trusts baggage by the rule of the HTTP server, not of the gRPC port",
+      "leyyo": "exists",
+      "leyyoNote": "`isBaggageTrusted` of `.http(...)`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "The caller of a gRPC-Web call is the socket address, never a forwarded header",
+      "leyyo": "exists",
+      "leyyoNote": "grpc-t155",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "A missing HTTP server stops the start of gRPC-Web with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.grpc.web.no-server`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/web/README.md"
+    },
+    {
+      "group": "gRPC-Web for browsers",
+      "feature": "The gRPC port also speaks gRPC-Web and the Connect protocol when served by Connect",
+      "leyyo": "exists",
+      "leyyoNote": "`ConnectServerProvider`; `.connect({ grpcWeb: false })` turns it off",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/connect/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "A shared test suite on a real port proves that every provider behaves the same",
+      "leyyo": "exists",
+      "leyyoNote": "`grpcSuite` of `@leyyo/grpc-testing`",
+      "nest": "absent",
+      "nestNote": "one built-in transport; no suite for custom strategies",
+      "source": "grpc-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "A ready test service, its controller, an error and a propagated field for tests of providers and of the wire",
+      "leyyo": "exists",
+      "leyyoNote": "`SuiteService`, `SuiteGrpc`, `OrderLockedError`, `suiteTenant`, `waits`, `CheckedService` of `@leyyo/grpc/testing`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "The test helpers are a dev dependency, so production installs carry neither them nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/grpc-testing` apart from `@leyyo/grpc/testing`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/testing` is a dev dependency",
+      "source": "grpc-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "Tests record metrics and health without the infrastructure package",
+      "leyyo": "exists",
+      "leyyoNote": "`testTool.infra()` of `@leyyo/core/testing`",
+      "nest": "absent",
+      "nestNote": "no built-in gRPC metrics or health",
+      "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Editor and CLI",
+      "feature": "The editor compares a code-first contract and its DTOs with the `.proto` while typing, and warns of a missing method, field or a wrong field type",
+      "leyyo": "exists",
+      "leyyoNote": "the `./editor` export with `@leyyo/cli-ts`: `leyyo.grpc.proto`, `.method`, `.stream`, `.message`, `.field`, `.field-type`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Editor support"
+    },
+    {
+      "group": "Editor and CLI",
+      "feature": "The editor offers a fix that adds a missing field or removes an extra one in a contract bound to another `.proto`",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, Editor support"
+    },
+    {
+      "group": "Editor and CLI",
+      "feature": "A command writes a gRPC controller from a generated service or a contract",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo generate grpc`",
+      "nest": "partial",
+      "nestNote": "`nest g resource` has a `microservice` transport, no gRPC kind (@nestjs/schematics resource schema)",
+      "source": "cli-mono/workspaces/runner/README.md"
+    },
+    {
+      "group": "Editor and CLI",
+      "feature": "A command writes a code-first contract",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo generate grpc-api`",
+      "nest": "absent",
+      "nestNote": "no code first",
+      "source": "cli-mono/workspaces/runner/README.md"
+    },
+    {
+      "group": "Editor and CLI",
+      "feature": "A command writes DTOs, literals and a contract from the `.proto` of another team",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo generate grpc-api --from-proto`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "source": "grpc-mono/workspaces/base/README.md, A contract of another .proto"
+    },
+    {
+      "group": "Editor and CLI",
+      "feature": "A command generates the TypeScript of the `.proto` files",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo proto` (buf and protoc-gen-es)",
+      "nest": "absent",
+      "nestNote": "runtime loading needs none; typed code is generated with a tool the team picks",
+      "source": "grpc-mono/workspaces/base/README.md, A contract of another .proto"
+    }
+  ]
+}

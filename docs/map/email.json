@@ -1,0 +1,1884 @@
+{
+  "area": "E-mail",
+  "summary": "E-mail senders as named connections: SMTP and the HTTP APIs of 18 providers behind one message shape, with checks before a send, one time limit, mapped errors that say what became of a failed mail, health checks and metrics; plus mail classes with templates, queued and scheduled sending, and a memory connection for tests.",
+  "features": [
+    {
+      "group": "Connections",
+      "feature": "One message shape and one send call for every provider, so the code that sends never names a provider",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailBase.send(message)`, `EmailMessage`",
+      "nest": "exists",
+      "nestNote": "`Mailer.send(...)` over a `MailTransport`, for its five transports (@nestjs/mail 1.0.1)",
+      "source": "email-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Connections",
+      "feature": "Several providers side by side, each a connection with its own name (receipts on one, alerts on another)",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailSmtp.named('alerts').configure(...)`",
+      "nest": "partial",
+      "nestNote": "one transport per application (`MailModule.forRoot({ transport })`, no name); a second provider is a transport instance built and called by hand (@nestjs/mail 1.0.1, MailModuleStructure)",
+      "source": "email-mono/docs/use-cases.md, E-mail providers as named connections"
+    },
+    {
+      "group": "Connections",
+      "feature": "A connection is injected by its name into a class",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectEmail()`, `@InjectEmail('alerts')`",
+      "nest": "partial",
+      "nestNote": "`Mailer` is injected; there is one, so no name",
+      "source": "email-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Connections",
+      "feature": "A connection is read from a pool by name, typed by its driver class",
+      "leyyo": "exists",
+      "leyyoNote": "`emails.get(name?)`, `emails.get(Class, name?)`",
+      "nest": "absent",
+      "nestNote": "no pool of transports",
+      "source": "email-mono/workspaces/base/README.md, members table"
+    },
+    {
+      "group": "Connections",
+      "feature": "The settings of a connection come from the environment under the driver's own prefix, and under the name for a named one",
+      "leyyo": "exists",
+      "leyyoNote": "`EMAIL_SMTP_*`, `EMAIL_SMTP_ALERTS_*`; `.configure(EMAIL_SMTP_CONFIG)`",
+      "nest": "partial",
+      "nestNote": "`forRootAsync` with a factory the team writes over `@nestjs/config`; only `SesTransport` reads `AWS_*` on its own",
+      "source": "email-mono/docs/use-cases.md, E-mail providers as named connections"
+    },
+    {
+      "group": "Connections",
+      "feature": "Changing the provider is one line of the setup and the environment; no call site, message object or catch block changes",
+      "leyyo": "exists",
+      "leyyoNote": "e.g. `EmailSendgrid.configure(...)` to `EmailPostmark.configure(...)`",
+      "nest": "partial",
+      "nestNote": "the transport is swapped in the module; the error classes differ between SMTP and the HTTP providers, and only five providers have a transport",
+      "source": "email-mono/docs/use-cases.md, Switching the e-mail provider"
+    },
+    {
+      "group": "Connections",
+      "feature": "Options in code are accepted next to the config of the environment, and extra options of the library pass through with a warning for each key they would override",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({...})`, `.native({...})`",
+      "nest": "absent",
+      "nestNote": "own SMTP client, no library options to pass",
+      "source": "email-mono/workspaces/smtp/README.md, Options"
+    },
+    {
+      "group": "Connections",
+      "feature": "The settings that must not change while the application runs are sealed (host, port, keys)",
+      "leyyo": "exists",
+      "leyyoNote": "sealed config fields (email-t287)",
+      "nest": "absent",
+      "nestNote": "no such notion in @nestjs/mail 1.0.1",
+      "source": "email-mono/workspaces/smtp/README.md, Options"
+    },
+    {
+      "group": "Connections",
+      "feature": "The library's own client is reachable for what the common API does not cover, and reading it before the connection is open is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`connection.native`",
+      "nest": "absent",
+      "nestNote": "the transports have no public client",
+      "source": "email-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Connections",
+      "feature": "An error of the library can be turned into the area's error classes by the application's own code",
+      "leyyo": "exists",
+      "leyyoNote": "`mapError(e, op?)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, members table"
+    },
+    {
+      "group": "Connections",
+      "feature": "A driver with no config class, or a reference to another driver's config, is a developer error that names the area and the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "no named config references",
+      "source": "email-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection opens on its first send, so a pod that never sends makes no connection",
+      "leyyo": "exists",
+      "leyyoNote": "lazy open (email-t249)",
+      "nest": "exists",
+      "nestNote": "an SMTP connection is made per send (`pool` off by default); the HTTP transports hold no connection",
+      "source": "email-mono/docs/use-cases.md, A mail library loaded only when the service sends"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The mail library or cloud SDK of a driver is loaded only when its connection opens, not at import",
+      "leyyo": "exists",
+      "leyyoNote": "nodemailer, the AWS SDK, the OCI SDK (email-t250)",
+      "nest": "exists",
+      "nestNote": "no third-party library to load: SMTP and MIME are on Node.js built-ins (@nestjs/mail 1.0.1 README)",
+      "source": "email-mono/docs/use-cases.md, A mail library loaded only when the service sends"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Concurrent first sends share one open instead of opening several clients",
+      "leyyo": "exists",
+      "leyyoNote": "email-t249",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A message that fails its checks never opens the connection",
+      "leyyo": "exists",
+      "leyyoNote": "email-t249",
+      "nest": "exists",
+      "nestNote": "the whole message is validated before anything is sent (`Mailer`)",
+      "source": "email-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The config of every connection is read and checked at start, also of a connection that never opened",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailHost`",
+      "nest": "exists",
+      "nestNote": "the transport config is checked (nvl-1070 note, row 39)",
+      "source": "email-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A default sender that is no mailbox stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.email.wrong-from`",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection can be opened at start instead, so a wrong key or an unreachable server fails the deploy and not the first customer",
+      "leyyo": "exists",
+      "leyyoNote": "`eager: true`, `EMAIL_{DRIVER}_EAGER`",
+      "nest": "partial",
+      "nestNote": "`SmtpTransport.verify()` called by hand from a startup script; nothing for the HTTP transports",
+      "source": "email-mono/docs/use-cases.md, A wrong key found at the start"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "One environment key opens every e-mail connection at start, or leaves all of them lazy, without a code change",
+      "leyyo": "exists",
+      "leyyoNote": "`EMAIL_EAGER` (`EmailConfig`)",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A driver checks its key at connect where the provider has a free call for it (a server token, the scopes of a key, an account, an SMTP login)",
+      "leyyo": "exists",
+      "leyyoNote": "Postmark `GET /server`, SendGrid `GET /v3/scopes`, Brevo `GET /v3/account`, SMTP `verify()`",
+      "nest": "partial",
+      "nestNote": "SMTP only, with `verify()` by hand",
+      "source": "email-mono/docs/use-cases.md, A wrong key found at the start"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A setup that cannot work (no endpoint, a tenant that is no id, a region that does not exist, an account id that could leave the URL path) is a developer error before any call",
+      "leyyo": "exists",
+      "leyyoNote": "per driver (email-t31, t36, t60, t115, t176, t127)",
+      "nest": "unknown",
+      "source": "email-mono/docs/use-cases.md, A wrong key found at the start"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection attached after the start (a driver chosen by config and loaded later) joins the lifecycle with nothing to declare: checked, health-checked, closed at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailHost.connectLate` (email-t313 to t315)",
+      "nest": "absent",
+      "nestNote": "providers must be known when the module is defined (@nestjs/mail 1.0.1, MailModuleStructure)",
+      "source": "email-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The lifecycle closes every connection at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailHost`, `close()`",
+      "nest": "exists",
+      "nestNote": "`MailTransport.close()` runs on application shutdown",
+      "source": "email-mono/workspaces/base/README.md, members table"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Shutdown waits for the sends in flight before the transport closes",
+      "leyyo": "partial",
+      "leyyoNote": "the lifecycle closes the connections; no wait of its own for sends in flight was found in the base",
+      "nest": "exists",
+      "nestNote": "`close()` runs after the sends in flight have finished (@nestjs/mail 1.0.1, MailTransport)",
+      "source": "@nestjs/mail 1.0.1, mail.transport.d.ts"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A shared first open that hangs ends at a time limit, the next send opens again, and a client that still opens later is closed",
+      "leyyo": "exists",
+      "leyyoNote": "`CONNECTIONS_OPEN_TIMEOUT_MS` (email-t319)",
+      "nest": "partial",
+      "nestNote": "SMTP `timeouts.connect` and `greeting` (30 s); no shared open",
+      "source": "email-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The memory connection of the tests opens at start, so a test reads its client right after the start; it can be left lazy to test the lazy path",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailMemory`, `static defaultEager`, `eager: false`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A connection says how long its client lives: one for the process, or one per request for runtimes that forbid reusing a socket across requests",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope: 'process' | 'request'`; every driver runs `process` only today",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "Asking for a scope the driver cannot run is a developer error, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.email.unsupported-scope` (email-t256)",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A per-request connection that is also asked to open at start is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.email.eager-request` (email-t257)",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Messages",
+      "feature": "A recipient is a plain address, a \"Name <address>\" string or an object; to, cc and bcc take one or a list",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailRecipient`, `EmailAddress`",
+      "nest": "exists",
+      "nestNote": "`MailAddressInput`",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages",
+      "feature": "A display name with a comma in quotes is read as one recipient",
+      "leyyo": "exists",
+      "leyyoNote": "`\"Lovelace, Ada\" <ada@mail.example>`",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages",
+      "feature": "Attachments as bytes or text, with inline images referenced from the HTML by a content id",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailAttachment`, `contentId`",
+      "nest": "exists",
+      "nestNote": "`MailAttachmentInput`, `cid`",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages",
+      "feature": "An HTML-only message gets a text part written from the HTML, so spam filters and text-only readers are served",
+      "leyyo": "exists",
+      "leyyoNote": "email-t358",
+      "nest": "exists",
+      "nestNote": "`text` is derived from `html` when omitted (`MailContent`)",
+      "source": "email-mono/workspaces/base/README.md, A text part for an HTML body"
+    },
+    {
+      "group": "Messages",
+      "feature": "The text written from HTML keeps paragraphs, line breaks, list items and the targets of links, and drops head, style, script and comments",
+      "leyyo": "exists",
+      "leyyoNote": "`html-text.ts`",
+      "nest": "unknown",
+      "nestNote": "derived with entities decoded; the rules are not in the types",
+      "source": "email-mono/workspaces/base/README.md, A text part for an HTML body"
+    },
+    {
+      "group": "Messages",
+      "feature": "The text part can be switched off for one message",
+      "leyyo": "exists",
+      "leyyoNote": "`text: false`",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/base/README.md, A text part for an HTML body"
+    },
+    {
+      "group": "Messages",
+      "feature": "A message without a sender takes the default sender of its connection",
+      "leyyo": "exists",
+      "leyyoNote": "`from` of the options, `EMAIL_{DRIVER}_FROM`",
+      "nest": "exists",
+      "nestNote": "`from` of the module options",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages",
+      "feature": "Custom headers on a message",
+      "leyyo": "exists",
+      "leyyoNote": "`headers`",
+      "nest": "exists",
+      "nestNote": "`headers`",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages",
+      "feature": "A reply-to address on a message",
+      "leyyo": "partial",
+      "leyyoNote": "`replyTo`: one address, no list and no default per connection",
+      "nest": "exists",
+      "nestNote": "`replyTo`, one or a list, with a module default",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages",
+      "feature": "Tags on a message, mapped to what each provider calls them (tags, categories, a campaign, a header)",
+      "leyyo": "exists",
+      "leyyoNote": "`tags`",
+      "nest": "absent",
+      "nestNote": "no tag field in `MailContent`",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages",
+      "feature": "The answer of a send gives the provider's id of the message and the addresses the provider accepted",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailSent { messageId, accepted }`",
+      "nest": "exists",
+      "nestNote": "`MailSendResult` (`providerMessageId`, `accepted`, also `attempts` and the SMTP reply)",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages",
+      "feature": "A message with one refused recipient among several still goes to the others, and the answer says who was accepted",
+      "leyyo": "exists",
+      "leyyoNote": "`accepted`; none accepted is `EmailRejectedError`",
+      "nest": "absent",
+      "nestNote": "by design the other way: one refused recipient and the message is sent to nobody (`MailRecipientsRejectedError`)",
+      "source": "email-mono/docs/use-cases.md, Recipients the provider refuses"
+    },
+    {
+      "group": "Messages",
+      "feature": "Drivers get one checked and normalized message: sender resolved, domains in lower case, every recipient once, text attachments as bytes",
+      "leyyo": "exists",
+      "leyyoNote": "`WireEmail`, `WireAddress`, `recipients`",
+      "nest": "exists",
+      "nestNote": "`MailMessage`, `MailAddress` (domain in ASCII)",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages checked before they are sent",
+      "feature": "A message with no recipient in to, cc or bcc is refused before anything is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailInvalidError` (400)",
+      "nest": "exists",
+      "nestNote": "`MailMessageError` (\"no recipients\")",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages checked before they are sent",
+      "feature": "A subject of more than one line is refused, so a user's text cannot add a header",
+      "leyyo": "exists",
+      "leyyoNote": "`field: 'subject'`",
+      "nest": "exists",
+      "nestNote": "a header with a line break is refused (`MailMessageError`)",
+      "source": "email-mono/docs/use-cases.md, Messages checked before they leave"
+    },
+    {
+      "group": "Messages checked before they are sent",
+      "feature": "A message without a text body, an HTML body or a template is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`field: 'body'`",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages checked before they are sent",
+      "feature": "Every address is checked to be an address",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailInvalidError`",
+      "nest": "exists",
+      "nestNote": "`MailMessageError`, e.g. `to[1]`",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages checked before they are sent",
+      "feature": "Names, header values and file names with a line break are refused (no header injection through any driver)",
+      "leyyo": "exists",
+      "leyyoNote": "email-t100, t95, t96",
+      "nest": "partial",
+      "nestNote": "addresses and headers are checked; file names with a line break are not named in the types",
+      "source": "email-mono/docs/use-cases.md, Messages checked before they leave"
+    },
+    {
+      "group": "Messages checked before they are sent",
+      "feature": "A custom header that the message's own fields set (From, To, Subject, Date, Message-ID, ...) is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`field: 'headers'`",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages checked before they are sent",
+      "feature": "The error of a refused message names the field that is wrong",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailInvalidError.field`",
+      "nest": "exists",
+      "nestNote": "`MailMessageError.field`",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Messages checked before they are sent",
+      "feature": "The same mistake gets the same answer whatever the provider, and nothing invalid reaches a provider or its quota",
+      "leyyo": "exists",
+      "leyyoNote": "checks run in the base before any driver",
+      "nest": "exists",
+      "nestNote": "checks run in `Mailer` before the transport",
+      "source": "email-mono/docs/use-cases.md, Messages checked before they leave"
+    },
+    {
+      "group": "Messages checked before they are sent",
+      "feature": "What a provider cannot carry (too many recipients, too many bytes of files, a header outside its list, a reply-to it has no field for) is refused before the call instead of being dropped silently",
+      "leyyo": "exists",
+      "leyyoNote": "per driver, `EmailInvalidError` with the field",
+      "nest": "unknown",
+      "nestNote": "not in the types of the five transports",
+      "source": "email-mono/docs/use-cases.md, What a provider cannot carry is refused before the call"
+    },
+    {
+      "group": "Messages checked before they are sent",
+      "feature": "A message with only cc or bcc is refused before the call by drivers whose API needs a to address",
+      "leyyo": "exists",
+      "leyyoNote": "`field: 'to'` (Resend, SendGrid, Postmark, Mailgun, Brevo, Mailjet, SparkPost)",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/resend/README.md"
+    },
+    {
+      "group": "Templates stored at the provider",
+      "feature": "A message can name a template stored at the provider and pass its variables, in one shape for every provider",
+      "leyyo": "exists",
+      "leyyoNote": "`template: { id, data }`",
+      "nest": "absent",
+      "nestNote": "templates are rendered in the application only; no provider template field in the transports",
+      "source": "email-mono/docs/use-cases.md, Templates stored at the provider"
+    },
+    {
+      "group": "Templates stored at the provider",
+      "feature": "A template message with a text or HTML body next to it is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`field: 'body'`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Templates stored at the provider",
+      "feature": "An empty template id, or template data that is no object, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`field: 'template'`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Templates stored at the provider",
+      "feature": "A driver whose provider has no stored templates refuses a template message before the call",
+      "leyyo": "exists",
+      "leyyoNote": "`refuseTemplate(wire)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Templates stored at the provider",
+      "feature": "A driver whose provider numbers its templates refuses an id that is not a number before the call",
+      "leyyo": "exists",
+      "leyyoNote": "`numericTemplateId(template)` (Brevo, Mailjet, Tencent)",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Templates stored at the provider",
+      "feature": "A driver whose provider takes the subject only from the template refuses a subject next to it",
+      "leyyo": "exists",
+      "leyyoNote": "per driver README",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Templates stored at the provider",
+      "feature": "The variables of a template, which may hold personal data, are never logged",
+      "leyyo": "exists",
+      "leyyoNote": "email-t284",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Duplicate mails",
+      "feature": "A message can carry its own Message-ID, the same on every try, so a receiver that already took an earlier try drops the copy",
+      "leyyo": "exists",
+      "leyyoNote": "`messageId: '<id@domain>'`",
+      "nest": "partial",
+      "nestNote": "only derived from `idempotencyKey`; no field for a Message-ID of one's own",
+      "source": "email-mono/workspaces/base/README.md, One Message-ID over the tries of a message"
+    },
+    {
+      "group": "Duplicate mails",
+      "feature": "A key alone makes the Message-ID, with the domain of the sender, so the code names no domain",
+      "leyyo": "exists",
+      "leyyoNote": "`idempotencyKey` (email-t357)",
+      "nest": "exists",
+      "nestNote": "`idempotencyKey` of `MailDeliveryOptions`",
+      "source": "email-mono/workspaces/base/README.md, One Message-ID over the tries of a message"
+    },
+    {
+      "group": "Duplicate mails",
+      "feature": "A key that is not valid inside a Message-ID is encoded instead of producing a broken header",
+      "leyyo": "exists",
+      "leyyoNote": "base64url, `<b64.…@domain>`",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/base/README.md, One Message-ID over the tries of a message"
+    },
+    {
+      "group": "Duplicate mails",
+      "feature": "A malformed Message-ID, a blank key, or a key beside a Message-ID is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`field: 'message-id'`",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/base/README.md, One Message-ID over the tries of a message"
+    },
+    {
+      "group": "Duplicate mails",
+      "feature": "A driver whose API makes its own Message-ID refuses a message that asks for one, instead of sending it without the protection",
+      "leyyo": "exists",
+      "leyyoNote": "`canSetMessageId` (email-t290, t291)",
+      "nest": "absent",
+      "nestNote": "documented the other way: those providers assign their own and \"can deliver a redelivery twice\"",
+      "source": "email-mono/workspaces/base/README.md, One Message-ID over the tries of a message"
+    },
+    {
+      "group": "Duplicate mails",
+      "feature": "The key of a message is also sent as the provider's own idempotency key where the provider has one",
+      "leyyo": "absent",
+      "leyyoNote": "the Resend and SparkPost READMEs say their `Idempotency-Key` is not sent yet",
+      "nest": "exists",
+      "nestNote": "`ResendTransport` sends `Idempotency-Key`",
+      "source": "email-mono/workspaces/resend/README.md"
+    },
+    {
+      "group": "Duplicate mails",
+      "feature": "A send is tried once: no hidden retry of the base, of a vendor SDK or of a connection pool can deliver a mail twice",
+      "leyyo": "exists",
+      "leyyoNote": "no retries in the base; SES one attempt, OCI one attempt, nodemailer `maxRequeues: 0`",
+      "nest": "partial",
+      "nestNote": "three attempts by default, also after a timeout; `retry: false` for one. A copy is dropped only over SMTP (Message-ID) and Resend, and only with an `idempotencyKey`",
+      "source": "email-mono/docs/use-cases.md, A provider that hangs"
+    },
+    {
+      "group": "Retries",
+      "feature": "A failed send is tried again by the mailer itself, with backoff and jitter",
+      "leyyo": "absent",
+      "leyyoNote": "by design: tries come from the queue, the delayed job or the outbox that sends",
+      "nest": "exists",
+      "nestNote": "`retry` (3 attempts, 1 s doubling to 30 s, full jitter), `MailRetryOptions`",
+      "source": "@nestjs/mail 1.0.1, MailRetryOptions"
+    },
+    {
+      "group": "Retries",
+      "feature": "A provider's Retry-After is honoured before the next try",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`MailProviderError.retryAfterMs`, up to `maxDelay`",
+      "source": "@nestjs/mail 1.0.1, MailProviderError"
+    },
+    {
+      "group": "Retries",
+      "feature": "The retry policy can be set per send and narrowed by a function",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`retry` of `MailDeliveryOptions`, `retryIf`",
+      "source": "@nestjs/mail 1.0.1, MailDeliveryOptions"
+    },
+    {
+      "group": "Retries",
+      "feature": "Every error says whether sending the same message again can succeed",
+      "leyyo": "partial",
+      "leyyoNote": "the class says it (invalid and rejected fail again) and `params.recipients` says what became of the mail; no single flag",
+      "nest": "exists",
+      "nestNote": "`MailError.permanent`",
+      "source": "@nestjs/mail 1.0.1, MailError"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "The error of a failed send says what became of the message: accepted, refused, surely not sent, or may have gone",
+      "leyyo": "exists",
+      "leyyoNote": "`params.recipients { accepted, refused, unknown, unsent }` (email-t330)",
+      "nest": "partial",
+      "nestNote": "`permanent` and, over SMTP, the refused recipients; nothing tells \"surely not sent\" from \"may have gone\"",
+      "source": "email-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "One call answers whether the message of a failed send may have gone, so code decides whether sending again risks a duplicate",
+      "leyyo": "exists",
+      "leyyoNote": "`sendOutcome.isUncertain(e)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "A timeout or reset is counted as surely not sent when Node.js says the connection was never made (the connect call failed for every address, or TLS was closed in the handshake)",
+      "leyyo": "exists",
+      "leyyoNote": "email-t344, t345",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "A refused login, token or limit, and a connection that is not open, count as surely not sent",
+      "leyyo": "exists",
+      "leyyoNote": "email-t331",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "Sends that fail with one shared error (the open they all waited for) each get an error of their own with their own counts",
+      "leyyo": "exists",
+      "leyyoNote": "email-t346",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "What became of the recipients is for the catching code and the log; an answer to a caller leaves it out",
+      "leyyo": "exists",
+      "leyyoNote": "email-t330",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "Over SMTP the outcome is exact: a mail whose end was never written is not sent, a recipient refused at RCPT is counted on its own",
+      "leyyo": "exists",
+      "leyyoNote": "email-t335 to t337, t347 to t349",
+      "nest": "partial",
+      "nestNote": "refused recipients are listed (`rejected`); a broken connection after DATA is retried as transient",
+      "source": "email-mono/workspaces/smtp/README.md, How it sends"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "Recipients refused by an SMTP server are listed one by one with the reply code and the enhanced status code",
+      "leyyo": "partial",
+      "leyyoNote": "`accepted` on success, counts and the reply code as `reason` on failure; no list of refused addresses",
+      "nest": "exists",
+      "nestNote": "`MailRecipientsRejectedError.rejected`, `MailSmtpError.enhancedCode`, `command`",
+      "source": "@nestjs/mail 1.0.1, errors"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Every send and ping of every driver has one time limit, a minute by default, so a provider that hangs costs at most the limit",
+      "leyyo": "exists",
+      "leyyoNote": "`callTimeoutMs`, `EMAIL_CALL_TIMEOUT_MS`; `0` for no limit",
+      "nest": "exists",
+      "nestNote": "HTTP transports 30 s per request; SMTP has a limit per phase (connect, greeting, command, data)",
+      "source": "email-mono/docs/use-cases.md, A provider that hangs"
+    },
+    {
+      "group": "Time limits",
+      "feature": "At the end of the limit the driver's request is aborted, not left running",
+      "leyyo": "exists",
+      "leyyoNote": "`AbortSignal` given to `deliver`",
+      "nest": "exists",
+      "nestNote": "`MailTransportSendOptions.signal`",
+      "source": "email-mono/workspaces/base/README.md, Options and limits"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Connecting has its own time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`connectTimeoutMs` (10 s in the drivers)",
+      "nest": "exists",
+      "nestNote": "`timeouts.connect` (SMTP)",
+      "source": "email-mono/workspaces/base/README.md, Options and limits"
+    },
+    {
+      "group": "Time limits",
+      "feature": "The time limits are set from the environment, per connection",
+      "leyyo": "exists",
+      "leyyoNote": "`EMAIL_{DRIVER}_CALL_TIMEOUT_MS`, `_CONNECT_TIMEOUT_MS`",
+      "nest": "absent",
+      "nestNote": "options in code; the team reads the environment",
+      "source": "email-mono/workspaces/smtp/README.md, Options"
+    },
+    {
+      "group": "Time limits",
+      "feature": "The caller can abort one send with a signal of its own, also during a wait",
+      "leyyo": "partial",
+      "leyyoNote": "the time limit aborts; `send(message)` takes no signal",
+      "nest": "exists",
+      "nestNote": "`signal` of `MailDeliveryOptions`",
+      "source": "@nestjs/mail 1.0.1, MailDeliveryOptions"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Over SMTP, a message whose time ran out before it was written is stopped and its connection closed, so it cannot arrive later",
+      "leyyo": "exists",
+      "leyyoNote": "email-t347",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/smtp/README.md, How it sends"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Over SMTP, only as many messages are handed to the pool as it has connections; a send that timed out while it waited is not sent later",
+      "leyyo": "exists",
+      "leyyoNote": "email-t322",
+      "nest": "partial",
+      "nestNote": "sends beyond `maxConnections` wait for a free connection; what happens to one that times out there is not in the types",
+      "source": "email-mono/workspaces/smtp/README.md, How it sends"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Closing a connection fails the sends that still wait at once",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailUnavailableError` (email-t323)",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/smtp/README.md, How it sends"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "An address that leaves the machine without verified TLS is refused when the connection is attached or the config is read, not on the first call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused`, `transportOf(options)`",
+      "nest": "partial",
+      "nestNote": "SMTP: STARTTLS required by default off localhost and certificates verified, at send time; a plain `http://` `baseUrl` of an HTTP transport is not covered in the types",
+      "source": "email-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "Over SMTP without implicit TLS, STARTTLS is required off loopback: a server that does not offer it fails the open instead of getting the password in plain text",
+      "leyyo": "exists",
+      "leyyoNote": "nodemailer `requireTLS` (email-t263)",
+      "nest": "exists",
+      "nestNote": "`startTls: 'required'` by default; credentials are never sent unencrypted except to localhost",
+      "source": "email-mono/workspaces/smtp/README.md, TLS: the transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "Turning certificate checks or TLS off for a server off loopback is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`rejectUnauthorized: false`, `ignoreTLS`, `requireTLS: false` of `.native(...)` (email-t261)",
+      "nest": "absent",
+      "nestNote": "`tls.rejectUnauthorized: false` and `startTls: 'never'` are accepted, with a warning in the docs",
+      "source": "email-mono/workspaces/smtp/README.md, TLS: the transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "An exception from the policy needs a written reason in staging and production",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }`, `EMAIL_{DRIVER}_INSECURE_REASON`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "Every exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions` (email-t262)",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "Hosts of the deployment's trusted network are let through by one setting",
+      "leyyo": "exists",
+      "leyyoNote": "`TRANSPORT_TRUSTED_HOSTS`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "Loopback addresses (a local mail catcher, a fake) need no exception",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`startTls: 'opportunistic'` is the default for localhost",
+      "source": "email-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "SMTP options that could send the mail and the password to another server than the checked one are dropped with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`url` and `service` of `.native(...)` (email-t318)",
+      "nest": "absent",
+      "nestNote": "not applicable: `url` is a first-class option",
+      "source": "email-mono/workspaces/smtp/README.md, Options"
+    },
+    {
+      "group": "Errors",
+      "feature": "A wrong message has its own error class with status 400",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailInvalidError`",
+      "nest": "exists",
+      "nestNote": "`MailMessageError` (`status = 400`)",
+      "source": "email-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A message the provider refused has its own class with status 422",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailRejectedError`",
+      "nest": "partial",
+      "nestNote": "`MailSmtpError` 5xx or `MailProviderError` 4xx with `permanent`; no class or HTTP status of its own",
+      "source": "email-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Refused credentials or a refused sender are a setup problem with their own class (500), not a client error",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailAuthenticationError`",
+      "nest": "partial",
+      "nestNote": "`MailSmtpError` 535 or `MailProviderError` 401; told by the code",
+      "source": "email-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A rate or quota of the provider has its own class (429)",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailQuotaError`",
+      "nest": "partial",
+      "nestNote": "`MailProviderError` 429, transient, with `retryAfterMs`",
+      "source": "email-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A timeout has its own class (504)",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailTimeoutError`",
+      "nest": "exists",
+      "nestNote": "`MailTimeoutError`, with the phase",
+      "source": "email-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A provider that cannot be reached has its own class (503)",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailUnavailableError`",
+      "nest": "exists",
+      "nestNote": "`MailConnectionError`",
+      "source": "email-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Any other failure of the provider has its own class (502)",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailProviderError`",
+      "nest": "exists",
+      "nestNote": "`MailProviderError`",
+      "source": "email-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A mail that may have gone and is therefore not sent again has its own class (422)",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailUncertainSendError`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Errors",
+      "feature": "The error classes are the same for SMTP and for every HTTP provider",
+      "leyyo": "exists",
+      "leyyoNote": "`classOfStatus`, each driver's `errorClassOf`",
+      "nest": "partial",
+      "nestNote": "SMTP errors and provider errors are different classes; `permanent` is common",
+      "source": "email-mono/docs/use-cases.md, Switching the e-mail provider"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every error carries the connection's name, the driver and the operation",
+      "leyyo": "exists",
+      "leyyoNote": "`connection`, `driver`, `op`",
+      "nest": "partial",
+      "nestNote": "`provider` on provider errors, `command` on SMTP errors",
+      "source": "email-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "The provider's own code is kept as the reason of the error, never a message or an address",
+      "leyyo": "exists",
+      "leyyoNote": "`reason` (`MessageRejected`, `406`, `550`)",
+      "nest": "partial",
+      "nestNote": "`providerCode`, `code`; messages may contain addresses and the server's reply text (@nestjs/mail 1.0.1, MailError)",
+      "source": "email-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "The library's error is kept as the cause",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`cause`",
+      "source": "email-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Error messages never contain credentials",
+      "leyyo": "exists",
+      "leyyoNote": "secrets are config secrets; reasons are codes only",
+      "nest": "exists",
+      "nestNote": "`MailError` docs",
+      "source": "@nestjs/mail 1.0.1, MailError"
+    },
+    {
+      "group": "Errors",
+      "feature": "SMTP replies are mapped by code and by the words of the reply, so a rate limit sent as 421, 450, 451 or 550 is still a quota error",
+      "leyyo": "exists",
+      "leyyoNote": "SMTP error table",
+      "nest": "partial",
+      "nestNote": "4xx transient, 5xx permanent; no quota class",
+      "source": "email-mono/workspaces/smtp/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A domain or key asked of the wrong region fails as a setup problem at the first send, not as a refused message",
+      "leyyo": "exists",
+      "leyyoNote": "email-t137, t135, t208",
+      "nest": "unknown",
+      "source": "email-mono/docs/use-cases.md, Sending from the provider's EU region"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A connection the application can run without is marked so where it is defined; when it cannot open, the start goes on",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional connection that is down is logged once and tried again in the background",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "While an optional connection is down its sends fail at once instead of each waiting for a timeout",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailUnavailableError`",
+      "nest": "absent",
+      "nestNote": "a circuit breaker of `@nestjs/resilience` could be put around the call by hand",
+      "source": "email-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A send that finds the provider unreachable marks the optional connection down; other errors fail that send only",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A required connection that cannot open at start stops the start; a lazy one fails that send and the next send tries again",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "no check at start; each send connects again",
+      "source": "email-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every connection has a health check of its own, registered with nothing to write",
+      "leyyo": "exists",
+      "leyyoNote": "`email-<name>` in `healthChecks`, `ping()`",
+      "nest": "partial",
+      "nestNote": "`SmtpTransport.verify()` exists; the indicator for `@nestjs/terminus` is written by the team",
+      "source": "email-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The health check of an optional connection that never opened answers UP and idle, so readiness does not wait for a first send",
+      "leyyo": "exists",
+      "leyyoNote": "`{ connection: 'idle' }`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The health check of a required connection opens it, so a server that is down reads DOWN before the first send",
+      "leyyo": "exists",
+      "leyyoNote": "email-t286",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The e-mail health checks are non-critical: a provider that is down does not take the pod out of service",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every send is counted and timed per connection and outcome",
+      "leyyo": "exists",
+      "leyyoNote": "`email_sent_total`, `email_send_duration_seconds` with `{connection, outcome}`",
+      "nest": "partial",
+      "nestNote": "the events carry `durationMs` and `attempts`; the metrics are written by the team",
+      "source": "email-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Metric labels never hold an address, a subject or a tag",
+      "leyyo": "exists",
+      "leyyoNote": "eight fixed outcomes",
+      "nest": "absent",
+      "nestNote": "no metrics shipped",
+      "source": "email-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every sent and every failed mail is published as an event with its recipients, subject, attempts and duration, also on a diagnostics channel",
+      "leyyo": "partial",
+      "leyyoNote": "metrics per send, hooks for open and close; no event per mail",
+      "nest": "exists",
+      "nestNote": "`MailEvents.events$`, `nestjs:mail:sent`, `nestjs:mail:failed`",
+      "source": "@nestjs/mail 1.0.1, MailEvents"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook hears when a connection opened or closed, for one connection, for all e-mail connections or for every data source",
+      "leyyo": "exists",
+      "leyyoNote": "`emails.hook(...)`, `.hook(...)` of a setup, `sourceHooks.hook(...)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Open and close events can go to a transport as channels",
+      "leyyo": "exists",
+      "leyyoNote": "`email.opened`, `email.closed` through a `HookTransport`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook that throws never fails the connect or the close",
+      "leyyo": "exists",
+      "leyyoNote": "test-t32 of the contract suite",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Sending at a time",
+      "feature": "A mail can be scheduled for a time or after a delay, kept as a durable job, whatever the driver",
+      "leyyo": "exists",
+      "leyyoNote": "`emailSchedule.send(name, message, { runAt | delayMs })` of `@leyyo/email/delayed`",
+      "nest": "absent",
+      "nestNote": "a delayed job of `@nestjs/bullmq` or an outbox message, written by the team",
+      "source": "email-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time",
+      "feature": "A scheduled mail can be cancelled or moved",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.cancel(id)`, `reschedule(id, ...)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time",
+      "feature": "A scheduled mail has a key, so the same reminder is not scheduled twice",
+      "leyyo": "exists",
+      "leyyoNote": "`key`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time",
+      "feature": "A scheduled mail tied to records is not sent once those records are gone, in the trash or moved on to another state",
+      "leyyo": "exists",
+      "leyyoNote": "`records: [recordTies.of(...)]`, `@leyyo/delayed-entity`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time",
+      "feature": "A scheduled mail the connection refuses as wrong parks its job at once; one surely not sent is tried again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time",
+      "feature": "A scheduled mail that may have gone parks its job instead of being sent twice; rescheduling the parked job sends it again",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailUncertainSendError` (email-t332)",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time",
+      "feature": "A scheduled mail with its own Message-ID is tried again also after an uncertain send, since every try carries the same one",
+      "leyyo": "exists",
+      "leyyoNote": "email-t333",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time",
+      "feature": "The scheduling entry and its job library load only in applications that use them",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/delayed` is an optional peer",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Notifications of records by mail",
+      "feature": "The notifications of records go out by mail through the service's own e-mail connection, with one channel class",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailNotificationChannel` of `@leyyo/email/notification`, `notifier.use(...)`",
+      "nest": "absent",
+      "nestNote": "no notification module among the installed `@nestjs/*` packages; written by the team",
+      "source": "email-mono/docs/use-cases.md, Notifications of the records sent by mail"
+    },
+    {
+      "group": "Notifications of records by mail",
+      "feature": "The notification class itself says what the mail says: subject and bodies, or a provider template",
+      "leyyo": "exists",
+      "leyyoNote": "`render('mail', recipient)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Notifications of the records by mail"
+    },
+    {
+      "group": "Notifications of records by mail",
+      "feature": "The address of a recipient that gave none is looked up by a function",
+      "leyyo": "exists",
+      "leyyoNote": "`addressOf`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Notifications of the records by mail"
+    },
+    {
+      "group": "Notifications of records by mail",
+      "feature": "A delivery without any address is skipped and logged as a warning, never tried again for nothing",
+      "leyyo": "exists",
+      "leyyoNote": "email-t309",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Notifications of the records by mail"
+    },
+    {
+      "group": "Notifications of records by mail",
+      "feature": "A notification mail the provider refuses stays in the outbox and is tried again",
+      "leyyo": "exists",
+      "leyyoNote": "email-t311",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Notifications of the records by mail"
+    },
+    {
+      "group": "Notifications of records by mail",
+      "feature": "A notification mail that may have gone ends its delivery instead of going twice; with a Message-ID domain it is sent again under the same Message-ID",
+      "leyyo": "exists",
+      "leyyoNote": "`messageIdDomain` (email-t334)",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Notifications of the records by mail"
+    },
+    {
+      "group": "Notifications of records by mail",
+      "feature": "The notification channel picks its connection, sender and channel name by options",
+      "leyyo": "exists",
+      "leyyoNote": "`connection`, `from`, `name`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Notifications of the records by mail"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "One class per mail holds its recipients, subject, body and files",
+      "leyyo": "exists",
+      "leyyoNote": "`Mail<T>` of `@leyyo/email-mail` (experimental): `envelope()`, `content()`, `attachments()`",
+      "nest": "exists",
+      "nestNote": "`Mailable<T>` with `render()`",
+      "source": "email-mono/workspaces/mail/README.md, A mail"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "The data a mail's template gets is typed",
+      "leyyo": "exists",
+      "leyyoNote": "`MailContent<T>`",
+      "nest": "exists",
+      "nestNote": "`Mailable<TData>`, `MailData<M>`",
+      "source": "email-mono/workspaces/mail/README.md, A mail"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "A mail class is created by the container and can inject services",
+      "leyyo": "absent",
+      "leyyoNote": "a mail is a plain object built with `new` and its data",
+      "nest": "exists",
+      "nestNote": "an injectable provider resolved by `Mailer`",
+      "source": "@nestjs/mail 1.0.1, Mailable"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "The subject of a mail is a text key shown in the language of the call",
+      "leyyo": "exists",
+      "leyyoNote": "`subject: { root, key, params }` through `i18n.show`",
+      "nest": "partial",
+      "nestNote": "`locale` is handed to `render()`; the class calls `I18nService.t()` itself",
+      "source": "email-mono/workspaces/mail/README.md, A mail"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "A subject text missing in the language shows its key or a fallback language and is warned about once",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/mail/README.md, A mail"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "The files of a mail may be read asynchronously (from a store)",
+      "leyyo": "exists",
+      "leyyoNote": "`attachments()` may answer a promise",
+      "nest": "exists",
+      "nestNote": "`render()` may be async; attachments also from a path or a stream",
+      "source": "email-mono/workspaces/mail/README.md, A mail"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "A mail class can name the connection it goes through",
+      "leyyo": "exists",
+      "leyyoNote": "`override readonly connection = 'billing'`; `mailer.configure({ connection })`",
+      "nest": "absent",
+      "nestNote": "one transport",
+      "source": "email-mono/workspaces/mail/README.md, A mail"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "The HTML body is rendered from a template file by a template engine",
+      "leyyo": "exists",
+      "leyyoNote": "`content(): { template, data }`, engines of `@leyyo/template` (e.g. Mustache)",
+      "nest": "exists",
+      "nestNote": "`FileTemplateEngine` or an own `MailTemplateEngine`",
+      "source": "email-mono/workspaces/mail/README.md, Templates and engines"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "A text template of the same name renders the text part; without one the text is written from the HTML",
+      "leyyo": "exists",
+      "leyyoNote": "`.text` files; email-t293",
+      "nest": "exists",
+      "nestNote": "`.txt` files",
+      "source": "email-mono/workspaces/mail/README.md, Templates and engines"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "The text body is rendered without HTML escaping, by an engine of its own",
+      "leyyo": "exists",
+      "leyyoNote": "an engine with `escape: 'none'`",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/mail/README.md, Templates and engines"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "The mailer finds the HTML and the text engine by how they escape; several of a kind, or none, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.email.mail.no-engine`, `leyyo.email.mail.many-engines`; `mailer.configure({ html, text })`",
+      "nest": "partial",
+      "nestNote": "one engine in the module options; none configured is a `MailTemplateError` at send",
+      "source": "email-mono/workspaces/mail/README.md, Developer errors"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "A text template that exists but fails to render fails the mail instead of sending without it",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/mail/README.md, Templates and engines"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "A mail can be rendered without sending it, for development and tests",
+      "leyyo": "exists",
+      "leyyoNote": "`mailer.preview(mail)`",
+      "nest": "exists",
+      "nestNote": "`mailer.render(...)`",
+      "source": "email-mono/workspaces/mail/README.md, Preview"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "A worker renders a mail in the user's language, templates and subject alike",
+      "leyyo": "exists",
+      "leyyoNote": "`callLanguage.prefer(user.language)`",
+      "nest": "exists",
+      "nestNote": "`locale` of `send()`, handed to the class and the engine",
+      "source": "email-mono/workspaces/mail/README.md, Templates and engines"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "The values of the mail's data are never logged",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/mail/README.md, A mail"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "HTML written in code escapes every interpolated value and refuses a value in an unsafe place (outside quotes in a tag)",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository; escaping is the template engine's",
+      "nest": "exists",
+      "nestNote": "the `html` tagged template, `unsafeHtml()`",
+      "source": "@nestjs/mail 1.0.1, html.util.d.ts"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "A layout wraps every mail, with partials and a template file per locale",
+      "leyyo": "partial",
+      "leyyoNote": "left to the engine of `@leyyo/template`; the mail packages add none",
+      "nest": "exists",
+      "nestNote": "`FileTemplateEngine` (`layout`, `partials/`, locale)",
+      "source": "@nestjs/mail 1.0.1, FileTemplateEngineOptions"
+    },
+    {
+      "group": "Mail classes",
+      "feature": "A template that does not compile is reported with its file, line and column",
+      "leyyo": "partial",
+      "leyyoNote": "`TemplateRenderError` of `@leyyo/template` comes as it is; position not checked here",
+      "nest": "exists",
+      "nestNote": "`MailTemplateError` (`file`, `line`, `column`)",
+      "source": "@nestjs/mail 1.0.1, MailTemplateError"
+    },
+    {
+      "group": "Mail classes through a queue",
+      "feature": "A mail is rendered now, in the language and with the data of the call, and sent later by a worker",
+      "leyyo": "exists",
+      "leyyoNote": "`mailQueue.add(mail, options)` of `@leyyo/email-mail/queue`",
+      "nest": "partial",
+      "nestNote": "documented with `@nestjs/outbox`: the team writes the handler that renders and sends",
+      "source": "email-mono/workspaces/mail/README.md, Sending later through a queue"
+    },
+    {
+      "group": "Mail classes through a queue",
+      "feature": "The options of a queue job pass through: delay, priority, key, retries",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "email-mono/workspaces/mail/README.md, Sending later through a queue"
+    },
+    {
+      "group": "Mail classes through a queue",
+      "feature": "A mail for an unknown e-mail connection is refused before anything is queued",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "email-mono/workspaces/mail/README.md, Sending later through a queue"
+    },
+    {
+      "group": "Mail classes through a queue",
+      "feature": "One call starts the worker that sends the queued mails, with a concurrency",
+      "leyyo": "exists",
+      "leyyoNote": "`mailQueue.process({ concurrency })`",
+      "nest": "absent",
+      "nestNote": "the handler is the team's",
+      "source": "email-mono/workspaces/mail/README.md, Sending later through a queue"
+    },
+    {
+      "group": "Mail classes through a queue",
+      "feature": "A queued mail that was surely not sent is tried again; one the provider refuses as wrong fails its job at once",
+      "leyyo": "exists",
+      "leyyoNote": "email-t305",
+      "nest": "exists",
+      "nestNote": "errors with `permanent` are not retried and an outbox handler dead-letters them (@nestjs/mail 1.0.1, MailError)",
+      "source": "email-mono/workspaces/mail/README.md, Sending later through a queue"
+    },
+    {
+      "group": "Mail classes through a queue",
+      "feature": "A queued mail that may have gone fails its job at once, whatever the retries say, instead of arriving twice",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailUncertainSendError` (email-t355)",
+      "nest": "absent",
+      "nestNote": "timeouts and 5xx are transient and retried",
+      "source": "email-mono/workspaces/mail/README.md, Sending later through a queue"
+    },
+    {
+      "group": "Mail classes through a queue",
+      "feature": "A failed uncertain mail can be sent again by hand after a look at the provider's records",
+      "leyyo": "exists",
+      "leyyoNote": "`retryFailed(MAIL_QUEUE, [id])`",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/mail/README.md, Sending later through a queue"
+    },
+    {
+      "group": "Mail classes through a queue",
+      "feature": "The job data of a queued mail can be sent by a worker of the application's own, with the same protection",
+      "leyyo": "exists",
+      "leyyoNote": "`mailQueue.sendJob(data)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/mail/README.md, Sending later through a queue"
+    },
+    {
+      "group": "Mail classes through a queue",
+      "feature": "The queue name and the queue connection of mails are configurable; the queue library loads only when the entry is imported",
+      "leyyo": "exists",
+      "leyyoNote": "`mailQueue.configure({ connection, queue })`, `MAIL_QUEUE`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/mail/README.md, Sending later through a queue"
+    },
+    {
+      "group": "Testing",
+      "feature": "A memory connection stands in for the provider and keeps every message it was asked to send",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailMemory` of `@leyyo/email/testing`: `sent`, `last`",
+      "nest": "exists",
+      "nestNote": "`InMemoryMailTransport`: `mails`, `find`, `filter`",
+      "source": "email-mono/workspaces/base/README.md, Testing without a provider"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory connection runs the same checks as production, so an invalid message fails in the test too",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "the mailer validates before any transport",
+      "source": "email-mono/docs/use-cases.md, Testing code that sends mail"
+    },
+    {
+      "group": "Testing",
+      "feature": "The next send can be made to fail with any error of the area",
+      "leyyo": "exists",
+      "leyyoNote": "`failNext(error)`",
+      "nest": "exists",
+      "nestNote": "`failNext(error)`",
+      "source": "email-mono/workspaces/base/README.md, Testing without a provider"
+    },
+    {
+      "group": "Testing",
+      "feature": "The kept messages can be cleared between tests",
+      "leyyo": "exists",
+      "leyyoNote": "`clear()`",
+      "nest": "exists",
+      "nestNote": "`clear()`",
+      "source": "email-mono/workspaces/base/README.md, Testing without a provider"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory connection can be made to fail to open, as a provider that is down at start",
+      "leyyo": "exists",
+      "leyyoNote": "`failOpen(error)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Testing without a provider"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory connection can be cut off after it opened, so pings and sends fail as with a lost provider",
+      "leyyo": "exists",
+      "leyyoNote": "`$testDrop(error)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Testing without a provider"
+    },
+    {
+      "group": "Testing",
+      "feature": "Test helpers assert that a mail was or was not sent, by recipient, subject, mail class or template",
+      "leyyo": "partial",
+      "leyyoNote": "`sent` and `last` are read and asserted by hand",
+      "nest": "exists",
+      "nestNote": "`assertSent(query)`, `assertNotSent(query)`",
+      "source": "@nestjs/mail 1.0.1, InMemoryMailTransport"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test reads a link out of a sent mail (a reset token) and the raw MIME source",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`SentMail.link(match)`, `links`, `raw`",
+      "source": "@nestjs/mail 1.0.1, SentMail"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite says how every driver must behave, and every driver runs it against its own connection",
+      "leyyo": "exists",
+      "leyyoNote": "`emailSuite` of `@leyyo/email-testing`",
+      "nest": "absent",
+      "nestNote": "no contract suite for a custom `MailTransport`",
+      "source": "email-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The shared suite checks that what a driver cannot carry is refused before the call, and that failures map to the right error class",
+      "leyyo": "exists",
+      "leyyoNote": "`refuses`, `failNext`, `templateId`, `templateSubject` of the suite target",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Testing without a provider"
+    },
+    {
+      "group": "Testing",
+      "feature": "A shared check proves that a driver reports its address to the transport policy",
+      "leyyo": "exists",
+      "leyyoNote": "`emailTransportCheck`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test package is a dev dependency only; the fakes that need no test runner ship with the base",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-testing` and `@leyyo/email/testing`",
+      "nest": "exists",
+      "nestNote": "`InMemoryMailTransport` ships with the package",
+      "source": "email-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Mails can be written to .eml files or to the log in development instead of being sent",
+      "leyyo": "absent",
+      "leyyoNote": "the memory connection, or the Mailtrap driver's sandbox inbox",
+      "nest": "exists",
+      "nestNote": "`FileMailTransport`, `LogMailTransport`",
+      "source": "@nestjs/mail 1.0.1, index.d.ts"
+    },
+    {
+      "group": "Testing",
+      "feature": "The request signatures of the cloud drivers are tested against fixed values equal to those of each vendor's own SDK",
+      "leyyo": "exists",
+      "leyyoNote": "TC3, ACS3, Azure HMAC (email-t211, t220, t40)",
+      "nest": "absent",
+      "nestNote": "no such drivers",
+      "source": "email-mono/docs/use-cases.md, Cloud APIs that sign every request"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A new provider is one class with four methods: open, disconnect, deliver and the error class of a failure",
+      "leyyo": "exists",
+      "leyyoNote": "`EmailBase<N, O, C>`: `open()`, `disconnect()`, `deliver()`, `errorClassOf()`",
+      "nest": "exists",
+      "nestNote": "`MailTransport`: `send()`, `close()`",
+      "source": "email-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A driver gets setup, lifecycle, pool, message checks, time limit, health check, metrics and errors from the base",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "validation, retries and events come from the mailer; no health check, metrics or config",
+      "source": "email-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "Helpers class an HTTP status and a socket error code, so every HTTP driver maps errors alike",
+      "leyyo": "exists",
+      "leyyoNote": "`classOfStatus(status)`, `isNetworkCode(code)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A driver can give the provider's code and a cheap ping call",
+      "leyyo": "exists",
+      "leyyoNote": "`errorReasonOf(e)`, `pingServer(native, signal)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A driver marks the work before its message (a token, a wait for a connection) and errors it knows to be of an unsent mail, and tells the recipients whose outcome it knows",
+      "leyyo": "exists",
+      "leyyoNote": "`preparing(...)`, `unsent(e)`, `tellRecipients(...)`, `preparedToken(...)`",
+      "nest": "absent",
+      "source": "email-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "The HTTP drivers use one HTTP client of the platform, without vendor SDKs, so they share one timeout, one error mapping and one way to fake them",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClient` of `@leyyo/http`, signers of `@leyyo/http-signers`",
+      "nest": "exists",
+      "nestNote": "the HTTP transports use `fetch` (replaceable), no SDKs",
+      "source": "email-mono/docs/use-cases.md, Cloud APIs that sign every request"
+    },
+    {
+      "group": "SMTP",
+      "feature": "SMTP connections are pooled and reused by default",
+      "leyyo": "exists",
+      "leyyoNote": "`pool: true`",
+      "nest": "partial",
+      "nestNote": "`pool` exists, off by default",
+      "source": "email-mono/workspaces/smtp/README.md, Options"
+    },
+    {
+      "group": "SMTP",
+      "feature": "DKIM signing of outgoing mail over SMTP",
+      "leyyo": "partial",
+      "leyyoNote": "nodemailer's `dkim` through `.native(...)`; no option or config key of its own",
+      "nest": "exists",
+      "nestNote": "`dkim` (rsa-sha256 or ed25519-sha256, From over-signed)",
+      "source": "@nestjs/mail 1.0.1, DkimOptions"
+    },
+    {
+      "group": "SMTP",
+      "feature": "SMTP login with an OAuth2 token that is refreshed",
+      "leyyo": "partial",
+      "leyyoNote": "nodemailer's `auth` through `.native(...)`",
+      "nest": "exists",
+      "nestNote": "`auth: { user, accessToken }` (XOAUTH2), a function per connection",
+      "source": "@nestjs/mail 1.0.1, SmtpTransportOptions"
+    },
+    {
+      "group": "SMTP",
+      "feature": "Addresses with international domains or local parts are converted or sent with SMTPUTF8",
+      "leyyo": "absent",
+      "leyyoNote": "the base lower-cases the domain; no conversion found in the base",
+      "nest": "exists",
+      "nestNote": "`MailAddress` (IDNA), SMTPUTF8",
+      "source": "@nestjs/mail 1.0.1, MailAddress"
+    },
+    {
+      "group": "SMTP",
+      "feature": "The tags of a message go into the header the relay reads, and are dropped otherwise so recipients never see them",
+      "leyyo": "exists",
+      "leyyoNote": "`tagsHeader` (`X-PM-Tag`, `X-Mailgun-Tag`)",
+      "nest": "absent",
+      "source": "email-mono/workspaces/smtp/README.md, How it sends"
+    },
+    {
+      "group": "SMTP",
+      "feature": "Bcc recipients are in the SMTP envelope and never in a header",
+      "leyyo": "exists",
+      "leyyoNote": "email-t195",
+      "nest": "unknown",
+      "source": "email-mono/workspaces/smtp/README.md, How it sends"
+    },
+    {
+      "group": "SMTP",
+      "feature": "Clouds without an HTTP send API are documented with their SMTP host, ports and credentials",
+      "leyyo": "exists",
+      "leyyoNote": "Oracle Cloud, Huawei Cloud, Alibaba DirectMail table",
+      "nest": "absent",
+      "source": "email-mono/workspaces/smtp/README.md, Clouds reached by SMTP"
+    },
+    {
+      "group": "SMTP",
+      "feature": "A calendar invitation is sent as a part mail clients show with accept and decline buttons",
+      "leyyo": "absent",
+      "leyyoNote": "an `.ics` file can be attached; no invitation part",
+      "nest": "exists",
+      "nestNote": "`calendar` (`MailCalendarInput`)",
+      "source": "@nestjs/mail 1.0.1, MailCalendarInput"
+    },
+    {
+      "group": "SMTP",
+      "feature": "An attachment can be given as a file path or a stream",
+      "leyyo": "absent",
+      "leyyoNote": "bytes or text only",
+      "nest": "exists",
+      "nestNote": "`path`, Node or web streams",
+      "source": "@nestjs/mail 1.0.1, MailAttachmentInput"
+    },
+    {
+      "group": "SMTP",
+      "feature": "Headers and a reply-to added to every message of the connection",
+      "leyyo": "absent",
+      "leyyoNote": "only `from` has a default",
+      "nest": "exists",
+      "nestNote": "`headers`, `replyTo` of the module options",
+      "source": "@nestjs/mail 1.0.1, MailModuleOptions"
+    },
+    {
+      "group": "Regions and clouds",
+      "feature": "The region of a provider is configuration: the same address option in every HTTP driver, with each region's address exported",
+      "leyyo": "exists",
+      "leyyoNote": "`baseUrl`, `EMAIL_MAILGUN_EU_BASE_URL`",
+      "nest": "partial",
+      "nestNote": "`baseUrl` on the Resend, Postmark and SendGrid transports, `endpoint` and `region` on SES",
+      "source": "email-mono/docs/use-cases.md, Sending from the provider's EU region"
+    },
+    {
+      "group": "Regions and clouds",
+      "feature": "Cloud credentials come from the platform's cloud packages: keys, a profile, a role, a web identity, a managed or workload identity",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/cloud-aws`, `@leyyo/cloud-azure`, `@leyyo/cloud-gcp`",
+      "nest": "partial",
+      "nestNote": "SES only: static keys or a function, e.g. the AWS SDK's provider chain",
+      "source": "email-mono/docs/use-cases.md, Amazon SES and Yandex Postbox"
+    },
+    {
+      "group": "Regions and clouds",
+      "feature": "Credential options that do not fit together (half a key pair, two sources) fail at connect, before the provider is called",
+      "leyyo": "exists",
+      "leyyoNote": "email-t194, t228",
+      "nest": "unknown",
+      "source": "email-mono/docs/use-cases.md, Amazon SES and Yandex Postbox"
+    },
+    {
+      "group": "Regions and clouds",
+      "feature": "Tokens of company mailboxes are taken, cached until due and shared between concurrent sends, with no token code in the service",
+      "leyyo": "exists",
+      "leyyoNote": "Entra ID for Microsoft Graph, a delegated service account for Gmail; one token per mailbox",
+      "nest": "absent",
+      "nestNote": "the team gets the token and gives it to XOAUTH2",
+      "source": "email-mono/docs/use-cases.md, Company mailboxes on Microsoft 365 and Google Workspace"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMTP (any server or relay)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-smtp` on nodemailer: pooled, STARTTLS required off loopback, login checked at connect, no re-queue of a message, exact outcome of a failed send; stored templates refused",
+      "nest": "exists",
+      "nestNote": "`SmtpTransport`, an own client on Node.js built-ins",
+      "source": "email-mono/workspaces/smtp/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Resend",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-resend`, no SDK; tags as name and value; provider templates; connect makes no call (a sending key reads nothing)",
+      "nest": "exists",
+      "nestNote": "`ResendTransport`, with its idempotency key",
+      "source": "email-mono/workspaces/resend/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SendGrid",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-sendgrid`, no SDK; the scopes of the key are read at connect; a duplicate address is sent once; dynamic templates",
+      "nest": "exists",
+      "nestNote": "`SendGridTransport`",
+      "source": "email-mono/workspaces/sendgrid/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Postmark",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-postmark`, no SDK; the server of the token is read at connect; one tag kept; templates by id or alias; message stream",
+      "nest": "exists",
+      "nestNote": "`PostmarkTransport` (`messageStream`)",
+      "source": "email-mono/workspaces/postmark/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Amazon SES",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-ses` on the AWS SDK v2 API, one attempt; credentials of `@leyyo/cloud-aws`; stored templates by name or ARN",
+      "nest": "exists",
+      "nestNote": "`SesTransport`, signed without the SDK; `configurationSetName`",
+      "source": "email-mono/workspaces/ses/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Mailgun",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-mailgun`, no SDK; multipart form; US or EU; up to three tags; inline images by file name; templates",
+      "nest": "partial",
+      "nestNote": "no transport; over `SmtpTransport` only",
+      "source": "email-mono/workspaces/mailgun/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Brevo",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-brevo`, no SDK; the account of the key is read at connect; numbered templates; inline images arrive as attachments",
+      "nest": "partial",
+      "nestNote": "no transport; over `SmtpTransport` only",
+      "source": "email-mono/workspaces/brevo/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Mailjet",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-mailjet`, Send API v3.1, no SDK; sandbox mode (checked, not sent); numbered templates; first tag as the campaign",
+      "nest": "absent",
+      "nestNote": "no transport; a `MailTransport` written by the team",
+      "source": "email-mono/workspaces/mailjet/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SparkPost",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-sparkpost`, no SDK; US or EU; tags on every recipient; accepted and rejected counts",
+      "nest": "absent",
+      "nestNote": "no transport",
+      "source": "email-mono/workspaces/sparkpost/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Mailtrap",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-mailtrap`, no SDK; sends for real or into a sandbox inbox; first tag as the category; templates",
+      "nest": "absent",
+      "nestNote": "no transport",
+      "source": "email-mono/workspaces/mailtrap/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Microsoft 365 (Microsoft Graph)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-azure`: `sendMail` with an Entra ID application token of `@leyyo/cloud-azure`; the sender is the mailbox of the message; national clouds",
+      "nest": "partial",
+      "nestNote": "no Graph transport; `SmtpTransport` with XOAUTH2 and a token the team supplies",
+      "source": "email-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Google Workspace (Gmail API)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-gmail`: a service account with domain-wide delegation, one token per mailbox; writes its own Message-ID",
+      "nest": "partial",
+      "nestNote": "no Gmail API transport; `SmtpTransport` with XOAUTH2 and a token the team supplies",
+      "source": "email-mono/workspaces/gmail/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Azure Communication Services Email",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-acs`: the access key (HMAC) or an Entra ID token, no SDK",
+      "nest": "absent",
+      "nestNote": "no transport",
+      "source": "email-mono/workspaces/acs/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Alibaba Cloud DirectMail",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-alibaba`: signature V3 (ACS3), no SDK; region by address; what `SingleSendMail` cannot take is refused before the call",
+      "nest": "partial",
+      "nestNote": "no transport; over `SmtpTransport` only",
+      "source": "email-mono/workspaces/alibaba/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Tencent Cloud SES",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-tencent`: TC3-HMAC-SHA256, no SDK; addresses without names; numbered templates; inline images arrive as attachments",
+      "nest": "absent",
+      "nestNote": "no transport",
+      "source": "email-mono/workspaces/tencent/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Yandex Cloud Postbox",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-yandex`: extends the SES driver with Postbox's address and region; a reply-to and two more headers are refused before the call; tags dropped",
+      "nest": "partial",
+      "nestNote": "`SesTransport` with a custom `endpoint` and region; nothing refuses what Postbox cannot take",
+      "source": "email-mono/workspaces/yandex/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Scaleway Transactional Email",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-scaleway`, no SDK; more than 1.5 MB of files is refused before the call; tags dropped",
+      "nest": "absent",
+      "nestNote": "no transport",
+      "source": "email-mono/workspaces/scaleway/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Cloudflare Email Service",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-cloudflare`, an API token, no SDK; a header outside Cloudflare's list and more than 50 recipients are refused before the call",
+      "nest": "absent",
+      "nestNote": "no transport",
+      "source": "email-mono/workspaces/cloudflare/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Oracle Cloud Email Delivery",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/email-oracle`: `SubmitRawEmail` through the OCI SDK (one attempt, its circuit breaker off), MIME by nodemailer; writes its own Message-ID",
+      "nest": "partial",
+      "nestNote": "no transport; over `SmtpTransport` only",
+      "source": "email-mono/workspaces/oracle/README.md"
+    }
+  ]
+}

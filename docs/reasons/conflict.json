@@ -1,0 +1,38 @@
+{
+  "conflict-default-leak": {
+    "kind": "same",
+    "why": "Neither default answer names a constraint, table, column or value. Leyyo keeps them in the error's params for the service and its log and sends `{ op }`; it still tells the caller that the key is taken, with 409, where NestJS answers a bare 500.",
+    "verdict": "equal",
+    "source": "workspaces/conflict/README.md, What of the database reaches the caller; nvl-t302, nvl-t305, nvl-t307"
+  },
+  "conflict-handled": {
+    "kind": "same",
+    "why": "With code for it both answer 409 with the field, for the insert, the second column, the composite key, the race and the update: one `pipeline.mapError` on Leyyo (20 lines), one exception filter on NestJS (30 lines). The constraint of the database decides the race on both.",
+    "verdict": "equal",
+    "source": "workspaces/conflict/README.md, nvl-t306, nvl-t308, nvl-t313 to nvl-t317"
+  },
+  "conflict-operator-log": {
+    "kind": "chosen",
+    "why": "On Leyyo the conflict is an answer, 409, not a fault of the service, and a refused call is logged at `debug` only. On NestJS without a filter it is an unknown error: a 500 to the caller and an ERROR line, which with TypeORM holds the SQL, the email and phone of the request and the taken email of another customer.",
+    "buys": "No error line and no alert for something the caller did.",
+    "protects": "The request's personal data and another customer's email do not reach the log at the default level; with the debug lines on they are masked.",
+    "decision": "workspaces/conflict/README.md, Left as it is, on purpose (no line for a refused call at the default level, decided 2026-12-23)",
+    "verdict": "none",
+    "verdictWhy": "NestJS's line exists because the conflict is unhandled there; an operator on Leyyo sees the conflict in the answers, and gives up the line for a log without personal data.",
+    "source": "workspaces/conflict/README.md, What is logged; nvl-t309, nvl-t310, nvl-t312"
+  },
+  "conflict-code": {
+    "kind": "same",
+    "why": "The applications are the same size on the same work. Leyyo writes its two statements as SQL (24 lines) where the NestJS rows write an entity (15) or a Prisma schema (18) and the ORM writes the statements.",
+    "sameWork": "112 against 111 and 104 lines, with the 5 lines of a NestJS `main.ts`",
+    "sameWorkAhead": "equal",
+    "verdict": "equal",
+    "source": "workspaces/conflict/README.md, Code counted"
+  },
+  "conflict-no-code": {
+    "kind": "design",
+    "why": "Leyyo's SQL driver reads the database's duplicate-key error and throws `SqlDuplicateError`, a class with the status 409. NestJS passes the ORM's error on as an unknown one, so the caller gets 500 and cannot tell a taken email from a broken server.",
+    "verdict": "leyyo",
+    "source": "workspaces/conflict/README.md, A duplicate email on insert; nvl-t302, nvl-t305, nvl-t307"
+  }
+}

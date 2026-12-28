@@ -1,0 +1,2335 @@
+{
+  "area": "HTTP client",
+  "summary": "Outgoing HTTP: one client class over seven sending libraries, with time and size limits, retries, a circuit breaker, an SSRF guard, the call's context, errors revived by class, contract clients, service tokens and request signers. NestJS is taken as @nestjs/axios 12.0.3 on axios 1.22.0, with @nestjs/resilience 1.0.0 for retries, breakers and time limits.",
+  "features": [
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Application code calls one client class; the library that sends the requests is chosen once at startup and can be changed in one line",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClient`; `XProvider.create().client({...}).attach()`",
+      "nest": "partial",
+      "nestNote": "`HttpService` of @nestjs/axios wraps axios only; another library is a wrapper the team writes (use-cases, \"One HTTP client over six libraries\"; nvl-1070 item 23)",
+      "source": "http-mono/docs/use-cases.md, One HTTP client over six libraries"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "URL building, query encoding, headers, body encoding, errors and durations are done once in the client, so they are the same whatever library sends",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClient` does it; a provider only sends and maps failures",
+      "nest": "partial",
+      "nestNote": "the same for every call because there is one library, axios; nothing for a second library",
+      "source": "http-mono/docs/use-cases.md, One HTTP client over six libraries"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Provider: axios",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http-axios`, `AxiosProvider.create().axios(options)`; `native` is the axios instance; supports the address guard",
+      "nest": "exists",
+      "nestNote": "@nestjs/axios 12.0.3, `HttpModule`, `HttpService.axiosRef`",
+      "source": "http-mono/workspaces/axios/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Provider: undici, with an agent (connection pool) of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http-undici`, `.undici({ connections, keepAliveTimeout })`; supports the address guard",
+      "nest": "absent",
+      "nestNote": "no official module; the team wraps undici itself (use-cases, \"One HTTP client over six libraries\")",
+      "source": "http-mono/workspaces/undici/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Provider: got",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http-got`, `.got({ http2: true })`; got's own retries are turned off, the client owns them; supports the address guard",
+      "nest": "absent",
+      "nestNote": "no official module (use-cases, \"One HTTP client over six libraries\")",
+      "source": "http-mono/workspaces/got/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Provider: ky (over the fetch of Node.js)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http-ky`, `.ky(options)`; ky's retries off; no address guard (no lookup)",
+      "nest": "absent",
+      "nestNote": "no official module (use-cases, \"One HTTP client over six libraries\")",
+      "source": "http-mono/workspaces/ky/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Provider: superagent",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http-superagent`, `.agent(superagent.agent().ca(cert))`; reads an upload stream whole, since superagent cannot stream it; supports the address guard",
+      "nest": "absent",
+      "nestNote": "no official module (use-cases, \"One HTTP client over six libraries\")",
+      "source": "http-mono/workspaces/superagent/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Provider: the fetch of Node.js, without any library",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http-fetch`, `.fetch({ keepalive: true })`; the default of `leyyo new`; no address guard",
+      "nest": "absent",
+      "nestNote": "no official module installed; the deprecation note of @nestjs/terminus 12.2.1 names a `@nestjs/http-client`, which is not installed here and was not checked",
+      "source": "http-mono/workspaces/fetch/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Provider: `node:http` and `node:https`, without any library, for the least memory",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http-node`, `.node({ maxSockets, ca, cert, key, proxyEnv })`; supports the address guard",
+      "nest": "absent",
+      "nestNote": "no official module (use-cases, \"One HTTP client over six libraries\")",
+      "source": "http-mono/workspaces/node/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "The library's own options are passed through at setup",
+      "leyyo": "exists",
+      "leyyoNote": "`.axios(...)`, `.undici(...)`, `.got(...)`, `.ky(...)`, `.fetch(...)`, `.node(...)`, `.agent(...)`",
+      "nest": "exists",
+      "nestNote": "`HttpModule.register(AxiosRequestConfig)`, `registerAsync`",
+      "source": "http-mono/workspaces/axios/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "A library option that the client sets itself (base URL, timeout, signal, redirects, status handling) is ignored with a warning at the start that names it, instead of silently fighting the client",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_AXIOS_OPTIONS`, `LEYYO_FETCH_OPTIONS`, `LEYYO_GOT_OPTIONS`, `LEYYO_KY_OPTIONS`; `ownOptions` of the provider base",
+      "nest": "absent",
+      "nestNote": "there is no second layer: the axios options are the options",
+      "source": "http-mono/workspaces/axios/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "The raw library instance stays reachable for what the client does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`provider.native`",
+      "nest": "exists",
+      "nestNote": "`HttpService.axiosRef`",
+      "source": "http-mono/workspaces/axios/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Each HTTP library is installed by exactly one package and re-exported from it, so a process never runs two copies of axios, got, ky, undici or superagent",
+      "leyyo": "exists",
+      "leyyoNote": "`import { axios } from '@leyyo/http-axios'` (also `got`, `ky`, `undici`, `superagent`)",
+      "nest": "absent",
+      "nestNote": "axios is a peer dependency the application installs; nothing checks for a second copy (@nestjs/axios package.json)",
+      "source": "http-mono/workspaces/axios/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Loading a second copy of an HTTP package in one process fails the start with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "the package guard, `leyyo.core.package.duplicate`",
+      "nest": "absent",
+      "nestNote": "nothing (nvl-1070 item 2)",
+      "source": "http-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "A new library is added by writing one small class; URL, headers, errors, retries and limits come from the base",
+      "leyyo": "exists",
+      "leyyoNote": "extend `HttpClientProvider` and `HttpClientSetup`; `send(request)`, optional `stream(request)`",
+      "nest": "absent",
+      "nestNote": "`HttpService` takes an axios instance only (http.service.d.ts)",
+      "source": "http-mono/workspaces/base/README.md, Writing a provider"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Helpers for provider authors: map a failure to the timeout, network or canceled error; normalize answer headers; build the body for a fetch-based or a Node.js library; read a stream whole; a stream time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`this.failure`, `this.headersOf`, `this.fetchBodyOf`, `this.nodeBodyOf`, `this.wholeBody`, `this.streamLimit`, `this.bodyOf`, `this.guardOf`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Writing a provider"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "Every provider runs one shared test suite against a local server, so equal behaviour across libraries is tested",
+      "leyyo": "exists",
+      "leyyoNote": "`httpClientSuite` of `@leyyo/http-testing`, with `{ streamsUploads, guardsAddresses }` for what a library cannot do",
+      "nest": "absent",
+      "nestNote": "one library, so no such suite",
+      "source": "http-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Providers: one client over several libraries",
+      "feature": "The memory cost of the fetch and undici HTTP parser (WebAssembly, about 20 to 55 MiB per process) is documented with measured numbers and two ways around it",
+      "leyyo": "exists",
+      "leyyoNote": "`## Memory` of the fetch and undici READMEs: `--liftoff-only`, or a provider over `node:http`",
+      "nest": "absent",
+      "nestNote": "not documented in @nestjs/axios; axios on Node.js uses `node:http`, so it does not pay it",
+      "source": "http-mono/workspaces/fetch/README.md, Memory"
+    },
+    {
+      "group": "Clients",
+      "feature": "One client per target service carries its settings: base URL, token, time limit, retry, breaker",
+      "leyyo": "exists",
+      "leyyoNote": "`new HttpClient({ baseUrl, timeoutMs, tokenProvider, retry, circuit })`",
+      "nest": "partial",
+      "nestNote": "`HttpModule.register({ baseURL, timeout, headers })` per module; token, retry and breaker are wired by hand (use-cases, \"Each called service defined once\")",
+      "source": "http-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Clients",
+      "feature": "Clients are registered and found by name, so a package can be handed a client by name",
+      "leyyo": "exists",
+      "leyyoNote": "`.attach()`, `httpClients.get(name)`, `.find(name)`, `.list()`; `main` by default",
+      "nest": "partial",
+      "nestNote": "one `HttpService` per module that imports `HttpModule.register`; no lookup by name",
+      "source": "http-mono/workspaces/base/README.md, Clients by name"
+    },
+    {
+      "group": "Clients",
+      "feature": "Registering a second client under a taken name is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.client.name-taken`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Clients by name"
+    },
+    {
+      "group": "Clients",
+      "feature": "Asking for a client name that is not registered is a developer error; a second method returns undefined instead",
+      "leyyo": "exists",
+      "leyyoNote": "`httpClients.get` / `httpClients.find`",
+      "nest": "partial",
+      "nestNote": "a missing `HttpService` is the dependency-injection error at the start",
+      "source": "http-mono/workspaces/base/README.md, Clients by name"
+    },
+    {
+      "group": "Clients",
+      "feature": "A called service is defined once (address, token, time limit, retry, breaker, name) and every client refers to that definition",
+      "leyyo": "exists",
+      "leyyoNote": "`@RemoteService` of `@leyyo/util-remote`; `@Remote(CatalogService)`, `new HttpClient({ service: CatalogService })`",
+      "nest": "absent",
+      "nestNote": "the address lives in a `HttpModule.register` per module, the rest by hand (use-cases, \"Each called service defined once\")",
+      "source": "http-mono/docs/use-cases.md, Each called service defined once"
+    },
+    {
+      "group": "Clients",
+      "feature": "A client's own options win over the service definition, and its own credentials drop the service's token",
+      "leyyo": "exists",
+      "leyyoNote": "`@Remote({ service, timeoutMs })`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Clients",
+      "feature": "A client without a base URL from any level is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.client.missing-base-url`",
+      "nest": "absent",
+      "nestNote": "axios sends to the path as given",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Clients",
+      "feature": "Default settings come from four levels in a fixed order: the request, the client, the provider, the environment",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs`, `maxResponseBytes`, `streamIdleTimeoutMs`",
+      "nest": "partial",
+      "nestNote": "two levels: the module's config and the request's config",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Clients",
+      "feature": "Defaults of every client can be set by environment variables, checked at the config load",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientDefaultConfig`: `HTTP_CLIENT_TIMEOUT_MS`, `HTTP_CLIENT_MAX_RESPONSE_BYTES`, `HTTP_CLIENT_STREAM_IDLE_TIMEOUT_MS`, `HTTP_CLIENT_WARN_MS`, `HTTP_CLIENT_ERROR_MS`",
+      "nest": "partial",
+      "nestNote": "`registerAsync({ useFactory })` reading `ConfigService`, written by the team",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Clients",
+      "feature": "An invalid value of such an environment variable fails the config load, never a later request",
+      "leyyo": "exists",
+      "leyyoNote": "http-t108",
+      "nest": "partial",
+      "nestNote": "only with a `validate` function or Joi schema of @nestjs/config that the team writes",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Clients",
+      "feature": "Client options can be built from injected providers (async factory, class or existing provider)",
+      "leyyo": "partial",
+      "leyyoNote": "a client is made in a class with `config.get(...)`; `baseUrl` of `@Remote` may be a function read after the config load; no factory API",
+      "nest": "exists",
+      "nestNote": "`HttpModule.registerAsync({ useFactory, useClass, useExisting, inject, extraProviders })`",
+      "source": "http-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Clients",
+      "feature": "The HTTP client can be made global for all modules with one flag",
+      "leyyo": "exists",
+      "leyyoNote": "no modules: the attached provider and `httpClients` are process-wide",
+      "nest": "exists",
+      "nestNote": "`global: true` of `HttpModuleOptions`",
+      "source": "http-mono/workspaces/base/README.md, Clients by name"
+    },
+    {
+      "group": "Requests",
+      "feature": "Methods for GET, HEAD, DELETE, POST, PUT, PATCH and a generic request call",
+      "leyyo": "exists",
+      "leyyoNote": "`get`, `head`, `delete`, `post`, `put`, `patch`, `request(method, path, options)`; OPTIONS through `request`",
+      "nest": "exists",
+      "nestNote": "`HttpService.get/head/delete/post/put/patch/request`",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests",
+      "feature": "Calls return promises, used with `await`",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "`HttpService` returns rxjs Observables; `firstValueFrom` per call, or `axiosRef` for promises",
+      "source": "http-mono/docs/use-cases.md, One HTTP client over six libraries"
+    },
+    {
+      "group": "Requests",
+      "feature": "Query parameters are given as an object; lists repeat the name, `undefined` and `null` are left out",
+      "leyyo": "exists",
+      "leyyoNote": "`query` option",
+      "nest": "exists",
+      "nestNote": "`params` of axios, `paramsSerializer`",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests",
+      "feature": "Objects are sent as JSON, strings as text, bytes as they are",
+      "leyyo": "exists",
+      "leyyoNote": "`body`",
+      "nest": "exists",
+      "nestNote": "axios `transformRequest` defaults",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests",
+      "feature": "A `FormData` body is sent as a multipart form",
+      "leyyo": "exists",
+      "leyyoNote": "in `client.ts` (the README does not say it)",
+      "nest": "exists",
+      "nestNote": "axios; also `postForm`, `putForm`, `patchForm`",
+      "source": "http-mono/workspaces/base/src/client.ts"
+    },
+    {
+      "group": "Requests",
+      "feature": "Answers are decoded by their content type: JSON parsed, text as a string, bytes otherwise, an empty body as `undefined`",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "axios `responseType` (JSON by default) chosen by the caller, not by the answer's content type",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests",
+      "feature": "Answer header names are always lowercase, lists joined, with every library",
+      "leyyo": "exists",
+      "leyyoNote": "`headersOf`",
+      "nest": "exists",
+      "nestNote": "`AxiosHeaders`",
+      "source": "http-mono/workspaces/base/README.md, Writing a provider"
+    },
+    {
+      "group": "Requests",
+      "feature": "A JSON answer that cannot be parsed is its own error (502), not a silent string",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientBodyError`",
+      "nest": "unknown",
+      "nestNote": "axios `transitional.silentJSONParsing` exists in the types; the default behaviour was not checked",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Requests",
+      "feature": "The answer type is given as a type parameter",
+      "leyyo": "exists",
+      "leyyoNote": "`client.get<Order>(...)`",
+      "nest": "exists",
+      "nestNote": "`get<T>()`",
+      "source": "http-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Requests",
+      "feature": "Default headers per client and headers per request",
+      "leyyo": "exists",
+      "leyyoNote": "`headers` of the client and of the request",
+      "nest": "exists",
+      "nestNote": "axios `headers`",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests",
+      "feature": "An API key is a client header, no code",
+      "leyyo": "exists",
+      "leyyoNote": "`headers: { 'Api-Key': key }`",
+      "nest": "exists",
+      "nestNote": "`HttpModule.register({ headers })`",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Requests: refusals before anything is sent",
+      "feature": "A path can never leave the base URL: `.` and `..` segments (also percent-encoded or after a backslash) are refused with 400 before anything is sent, so a caller's value cannot steer the token to another route",
+      "leyyo": "exists",
+      "leyyoNote": "`BadRequestError`; http-t77, http-t293, http-t303",
+      "nest": "absent",
+      "nestNote": "axios joins `baseURL` and `url`; `allowAbsoluteUrls` is the only related option (axios 1.22.0 index.d.ts)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests: refusals before anything is sent",
+      "feature": "A raw `?` or `#` in a path is refused; a query goes only through the query option",
+      "leyyo": "exists",
+      "leyyoNote": "`BadRequestError` (400)",
+      "nest": "absent",
+      "nestNote": "no such check (axios 1.22.0 index.d.ts)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests: refusals before anything is sent",
+      "feature": "A refused path is never retried and never counted by the breaker, and the path goes to the sensitive part of the error, not its params",
+      "leyyo": "exists",
+      "leyyoNote": "http-t293, http-t315",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests: refusals before anything is sent",
+      "feature": "Header names and values are checked after every header is in (client, request, context, authorization, signer): CR, LF, NUL or a character past Latin-1 is a 400 with every library, and nothing is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`BadRequestError`; RFC 9110 token names; http-t289 to http-t302",
+      "nest": "partial",
+      "nestNote": "the Leyyo README records that axios cleans such a value silently and sends it; no error",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests: refusals before anything is sent",
+      "feature": "A bad header from a caller cannot open the breaker for every user, since the check runs before the breaker and the retry",
+      "leyyo": "exists",
+      "leyyoNote": "http-t300 to http-t302",
+      "nest": "unknown",
+      "nestNote": "depends on how the team wires @nestjs/resilience around axios",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests: refusals before anything is sent",
+      "feature": "The refused header value never goes into the error",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests: refusals before anything is sent",
+      "feature": "A request the library itself refuses to build is its own error (500), never retried and never counted by the breaker",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientRequestInvalidError` (Node.js `ERR_INVALID_*`, undici `UND_ERR_INVALID_ARG`, fetch `TypeError`)",
+      "nest": "absent",
+      "nestNote": "an `AxiosError` or `TypeError` like any other; the default `retryIf` of @nestjs/resilience retries every error but 4xx",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Requests: refusals before anything is sent",
+      "feature": "Credentials in the base URL (`user:password@host`) are a developer error, since the address goes into errors, logs and metrics",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.client.credentials-in-base-url`",
+      "nest": "absent",
+      "nestNote": "a base URL is whatever string the team passes (use-cases, \"No redirects, no credentials in the address\")",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests: refusals before anything is sent",
+      "feature": "A base URL with a query is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`baseUrl` is `http(s)://host[:port][/base-path]`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests: refusals before anything is sent",
+      "feature": "The address in an error never carries the query string",
+      "leyyo": "exists",
+      "leyyoNote": "`url` under `$internal`",
+      "nest": "absent",
+      "nestNote": "`AxiosError.config` holds the full URL and params",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Requests: refusals before anything is sent",
+      "feature": "Setting the `Authorization` or the correlation header by hand is a developer error; they come from the token provider and the context only",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.client.reserved-header`",
+      "nest": "absent",
+      "nestNote": "headers are free; the interceptor is the team's",
+      "source": "http-mono/docs/use-cases.md, No redirects, no credentials in the address, no token to another host"
+    },
+    {
+      "group": "Transport security",
+      "feature": "A plain `http://` base URL off loopback is refused when the client is made, in every environment",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused`; `localhost`, `127.0.0.1`, `::1` pass; http-t311",
+      "nest": "absent",
+      "nestNote": "no such check (axios 1.22.0 index.d.ts)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Transport security",
+      "feature": "An exception to the TLS rule is stated per client with a reason, required in staging and production",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }`; `leyyo.core.transport.no-reason`; http-t313",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Transport security",
+      "feature": "A cluster behind a service mesh is trusted once for the deployment instead of per client",
+      "leyyo": "exists",
+      "leyyoNote": "`TRANSPORT_TRUSTED_HOSTS`, `TRANSPORT_TRUSTED_REASON`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Every TLS exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`; http-t312",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Every client built on the HTTP client (e-mail, SMS and payment providers, JWKS reads) follows the same transport policy",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "each package brings its own HTTP stack",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Redirects",
+      "feature": "Redirects are never followed by any provider; a 3xx is the answer with its `location` header, so the token, the correlation id and the baggage never reach another host",
+      "leyyo": "exists",
+      "leyyoNote": "http-t64",
+      "nest": "partial",
+      "nestNote": "axios follows up to 21 redirects by default; `maxRedirects: 0` and `beforeRedirect` are options the team sets (axios README; use-cases)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Redirects",
+      "feature": "A redirect can be followed automatically when the caller wants it",
+      "leyyo": "absent",
+      "leyyoNote": "by design: the caller checks the target and sends it with a client of its own",
+      "nest": "exists",
+      "nestNote": "`maxRedirects` (21 by default), `beforeRedirect` (axios 1.22.0 index.d.ts)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Audience: internal and external targets",
+      "feature": "A client knows whether it calls a service of the same system or a third party, and derives its defaults from that",
+      "leyyo": "exists",
+      "leyyoNote": "`audience: 'internal' | 'external'`; internal with `service` or `tokenProvider`, external otherwise",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Audience: internal and external targets",
+      "feature": "A third-party client sends nothing of the call's context: no correlation id, baggage, trace context, deadline or hop list",
+      "leyyo": "exists",
+      "leyyoNote": "http-t294, http-t295, http-t304",
+      "nest": "absent",
+      "nestNote": "a hand-written interceptor must remember to skip third parties (use-cases, \"The call's context on every outgoing request\")",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Audience: internal and external targets",
+      "feature": "A third-party answer is never turned into one of the application's own error classes",
+      "leyyo": "exists",
+      "leyyoNote": "revival only for `internal`; http-t296, http-t305",
+      "nest": "absent",
+      "nestNote": "no revival at all",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Authentication of a request",
+      "feature": "A bearer token is added to every request from a function, called again for every try",
+      "leyyo": "exists",
+      "leyyoNote": "`tokenProvider`",
+      "nest": "absent",
+      "nestNote": "an axios interceptor written by hand (use-cases, \"Service-to-service tokens\")",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Authentication of a request",
+      "feature": "The token can be left out for one request or one client",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldSendToken: false`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Authentication of a request",
+      "feature": "HTTP Basic credentials as an option, fixed or from a function read at every request so a secret is read late",
+      "leyyo": "exists",
+      "leyyoNote": "`basicAuth: { user, password }` or a function; UTF-8",
+      "nest": "exists",
+      "nestNote": "`auth: { username, password }` of axios (fixed values; a function needs an interceptor)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Authentication of a request",
+      "feature": "A client has exactly one of token, Basic credentials or signer; two of them is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "http-t91",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Authentication of a request",
+      "feature": "A request signer hook signs every request for schemes that are neither bearer nor Basic, and is called again before every retry with a fresh timestamp",
+      "leyyo": "exists",
+      "leyyoNote": "`signer: (request) => headers`; gets method, full URL, headers as sent, encoded body, `isStreamBody`, `timeoutMs`",
+      "nest": "absent",
+      "nestNote": "aws4 in an axios interceptor, by hand (use-cases, \"Signed requests and raw answers\")",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Authentication of a request",
+      "feature": "A signer cannot set the correlation header, and its headers replace those of the same name in any letter case",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Authentication of a request",
+      "feature": "A token provider is told when the called service refused its token with 401, so that token is never sent again and the next call asks for a new one",
+      "leyyo": "exists",
+      "leyyoNote": "`RefusableTokenProvider.refuse(token)`; http-t374, http-t377",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Authentication of a request",
+      "feature": "Each call waits for a token, credentials or a signature no longer than its own time limit and signal",
+      "leyyo": "exists",
+      "leyyoNote": "the provider is called with `{ timeoutMs }`; http-t368",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Authentication of a request",
+      "feature": "A call whose signal is already aborted asks for no token and sends nothing",
+      "leyyo": "exists",
+      "leyyoNote": "http-t365",
+      "nest": "unknown",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A time limit per request, per client, per provider or from the environment",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs`; `HTTP_CLIENT_TIMEOUT_MS`",
+      "nest": "exists",
+      "nestNote": "`timeout` of axios per request and per module; `timeout` of a preset of @nestjs/resilience 1.0.0",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A request without a time limit at any level is a developer error, never a call that can hang forever",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.client.missing-timeout`",
+      "nest": "absent",
+      "nestNote": "the default of axios is `timeout: 0`, no time limit (axios lib/defaults, README)",
+      "source": "http-mono/docs/use-cases.md, The same time and size limits with every library"
+    },
+    {
+      "group": "Time limits",
+      "feature": "The time limit covers each try as a whole, headers and body, and means the same with every library",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClient` ends the try itself, whatever the library's timeout means (an idle socket for axios, headers only for ky)",
+      "nest": "partial",
+      "nestNote": "axios `timeout` as axios defines it; a whole-attempt budget needs a `timeout` of @nestjs/resilience 1.0.0 with the attempt's `signal` passed to axios by hand (hung-downstream README, official row)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A try that runs out of time is its own error class with status 504",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientTimeoutError`",
+      "nest": "partial",
+      "nestNote": "`AxiosError` with code `ECONNABORTED` / `ETIMEDOUT`; `ResilienceTimeoutError` mapped to 504 with @nestjs/resilience 1.0.0",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Every retry gets its own full time limit",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`timeout` is a budget per attempt (@nestjs/resilience 1.0.0, TimeoutOptions)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A streamed answer that goes silent is ended after an idle limit (60 s by default), so a half-open connection never waits forever",
+      "leyyo": "exists",
+      "leyyoNote": "`streamIdleTimeoutMs`; `DEFAULT_STREAM_IDLE_TIMEOUT_MS`; `0` for no limit; `HttpClientTimeoutError`",
+      "nest": "absent",
+      "nestNote": "a silent stream has no limit unless the team adds one (use-cases, \"The same time and size limits\")",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Time limits",
+      "feature": "For a streamed answer the time limit runs until the headers, then the idle limit takes over",
+      "leyyo": "exists",
+      "leyyoNote": "`client.stream(...)`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Time limits",
+      "feature": "The outgoing time limit is cut to the time the incoming call has left, so a request never waits longer than its caller does",
+      "leyyo": "exists",
+      "leyyoNote": "`callDeadline` of the core, set from the caller's `Request-Timeout`",
+      "nest": "absent",
+      "nestNote": "no deadline is passed on (sdk README: `request-timeout` Leyyo 3, NestJS none)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A request made after the call's deadline passed sends nothing and fails with 504",
+      "leyyo": "exists",
+      "leyyoNote": "`CallDeadlineError`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Time limits",
+      "feature": "The remaining time is sent to the next service as a header, so the whole chain shares one deadline",
+      "leyyo": "exists",
+      "leyyoNote": "`Request-Timeout` in seconds (`2.5`); internal clients only",
+      "nest": "absent",
+      "nestNote": "sdk README, the row `request-timeout`",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A time limit on a contract method or class, with the method over the class over the client",
+      "leyyo": "exists",
+      "leyyoNote": "`@Timeout(ms)` on a `@Remote` class or method; `@Skip(Timeout)`; http-t175, http-t386",
+      "nest": "partial",
+      "nestNote": "`@Timeout()` of @nestjs/resilience 1.0.0 is for entrypoints (routes, handlers); around a client call it is a policy object",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A contract client without a time limit at any level stops the start and names every such route",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.remote.missing-timeout`; the verify hook; http-t379",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A time limit Node.js cannot wait (above 2^31-1 ms) is refused instead of firing at once",
+      "leyyo": "exists",
+      "leyyoNote": "whole milliseconds; http-t388; common-mono use-cases \"Time limits on every call\"",
+      "nest": "unknown",
+      "source": "common-mono/docs/use-cases.md, Time limits on every call"
+    },
+    {
+      "group": "Size limits",
+      "feature": "At most a set number of bytes of an answer is read; a larger answer ends the request and fails with its own error (502), never retried",
+      "leyyo": "exists",
+      "leyyoNote": "`maxResponseBytes`; `HttpClientResponseTooLargeError`; checks `Content-Length` first, then the bytes read; http-t59, http-t317",
+      "nest": "exists",
+      "nestNote": "`maxContentLength` of axios (axios 1.22.0 index.d.ts)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Size limits",
+      "feature": "The answer size limit is on by default (10 MiB)",
+      "leyyo": "exists",
+      "leyyoNote": "`DEFAULT_MAX_RESPONSE_BYTES`; `HTTP_CLIENT_MAX_RESPONSE_BYTES`",
+      "nest": "absent",
+      "nestNote": "`maxContentLength: -1` by default, no limit (axios lib/defaults)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Size limits",
+      "feature": "The `Content-Length` of a HEAD answer is never held against the size limit",
+      "leyyo": "exists",
+      "leyyoNote": "http-t334",
+      "nest": "unknown",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Size limits",
+      "feature": "The error body of a streamed call is read up to 64 KiB only, within the time limit",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Size limits",
+      "feature": "A limit on the size of the request body sent",
+      "leyyo": "partial",
+      "leyyoNote": "only through the library's own option (`.axios({ maxBodyLength })`); the client does not check a body against the route's `@BodyLimit`",
+      "nest": "exists",
+      "nestNote": "`maxBodyLength` of axios",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Size limits",
+      "feature": "A server-sent event or line above 1 MiB ends the stream with an error instead of filling memory",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientResponseTooLargeError`, without reconnecting",
+      "nest": "absent",
+      "nestNote": "no event stream reader",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Connections: pools, sockets, proxies",
+      "feature": "The number of connections per target and the keep-alive time can be set",
+      "leyyo": "partial",
+      "leyyoNote": "through the library's options: `.undici({ connections, keepAliveTimeout })`, `.node({ maxSockets, maxFreeSockets })`, an agent for axios, got, superagent; no option of `HttpClient` itself",
+      "nest": "partial",
+      "nestNote": "`httpAgent` / `httpsAgent` of axios with a Node.js `Agent` the team makes",
+      "source": "http-mono/workspaces/undici/README.md"
+    },
+    {
+      "group": "Connections: pools, sockets, proxies",
+      "feature": "Connections are kept alive by default with the library-free Node.js provider (idle 5 s, most recently used first)",
+      "leyyo": "exists",
+      "leyyoNote": "`{ keepAlive: true, timeout: 5000, scheduling: 'lifo' }` in `node.ts`",
+      "nest": "unknown",
+      "nestNote": "axios uses the global agent of Node.js unless one is given",
+      "source": "http-mono/workspaces/node/README.md"
+    },
+    {
+      "group": "Connections: pools, sockets, proxies",
+      "feature": "A custom CA or a client certificate without any dependency",
+      "leyyo": "exists",
+      "leyyoNote": "`.node({ ca, cert, key })`; `.agent(superagent.agent().ca(cert))`",
+      "nest": "exists",
+      "nestNote": "`httpsAgent` of axios",
+      "source": "http-mono/workspaces/node/README.md"
+    },
+    {
+      "group": "Connections: pools, sockets, proxies",
+      "feature": "A body always has its length or chunked encoding, also with DELETE and GET where Node.js writes neither",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http-node`; http-t390",
+      "nest": "unknown",
+      "source": "http-mono/workspaces/node/README.md"
+    },
+    {
+      "group": "Connections: pools, sockets, proxies",
+      "feature": "HTTP/2 to the target",
+      "leyyo": "partial",
+      "leyyoNote": "only through got: `.got({ http2: true })`",
+      "nest": "partial",
+      "nestNote": "`http2` appears in axios 1.22.0 index.d.ts; not tried here",
+      "source": "http-mono/workspaces/got/README.md"
+    },
+    {
+      "group": "Connections: pools, sockets, proxies",
+      "feature": "A proxy for outgoing requests",
+      "leyyo": "partial",
+      "leyyoNote": "through the library: axios `proxy` and `HTTP(S)_PROXY`, `proxyEnv` of the Node.js agents; the other providers use no proxy of the environment",
+      "nest": "exists",
+      "nestNote": "`proxy` of axios, `HTTP(S)_PROXY`",
+      "source": "http-mono/workspaces/base/README.md, URLs a user gave"
+    },
+    {
+      "group": "Connections: pools, sockets, proxies",
+      "feature": "Compressed answers are decompressed",
+      "leyyo": "partial",
+      "leyyoNote": "the undici and `node:http` providers ask for none and open none; other providers as their library does",
+      "nest": "exists",
+      "nestNote": "`decompress` of axios (axios 1.22.0 index.d.ts)",
+      "source": "http-mono/workspaces/node/README.md"
+    },
+    {
+      "group": "Connections: pools, sockets, proxies",
+      "feature": "The shared superagent agent keeps no cookies, so one user's session cookie never goes out with another user's request",
+      "leyyo": "exists",
+      "leyyoNote": "http-t362; an agent given by the application still keeps them",
+      "nest": "unknown",
+      "nestNote": "axios in Node.js keeps no cookie jar as far as its types show; not tested",
+      "source": "http-mono/workspaces/superagent/README.md"
+    },
+    {
+      "group": "Connections: pools, sockets, proxies",
+      "feature": "A limit on concurrent calls to one target with a bounded waiting queue (bulkhead)",
+      "leyyo": "absent",
+      "leyyoNote": "not in `@leyyo/http` or its providers; only the socket limits of a library's agent",
+      "nest": "exists",
+      "nestNote": "`@Bulkhead()`, `bulkhead: { maxConcurrent, maxQueue, queueTimeout }` of @nestjs/resilience 1.0.0",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Connections: pools, sockets, proxies",
+      "feature": "A rate limit on outgoing calls to keep within a target's quota",
+      "leyyo": "absent",
+      "leyyoNote": "not in `@leyyo/http`",
+      "nest": "exists",
+      "nestNote": "`outboundRateLimit: { limit, interval, maxWait }` of @nestjs/resilience 1.0.0",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Connections: pools, sockets, proxies",
+      "feature": "A throughput limit in bytes per second for uploads and downloads",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`maxRate` of axios (axios 1.22.0 index.d.ts)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Streams and back-pressure",
+      "feature": "A download is read chunk by chunk as it arrives, with the reader setting the pace",
+      "leyyo": "exists",
+      "leyyoNote": "`client.stream(method, path)`; `for await (const chunk of answer.body)`",
+      "nest": "exists",
+      "nestNote": "`responseType: 'stream'` of axios",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Streams and back-pressure",
+      "feature": "Breaking off the read loop ends the request and frees the connection",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Streams and back-pressure",
+      "feature": "A streamed body that nobody reads to the end frees its connection once it is garbage collected",
+      "leyyo": "exists",
+      "leyyoNote": "`droppedStreams`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Streams and back-pressure",
+      "feature": "An upload is sent as a stream, never read whole first",
+      "leyyo": "exists",
+      "leyyoNote": "a body that is an async iterable of bytes (`Readable`, `ReadableStream`); `application/octet-stream` by default; http-t51",
+      "nest": "exists",
+      "nestNote": "a stream as `data` of axios",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Streams and back-pressure",
+      "feature": "A request with a stream body is never sent twice, since a stream is read once",
+      "leyyo": "exists",
+      "leyyoNote": "http-t97",
+      "nest": "unknown",
+      "nestNote": "a retry policy of @nestjs/resilience 1.0.0 runs the function again; the stream is the team's to guard",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Streams and back-pressure",
+      "feature": "A connection that breaks while a stream is read is the network error class",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientNetworkError`",
+      "nest": "partial",
+      "nestNote": "an error event of the stream, or an `AxiosError`",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Streams and back-pressure",
+      "feature": "A request whose signal aborts, or whose time ends, while its upload stream is still read is never sent, and the stream is destroyed at once",
+      "leyyo": "exists",
+      "leyyoNote": "superagent provider; http-t363, http-t364, http-t371",
+      "nest": "unknown",
+      "source": "http-mono/workspaces/superagent/README.md"
+    },
+    {
+      "group": "Streams and back-pressure",
+      "feature": "Upload and download progress callbacks",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`onUploadProgress`, `onDownloadProgress` of axios",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Canceling",
+      "feature": "A request takes an abort signal",
+      "leyyo": "exists",
+      "leyyoNote": "`signal` option",
+      "nest": "exists",
+      "nestNote": "`signal` of axios; `HttpService` also cancels on unsubscribe",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Canceling",
+      "feature": "A request given no signal takes the signal of the call it is made in: when the caller goes away or the handler's time limit passes, the outgoing request is canceled without any code",
+      "leyyo": "exists",
+      "leyyoNote": "`callSignal` of the core; since `@leyyo/http` 2.0.51",
+      "nest": "partial",
+      "nestNote": "only when the handler returns the Observable of `HttpService`; an async handler writes its own signal decorator; `@Signal()` of @nestjs/resilience 1.0.0 gives the attempt's signal to pass on by hand (abort README)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Canceling",
+      "feature": "Work that must outlive the call opts out with a signal of its own",
+      "leyyo": "exists",
+      "leyyoNote": "a request's own `signal` replaces the call's",
+      "nest": "exists",
+      "nestNote": "nothing is canceled unless wired",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Canceling",
+      "feature": "A canceled request is its own error class and is not counted as a failure",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientCanceledError` (no status)",
+      "nest": "partial",
+      "nestNote": "`CanceledError` of axios; @nestjs/resilience 1.0.0 never counts caller aborts in the breaker",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Canceling",
+      "feature": "A signal that aborts while a retry waits ends the wait",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`ExecuteOptions.signal` aborts backoff waits (@nestjs/resilience 1.0.0)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Retries",
+      "feature": "A failed request is tried again when the server was not reached, did not answer in time, or answered 502, 503 or 504; every other error is thrown at once",
+      "leyyo": "exists",
+      "leyyoNote": "`retry: { times }` on the client or the request",
+      "nest": "partial",
+      "nestNote": "the retry policy of @nestjs/resilience 1.0.0 around the call (by default every error but 4xx, apart from 408 and 429); nothing in `HttpModule` itself",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Retries",
+      "feature": "Only methods that are safe to repeat are retried by default (GET, HEAD, PUT, DELETE, OPTIONS); a POST or PATCH goes once",
+      "leyyo": "exists",
+      "leyyoNote": "`methods` of `retry`",
+      "nest": "absent",
+      "nestNote": "a retry policy does not know the method; `retryIf` written by the team (@nestjs/resilience 1.0.0, RetryOptions)",
+      "source": "http-mono/docs/use-cases.md, Retries that are safe by default"
+    },
+    {
+      "group": "Retries",
+      "feature": "Asking for a retry of a POST or PATCH without naming the method is a developer error, so it is always a written decision next to its idempotency key",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.client.unsafe-retry`, `leyyo.http.remote.unsafe-retry`",
+      "nest": "absent",
+      "source": "http-mono/docs/use-cases.md, Retries that are safe by default"
+    },
+    {
+      "group": "Retries",
+      "feature": "Retries wait with full jitter and exponential backoff, so clients that failed together do not try again together",
+      "leyyo": "exists",
+      "leyyoNote": "`delayMs` (100 ms) doubled, `maxDelayMs` (30 s); `@leyyo/util-retry`",
+      "nest": "exists",
+      "nestNote": "`backoff: { delay, factor, maxDelay, jitter: 'full' }`, the default of @nestjs/resilience 1.0.0",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Retries",
+      "feature": "The jitter can be turned off or set to a share of the delay",
+      "leyyo": "exists",
+      "leyyoNote": "`jitter: 'none'`, `jitter: 0.2`; `isBackoff: false`",
+      "nest": "exists",
+      "nestNote": "`jitter: 'full' | 'equal' | 'none'`, `factor: 1`",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Retries",
+      "feature": "The `Retry-After` of an answer (seconds or a date) is waited as it is, never jittered",
+      "leyyo": "exists",
+      "leyyoNote": "http-t316",
+      "nest": "partial",
+      "nestNote": "`backoff` may be a function of the error, so the team reads the header itself (@nestjs/resilience 1.0.0, RetryOptions)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Retries",
+      "feature": "A `Retry-After` longer than the largest allowed wait ends the tries instead of holding the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`maxDelayMs`",
+      "nest": "absent",
+      "source": "http-mono/docs/use-cases.md, Retries that are safe by default"
+    },
+    {
+      "group": "Retries",
+      "feature": "The number of retries is capped (1 to 10)",
+      "leyyo": "exists",
+      "leyyoNote": "`times`",
+      "nest": "partial",
+      "nestNote": "`attempts` is free, also `Infinity`",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Retries",
+      "feature": "Every try is measured on its own and gets a fresh token and a fresh signature",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the token is the team's interceptor",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Retries",
+      "feature": "The retry of a request can be set or turned off per request",
+      "leyyo": "exists",
+      "leyyoNote": "`retry: false`, or `retry` of the request",
+      "nest": "exists",
+      "nestNote": "a policy object per call",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Retries",
+      "feature": "A streamed call retries only until the headers came",
+      "leyyo": "exists",
+      "leyyoNote": "http-t98",
+      "nest": "unknown",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Retries",
+      "feature": "A retry policy as a decorator on a contract method",
+      "leyyo": "exists",
+      "leyyoNote": "`@Retry({ times, delayMs, maxDelayMs, jitter, methods })` on a `@Remote` method",
+      "nest": "partial",
+      "nestNote": "`@Retry()` of @nestjs/resilience 1.0.0 is for entrypoints; a client method uses `ResilienceService.preset(name).execute(...)`",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Retries",
+      "feature": "One retry implementation serves the client, the contract client, the decorator and the event stream reconnects",
+      "leyyo": "exists",
+      "leyyoNote": "`httpRetry` on `retryTool` of `@leyyo/util-retry`",
+      "nest": "exists",
+      "nestNote": "one policy engine in @nestjs/resilience 1.0.0",
+      "source": "http-mono/docs/use-cases.md, Retries that are safe by default"
+    },
+    {
+      "group": "Retries",
+      "feature": "An address refused by the SSRF guard, a too large answer, a refused path or header, and a refused token are never retried",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "client errors (4xx) are not retried by default; the rest is `retryIf` by hand",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Retries",
+      "feature": "A call that succeeded can be retried by its result",
+      "leyyo": "absent",
+      "leyyoNote": "an error status returned as an answer (`shouldReturnErrorStatus`) is still retried on 502, 503, 504; no predicate on the result",
+      "nest": "exists",
+      "nestNote": "`retryOnResult` of @nestjs/resilience 1.0.0",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A circuit breaker on a client: when too many calls fail, the next ones fail at once with 503 for a while, then a few trial calls close it again",
+      "leyyo": "exists",
+      "leyyoNote": "`circuit: { failureRate, windowSize, minimumCalls, openMs, halfOpenCalls }`; `CircuitOpenError`; `@leyyo/util-circuit`",
+      "nest": "exists",
+      "nestNote": "`circuitBreaker` of a preset of @nestjs/resilience 1.0.0, wired around the call by the team; `HttpModule` knows nothing of it",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "Only failures of the target count: not reached, no answer in time, 502, 503, 504; a 4xx never opens the breaker",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "default `recordIf`: every error but 4xx, apart from 408 and 429",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The breaker is named after the client, and clients of one name or one service definition share it",
+      "leyyo": "exists",
+      "leyyoNote": "named by `name`, or the FQN of the `@RemoteService` class",
+      "nest": "exists",
+      "nestNote": "`name` of CircuitBreakerOptions; a preset's breaker is shared under the preset's name",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "Every try of a retry goes through the breaker, and an open breaker is never retried",
+      "leyyo": "exists",
+      "leyyoNote": "http-t101",
+      "nest": "exists",
+      "nestNote": "rejections (`CircuitOpenError`) are never retried (@nestjs/resilience 1.0.0, RetryOptions)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A breaker on a contract client, passed on from its options",
+      "leyyo": "exists",
+      "leyyoNote": "`@Remote({ circuit })`",
+      "nest": "partial",
+      "nestNote": "by a policy object in the client class",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A 401 or 403 of the target, a refused request and an address refusal never count toward the breaker",
+      "leyyo": "exists",
+      "leyyoNote": "http-t297, http-t292",
+      "nest": "exists",
+      "nestNote": "4xx never counts by default",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The 503 of an open breaker tells the caller when to come back",
+      "leyyo": "absent",
+      "leyyoNote": "no `Retry-After` on the answer (hung-downstream README, finding 2)",
+      "nest": "exists",
+      "nestNote": "503 with `Retry-After` (@nestjs/resilience 1.0.0; nvl-t1092)",
+      "source": "vs-nest-mono/workspaces/hung-downstream/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "The breaker window can be the calls of a time span instead of the last N calls",
+      "leyyo": "absent",
+      "leyyoNote": "`windowSize` counts calls only (`@leyyo/util-circuit` README)",
+      "nest": "exists",
+      "nestNote": "`slidingWindow: { type: 'time', size }`",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A breaker can be opened or reset by hand",
+      "leyyo": "absent",
+      "leyyoNote": "not in the options or README of `@leyyo/util-circuit` read here",
+      "nest": "exists",
+      "nestNote": "`trip()`, `reset()` of the breaker policy (@nestjs/resilience 1.0.0)",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "A fallback value replaces a failed call",
+      "leyyo": "absent",
+      "leyyoNote": "a `try`/`catch`, or an interceptor of the `http-client` context on a `@Remote`",
+      "nest": "exists",
+      "nestNote": "`@Fallback()`, `fallback` of a preset (@nestjs/resilience 1.0.0)",
+      "source": "http-mono/workspaces/base/README.md, Middleware of remote calls"
+    },
+    {
+      "group": "Circuit breaker",
+      "feature": "Retries, time-outs, breaker changes and rejections are published as events an application can subscribe to",
+      "leyyo": "partial",
+      "leyyoNote": "the breaker logs its opening (warn) and closing (info); no event API in the READMEs read here",
+      "nest": "exists",
+      "nestNote": "resilience events: `retry`, `timeout`, `circuit-open`, `circuit-half-open`, `circuit-closed`, `circuit-rejected`, `bulkhead-rejected`, `rate-limited` (@nestjs/resilience 1.0.0)",
+      "source": "util-mono/workspaces/circuit/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "An error answer of another service of the system comes back as the same error class it threw there, with its params",
+      "leyyo": "exists",
+      "leyyoNote": "revived by name when the class is known here and has the answer's status (`EmailTakenError`)",
+      "nest": "absent",
+      "nestNote": "an `AxiosError` with a status and a body; the team writes a mapper in every client (use-cases; nvl-1070 item 21)",
+      "source": "http-mono/docs/use-cases.md, Errors from another service come back as their classes"
+    },
+    {
+      "group": "Errors",
+      "feature": "Any other error status becomes the error class of that status",
+      "leyyo": "exists",
+      "leyyoNote": "`NotFoundError`, `ConflictError`, ... of the core",
+      "nest": "absent",
+      "nestNote": "`AxiosError` for every status; mapping to `HttpException` by hand",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A known class answered with another status than its own is not revived, so a wrong body cannot fake an error",
+      "leyyo": "exists",
+      "leyyoNote": "http-t278, http-t296, http-t305",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A validation error of the remote comes back with its items",
+      "leyyo": "exists",
+      "leyyoNote": "`ValidationError` on 422",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "The target cannot be reached: its own error class with status 502",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientNetworkError`",
+      "nest": "partial",
+      "nestNote": "`AxiosError` with a `code` (`ECONNREFUSED`, ...); becomes a 500 unless mapped",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A 401 or 403 of the target is not passed on as the caller's own 401, which would sign the user out; it is a 502 unless the client is internal",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientUpstreamError`; `shouldPassAuthErrors` (on for internal, off for external); http-t297",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "An error status can be returned as a normal answer instead of thrown, for drivers that read the target's own error bodies",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldReturnErrorStatus` on the client or the request; http-t338 to http-t340",
+      "nest": "exists",
+      "nestNote": "`validateStatus` of axios",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Errors carry the method and the status in their params; the address, the duration and its class are kept for this service's log only and never reach its caller",
+      "leyyo": "exists",
+      "leyyoNote": "`$internal` of the core; http-323, http-t278",
+      "nest": "absent",
+      "nestNote": "`AxiosError` holds the whole config; what leaves is the team's exception filter",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "The log says which address did not answer; the answer to the caller says only the method and the time",
+      "leyyo": "exists",
+      "leyyoNote": "one template, `{{method}} {{url}} did not answer within {{timeoutMs}} ms`, the address under `$internal`",
+      "nest": "absent",
+      "source": "common-mono/docs/use-cases.md, The log says which address did not answer"
+    },
+    {
+      "group": "Errors",
+      "feature": "The body of an error answer goes to the sensitive part of the error, never into a message or a param",
+      "leyyo": "exists",
+      "leyyoNote": "`sensitive`",
+      "nest": "absent",
+      "nestNote": "`error.response.data` is in the error as it came",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Errors are told apart by class, not by a code string",
+      "leyyo": "exists",
+      "leyyoNote": "ten classes: timeout, network, canceled, body, response too large, request invalid, upstream, address refused, insecure address, and the OIDC three",
+      "nest": "partial",
+      "nestNote": "`axios.isAxiosError` and `error.code`; error classes of @nestjs/resilience 1.0.0 for its rejections",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Errors of the resilience layer are mapped to the right status of every transport (HTTP 504/503, RPC, WebSocket, GraphQL)",
+      "leyyo": "exists",
+      "leyyoNote": "the errors carry their status (504, 502, 503) and the server answers it",
+      "nest": "exists",
+      "nestNote": "`mapErrors` of @nestjs/resilience 1.0.0, on by default",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "URLs a user gave (SSRF guard)",
+      "feature": "A client that calls URLs its users registered connects only to public addresses, so it cannot reach the cloud metadata service, cluster services or localhost",
+      "leyyo": "exists",
+      "leyyoNote": "`addressGuard: true`",
+      "nest": "absent",
+      "nestNote": "no such option (axios 1.22.0 index.d.ts); a `lookup` option exists for the team to build on",
+      "source": "http-mono/workspaces/base/README.md, URLs a user gave"
+    },
+    {
+      "group": "URLs a user gave (SSRF guard)",
+      "feature": "A host name is checked when it is resolved and the socket connects to the checked address, so a second DNS answer (rebinding) cannot swap it",
+      "leyyo": "exists",
+      "leyyoNote": "a guarded `lookup`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, URLs a user gave"
+    },
+    {
+      "group": "URLs a user gave (SSRF guard)",
+      "feature": "A host with any non-public address among its answers is refused",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, URLs a user gave"
+    },
+    {
+      "group": "URLs a user gave (SSRF guard)",
+      "feature": "The non-public ranges cover loopback, private, link-local, site-local, shared, multicast, unspecified, documentation and benchmark ranges, and every way an IPv4 hides in an IPv6 (mapped, compatible, NAT64, 6to4)",
+      "leyyo": "exists",
+      "leyyoNote": "`addressGuard.isPublic(ip)`; RFC 6890",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, URLs a user gave"
+    },
+    {
+      "group": "URLs a user gave (SSRF guard)",
+      "feature": "A refused address is its own 403 error with host and address, sent nowhere and never retried",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientAddressRefusedError`; http-t265",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, URLs a user gave"
+    },
+    {
+      "group": "URLs a user gave (SSRF guard)",
+      "feature": "Guarded requests have a connection pool of their own in every provider, so they never reuse a socket opened without the check",
+      "leyyo": "exists",
+      "leyyoNote": "one agent per `allowHosts`; http-t284",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, URLs a user gave"
+    },
+    {
+      "group": "URLs a user gave (SSRF guard)",
+      "feature": "A guarded request never goes through a proxy, where the guard would check the proxy instead of the target",
+      "leyyo": "exists",
+      "leyyoNote": "the axios provider turns off `HTTP(S)_PROXY` and `proxy` for it; http-t274",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, URLs a user gave"
+    },
+    {
+      "group": "URLs a user gave (SSRF guard)",
+      "feature": "Chosen host names can be let through the guard",
+      "leyyo": "exists",
+      "leyyoNote": "`addressGuard: { allowHosts }`, IPv6 with or without brackets",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, URLs a user gave"
+    },
+    {
+      "group": "URLs a user gave (SSRF guard)",
+      "feature": "A user's plain `http://` address is answered with 403 for the user, not a 500 developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientInsecureAddressError`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, URLs a user gave"
+    },
+    {
+      "group": "URLs a user gave (SSRF guard)",
+      "feature": "A library that cannot enforce the guard refuses guarded requests with a developer error instead of sending them unchecked",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.client.address-guard-unsupported` (fetch, ky); `leyyo.http.undici.address-guard-connector`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, URLs a user gave"
+    },
+    {
+      "group": "Context across services",
+      "feature": "The correlation id of the running call is added to every outgoing request to a service of the same system",
+      "leyyo": "exists",
+      "leyyoNote": "`Correlation-Id`; `CORRELATION_HEADER`, `CORRELATION=off`; `shouldSendCorrelationId`",
+      "nest": "absent",
+      "nestNote": "an axios interceptor written by hand, reading nestjs-cls or `AsyncLocalStorage` (use-cases, \"The call's context on every outgoing request\")",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Context across services",
+      "feature": "Context fields marked for propagation (such as the tenant) travel in the W3C `baggage` header",
+      "leyyo": "exists",
+      "leyyoNote": "`propagation` of the core; `shouldPropagate`",
+      "nest": "absent",
+      "nestNote": "baggage is written by hand (common-mono use-cases, \"Context across services\")",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Context across services",
+      "feature": "The trace context of a plugged-in tracer is sent with the request",
+      "leyyo": "exists",
+      "leyyoNote": "`traceparent`, with `@leyyo/app-otel`",
+      "nest": "package",
+      "nestNote": "nestjs-otel or the OpenTelemetry SDK's own HTTP instrumentation; attribute names differ from the log's (common-mono use-cases, \"Context across services\")",
+      "source": "common-mono/docs/use-cases.md, Context across services"
+    },
+    {
+      "group": "Context across services",
+      "feature": "The hops a call came through are sent on, with this service last",
+      "leyyo": "exists",
+      "leyyoNote": "`Via` (`1.1 gateway, 1.1 orders-service`)",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Context across services",
+      "feature": "Personal data can never travel in the context: a field cannot be both personal and propagated",
+      "leyyo": "exists",
+      "leyyoNote": "`pii` and `propagate` on one field is a developer error",
+      "nest": "absent",
+      "source": "common-mono/docs/use-cases.md, Context across services"
+    },
+    {
+      "group": "Context across services",
+      "feature": "A token request, a hook call or another request of the framework itself carries nothing of the user's call",
+      "leyyo": "exists",
+      "leyyoNote": "a context of its own (`oidc-token`)",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "A service is called through the same contract class its server implements: paths, inputs, outputs and errors are written once, with no generation step",
+      "leyyo": "exists",
+      "leyyoNote": "`@Remote` on a class that extends the `@HttpApi` contract",
+      "nest": "package",
+      "nestNote": "nestia's generated SDK or ts-rest, from outside Nest; `HttpModule` is untyped (common-mono use-cases, \"One HTTP contract\")",
+      "source": "common-mono/docs/use-cases.md, One HTTP contract for the server and the client"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "An empty class is a complete client: every route of the contract goes out as a request",
+      "leyyo": "exists",
+      "leyyoNote": "`return contract(input)`",
+      "nest": "absent",
+      "nestNote": "a hand-written client class on `HttpService` (contract README)",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "The contract client is injectable like any service",
+      "leyyo": "exists",
+      "leyyoNote": "`@Inject(OrderRemote)`",
+      "nest": "exists",
+      "nestNote": "the hand-written client is a provider",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "Each input field goes where the contract says: path, query, header, cookie or JSON body",
+      "leyyo": "exists",
+      "leyyoNote": "`sourcesOf`",
+      "nest": "absent",
+      "nestNote": "written per method by hand",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "An input with file fields is sent as a multipart form",
+      "leyyo": "exists",
+      "leyyoNote": "`@Upload` fields",
+      "nest": "partial",
+      "nestNote": "`postForm` of `HttpService`, built by hand",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "Cookie fields go out together as one `Cookie` header, values URL-encoded; mixing them with a hand-set cookie header is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.remote.cookie-header`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "Path values are URL-encoded; a value that is or decodes to `.` or `..` is refused with 400 and never sent",
+      "leyyo": "exists",
+      "leyyoNote": "http-t182, http-t298",
+      "nest": "absent",
+      "nestNote": "template strings by hand",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "A wildcard path value keeps its slashes and encodes each part; an empty or dot part is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`*path`; http-t341",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "A path value its route pattern would refuse is a 400 at the client, never sent to another route",
+      "leyyo": "exists",
+      "leyyoNote": "`:shelfId(\\\\d+)`; http-t342",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "HEAD and OPTIONS routes never send a body; an input with body fields is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.remote.body-not-allowed`; http-t337",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "The answer is checked against the contract's output type; a mismatch is an error that names the path and type of what broke, never the value",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientBodyError` with `mismatches`; http-t327",
+      "nest": "absent",
+      "nestNote": "the answer is `any` cast to a type; nestia checks with typia (contract README)",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "List answers are typed as lists with their paging",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpList`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "The errors a route declares come back as their classes",
+      "leyyo": "exists",
+      "leyyoNote": "`@Throws` classes revived",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "A contract client is treated as internal by default and can be marked as a third party's",
+      "leyyo": "exists",
+      "leyyoNote": "`@Remote({ audience: 'external' })`; http-t306",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "The base URL may be a function read once after the config is loaded",
+      "leyyo": "exists",
+      "leyyoNote": "`baseUrl: () => config.get(...).baseUrl`",
+      "nest": "exists",
+      "nestNote": "`registerAsync({ useFactory })`",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "A wrong contract client stops the start instead of failing at each call: every client is built and checked in the verify step",
+      "leyyo": "exists",
+      "leyyoNote": "the verify hook of `HttpClientHost`; http-t379",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "A contract route that the server could never serve (a partial path parameter) is a developer error at the client",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.partial-path-param`; http-t326",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "A versioned route names its version in `Accept` and `Content-Type`; a server without that version answers 406 or 415, revived as their own classes",
+      "leyyo": "exists",
+      "leyyoNote": "`@Version(2)`; `UnacceptableVersionError`, `UnsupportedVersionError`",
+      "nest": "absent",
+      "nestNote": "versioning is a server feature of Nest; the client writes the header or path by hand",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "A route can send its JSON body under another media type, such as merge-patch",
+      "leyyo": "exists",
+      "leyyoNote": "`bodyMediaTypes` of `@RouteDoc`; http-t331",
+      "nest": "partial",
+      "nestNote": "a `Content-Type` header by hand",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "A route the client class really writes itself runs as written",
+      "leyyo": "exists",
+      "nest": "exists",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "Slow-call limits can be set on a contract class or method and are merged key by key",
+      "leyyo": "exists",
+      "leyyoNote": "`@Duration({ expectedMs, warnMs, errorMs })`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients (`@Remote`)",
+      "feature": "The lint pitfall of passing an object literal where a DTO class is expected is documented with two ways out",
+      "leyyo": "exists",
+      "leyyoNote": "README note on `no-unsafe-class-instance-assignment`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Contract clients: plain values for checked types",
+      "feature": "A caller passes a plain string where the contract names a checked format (an e-mail, a UUID), without a cast",
+      "leyyo": "exists",
+      "leyyoNote": "`extends remoteContract.of(RentalApi)`; `Unbranded<T>`",
+      "nest": "partial",
+      "nestNote": "DTO classes carry no brand, so the question does not come up; with zod, `z.input` / `z.output` (use-cases)",
+      "source": "http-mono/workspaces/base/README.md, Plain values for format inputs"
+    },
+    {
+      "group": "Contract clients: plain values for checked types",
+      "feature": "A brand of the project (two kinds of id) is still required, nested, optional, in arrays and tuples, so one id cannot be sent as another",
+      "leyyo": "exists",
+      "leyyoNote": "http-t353 to http-t355",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Plain values for format inputs"
+    },
+    {
+      "group": "Contract clients: plain values for checked types",
+      "feature": "What a call answers keeps its brands, since the answer was checked",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Plain values for format inputs"
+    },
+    {
+      "group": "Contract clients: plain values for checked types",
+      "feature": "The typing changes nothing at runtime and is opt-in per client",
+      "leyyo": "exists",
+      "leyyoNote": "`remoteContract.of(X)` is `X` itself; http-t346",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Plain values for format inputs"
+    },
+    {
+      "group": "Contract clients: middleware",
+      "feature": "Enrichers, checks and interceptors run around every call of a contract client, in the same model and order as around a server handler: application, class, method",
+      "leyyo": "exists",
+      "leyyoNote": "`defineEnricher`, `defineCheck`, `defineInterceptor` with `contexts: ['http-client']`; `pipeline.use`",
+      "nest": "partial",
+      "nestNote": "axios interceptors on `axiosRef`: request and response hooks of axios only, another model than Nest's own interceptors",
+      "source": "http-mono/workspaces/base/README.md, Middleware of remote calls"
+    },
+    {
+      "group": "Contract clients: middleware",
+      "feature": "A check that fails ends the call before anything is sent",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "a request interceptor of axios that throws",
+      "source": "http-mono/workspaces/base/README.md, Middleware of remote calls"
+    },
+    {
+      "group": "Contract clients: middleware",
+      "feature": "An interceptor may replace the answer or run the call again, and aborting its context cancels the request",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "axios response interceptors; rxjs operators on the Observable",
+      "source": "http-mono/workspaces/base/README.md, Middleware of remote calls"
+    },
+    {
+      "group": "Contract clients: middleware",
+      "feature": "A middleware of another context put on a contract client is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.middleware.wrong-context`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Middleware of remote calls"
+    },
+    {
+      "group": "Contract clients: middleware",
+      "feature": "A method without middleware pays nothing: no context is made",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "http-mono/workspaces/base/README.md, Middleware of remote calls"
+    },
+    {
+      "group": "Contract clients: middleware",
+      "feature": "Request and response interceptors on a plain client, without a contract",
+      "leyyo": "absent",
+      "leyyoNote": "middleware runs on `@Remote` only; a bare `HttpClient` has the signer and token hooks but no interceptor chain; `native` reaches the library's own",
+      "nest": "exists",
+      "nestNote": "`httpService.axiosRef.interceptors.request/response`",
+      "source": "http-mono/workspaces/base/README.md, Middleware of remote calls"
+    },
+    {
+      "group": "Event streams (server-sent events) as a client",
+      "feature": "A server-sent event route of the contract is read as a typed async iterable, each event checked against the output type",
+      "leyyo": "exists",
+      "leyyoNote": "`@EventStream` on a `@Remote`; `for await (const order of orders.feed({}))`",
+      "nest": "absent",
+      "nestNote": "the `eventsource` package with parsing by hand; nothing ties events to the server's types (use-cases, \"Event streams that reconnect, typed\")",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Event streams (server-sent events) as a client",
+      "feature": "A broken stream reconnects by itself and resumes after the last event it saw",
+      "leyyo": "exists",
+      "leyyoNote": "`Last-Event-ID`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Event streams (server-sent events) as a client",
+      "feature": "Reconnects are limited (5 in a row by default), and an event resets the count",
+      "leyyo": "exists",
+      "leyyoNote": "`@Retry` times",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Event streams (server-sent events) as a client",
+      "feature": "The server's reconnect delay is kept between 1 and 60 seconds and doubles for connections that broke within a minute, so a server cannot make the client hammer it",
+      "leyyo": "exists",
+      "leyyoNote": "`retry:` of the stream",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Event streams (server-sent events) as a client",
+      "feature": "Only a stream opened with a repeatable method reconnects by default; a POST stream is sent once unless named",
+      "leyyo": "exists",
+      "leyyoNote": "`@Retry({ times: 5, methods: ['POST'] })`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Event streams (server-sent events) as a client",
+      "feature": "A stream silent for the idle limit counts as broken and reconnects, so a half-open connection is noticed",
+      "leyyo": "exists",
+      "leyyoNote": "`streamIdleTimeoutMs` of `@Remote`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Event streams (server-sent events) as a client",
+      "feature": "An `error` event of the stream is thrown as its error class under the same rules as an error answer",
+      "leyyo": "exists",
+      "leyyoNote": "http-t299",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Event streams (server-sent events) as a client",
+      "feature": "Event data that is not JSON, or an error event that is not a framework error, ends the stream with a body error without reconnecting",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientBodyError`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Event streams (server-sent events) as a client",
+      "feature": "Breaking off the loop ends the request",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Remote services"
+    },
+    {
+      "group": "Slow calls and metrics",
+      "feature": "Every answer is classed as expected, info, warn or error against duration limits, and the duration and its class come back with the answer",
+      "leyyo": "exists",
+      "leyyoNote": "`durationLimits: { expectedMs, warnMs, errorMs }`; `DURATION_HEADER_KEY`, `DURATION_KIND_HEADER_KEY`",
+      "nest": "absent",
+      "nestNote": "an axios interceptor that times requests, by hand (use-cases, \"Slow calls marked and measured\")",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Slow calls and metrics",
+      "feature": "Every error carries how long the call took and its duration class, for the log",
+      "leyyo": "exists",
+      "leyyoNote": "`durationMs`, `durationKind` under `$internal`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Slow calls and metrics",
+      "feature": "Every request of every client is counted and timed for Prometheus, whatever the library",
+      "leyyo": "exists",
+      "leyyoNote": "`http_client_requests_total` (`remote`, `method`, `status`), `http_client_request_duration_seconds`; shown with `@leyyo/app-infra`",
+      "nest": "package",
+      "nestNote": "a community Prometheus module with the metrics written by hand in an interceptor (use-cases, \"Slow calls marked and measured\")",
+      "source": "http-mono/workspaces/base/README.md, Metrics"
+    },
+    {
+      "group": "Slow calls and metrics",
+      "feature": "The metric label of the target is the client's name, never its address, so a client built from user URLs cannot add a series per address",
+      "leyyo": "exists",
+      "leyyoNote": "http-t168",
+      "nest": "absent",
+      "nestNote": "the team's own labels",
+      "source": "http-mono/workspaces/base/README.md, Metrics"
+    },
+    {
+      "group": "Slow calls and metrics",
+      "feature": "A call with no answer (time-out, network, canceled) is counted under its own status label",
+      "leyyo": "exists",
+      "leyyoNote": "`status=\"error\"`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Metrics"
+    },
+    {
+      "group": "Slow calls and metrics",
+      "feature": "The metrics need no dependency on the metrics package; without it nothing is measured",
+      "leyyo": "exists",
+      "leyyoNote": "`metricFactory` of the core; http-t318",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Metrics"
+    },
+    {
+      "group": "Call endpoints reported to a central application",
+      "feature": "The routes a service calls are reported to a central hub at start and at first use, so a central application can match callers with servers",
+      "leyyo": "exists",
+      "leyyoNote": "`http.endpoint-declared`, `http.endpoint-observed`; `remote` option of `@Remote`",
+      "nest": "absent",
+      "nestNote": "nothing; teams use tracing after the fact (use-cases, \"Client call endpoints reported to the hub\")",
+      "source": "http-mono/workspaces/base/README.md, Call endpoints on the hub"
+    },
+    {
+      "group": "Call endpoints reported to a central application",
+      "feature": "Without a hub transport nothing is kept, sent or read; a hub attached later still learns the routes",
+      "leyyo": "exists",
+      "leyyoNote": "http-t359 to http-t361",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Call endpoints on the hub"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "At shutdown, after the drain, the provider closes the connection pool it opened itself",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientHost`, `close()` of the provider (the undici `Agent`, the agents of `@leyyo/http-node`)",
+      "nest": "partial",
+      "nestNote": "an `onModuleDestroy` the team writes for its agent (use-cases, \"At parity with NestJS\")",
+      "source": "http-mono/workspaces/base/README.md, Shutdown"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "Running requests get their answer first, for at most 5 seconds, then are cut; idle connections close at once",
+      "leyyo": "exists",
+      "leyyoNote": "`CLOSE_TIMEOUT_MS` of the undici and node providers; http-t391",
+      "nest": "absent",
+      "source": "http-mono/workspaces/node/README.md"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "A provider that fails to close is a warning; the shutdown goes on",
+      "leyyo": "exists",
+      "leyyoNote": "`host.ts`",
+      "nest": "unknown",
+      "source": "http-mono/workspaces/base/src/host.ts"
+    },
+    {
+      "group": "Shutdown and drain",
+      "feature": "An agent the application gave is the application's to close; the framework never closes what it did not open",
+      "leyyo": "exists",
+      "leyyoNote": "axios, got, superagent",
+      "nest": "exists",
+      "nestNote": "the same: the team owns its agent",
+      "source": "http-mono/workspaces/base/README.md, Shutdown"
+    },
+    {
+      "group": "Hooks over HTTP",
+      "feature": "Framework libraries report what their instances do to a central application over an HTTP client: send, request and answer, and consume by polling",
+      "leyyo": "exists",
+      "leyyoNote": "`httpHookTransport(client, { path, pollMs, group, instance })`",
+      "nest": "absent",
+      "nestNote": "nothing of the kind (use-cases, \"Hooks over HTTP\")",
+      "source": "http-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks over HTTP",
+      "feature": "The central application serves the hook routes by extending a ready contract",
+      "leyyo": "exists",
+      "leyyoNote": "`HookServerApi`, `HookMessageInput`, `HookPollInput`, `HookAckInput`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks over HTTP",
+      "feature": "An item can go to one instance of a service or to every instance",
+      "leyyo": "exists",
+      "leyyoNote": "`mode: 'shared' | 'broadcast'`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks over HTTP",
+      "feature": "Shared items are acknowledged after their handler ran, and an item not acknowledged within its lease goes to another instance (at least once)",
+      "leyyo": "exists",
+      "leyyoNote": "`ack=on`, `POST .../ack`; http-t144",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks over HTTP",
+      "feature": "A failing handler of a shared item is tried again with a doubling wait",
+      "leyyo": "exists",
+      "leyyoNote": "`handlerRetries` (2)",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks over HTTP",
+      "feature": "Polling never keeps the process alive and its wait does not hold the shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork` of the core; http-t319",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks over HTTP",
+      "feature": "Stopping waits for running handlers only up to a limit, so a stuck handler never holds the shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`stopTimeoutMs` (10 s); http-t138",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks over HTTP",
+      "feature": "A failed poll or acknowledgement is logged and polling goes on; a lost item is logged as an error",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks over HTTP",
+      "feature": "A wrong channel name or a shared consumer without a group is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.hook.missing-group`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "A token provider for the client-credentials grant: it fetches, keeps and renews the service's token",
+      "leyyo": "exists",
+      "leyyoNote": "`oidcClientCredentials({ issuer | tokenUrl, clientId, clientSecret, scope, audience })`",
+      "nest": "absent",
+      "nestNote": "openid-client or a hand-written token cache in an axios interceptor (use-cases); no client-credentials grant found in the installed @nestjs/authentication",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "The token endpoint is discovered once from the issuer",
+      "leyyo": "exists",
+      "leyyoNote": "`/.well-known/openid-configuration`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "A discovered endpoint is trusted only when the document names the configured issuer and the endpoint is on its origin or an allowed one; otherwise the secret is not sent",
+      "leyyo": "exists",
+      "leyyoNote": "`tokenOrigins`; `OidcUntrustedDiscoveryError`; RFC 8414; http-t156, http-t321",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "The issuer and the token endpoint must be HTTPS, except on a local run or loopback",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.oidc.insecure-url`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "The client authenticates by HTTP Basic or by fields of the form body",
+      "leyyo": "exists",
+      "leyyoNote": "`clientAuth: 'basic' | 'post'`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "The token is renewed before it expires, and the lifetime a server states is kept within sane bounds",
+      "leyyo": "exists",
+      "leyyoNote": "`earlyRefreshMs` (60 s); `expires_in` taken between 30 s and 24 h; 5 minutes without one",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "Concurrent callers share one token request",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "While the token is still valid, a renewal that fails or is slow fails no call: the call waits at most 2 s, then uses the current token, and the renewal is tried again after 30 s",
+      "leyyo": "exists",
+      "leyyoNote": "http-t372, http-t373",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "A token request belongs to no call: a canceled call or a passed deadline does not fail the other calls waiting for the same token",
+      "leyyo": "exists",
+      "leyyoNote": "http-t366, http-t370",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "A refusal of the token endpoint and a broken answer are their own error classes and never retried; an unavailable endpoint is retried like any other",
+      "leyyo": "exists",
+      "leyyoNote": "`OidcTokenRefusedError`, `OidcAnswerError`; http-t155, http-t320",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "A failed token request is not kept; the next call tries again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Service tokens (OAuth 2.0 client credentials)",
+      "feature": "The token request has a time limit of its own (10 s when nothing else is set)",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs`; http-t367",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Calls on behalf of a user (OAuth 2.0 token exchange)",
+      "feature": "The caller's token is exchanged for one meant for the target service, so a call on behalf of a user passes the target's audience check",
+      "leyyo": "exists",
+      "leyyoNote": "`oidcTokenExchange({ audience, ... })`; RFC 8693",
+      "nest": "absent",
+      "nestNote": "no built-in support; an interceptor by hand, or the user's token passed on unchanged (use-cases, \"Calls on behalf of the user\")",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Calls on behalf of a user (OAuth 2.0 token exchange)",
+      "feature": "The service's own token can go along as the actor, so the target sees who acts for whom",
+      "leyyo": "exists",
+      "leyyoNote": "`actorToken`; the `act` claim",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Calls on behalf of a user (OAuth 2.0 token exchange)",
+      "feature": "Exchanged tokens are cached per caller by a hash of the caller's token, never shared between callers, with a bounded cache",
+      "leyyo": "exists",
+      "leyyoNote": "`maxCachedTokens` (10 000); http-t162",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Calls on behalf of a user (OAuth 2.0 token exchange)",
+      "feature": "A refused exchange never falls back to the service's own token",
+      "leyyo": "exists",
+      "leyyoNote": "http-t163",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Calls on behalf of a user (OAuth 2.0 token exchange)",
+      "feature": "An exchange without a caller's token is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.oidc.no-subject-token`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Authentication"
+    },
+    {
+      "group": "Request signers of cloud providers",
+      "feature": "Signers use the platform's crypto only, no vendor SDK, and each is tested against the provider's own published example",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http-signers`",
+      "nest": "absent",
+      "nestNote": "aws4 in an axios interceptor for AWS; nothing for the others (use-cases, \"Signed requests and raw answers\")",
+      "source": "http-mono/workspaces/signers/README.md, intro"
+    },
+    {
+      "group": "Request signers of cloud providers",
+      "feature": "Signer: AWS Signature Version 4",
+      "leyyo": "exists",
+      "leyyoNote": "`awsSigV4Signer({ accessKeyId, secretAccessKey, sessionToken, region, service })`; `shouldSendContentSha256` (default for `s3`); checked against the AWS test suite",
+      "nest": "package",
+      "nestNote": "aws4 or the AWS SDK, wired by hand (use-cases)",
+      "source": "http-mono/workspaces/signers/README.md, AWS"
+    },
+    {
+      "group": "Request signers of cloud providers",
+      "feature": "Signer: Tencent Cloud TC3-HMAC-SHA256",
+      "leyyo": "exists",
+      "leyyoNote": "`tencentCloudSigner`; one client per action",
+      "nest": "absent",
+      "source": "http-mono/workspaces/signers/README.md, Tencent Cloud"
+    },
+    {
+      "group": "Request signers of cloud providers",
+      "feature": "Signer: Azure Communication Services HMAC-SHA256, with a connection string parser",
+      "leyyo": "exists",
+      "leyyoNote": "`azureHmacSigner`, `parseAzureConnectionString`; `leyyo.http.signers.invalid-connection-string`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/signers/README.md, Azure Communication Services"
+    },
+    {
+      "group": "Request signers of cloud providers",
+      "feature": "Signer: Alibaba Cloud ACS3-HMAC-SHA256",
+      "leyyo": "exists",
+      "leyyoNote": "`alibabaCloudSigner`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/signers/README.md, Alibaba Cloud"
+    },
+    {
+      "group": "Request signers of cloud providers",
+      "feature": "Signer: Huawei Cloud AK/SK (SDK-HMAC-SHA256)",
+      "leyyo": "exists",
+      "leyyoNote": "`huaweiCloudSigner`; http-t223",
+      "nest": "absent",
+      "source": "http-mono/workspaces/signers/README.md, Huawei Cloud AK/SK"
+    },
+    {
+      "group": "Request signers of cloud providers",
+      "feature": "Signer: Huawei Cloud X-WSSE (App Key and App Secret)",
+      "leyyo": "exists",
+      "leyyoNote": "`huaweiWsseSigner`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/signers/README.md, Huawei Cloud WSSE"
+    },
+    {
+      "group": "Request signers of cloud providers",
+      "feature": "Signer credentials are text or a function read at every request, so a rotated secret is picked up without a new client",
+      "leyyo": "exists",
+      "leyyoNote": "`SignerValue`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/signers/README.md, intro"
+    },
+    {
+      "group": "Request signers of cloud providers",
+      "feature": "Signer credentials are never logged or put into an error; a missing one is a developer error that names only the option",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.signers.invalid-options`, `leyyo.http.signers.empty-credential`; http-t219, http-t220",
+      "nest": "absent",
+      "source": "http-mono/workspaces/signers/README.md, intro"
+    },
+    {
+      "group": "Request signers of cloud providers",
+      "feature": "A stream body is signed as an unsigned payload where the scheme allows it and refused where the scheme must hash the body",
+      "leyyo": "exists",
+      "leyyoNote": "`UNSIGNED-PAYLOAD`; `leyyo.http.signers.stream-body`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/signers/README.md, intro"
+    },
+    {
+      "group": "Request signers of cloud providers",
+      "feature": "The clock and the nonce of a signer can be fixed in tests",
+      "leyyo": "exists",
+      "leyyoNote": "`now`, `nonce`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/signers/README.md, intro"
+    },
+    {
+      "group": "Testing",
+      "feature": "In tests every request goes to a function instead of the network",
+      "leyyo": "exists",
+      "leyyoNote": "`MemoryHttpClientProvider.create().client({...}).handle((request) => reply).attach()` of `@leyyo/http/testing`",
+      "nest": "partial",
+      "nestNote": "`overrideProvider(HttpService)` of @nestjs/testing with a hand-made fake, or nock / `jest.mock` of axios (use-cases, \"Tests without the network\")",
+      "source": "http-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Testing",
+      "feature": "A memory provider without a handler fails at setup",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.client.no-handler`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Testing",
+      "feature": "A fake provider records every request and answers queued replies",
+      "leyyo": "exists",
+      "leyyoNote": "`FakeHttpClientProvider`: `sent`, `replies`, `answer`, `FakeHttpClientProvider.reply(status, body)`",
+      "nest": "partial",
+      "nestNote": "a mock object for `HttpService` written per test",
+      "source": "http-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test handler can answer in chunks and break the connection midway, to test streams",
+      "leyyo": "exists",
+      "leyyoNote": "an async iterable body; one that throws breaks the connection",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Testing",
+      "feature": "With the test kit, a service's contract clients call the service itself in memory",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/test`, `remote: true`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Testing",
+      "feature": "Client metrics are read in tests from a recorder",
+      "leyyo": "exists",
+      "leyyoNote": "`testTool.infra()` of `@leyyo/core/testing`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, Metrics"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test helper checks that a dropped stream is collected and its request ended",
+      "leyyo": "exists",
+      "leyyoNote": "`droppedStreams.$testCollect(body)`",
+      "nest": "absent",
+      "source": "http-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Testing",
+      "feature": "The shared provider tests are a dev-only package, so production installs carry neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http-testing`",
+      "nest": "exists",
+      "nestNote": "@nestjs/testing is a dev dependency",
+      "source": "http-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "What NestJS and axios give beyond this",
+      "feature": "Answers as rxjs Observables, to combine calls with operators (`map`, `retry`, `timeout`, `forkJoin`) and to return from a handler so the call is canceled when the client leaves",
+      "leyyo": "absent",
+      "leyyoNote": "promises and async iterables only",
+      "nest": "exists",
+      "nestNote": "`HttpService` returns `Observable<AxiosResponse<T>>`",
+      "source": "http-mono/docs/use-cases.md, One HTTP client over six libraries"
+    },
+    {
+      "group": "What NestJS and axios give beyond this",
+      "feature": "Helpers that turn an object into a form body",
+      "leyyo": "partial",
+      "leyyoNote": "a `FormData` or `URLSearchParams` built by the caller; `@Upload` fields of a contract",
+      "nest": "exists",
+      "nestNote": "`postForm`, `putForm`, `patchForm` of `HttpService`",
+      "source": "http-mono/workspaces/base/src/client.ts"
+    },
+    {
+      "group": "What NestJS and axios give beyond this",
+      "feature": "The HTTP QUERY method",
+      "leyyo": "absent",
+      "leyyoNote": "`HttpMethod` is GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+      "nest": "exists",
+      "nestNote": "`HttpService.query()` (@nestjs/axios 12.0.3)",
+      "source": "http-mono/workspaces/base/src/http-method.ts"
+    },
+    {
+      "group": "What NestJS and axios give beyond this",
+      "feature": "The whole answer of the library (status text, the request config) is given back",
+      "leyyo": "partial",
+      "leyyoNote": "`{ status, headers, body }`",
+      "nest": "exists",
+      "nestNote": "`AxiosResponse`",
+      "source": "http-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "What NestJS and axios give beyond this",
+      "feature": "A custom adapter replaces how the library sends",
+      "leyyo": "exists",
+      "leyyoNote": "a provider class",
+      "nest": "exists",
+      "nestNote": "`adapter` of axios",
+      "source": "http-mono/workspaces/base/README.md, Writing a provider"
+    },
+    {
+      "group": "What NestJS and axios give beyond this",
+      "feature": "A health check that pings another service over HTTP",
+      "leyyo": "absent",
+      "leyyoNote": "not in `@leyyo/http`; none found in the `@leyyo/app-infra` README",
+      "nest": "exists",
+      "nestNote": "`HttpHealthIndicator.pingCheck` / `responseCheck` of @nestjs/terminus 12.2.1 (deprecated there for `FetchHealthIndicator`)",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "What NestJS and axios give beyond this",
+      "feature": "Durations written as text (`'2s'`, `'200ms'`)",
+      "leyyo": "absent",
+      "leyyoNote": "milliseconds as numbers (`timeoutMs`)",
+      "nest": "exists",
+      "nestNote": "`Duration` of @nestjs/resilience 1.0.0",
+      "source": "http-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "What NestJS and axios give beyond this",
+      "feature": "Named presets of resilience settings (retry, time limit, breaker, bulkhead, rate limit, fallback) defined once and applied by name",
+      "leyyo": "partial",
+      "leyyoNote": "`@RemoteService` holds time limit, retry and breaker per service; no bulkhead, rate limit or fallback",
+      "nest": "exists",
+      "nestNote": "`ResilienceModule.forRoot({ presets })`, `@Resilience(name)`, `ResilienceService.preset(name)`",
+      "source": "http-mono/docs/use-cases.md, Each called service defined once"
+    }
+  ]
+}

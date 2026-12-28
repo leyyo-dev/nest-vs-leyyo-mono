@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import Ajv from 'ajv';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** Incoming webhooks of partners, checked against a JSON schema with Ajv. */
 @Fqn(FQN)

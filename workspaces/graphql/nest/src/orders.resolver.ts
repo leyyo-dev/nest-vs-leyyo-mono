@@ -1,6 +1,6 @@
 import { NotFoundException, ServiceUnavailableException, UseGuards } from '@nestjs/common';
 import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
-import type { BookOrder } from '@leyyo/nest-vs-leyyo-shared';
+import type { BookOrder } from '@leyyo/vs-nest-shared';
 import { Order } from './order.models.ts';
 import { OrderStore } from './order-store.ts';
 import { StaffGuard } from './staff.guard.ts';

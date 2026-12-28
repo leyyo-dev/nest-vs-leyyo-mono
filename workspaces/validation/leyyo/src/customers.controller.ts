@@ -2,7 +2,7 @@ import { Inject, Input, NotFoundError, Output } from '@leyyo/core';
 import { Patch, Post } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import type { CustomerRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { CustomerRecord } from '@leyyo/vs-nest-shared';
 import { CustomerDto, CustomerPatchDto, NewCustomerDto } from './customer.dto.ts';
 import { ShopStore } from './shop-store.ts';
 

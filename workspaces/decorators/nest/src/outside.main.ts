@@ -2,7 +2,7 @@
 // on a method.
 import './outside/price-list.ts';
 import './outside/tour-guide.ts';
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { AppModule } from './baseline/app.module.ts';
 
 await bootstrap(AppModule);

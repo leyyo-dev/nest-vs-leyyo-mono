@@ -1,0 +1,21 @@
+{
+  "messaging-validation": {
+    "kind": "design",
+    "why": "A Leyyo listener runs through the same handler pipeline as a route, so `@Input` checks the event and a wrong one goes to the dead letters untried. In a NestJS hybrid application the global `ValidationPipe` of the HTTP side is not applied to the Kafka handlers unless `connectMicroservice` gets `inheritAppConfig: true`, which the sample leaves out as the hybrid chapter's default does.",
+    "verdict": "leyyo",
+    "verdictWhy": "Leyyo stays ahead, but one documented option (`inheritAppConfig: true`) makes NestJS check the event, so the margin is at most clear, not large; the sample has no row with it.",
+    "source": "workspaces/messaging/README.md, samples-t15; workspaces/messaging/nest/src/main.ts; broker-mono/workspaces/base/README.md, Listeners and producers"
+  },
+  "messaging-correlation": {
+    "kind": "design",
+    "why": "Leyyo's broker writes the `correlation-id` header on every publish and opens the listener's call with it, so the consumer's log lines carry the id. NestJS's Kafka client sends no headers of the request; the developer adds the header on each `emit` and reads it in each handler.",
+    "verdict": "leyyo",
+    "source": "workspaces/messaging/README.md, samples-t16; broker-mono/workspaces/base/README.md, headers written by the broker"
+  },
+  "messaging-failing-handler": {
+    "kind": "design",
+    "why": "Leyyo's broker tries a failed message 4 times with growing waits, then publishes it to `<topic>.dlq` and commits, so the partition goes on. NestJS leaves a throwing handler to kafkajs, which retries inside the consumer and then crashes it; it has no dead letters for Kafka, so the good message behind is never handled.",
+    "verdict": "leyyo",
+    "source": "workspaces/messaging/README.md, samples-t17, nvl-t993; broker-mono/workspaces/kafka/README.md, The partition reader"
+  }
+}

@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ShopApps, type Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { ShopApps, type Framework } from '@leyyo/vs-nest-shared/testing';
 import type { RenamePlan } from './ts-server.ts';
 
 /** How a build of a copy ended. */

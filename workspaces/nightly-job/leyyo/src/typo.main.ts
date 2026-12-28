@@ -1,5 +1,5 @@
 // The entry point of `main.ts` with the job whose time zone has a typing mistake.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './typo-report.scheduler.ts';
 import { lifecycle } from '@leyyo/core';

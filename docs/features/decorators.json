@@ -1,0 +1,126 @@
+[
+  {
+    "feature": "A team's own class and method decorators with typed options",
+    "leyyo": "exists",
+    "leyyoNote": "`registry.define`, `def.factory`",
+    "nest": "exists",
+    "nestNote": "`Reflector.createDecorator<T>()`, `DiscoveryService.createDecorator()`, `SetMetadata`",
+    "source": "workspaces/decorators/README.md"
+  },
+  {
+    "feature": "A decorator on a parameter of a handler",
+    "leyyo": "absent",
+    "leyyoNote": "the standard decorators have no parameter form; a handler takes one input DTO",
+    "nest": "exists",
+    "nestNote": "`createParamDecorator`",
+    "source": "@nestjs/common, create-route-param-metadata.decorator.d.ts; common-mono/docs/use-cases.md, Standard decorators, no `reflect-metadata`"
+  },
+  {
+    "feature": "The allowed targets of a decorator, refused at compile",
+    "leyyo": "exists",
+    "leyyoNote": "the targets of the definition, as `leyyo generate decorator` writes them",
+    "nest": "partial",
+    "nestNote": "a result type the team writes per decorator (`MethodDecorator`); as `createDecorator` returns it, a wrong target compiles",
+    "source": "workspaces/decorators/README.md, mistake 1, nvl-t170, nvl-t171"
+  },
+  {
+    "feature": "A wrong target refused when the class is loaded, with the line of the source",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "starts; the metadata sits where no lookup reads it",
+    "source": "workspaces/decorators/README.md, nvl-t170"
+  },
+  {
+    "feature": "Once per member: a second use of the decorator is refused",
+    "leyyo": "exists",
+    "leyyoNote": "the default; `multiple` allows it",
+    "nest": "absent",
+    "nestNote": "the upper one wins without a word; a check is written inside the decorator",
+    "source": "workspaces/decorators/README.md, mistake 3, nvl-t175"
+  },
+  {
+    "feature": "Two decorators declared as excluding each other",
+    "leyyo": "exists",
+    "leyyoNote": "`def.conflicts(...)`",
+    "nest": "absent",
+    "nestNote": "written by hand inside both decorators (37 lines in the sample, with the repeat)",
+    "source": "workspaces/decorators/README.md, mistake 2, nvl-t172, nvl-t173"
+  },
+  {
+    "feature": "Several decorators as one",
+    "leyyo": "exists",
+    "leyyoNote": "`Preset`",
+    "nest": "exists",
+    "nestNote": "`applyDecorators`",
+    "source": "common-mono/docs/use-cases.md, Parametric base classes and decorator presets"
+  },
+  {
+    "feature": "A narrower name for one use of a decorator, still told apart in a lookup",
+    "leyyo": "exists",
+    "leyyoNote": "`def.alias`: narrows the arguments at compile and the targets at import",
+    "nest": "partial",
+    "nestNote": "a function around `applyDecorators` narrows the arguments; nothing of it is left in the metadata, and it cannot narrow the targets",
+    "source": "workspaces/decorators/README.md, mistake 4, nvl-t167, nvl-t178"
+  },
+  {
+    "feature": "A category of decorators asked for in one call",
+    "leyyo": "exists",
+    "leyyoNote": "`category` of the definition, `registry.definitions({ category })`",
+    "nest": "absent",
+    "nestNote": "a list the team keeps",
+    "source": "workspaces/decorators/README.md, Allowed targets and conflicts"
+  },
+  {
+    "feature": "The methods that carry a decorator, with their class and options",
+    "leyyo": "exists",
+    "leyyoNote": "`registry.decoratorsOf`, `membersBy`",
+    "nest": "partial",
+    "nestNote": "a walk over the providers, the controllers and their method names with `MetadataScanner` (56 lines in the sample); `@golevelup/nestjs-discovery` gives it in one call per key",
+    "source": "workspaces/decorators/README.md, Code, nvl-t166, nvl-t168"
+  },
+  {
+    "feature": "A decorated class found although it is in no module",
+    "leyyo": "exists",
+    "leyyoNote": "when a class decorator linked it; a class with decorators on its members only is not listed",
+    "nest": "absent",
+    "source": "workspaces/decorators/README.md, The lookups, nvl-t169"
+  },
+  {
+    "feature": "Whether a decorator is inherited by subclasses, and a way to drop inherited ones",
+    "leyyo": "exists",
+    "leyyoNote": "`inherit` of the definition, `@ClearProto`; not exercised by the sample",
+    "nest": "partial",
+    "nestNote": "metadata follows the prototype chain; `Reflector.getAllAndOverride` and `getAllAndMerge` choose between the class and the method, nothing drops an inherited one",
+    "source": "common-mono/docs/use-cases.md, Decorators that check where they are put; workspaces/decorators/README.md, Not measured"
+  },
+  {
+    "feature": "The options of a decorator checked when it is used (`validate` of the definition)",
+    "leyyo": "exists",
+    "leyyoNote": "not exercised by the sample",
+    "nest": "partial",
+    "nestNote": "`createDecorator({ transform })` reshapes the options; a check is the team's own throw",
+    "source": "workspaces/decorators/README.md, Not measured; @nestjs/core, Reflector"
+  },
+  {
+    "feature": "A decorator applied after the start is refused",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, Decorators that check where they are put"
+  },
+  {
+    "feature": "A parametric base class whose routes and fields every subclass inherits",
+    "leyyo": "exists",
+    "leyyoNote": "`defineRule`, `rules(...)`",
+    "nest": "partial",
+    "nestNote": "the `mixin()` helper and hand-written factories",
+    "source": "common-mono/docs/use-cases.md, Parametric base classes and decorator presets"
+  },
+  {
+    "feature": "A generator that writes a decorator with its targets typed",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo generate decorator`",
+    "nest": "exists",
+    "nestNote": "`nest generate decorator`",
+    "source": "workspaces/decorators/README.md, mistake 1; @nestjs/schematics"
+  }
+]

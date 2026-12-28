@@ -1,0 +1,29 @@
+{
+  "lazy-first-reports": {
+    "kind": "same",
+    "why": "The figure is the import of pdfkit by Node.js on both sides: the same 53 modules and about 4 MB of heap. Leyyo reaches it from its lazy record, NestJS from `import()` and `LazyModuleLoader` in the handler. The row tells little about the frameworks; NestJS's median is lower inside the spread, and the sources show no cause for it.",
+    "verdict": "equal",
+    "source": "workspaces/lazy/README.md, What the numbers say; Busy against quiet machine",
+    "dominatedBy": "node"
+  },
+  "lazy-start": {
+    "kind": "design",
+    "why": "Leyyo loads fewer modules before the first answer: 137 against 849 on the lazy rows, 1,125 against 1,791 eager. The difference is the framework under the areas (NestJS on Express and its dependencies), not the lazy loading: both lazy rows keep every area package out of the start. Bundled into one file, where no module is resolved, the starts are equal.",
+    "verdict": "leyyo",
+    "source": "workspaces/lazy/README.md, What the numbers say; Like with like; workspaces/footprint"
+  },
+  "lazy-rss": {
+    "kind": "same",
+    "why": "The resident memory is mostly the Node.js runtime and the same area packages on both sides. The heap is 7 to 15 % lower on Leyyo and does not show in the RSS, so the row is not a sign of no difference.",
+    "verdict": "equal",
+    "source": "workspaces/lazy/README.md, Like with like; What the numbers say",
+    "dominatedBy": "node"
+  },
+  "lazy-bundled-start": {
+    "kind": "same",
+    "why": "A bundle is one file of 7 to 9 MB that Node.js reads and parses at the start, areas included, on both sides; no module is resolved, which was most of the gap between the frameworks. The row tells nothing about the frameworks. Leyyo needs `keepNames` in the bundle, NestJS does not.",
+    "verdict": "equal",
+    "source": "workspaces/lazy/README.md, Method, 7; What the numbers say, Bundling",
+    "dominatedBy": "node"
+  }
+}

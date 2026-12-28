@@ -41,13 +41,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-ide-leyyo
+# @leyyo/vs-nest-ide-leyyo
 
 The IDE experience: the Leyyo application of the topic: Leyyo on the `node:http` server, one entry point.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-ide-leyyo
-npm start -w @leyyo/nest-vs-leyyo-ide-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-ide-leyyo
+npm start -w @leyyo/vs-nest-ide-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | File (`src/`)                                   | What the editor is asked about                                                |

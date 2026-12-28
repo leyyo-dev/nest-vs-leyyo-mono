@@ -49,9 +49,9 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-build-cost
+# @leyyo/vs-nest-build-cost
 
-The cost of building, NestJS next to Leyyo: `leyyo gen` and tsc against `nest build` on tsc and
+The cost of building, NestJS next to Leyyo: `leyyo extract` and tsc against `nest build` on tsc and
 on SWC, for the same application.
 
 The scenarios of the topic (nvl-t967 to nvl-t982): they build `../leyyo` and `../nest` (and the
@@ -62,8 +62,8 @@ and assert what does not depend on the clock: what each side writes, what each b
 type error and with two wrong uses of a decorator.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-build-cost
-NVL_BUILD_COST_FULL=1 npm test -w @leyyo/nest-vs-leyyo-build-cost   # also runs measure.cjs --quick (nvl-t982)
+npm test -w @leyyo/vs-nest-build-cost
+NVL_BUILD_COST_FULL=1 npm test -w @leyyo/vs-nest-build-cost   # also runs measure.cjs --quick (nvl-t982)
 ```
 
 It needs no container. The times are measured by `../commands/measure.cjs`; the method and the

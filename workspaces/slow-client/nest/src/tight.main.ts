@@ -1,7 +1,7 @@
 // The Express adapter with the time limits of a slow client tightened by hand on the `node:http`
 // server NestJS made; neither NestJS nor Express has an option for them.
 import type { Server } from 'node:http';
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { AppModule } from './app.module.ts';
 
 /** How long a connection may stand without a byte in either direction. */

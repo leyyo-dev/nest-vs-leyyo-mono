@@ -1,0 +1,84 @@
+[
+  {
+    "feature": "Go to definition, references and rename for services, DTO classes, fields and methods",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/ide/README.md, nvl-t522 to nvl-t530"
+  },
+  {
+    "feature": "A token for a dependency that the editor follows and renames",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "as a constant, as \"Custom providers\" recommends; a string token has no definition",
+    "source": "workspaces/ide/README.md, nvl-t524, nvl-t1109"
+  },
+  {
+    "feature": "A token that carries the type of what it provides, so a wrong provider is underlined",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/ide/README.md, nvl-t540"
+  },
+  {
+    "feature": "A class named inside another DTO is found and renamed everywhere",
+    "leyyo": "partial",
+    "leyyoNote": "the type expression of `@Field` is a string: found and renamed only with the tsserver plugin `@leyyo/cli-ts`; without it the start refuses the stale name",
+    "nest": "exists",
+    "source": "workspaces/ide/README.md, nvl-t527, nvl-t531"
+  },
+  {
+    "feature": "A framework decorator on the wrong target is underlined while typing",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/ide/README.md, nvl-t539"
+  },
+  {
+    "feature": "A tsserver plugin of the framework, loaded by VS Code and IntelliJ",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/cli-ts`, written into the tsconfig by `leyyo editor`",
+    "nest": "absent",
+    "source": "workspaces/ide/README.md, nvl-t538; cli-mono/workspaces/ts/README.md"
+  },
+  {
+    "feature": "Type names inside a decorator string completed and checked (`@Field`, `@Input`, `@Output`)",
+    "leyyo": "exists",
+    "leyyoNote": "with `@leyyo/cli-ts`",
+    "nest": "absent",
+    "source": "workspaces/ide/README.md, nvl-t538; common-mono/docs/use-cases.md, Type names and decorator targets checked while typing"
+  },
+  {
+    "feature": "The prefix of a config section and the FQN of a class completed, an FQN off its class name warned",
+    "leyyo": "exists",
+    "leyyoNote": "with `@leyyo/cli-ts`",
+    "nest": "absent",
+    "source": "workspaces/ide/README.md, nvl-t538"
+  },
+  {
+    "feature": "A route whose path parameter matches no field is an error in the editor",
+    "leyyo": "exists",
+    "leyyoNote": "with `@leyyo/cli-ts`; without it a warning at the start",
+    "nest": "absent",
+    "nestNote": "`@Param('x')` is a string nothing checks; a wrong name hands the handler `undefined`",
+    "source": "workspaces/ide/README.md, nvl-t533"
+  },
+  {
+    "feature": "A class a decorator needs, imported with `import type`, is underlined",
+    "leyyo": "partial",
+    "leyyoNote": "a warning with `@leyyo/cli-ts`; without it the start is refused with the fix",
+    "nest": "exists",
+    "source": "workspaces/ide/README.md, nvl-t535"
+  },
+  {
+    "feature": "A renamed config field: the stale key is reported",
+    "leyyo": "partial",
+    "leyyoNote": "a warning at the start while the old environment key is still set",
+    "nest": "absent",
+    "nestNote": "`get('shop.currency')` answers `undefined` with no log; `ConfigType<typeof x>` avoids the string (not measured)",
+    "source": "workspaces/ide/README.md, nvl-t532"
+  },
+  {
+    "feature": "A stale type name stops the start and names near names registered now",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/ide/README.md, Rename symbol, nvl-t531"
+  }
+]

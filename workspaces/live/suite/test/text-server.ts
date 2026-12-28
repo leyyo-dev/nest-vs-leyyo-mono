@@ -99,11 +99,11 @@ export class TextServer {
 
   private _answer(path: string, names: readonly string[]): unknown {
     switch (path) {
-      case '/leyyo/i18n/texts/languages':
+      case '/leyyo/i18n/read/languages':
         return { publishable: ['en', 'tr'], default: 'en', aliases: {} };
-      case '/leyyo/i18n/texts/bundles':
+      case '/leyyo/i18n/read/bundles':
         return names.includes(BUNDLE) ? Object.fromEntries(this._catalogs) : {};
-      case '/leyyo/i18n/texts/catalogs':
+      case '/leyyo/i18n/read/catalogs':
         return Object.fromEntries([...this._catalogs].filter(([name]) => names.includes(name)));
       default:
         return undefined;

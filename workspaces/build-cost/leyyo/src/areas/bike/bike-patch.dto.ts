@@ -1,6 +1,6 @@
 import { Field, Fqn, PartialType } from '@leyyo/core';
 import { Path } from '@leyyo/common-http';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 import { NewBikeDto } from './new-bike.dto.ts';
 
 /** The changed fields of a bike and its id. */

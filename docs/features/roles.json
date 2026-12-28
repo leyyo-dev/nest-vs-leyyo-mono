@@ -1,0 +1,139 @@
+[
+  {
+    "feature": "Token verification with issuer, audience and token type checked",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/security-jwt`",
+    "nest": "exists",
+    "nestNote": "`@nestjs/authentication`; `JwtModule.register({ secret })` of the chapter checks neither",
+    "source": "workspaces/roles/README.md, nvl-t406, nvl-t1123"
+  },
+  {
+    "feature": "API keys, HTTP Basic and federated sign-in (OAuth 2.0, OpenID Connect) as schemes",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/security-api-key`, `-basic`, `-passport`",
+    "nest": "exists",
+    "nestNote": "`@nestjs/authentication`",
+    "source": "security-mono/workspaces; @nestjs/authentication, package.json and dist"
+  },
+  {
+    "feature": "Sign-in with passwords, magic links, passkeys and two-factor, with server-side sessions and accounts",
+    "leyyo": "absent",
+    "leyyoNote": "Leyyo verifies callers; issuing and the sign-in pages are the application's",
+    "nest": "exists",
+    "nestNote": "`@nestjs/authentication`",
+    "source": "@nestjs/authentication, dist (account, magic-link, mfa, passkey, session); security-mono/workspaces/passport/README.md"
+  },
+  {
+    "feature": "Rules for the whole app in one place, open routes named with `@Public()`",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "a global guard; `@Public()` is written by hand with the chapter's guard, built into the official package",
+    "source": "workspaces/roles/README.md, The rows; common-mono/docs/use-cases.md, The whole app closed once"
+  },
+  {
+    "feature": "A route with no security at any level is warned about at the start and closed outside development",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "guards bound per controller: a new controller is open, nothing logged",
+    "source": "workspaces/roles/README.md, nvl-t408, nvl-t1111; nvl-1070 note, item 4"
+  },
+  {
+    "feature": "Under app-wide rules, a route that names no role or permission is denied and named at the start",
+    "leyyo": "absent",
+    "leyyoNote": "open to every signed-in user",
+    "nest": "exists",
+    "nestNote": "the global guard of `@nestjs/authorization`; `@Can.Anyone()` opens it",
+    "source": "workspaces/roles/README.md, nvl-t407, nvl-t1083"
+  },
+  {
+    "feature": "A role or permission check with no authentication before it stops the start",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@nestjs/authorization` checks the order of its global guards at the start; `@Roles` without a bound guard is read by nobody",
+    "source": "workspaces/roles/README.md, nvl-t409, Results: the row of the official packages"
+  },
+  {
+    "feature": "A route both public and with a role stops the start",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "starts; 401 (official) or 500 (chapter) for every caller",
+    "source": "workspaces/roles/README.md, nvl-t410, nvl-t1083"
+  },
+  {
+    "feature": "A typo in a role or ability name does not compile",
+    "leyyo": "exists",
+    "leyyoNote": "when the application declares `SecurityNames`; otherwise any text is taken",
+    "nest": "exists",
+    "nestNote": "the chapter's enum; ability names of a `@Policy()` class",
+    "source": "workspaces/roles/README.md, nvl-t411, nvl-t1110"
+  },
+  {
+    "feature": "Rules on a class and on a method add up; a method cannot loosen its class",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/authorization`; the chapter's `getAllAndOverride` lets the method replace the class's rule",
+    "source": "workspaces/roles/README.md, nvl-t412, nvl-t1084; Left as it is, on purpose"
+  },
+  {
+    "feature": "A method rule that replaces the rule of its class",
+    "leyyo": "absent",
+    "leyyoNote": "only `@Public()` drops it",
+    "nest": "exists",
+    "nestNote": "`getAllAndOverride` of the chapter's guard",
+    "source": "workspaces/roles/README.md, Where NestJS is ahead or equal"
+  },
+  {
+    "feature": "The 401 says why (expired, invalid) and sends `WWW-Authenticate`",
+    "leyyo": "exists",
+    "leyyoNote": "the reason as the error's name; the challenge without a reason",
+    "nest": "exists",
+    "nestNote": "`@nestjs/authentication`, the reason also in the challenge (RFC 6750); the chapter's guard sends one body",
+    "source": "workspaces/roles/README.md, nvl-t402, nvl-t404, nvl-t1120, nvl-t1122"
+  },
+  {
+    "feature": "The 403 names the check that refused",
+    "leyyo": "exists",
+    "leyyoNote": "`params.middleware`",
+    "nest": "absent",
+    "nestNote": "neither the policy nor the ability",
+    "source": "workspaces/roles/README.md, nvl-t403, nvl-t1121"
+  },
+  {
+    "feature": "The current user in any service, timer or event handler without passing the request, with no instance per call",
+    "leyyo": "exists",
+    "leyyoNote": "`caller.userId` of `@leyyo/caller`",
+    "nest": "exists",
+    "nestNote": "`AuthenticationContext` of `@nestjs/authentication`; nestjs-cls by the recipe",
+    "source": "workspaces/roles/README.md, nvl-t414 to nvl-t417, nvl-t1086, nvl-t1087"
+  },
+  {
+    "feature": "Permissions, groups and scopes beside roles, allow and deny forms",
+    "leyyo": "exists",
+    "leyyoNote": "`@HasPermission`, `@DenyRole`, `@HasGroup`, `@RequireScope`, ...",
+    "nest": "exists",
+    "nestNote": "abilities of a `@Policy()` class answer any question in code",
+    "source": "security-mono/workspaces/base/README.md, Decorators; @nestjs/authorization, package.json"
+  },
+  {
+    "feature": "Policies that decide on a record (may this user edit this order?)",
+    "leyyo": "exists",
+    "leyyoNote": "`@Policy`, `@Allow`, `@Deny`, `@LoadSubject`, `@Authorize`",
+    "nest": "exists",
+    "nestNote": "`@Policy()` classes and `AuthorizationService`",
+    "source": "security-mono/workspaces/base/README.md, Policies; workspaces/roles/README.md, Not measured"
+  },
+  {
+    "feature": "Access rules per field of a DTO: who may view, set, update or clear it",
+    "leyyo": "exists",
+    "leyyoNote": "`@CanView`, `@CanSet`, `@CanUpdate`, `@CanClear` and their deny forms",
+    "nest": "absent",
+    "source": "security-mono/workspaces/base/README.md, Decorators; @nestjs/authorization, dist (no field rule in its decorators)"
+  },
+  {
+    "feature": "The same security checks on HTTP, GraphQL, WebSocket, gRPC, MQTT and events",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "guards on HTTP, WebSocket, microservices and GraphQL",
+    "source": "security-mono/workspaces/base/README.md, Decorators; nvl-1070 note, item 20"
+  }
+]

@@ -50,15 +50,15 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-upload-nest
+# @leyyo/vs-nest-upload-nest
 
 A file upload: the NestJS application of the topic: NestJS 12 on Express with `FileInterceptor`
 on multer, as the "File upload" page of its documentation shows it, with multer's memory storage
 (the default) and its `diskStorage`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-upload-nest
-npm start -w @leyyo/nest-vs-leyyo-upload-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-upload-nest
+npm start -w @leyyo/vs-nest-upload-nest   # dist/main.js; PORT, 7262 by default
 ```
 
 | Route                          | Where the file is while the request runs, and what checks it                       |

@@ -48,7 +48,7 @@
 <!-- banner:end -->
 <!-- prettier-ignore-end -->
 
-# @leyyo/nest-vs-leyyo-hung-downstream-nest
+# @leyyo/vs-nest-hung-downstream-nest
 
 🟩 leyyo
 🟩 velo
@@ -60,7 +60,7 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-hung-downstream-nest
+# @leyyo/vs-nest-hung-downstream-nest
 
 A downstream service that hangs: the NestJS application of the topic: NestJS 12 on Express with
 `HttpService` of `@nestjs/axios`. `dist/main.js` has what NestJS and its documentation give (the
@@ -68,8 +68,8 @@ A downstream service that hangs: the NestJS application of the topic: NestJS 12 
 axios instance of `HttpService` and the opossum circuit breaker.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-hung-downstream-nest
-npm start -w @leyyo/nest-vs-leyyo-hung-downstream-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-hung-downstream-nest
+npm start -w @leyyo/vs-nest-hung-downstream-nest   # dist/main.js; PORT, 7262 by default
 ```
 
 | Entry            | Route                            | The call                                                             |

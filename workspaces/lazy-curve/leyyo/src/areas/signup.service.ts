@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import validator from 'validator';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** Sign-ups, the address checked with validator. */
 @Fqn(FQN)

@@ -1,6 +1,6 @@
 import { Field, Pii } from '@leyyo/core';
 import { Entity, Filterable, IgnoreHistory, Unique } from '@leyyo/entity';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /**
  * A bike of the shop. The values of every declared field go into the events of its record;

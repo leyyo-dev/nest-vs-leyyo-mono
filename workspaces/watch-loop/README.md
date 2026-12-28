@@ -2,7 +2,7 @@
 
 What happens between a saved file and the first answer with the new behaviour, on NestJS 12 and
 on Leyyo (nvl-52): the watch command of each side as its scaffolder writes it (`npm run dev` of
-`npm create @leyyo`, which is `leyyo gen --watch --run` on tsx; `npm run start:dev` of `nest new`,
+`npm create @leyyo`, which is `leyyo extract --watch --run` on tsx; `npm run start:dev` of `nest new`,
 which is `nest start --watch` on tsc) and the SWC builder the NestJS documentation names, without
 and with its type check. Under each, the same kinds of edits are saved: a handler body, a DTO
 field, a new route, a new file, a type error, a syntax error. The topic has two parts:
@@ -12,7 +12,7 @@ field, a new route, a new file, a type error, a syntax error. The topic has two 
 - `commands/measure.cjs` times the loops, one at a time, on a quiet machine.
 
 ```sh
-NVL_WATCH_LOOP=1 npm test -w @leyyo/nest-vs-leyyo-watch-loop
+NVL_WATCH_LOOP=1 npm test -w @leyyo/vs-nest-watch-loop
 node workspaces/watch-loop/commands/measure.cjs
 ```
 
@@ -41,15 +41,15 @@ taken back after it. What is saved is data, `edits.json`: per side and per scena
 replaced or the file created, read by the suite and by the command alike, so both save exactly
 the same text.
 
-| Row              | The command                                                              | What it is                                                                                           |
-| ---------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `leyyo`          | `npm run dev`: `leyyo gen --watch --run "node --import tsx src/main.ts"` | the scaffold of `@leyyo/create`                                                                      |
-| `nest`           | `npm run start:dev`: `nest start --watch` (the tsc builder)              | the scaffold of `nest new`, the documented default                                                   |
-| `nest-swc`       | `nest start --watch -b swc`, after `npm i -D @swc/cli @swc/core`         | the faster builder the NestJS documentation names                                                    |
-| `nest-swc-check` | `nest start --watch -b swc --type-check`                                 | the same with the type check the documentation adds to it                                            |
-| `leyyo-tsx`      | `DEPLOY_ENV=development node --watch --import tsx src/main.ts`           | only in the command: the Leyyo project without `leyyo gen` in the loop, to show what that step costs |
+| Row              | The command                                                                  | What it is                                                                                               |
+| ---------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `leyyo`          | `npm run dev`: `leyyo extract --watch --run "node --import tsx src/main.ts"` | the scaffold of `@leyyo/create`                                                                          |
+| `nest`           | `npm run start:dev`: `nest start --watch` (the tsc builder)                  | the scaffold of `nest new`, the documented default                                                       |
+| `nest-swc`       | `nest start --watch -b swc`, after `npm i -D @swc/cli @swc/core`             | the faster builder the NestJS documentation names                                                        |
+| `nest-swc-check` | `nest start --watch -b swc --type-check`                                     | the same with the type check the documentation adds to it                                                |
+| `leyyo-tsx`      | `DEPLOY_ENV=development node --watch --import tsx src/main.ts`               | only in the command: the Leyyo project without `leyyo extract` in the loop, to show what that step costs |
 
-Where the topic stops: the one-off build and type check (`leyyo gen` + `tsc` against
+Where the topic stops: the one-off build and type check (`leyyo extract` + `tsc` against
 `nest build`) are `../build-cost` (nvl-67); the way from an empty folder to the first endpoint is
 `../first-endpoint` (nvl-51); what an editor shows while typing is `../ide`.
 
@@ -99,7 +99,7 @@ The messages, as printed:
 | A command of the scaffold, run by hand | `npm run check` (its `tsc --noEmit`): `src/bike.controller.ts(15,11): error TS2322: …`, exit code not 0 | `npm run build` (`nest build`): `error TS2322`, exit code not 0                        | nvl-t893, nvl-t895 |
 | With the SWC builder                   | not applicable                                                                                          | `nest build -b swc` exits 0 with the error in the code; only `--type-check` reports it | nvl-t895           |
 
-## `leyyo gen` in the loop
+## `leyyo extract` in the loop
 
 The Leyyo loop has a step the NestJS loop has no counterpart of: before every restart the watcher
 runs the generator, which keeps `src/assets/leyyo/types.json` (the return types of the handlers
@@ -107,13 +107,13 @@ that state no `@Output`, the `@Infer` classes) and the `*.gen.ts` files current.
 types it needs from the metadata the compiler emits, so there is no file to keep current and
 nothing to forget.
 
-| What                                                                                          | Observed                                                                                                                                                                                                                                                                                                                               | Test     |
-| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| A save that needs no new record (a body, a DTO field)                                         | `INFO leyyo.cli.Gen up to date workspace=. problems=0`, then the restart                                                                                                                                                                                                                                                               | nvl-t890 |
-| A save that needs one (a new route)                                                           | `INFO leyyo.cli.Gen written workspace=. problems=0`; `types.json` holds `veloshop.BikeController.count`, then the restart                                                                                                                                                                                                              | nvl-t890 |
-| After the loop ran every edit and took it back                                                | `leyyo gen --check` passes: the watcher left nothing out of date                                                                                                                                                                                                                                                                       | nvl-t900 |
-| The new route saved with no watcher running                                                   | `leyyo gen --check` (the first step of `npm run check`) fails: `out of date workspace=. file=src/assets/leyyo/types.json`, `leyyo.cli.gen.open`, `1 generated files are out of date, 0 types cannot be written`; `leyyo gen` writes it                                                                                                 | nvl-t900 |
-| That state served anyway (`DEPLOY_ENV=development node --import tsx src/main.ts`, no watcher) | `GET /bikes/stats/count` answers 500 `leyyo.core.InternalError`; the log: `leyyo.core.handler.untyped-output`, `veloshop.BikeController.count returned a value, but its output is unknown; nothing would whitelist it`, with the fix `Run leyyo gen so types.json records the return type …, or add @Output(SomeDto), or @RawOutput()` | nvl-t901 |
+| What                                                                                          | Observed                                                                                                                                                                                                                                                                                                                                   | Test     |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| A save that needs no new record (a body, a DTO field)                                         | `INFO leyyo.cli.Gen up to date workspace=. problems=0`, then the restart                                                                                                                                                                                                                                                                   | nvl-t890 |
+| A save that needs one (a new route)                                                           | `INFO leyyo.cli.Gen written workspace=. problems=0`; `types.json` holds `veloshop.BikeController.count`, then the restart                                                                                                                                                                                                                  | nvl-t890 |
+| After the loop ran every edit and took it back                                                | `leyyo extract --check` passes: the watcher left nothing out of date                                                                                                                                                                                                                                                                       | nvl-t900 |
+| The new route saved with no watcher running                                                   | `leyyo extract --check` (the first step of `npm run check`) fails: `out of date workspace=. file=src/assets/leyyo/types.json`, `leyyo.cli.gen.open`, `1 generated files are out of date, 0 types cannot be written`; `leyyo extract` writes it                                                                                             | nvl-t900 |
+| That state served anyway (`DEPLOY_ENV=development node --import tsx src/main.ts`, no watcher) | `GET /bikes/stats/count` answers 500 `leyyo.core.InternalError`; the log: `leyyo.core.handler.untyped-output`, `veloshop.BikeController.count returned a value, but its output is unknown; nothing would whitelist it`, with the fix `Run leyyo extract so types.json records the return type …, or add @Output(SomeDto), or @RawOutput()` | nvl-t901 |
 
 Two more things the watcher does, read from `@leyyo/cli` 2.0.115 and seen in the runs, not
 asserted: it waits a quarter of a second after the last change before it writes and restarts
@@ -153,8 +153,8 @@ The suite asserts none. `commands/measure.cjs` measures, with one watch command 
   new behaviour, asked every 20 ms on a new connection, and, where the loop has a type check, to
   its verdict line (`Found N errors. Watching for file changes.`, `TSC Found …`). Each edit is
   taken back and the loop waited for before the next;
-- **one-off commands**: what a loop leaves to the developer, ten times each: `leyyo gen` with
-  nothing to write, `leyyo gen --check`, `tsc --noEmit` on both sides;
+- **one-off commands**: what a loop leaves to the developer, ten times each: `leyyo extract` with
+  nothing to write, `leyyo extract --check`, `tsc --noEmit` on both sides;
 - all of it **twice**: on the scaffold with its one resource, and after 30 more resources were
   added with the generator of each side, since a restart costs the modules it loads and a type
   check the files it reads.
@@ -198,7 +198,7 @@ From the save to the first answer with the new behaviour:
 
 | Row                                                                                                                 | start of the command | a handler body   | a DTO field      | a new route      | a new file       | a type error     |
 | ------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------- | ---------------- | ---------------- | ---------------- | ---------------- |
-| Leyyo: `npm run dev` (`leyyo gen --watch --run "node --import tsx src/main.ts"`)                                    | 1109 (1078 to 1156)  | 921 (892 to 961) | 938 (914 to 975) | 923 (906 to 945) | 920 (898 to 946) | 930 (910 to 945) |
+| Leyyo: `npm run dev` (`leyyo extract --watch --run "node --import tsx src/main.ts"`)                                | 1109 (1078 to 1156)  | 921 (892 to 961) | 938 (914 to 975) | 923 (906 to 945) | 920 (898 to 946) | 930 (910 to 945) |
 | Leyyo without the generator step: `DEPLOY_ENV=development node --watch --import tsx src/main.ts` (not the scaffold) | 328 (325 to 346)     | 570 (544 to 585) | 562 (539 to 593) | not run          | not run          | 562 (541 to 571) |
 | NestJS: `npm run start:dev` (`nest start --watch`, tsc)                                                             | 1191 (1145 to 1229)  | 537 (513 to 575) | 556 (545 to 576) | 555 (538 to 578) | 588 (568 to 614) | not served       |
 | NestJS: `nest start --watch -b swc`                                                                                 | 777 (658 to 903)     | 574 (548 to 590) | 573 (544 to 618) | 577 (537 to 649) | 614 (600 to 646) | 574 (548 to 616) |
@@ -213,12 +213,12 @@ From the save to the verdict of the type check, in the rows whose loop has one:
 
 The commands a loop leaves to the developer, each run to its end:
 
-| Side   | Command                       | ms               |
-| ------ | ----------------------------- | ---------------- |
-| Leyyo  | `leyyo gen`, nothing to write | 816 (798 to 867) |
-| Leyyo  | `leyyo gen --check`           | 814 (793 to 855) |
-| Leyyo  | `tsc --noEmit`                | 583 (561 to 603) |
-| NestJS | `tsc --noEmit`                | 696 (690 to 710) |
+| Side   | Command                           | ms               |
+| ------ | --------------------------------- | ---------------- |
+| Leyyo  | `leyyo extract`, nothing to write | 816 (798 to 867) |
+| Leyyo  | `leyyo extract --check`           | 814 (793 to 855) |
+| Leyyo  | `tsc --noEmit`                    | 583 (561 to 603) |
+| NestJS | `tsc --noEmit`                    | 696 (690 to 710) |
 
 #### With 30 more resources (99 source files on Leyyo, 190 on NestJS)
 
@@ -226,7 +226,7 @@ From the save to the first answer with the new behaviour:
 
 | Row                                                                                                                 | start of the command | a handler body      | a DTO field         | a new route         | a new file          | a type error        |
 | ------------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------- | ------------------- | ------------------- | ------------------- | ------------------- |
-| Leyyo: `npm run dev` (`leyyo gen --watch --run "node --import tsx src/main.ts"`)                                    | 1376 (1355 to 1499)  | 1133 (1113 to 1155) | 1131 (1107 to 1167) | 1142 (1086 to 1187) | 1136 (1118 to 1190) | 1138 (1097 to 1192) |
+| Leyyo: `npm run dev` (`leyyo extract --watch --run "node --import tsx src/main.ts"`)                                | 1376 (1355 to 1499)  | 1133 (1113 to 1155) | 1131 (1107 to 1167) | 1142 (1086 to 1187) | 1136 (1118 to 1190) | 1138 (1097 to 1192) |
 | Leyyo without the generator step: `DEPLOY_ENV=development node --watch --import tsx src/main.ts` (not the scaffold) | 431 (411 to 442)     | 674 (649 to 694)    | 654 (644 to 682)    | not run             | not run             | 662 (640 to 679)    |
 | NestJS: `npm run start:dev` (`nest start --watch`, tsc)                                                             | 1421 (1396 to 1547)  | 570 (546 to 620)    | 585 (576 to 602)    | 588 (567 to 606)    | 622 (609 to 646)    | not served          |
 | NestJS: `nest start --watch -b swc`                                                                                 | 780 (764 to 931)     | 605 (590 to 651)    | 604 (578 to 649)    | 610 (585 to 626)    | 655 (618 to 685)    | 602 (580 to 619)    |
@@ -241,12 +241,12 @@ From the save to the verdict of the type check, in the rows whose loop has one:
 
 The commands a loop leaves to the developer, each run to its end:
 
-| Side   | Command                       | ms                |
-| ------ | ----------------------------- | ----------------- |
-| Leyyo  | `leyyo gen`, nothing to write | 975 (929 to 1027) |
-| Leyyo  | `leyyo gen --check`           | 993 (982 to 1013) |
-| Leyyo  | `tsc --noEmit`                | 688 (672 to 704)  |
-| NestJS | `tsc --noEmit`                | 838 (821 to 861)  |
+| Side   | Command                           | ms                |
+| ------ | --------------------------------- | ----------------- |
+| Leyyo  | `leyyo extract`, nothing to write | 975 (929 to 1027) |
+| Leyyo  | `leyyo extract --check`           | 993 (982 to 1013) |
+| Leyyo  | `tsc --noEmit`                    | 688 (672 to 704)  |
+| NestJS | `tsc --noEmit`                    | 838 (821 to 861)  |
 
 #### What the numbers say
 
@@ -275,7 +275,7 @@ what the command can tell apart.
   three starts each. The SWC rows start in 777 ms and 700 ms on the scaffold and in 780 ms and
   785 ms on the larger project, 330 to 410 ms and about 600 ms before the Leyyo command. Their
   ranges on the scaffold are wide for three starts (658 to 903, 647 to 847).
-- **What `leyyo gen` costs in the loop.** The same Leyyo project without the generator step
+- **What `leyyo extract` costs in the loop.** The same Leyyo project without the generator step
   answers a saved body after 570 ms, a DTO field after 562 ms and the type error after 562 ms,
   where `npm run dev` takes 921, 938 and 930 ms: the step adds 351 to 376 ms to every save on the
   scaffold and 459 to 477 ms with 30 more resources (654 to 674 ms against 1131 to 1138 ms). At
@@ -288,17 +288,17 @@ what the command can tell apart.
   with ranges that do not touch, and 50 to 95 ms more than the SWC rows. So the generator step
   is nearly the whole difference to NestJS on the scaffold and 459 to 477 ms of the about 550 ms
   on the larger project. That row is not what the scaffold runs, and a new route saved under it
-  answers 500 until `leyyo gen` has run (nvl-t901).
+  answers 500 until `leyyo extract` has run (nvl-t901).
 - **30 more resources** add about 210 ms to a save in the Leyyo loop (921 to 1133 ms for a body),
   about 100 ms without the generator step (570 to 674 ms), 33 ms in the default NestJS loop (537
   to 570 ms) and about 30 ms on the SWC rows. The projects are not the same size: 99 source files
   on Leyyo, 190 on NestJS. At the start they add 267 ms on Leyyo, 230 ms on the default NestJS
   loop, 3 ms and 85 ms on the SWC rows.
-- **The one-off commands.** `leyyo gen` with nothing to write takes 816 ms and
-  `leyyo gen --check` 814 ms as commands of their own (975 and 993 ms on the larger project),
+- **The one-off commands.** `leyyo extract` with nothing to write takes 816 ms and
+  `leyyo extract --check` 814 ms as commands of their own (975 and 993 ms on the larger project),
   more than the step adds inside the running watcher. `tsc --noEmit` is faster on the Leyyo
   project: 583 ms against 696 ms, and 688 ms against 838 ms with 99 files against 190; the
-  ranges do not touch. A Leyyo project runs `leyyo gen --check` before it, and the two medians
+  ranges do not touch. A Leyyo project runs `leyyo extract --check` before it, and the two medians
   together are 1397 ms and 1681 ms.
 - **In absolute terms** every save on every row is answered within 1.2 seconds; the largest
   difference between the two scaffolds is 563 ms for one save (a body on the larger project).
@@ -326,7 +326,7 @@ promise when an app closed the socket while it restarted, and ended the first tr
   (61 against 270 ms on the types sample, cli-t1078) do not show in this loop.
 - **Without the generator step Leyyo is 10 to 20 % behind**, the restart of `node --watch` on tsx
   against NestJS's restart after tsc or SWC.
-- The start of the command: 1,246 against 1,130 ms (tsc) and 702 (SWC); `leyyo gen` run by hand
+- The start of the command: 1,246 against 1,130 ms (tsc) and 702 (SWC); `leyyo extract` run by hand
   762 ms, `tsc --noEmit` 537 against 639.
 
 ## Where NestJS is ahead or equal
@@ -349,7 +349,7 @@ promise when an app closed the socket while it restarted, and ended the first tr
   column, restarts nothing, and the application of before answers (nvl-t898). Up to 2.0.176 it
   had stopped the application when tsx failed on the file, and nothing answered until the next
   save.
-- **No generated file to keep current: NestJS is ahead.** The Leyyo loop runs `leyyo gen` before
+- **No generated file to keep current: NestJS is ahead.** The Leyyo loop runs `leyyo extract` before
   every restart and a new handler changes a committed file; skipped, the check fails and the
   route is a 500, both by name (nvl-t900, nvl-t901). NestJS has no such step.
 - **Lines per edit: NestJS writes fewer.** 4 lines against 7 for a route, 10 against 15 for a
@@ -366,7 +366,7 @@ promise when an app closed the socket while it restarted, and ended the first tr
   the default loop against 920 to 938 ms on the scaffold with one resource, 570 to 622 ms against
   1131 to 1142 ms with 30 more: 330 to 385 ms and 514 to 563 ms more on Leyyo for every save. The
   SWC rows are within 40 ms of the default NestJS loop.
-- **`leyyo gen` in the loop is most of that.** It adds 351 to 376 ms to a save on the scaffold
+- **`leyyo extract` in the loop is most of that.** It adds 351 to 376 ms to a save on the scaffold
   and 459 to 477 ms on the larger project, and 781 and 945 ms to the start of the command. With
   the step taken out the Leyyo project is equal to the NestJS rows on the scaffold and 70 to
   105 ms behind the default NestJS loop on the larger project.
@@ -379,7 +379,7 @@ promise when an app closed the socket while it restarted, and ended the first tr
 
 ## Not measured
 
-- What part of the time `leyyo gen` adds to a save is the watcher's wait of a quarter of a second
+- What part of the time `leyyo extract` adds to a save is the watcher's wait of a quarter of a second
   and what part is the generator: the command times the two together.
 - More than three starts per row: the ranges of the SWC starts on the scaffold are wide.
 - A project with real start-up work (a database, a broker), a monorepo, and more than the 31

@@ -48,14 +48,14 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-soak-nest
+# @leyyo/vs-nest-soak-nest
 
 A soak test: the NestJS application of the topic: a small shop API on NestJS 12, the bikes kept in
 memory on a shelf that cannot grow (200 seeded bikes and the last 300 added ones).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-soak-nest
-npm start -w @leyyo/nest-vs-leyyo-soak-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-soak-nest
+npm start -w @leyyo/vs-nest-soak-nest   # dist/main.js; PORT, 7262 by default
 ```
 
 | Entry point      | What it is                                                                                                                           |

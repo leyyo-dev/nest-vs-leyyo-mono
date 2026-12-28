@@ -27,7 +27,7 @@
 //   node workspaces/sse/commands/measure.cjs --rows slow,shared   only these rows (keepUp, stopped,
 //                                                        manyStopped, slow, shared); no file written
 //
-// Build first: `npm run build -w @leyyo/nest-vs-leyyo-sse-leyyo -w @leyyo/nest-vs-leyyo-sse-nest`.
+// Build first: `npm run build -w @leyyo/vs-nest-sse-leyyo -w @leyyo/vs-nest-sse-nest`.
 
 const { execFile, spawn } = require('node:child_process');
 const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');

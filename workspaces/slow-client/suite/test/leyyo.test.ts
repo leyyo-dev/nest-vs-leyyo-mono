@@ -2,7 +2,7 @@
 // the ones a developer tightens in `.http(...)`.
 import { strict as assert } from 'node:assert';
 import { describe, test } from 'vitest';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import {
   alarmsOf,

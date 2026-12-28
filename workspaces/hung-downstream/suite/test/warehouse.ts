@@ -8,7 +8,7 @@ import {
   type ShopApps,
   type ShopApp,
   type ShopReply,
-} from '@leyyo/nest-vs-leyyo-shared/testing';
+} from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** What reached the warehouse since its last reset. */

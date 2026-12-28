@@ -1,0 +1,50 @@
+{
+  "rules-result": {
+    "kind": "same",
+    "why": "Both bases throw one error from one place and check and cut by the DTO of the entity, so the three entities cannot differ. The mixin must name its body class to the pipe (`expectedType`); written as a first try it checks nothing, which is another row of the README, not this one.",
+    "verdict": "equal",
+    "source": "workspaces/rules/README.md, nvl-t125 to nvl-t129"
+  },
+  "rules-lines": {
+    "kind": "chosen",
+    "why": "The Leyyo base has 3 lines of `@Throws(NotFoundError)` that the mixin has no counterpart for, and each DTO and the base name themselves with `@Fqn`: most of the 3 lines per entity and of the other 6 lines of the base.",
+    "buys": "The 404 of the three `:id` routes is in the contract and the API document, and every class that reaches the wire has one name.",
+    "protects": "A DTO that reaches the wire without a name is a developer warning, and a handler without an output type stops the start, so no answer leaves unchecked.",
+    "decision": "workspaces/rules/README.md, Left as it is, on purpose (every DTO names itself with `@Fqn`; the base declares the 404 of its routes)",
+    "sameWork": "the base without the three `@Throws` lines: 76 lines against 70",
+    "sameWorkAhead": "nest",
+    "verdict": "none",
+    "verdictWhy": "The 9 lines buy the declared 404 and the names; on the same work 6 lines remain, which are the `@Fqn` lines.",
+    "source": "workspaces/rules/README.md, Code; Left as it is, on purpose"
+  },
+  "rules-second-base": {
+    "kind": "same",
+    "why": "Both stack a second base on a controller and answer its route: `rules(Crud(...), Counted(...))` and `CountedController(CrudController(...))`. Leyyo's router finds the fixed path before `/:id` since `@leyyo/server` 2.0.69.",
+    "verdict": "equal",
+    "source": "workspaces/rules/README.md, nvl-t138"
+  },
+  "rules-route-list": {
+    "kind": "default",
+    "why": "Both log a line per route at the start on a developer machine. Elsewhere Leyyo logs the count only and `leyyo list route` reads the routes from the manifest; NestJS logs the lines in every environment. Leyyo's setting is `NODE_ENV` or `DEPLOY_ENV` `development`; NestJS's is its log level.",
+    "verdict": "equal",
+    "source": "workspaces/rules/README.md, nvl-t135, nvl-t1138; server-mono/workspaces/base/README.md"
+  },
+  "rules-partial-body": {
+    "kind": "same",
+    "why": "Both give the handler of a `PATCH` only the fields that were sent: `PartialType` with `whitelist` on NestJS, `Partial<New...>` or a DTO class on Leyyo.",
+    "verdict": "equal",
+    "source": "workspaces/rules/README.md, nvl-t136"
+  },
+  "rules-patch-document": {
+    "kind": "default",
+    "why": "With nothing written for it Leyyo's document has the `id` parameter, the body with the fields that can be changed and the 422; NestJS's has the `id` only. NestJS lists the body once the DTO has `@ApiProperty` or the build runs the Swagger CLI plugin, which this repository's `tsc` build does not; that step was not run here.",
+    "verdict": "equal",
+    "source": "workspaces/rules/README.md, Where NestJS is ahead or equal (the `PATCH` in the document); nvl-t134, nvl-t137"
+  },
+  "rules-drop-route": {
+    "kind": "same",
+    "why": "One override on both sides. Leyyo's takes `@IgnoreRules()` and its import (2 lines more) and answers 405 with `Allow`; NestJS's bare override answers 404. On NestJS the same mechanism silently drops the route of an override that only meant to change the body.",
+    "verdict": "equal",
+    "source": "workspaces/rules/README.md, One different rule; nvl-t130, nvl-t131"
+  }
+}

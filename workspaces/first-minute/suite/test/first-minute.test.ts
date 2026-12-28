@@ -12,7 +12,7 @@ import { homedir, hostname } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { build, type BuildOptions } from 'esbuild';
-import type { Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 const TEST_TIMEOUT_MS = 120_000;
@@ -201,12 +201,15 @@ const ask = async (started: Started, route: string): Promise<Reply> => {
   return { status: response.status, body: await response.text() };
 };
 
-/** The waking request: asks `route` until the process answers it, whatever the status. */
+/**
+ * The waking request: asks `route` until the process answers it, whatever the status; the 503 of
+ * `/ping`, while Leyyo's server warms up (the startup probe of lazy-curve), is asked again.
+ */
 const wake = async (started: Started, route: string): Promise<Reply> => {
   const deadline = Date.now() + START_TIMEOUT_MS;
   for (;;) {
     const reply = await ask(started, route).catch(() => undefined);
-    if (reply !== undefined) return reply;
+    if (reply !== undefined && !(route === '/ping' && reply.status === 503)) return reply;
     assert.ok(
       started.child.exitCode === null && Date.now() < deadline,
       `no answer on ${route}:\n${started.output()}`,
@@ -351,7 +354,7 @@ const NO_DATA = /ENOENT: no such file or directory, open '[^']*data\.trie'/;
 const made = new Set<string>();
 
 /**
- * Copies the `assets` folder of the Leyyo bundle into `folder`: the records of `leyyo gen`, which
+ * Copies the `assets` folder of the Leyyo bundle into `folder`: the records of `leyyo extract`, which
  * the core reads beside its entry and without which it does not start in production
  * (`leyyo.core.di.records.missing`, since @leyyo/core 2.0.29x). NestJS has no such folder.
  */
@@ -463,7 +466,10 @@ describe('first minute: the waking request', () => {
         try {
           await wake(started, '/ping');
           await sleep(300);
-          counts[row.name] = logLines(row, started.output()).length;
+          // Without the line of each `/ping` asked before the server was warm.
+          counts[row.name] = logLines(row, started.output()).filter(
+            (line) => !line.includes('"status":503'),
+          ).length;
         } finally {
           stop(started);
         }

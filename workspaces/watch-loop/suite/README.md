@@ -40,7 +40,7 @@
 <!-- banner:end -->
 <!-- prettier-ignore-end -->
 
-# @leyyo/nest-vs-leyyo-watch-loop
+# @leyyo/vs-nest-watch-loop
 
 🟩 leyyo
 🟩 velo
@@ -53,7 +53,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-watch-loop
+# @leyyo/vs-nest-watch-loop
 
 Save to running, NestJS next to Leyyo: the watch command of each scaffold started in a temporary folder, a handler body, a DTO field, a new route, a new file and a type error saved, and what each loop serves, refuses and lets through.
 
@@ -64,7 +64,7 @@ of a terminal and in its own process group, and deletes the folder when it ends.
 time; the times are those of `../commands/measure.cjs`.
 
 ```sh
-NVL_WATCH_LOOP=1 npm test -w @leyyo/nest-vs-leyyo-watch-loop
+NVL_WATCH_LOOP=1 npm test -w @leyyo/vs-nest-watch-loop
 ```
 
 It needs the npm registry and the registry of the `@leyyo` scope (`npm config get

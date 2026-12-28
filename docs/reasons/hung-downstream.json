@@ -1,0 +1,150 @@
+{
+  "hung-downstream-code": {
+    "kind": "chosen",
+    "why": "Counted on the same routes, the Leyyo application is longer by its config class of typed keys (13 lines against 6), its DTOs, and the setup services that attach the HTTP server and the client (18 lines), each a file of its own. NestJS has Express and `HttpService` built in and reads its options with `Number(...)`; its client is the longer file (57 lines against 42) because the retry is 20 lines of rxjs by hand.",
+    "buys": "A wrong value of a config key stops the start with the key's name; the same application runs on another HTTP server or client by changing one attached provider.",
+    "protects": "The config keys are typed and checked at the start (`WAREHOUSE_TIMEOUT_MS=2s` stops it, where `Number('2s')` gives `NaN` and the NestJS application starts with it), and the client refuses a call with no time limit and a retry of a `POST`; without them a wrong timeout or a forgotten one shows as requests held at the warehouse.",
+    "decision": "workspaces/hung-downstream/README.md, Left as it is, on purpose",
+    "sameWork": "153 in 12 files vs 126 in 9, on the work of the documented row (no breaker)",
+    "sameWorkAhead": "nest",
+    "verdict": "none",
+    "verdictWhy": "The routes are the same, the work is not: the extra lines are the typed config and the attached providers, and the NestJS row has no check of its keys.",
+    "source": "workspaces/hung-downstream/README.md, Code; Left as it is, on purpose; nvl-1058"
+  },
+  "hung-downstream-code-official": {
+    "kind": "chosen",
+    "why": "With the breaker on both sides the gap is the same files as without it: Leyyo's typed config class, DTOs and setup services. The protections themselves are one option each on both (`timeoutMs`, `retry`, `circuit` against a preset of `@nestjs/resilience`, 35 lines of `app.module.ts`), and the client is 42 lines against 48.",
+    "buys": "A wrong value of a config key stops the start with the key's name; the same application runs on another HTTP server or client by changing one attached provider.",
+    "protects": "The config keys are typed and checked at the start (`WAREHOUSE_TIMEOUT_MS=2s` stops it, where `Number('2s')` gives `NaN` and the NestJS application starts with it), and the client refuses a call with no time limit and a retry of a `POST`; without them a wrong timeout or a forgotten one shows as requests held at the warehouse.",
+    "decision": "workspaces/hung-downstream/README.md, Left as it is, on purpose",
+    "sameWork": "175 in 12 files vs 154 in 9, both with the breaker",
+    "sameWorkAhead": "nest",
+    "verdict": "none",
+    "verdictWhy": "The protections cost the same on both; the extra lines are the typed config and the attached providers, which the NestJS row does not have.",
+    "source": "workspaces/hung-downstream/README.md, Code; Where NestJS is ahead or equal"
+  },
+  "hung-downstream-refused-log": {
+    "kind": "chosen",
+    "why": "Leyyo writes one `warn` line, the error's name and reason without a stack, for every call an open circuit refuses, beside the one `circuit opened` line. `@nestjs/resilience` and opossum with the mapping write nothing for a refused call, and nothing when the breaker opens or closes either.",
+    "buys": "A refused call leaves a trace with the circuit's name and the time to try again.",
+    "protects": "Each refusal is recorded; without the line a caller's 503 cannot be matched to the open circuit in the log. The cost is one line per caller while the circuit is open, for a state the `circuit opened` warning already told once.",
+    "decision": "workspaces/hung-downstream/README.md, Left as it is, on purpose (A call refused by an open circuit writes one `warn` line)",
+    "verdict": "none",
+    "verdictWhy": "Silence is cheaper and a line is traceable: a log that says nothing about an open breaker (the NestJS rows log no state change either) is not ahead of one that says it per call.",
+    "source": "workspaces/hung-downstream/README.md, Circuit breaker; Findings on the Leyyo side, 3; nvl-t908, nvl-t918, nvl-t1092"
+  },
+  "hung-downstream-timeout-log-bytes": {
+    "kind": "design",
+    "why": "Leyyo logs a timed-out call as one line with its error class, message and stack. NestJS's exception handler prints the whole `AxiosError`, with its config, request and sockets: about 540 lines for one call. (With `@nestjs/resilience` the 504 is an `HttpException` and nothing is logged at all.)",
+    "verdict": "leyyo",
+    "source": "workspaces/hung-downstream/README.md, Time limit; Memory and log of the shop; Measured again alone; nvl-t904, nvl-t913, nvl-t1089"
+  },
+  "hung-downstream-retry-after": {
+    "kind": "behind",
+    "why": "`@nestjs/resilience` sends `Retry-After` with the 503 of an open breaker. Leyyo's error holds the time (`retryAfterMs`) but the answer has no header and the body is masked, so a caller cannot tell an open circuit from another 503, nor when to come back.",
+    "verdict": "nest",
+    "source": "workspaces/hung-downstream/README.md, Circuit breaker; Findings on the Leyyo side, 2; nvl-t908, nvl-t1092"
+  },
+  "hung-downstream-forgotten-limit": {
+    "kind": "design",
+    "why": "Leyyo's client refuses a call that has no time limit from the request, the client, the provider or the environment, with a developer error that says where to give it. axios and a preset of `@nestjs/resilience` have no default: every call waits as long as the downstream, each holding a request there, with no log line. Leyyo finds it at the client's first call, not at the start.",
+    "verdict": "leyyo",
+    "source": "workspaces/hung-downstream/README.md, Time limit; What is checked for the developer; Findings on the Leyyo side, 4; nvl-t903, nvl-t912, nvl-t1090"
+  },
+  "hung-downstream-timeout-log": {
+    "kind": "design",
+    "why": "Leyyo logs the call that ran out of time and the breaker's `circuit opened` and `circuit closed`. With `@nestjs/resilience` the 504 and the 503 are `HttpException`s, which NestJS does not log, and the package logs no state change; a listener on `ResilienceEvents` would.",
+    "verdict": "leyyo",
+    "source": "workspaces/hung-downstream/README.md, Where NestJS is ahead or equal; nvl-t904, nvl-t908, nvl-t909, nvl-t1089, nvl-t1092"
+  },
+  "hung-downstream-time-limit-load": {
+    "kind": "same",
+    "dominatedBy": "node",
+    "why": "The wait is the time limit and the retry delays, kept by Node.js's timers on one machine over loopback; both sides send and cancel the same requests. The row tells nothing about the frameworks. The status differs (504 on Leyyo, 500 on the documented NestJS row), which the row does not score.",
+    "verdict": "equal",
+    "source": "workspaces/hung-downstream/README.md, What the callers of the shop get; What the numbers do not say"
+  },
+  "hung-downstream-memory": {
+    "kind": "default",
+    "why": "The memory rows ran Leyyo on its default client, `@leyyo/http-fetch`: Node.js's `fetch` (undici), whose HTTP parser (WebAssembly) V8 compiles and keeps once calls go out, about 27 MiB. NestJS's `HttpService` is axios on `node:http` and never loads it. The same Leyyo application on `@leyyo/http-axios`, one attached provider, is 185.6 MiB against NestJS's 180.",
+    "sameWork": "185.6 vs 180 MiB at the highest, on `@leyyo/http-axios`",
+    "sameWorkAhead": "equal",
+    "verdict": "nest",
+    "verdictWhy": "On its default client Leyyo holds 31 MiB more, and a default is what most applications run, so the row is NestJS's. On the same HTTP client the two are 6 MiB apart (3 %): the difference is Node.js's `fetch`, changed by one attached provider.",
+    "pending": "`@leyyo/http-node`, a client on `node:http` without a library, exists since 2026-12-28 and is not measured; the row was measured on `@leyyo/http-fetch`.",
+    "source": "workspaces/hung-downstream/README.md, Again on `@leyyo/core` 2.0.233; Leyyo on axios; Measured again alone (2026-12-27)"
+  },
+  "hung-downstream-memory-before": {
+    "kind": "default",
+    "why": "Before the load the difference is the 30 warm-up calls: on `fetch` (undici) they leave about 27 to 33 MiB of compiled parser code in the process, on axios about 2 MiB. A Leyyo process that sent nothing is smaller than the NestJS one (103.6 against 126.8 MiB on 2026-12-14).",
+    "sameWork": "120.6 vs 127.2 MiB on `@leyyo/http-axios`",
+    "sameWorkAhead": "equal",
+    "verdict": "nest",
+    "verdictWhy": "On its default client Leyyo holds 20 MiB more after the warm-up calls, so the row is NestJS's. On the same HTTP client Leyyo is 6.6 MiB lower: the difference is Node.js's `fetch`, not the framework.",
+    "pending": "`@leyyo/http-node`, a client on `node:http` without a library, is not measured yet.",
+    "source": "workspaces/hung-downstream/README.md, Again on `@leyyo/core` 2.0.233; Leyyo on axios; Measured again alone (2026-12-27)"
+  },
+  "hung-downstream-memory-breaker": {
+    "kind": "design",
+    "why": "Leyyo's breaker counts tries and opened 2.2 s after the load began, so the shop held 42 requests; opossum counts whole calls over a rolling window and opened after 11.4 s, with 122 held. The smaller pile outweighs the 27 MiB of `fetch` on the Leyyo side; on `@leyyo/http-axios` Leyyo is at 148.9 MiB. The breaker of `@nestjs/resilience` counts tries like Leyyo's and was not measured under load.",
+    "verdict": "leyyo",
+    "pending": "`@leyyo/http-node` is not measured yet; the official NestJS row has no memory figure.",
+    "source": "workspaces/hung-downstream/README.md, What piles up; Failing fast and coming back; Measured again alone (2026-12-27)"
+  },
+  "hung-downstream-time-limit": {
+    "kind": "same",
+    "why": "Both cancel the request at the time limit, and nothing stays open at the warehouse: `timeoutMs` of Leyyo's client, `{ timeout }` of axios.",
+    "verdict": "equal",
+    "source": "workspaces/hung-downstream/README.md, Time limit; nvl-t904, nvl-t913"
+  },
+  "hung-downstream-retry": {
+    "kind": "same",
+    "why": "Both send three tries, each canceled at its own time limit. Leyyo's is one option of the client; the row's NestJS side is 20 lines of rxjs by hand with the jitter and the choice of errors (one line with `@nestjs/resilience`).",
+    "verdict": "equal",
+    "source": "workspaces/hung-downstream/README.md, Retries; Code; nvl-t905, nvl-t914"
+  },
+  "hung-downstream-post-retry": {
+    "kind": "same",
+    "why": "Leyyo's client retries only methods that are safe to repeat, and axios-retry's default condition does the same, so the `POST` goes once on both.",
+    "verdict": "equal",
+    "source": "workspaces/hung-downstream/README.md, Retries; nvl-t906, nvl-t916"
+  },
+  "hung-downstream-post-retry-start": {
+    "kind": "behind",
+    "why": "Both keep the `POST` from being sent twice. `@Retry()` of `@nestjs/resilience` on a `POST` handler is made inactive at the start, with one `WARN` that names the handler and the fix, and the call goes once. Leyyo refuses a retry asked for a `POST` when the call is made: nothing is sent and the caller gets a 500 with a developer error.",
+    "protects": "A retry of a `POST` is refused before anything is sent, so no reservation is made twice; it is found at the first call of that request, not at the start.",
+    "verdict": "nest",
+    "source": "workspaces/hung-downstream/README.md, Retries; Where NestJS is ahead or equal; nvl-t906, nvl-t1091"
+  },
+  "hung-downstream-policy-post": {
+    "kind": "same",
+    "why": "A generic retry around a piece of work does not know it is a `POST`: `retryTool.run` of `@leyyo/util-retry` and a policy of `@nestjs/resilience` run in a service both send it three times. The check sits where the method is known, on both sides.",
+    "verdict": "equal",
+    "source": "workspaces/hung-downstream/README.md, Where NestJS is ahead or equal; nvl-t1091, nvl-t1131"
+  },
+  "hung-downstream-breaker": {
+    "kind": "same",
+    "why": "An open breaker sends nothing and closes again once the warehouse answers, on both. What opens it differs: Leyyo counts tries (four requests), opossum whole calls (twelve requests); the breaker of `@nestjs/resilience` counts tries like Leyyo's.",
+    "verdict": "equal",
+    "source": "workspaces/hung-downstream/README.md, Circuit breaker; nvl-t908, nvl-t909, nvl-t918, nvl-t1092"
+  },
+  "hung-downstream-survive": {
+    "kind": "same",
+    "why": "Every protected row cancels its requests, so nothing is held after a burst; both processes answer afterwards with their memory under three times the start.",
+    "verdict": "equal",
+    "source": "workspaces/hung-downstream/README.md, Requests piling up; nvl-t911, nvl-t915, nvl-t918"
+  },
+  "hung-downstream-retry-load": {
+    "kind": "same",
+    "dominatedBy": "node",
+    "why": "The wait is the time limit and the retry delays, kept by Node.js's timers on one machine over loopback; both sides send and cancel the same requests. The row tells nothing about the frameworks. The 7 ms at the median are 0.1 % of the wait; both use full jitter, Leyyo by default and rxjs by a line the developer writes.",
+    "verdict": "equal",
+    "source": "workspaces/hung-downstream/README.md, What the callers of the shop get; The waits between the tries"
+  },
+  "hung-downstream-recovery": {
+    "kind": "same",
+    "why": "Without a breaker nothing remembers the failure: the first call after the warehouse answers again is sent and answered, 1 to 4 ms on every row.",
+    "verdict": "equal",
+    "source": "workspaces/hung-downstream/README.md, Failing fast and coming back"
+  }
+}

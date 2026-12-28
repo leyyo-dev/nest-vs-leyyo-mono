@@ -16,7 +16,7 @@ no package of its own: what grows from 50 to 200 routes is the application's own
 framework does with it. Throughput is common-78, the first minute of a serverless function nvl-75.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-cold-start              # nvl-t839 to nvl-t854, no time measured
+npm test -w @leyyo/vs-nest-cold-start              # nvl-t839 to nvl-t854, no time measured
 node workspaces/cold-start/commands/measure.cjs          # the measurement, about 2 minutes
 node workspaces/cold-start/commands/measure.cjs --quick  # 2 + 1 processes per row, about 20 seconds
 ```

@@ -3,7 +3,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import { WebSocket } from 'ws';
-import { until, type Framework, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until, type Framework, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 type Json = Record<string, unknown>;

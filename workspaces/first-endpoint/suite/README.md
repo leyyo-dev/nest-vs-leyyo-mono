@@ -51,7 +51,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-first-endpoint
+# @leyyo/vs-nest-first-endpoint
 
 Zero to the first endpoint, NestJS next to Leyyo: nest new and npm create @leyyo run in a temporary folder, the steps typed, the files and packages they bring, and what it takes until GET /bikes of each generator answers 200.
 
@@ -62,7 +62,7 @@ ends. With `NVL_FIRST_ENDPOINT_DIR` the record of the run, `results.json`, stays
 folder there.
 
 ```sh
-NVL_FIRST_ENDPOINT=1 npm test -w @leyyo/nest-vs-leyyo-first-endpoint
+NVL_FIRST_ENDPOINT=1 npm test -w @leyyo/vs-nest-first-endpoint
 ```
 
 It needs the npm registry and the registry of the `@leyyo` scope (`npm config get

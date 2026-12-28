@@ -1,0 +1,85 @@
+{
+  "sdk-code": {
+    "kind": "more-work",
+    "why": "Leyyo's package holds a contract class, four DTO classes and two error classes, and the caller writes the remote, its config and the provider setup. The NestJS library holds one DTO, answer types, two exceptions and a client with its module (38 lines); the caller only registers it. 16 of Leyyo's lines are interfaces written beside the DTO classes for a lint rule of this repository (`strictTypeChecked`); an application made by `leyyo new` does not need them. nestia writes least because it generates the client (120 lines and 13).",
+    "buys": "DTO classes for the answers and error classes that travel: the caller checks what the other service answered, and gets its errors as their classes.",
+    "protects": "The answer of `inventory` is checked against its DTO inside `orders`; without that check a renamed field is a 200 without the value and no line in the log (the NestJS row, nvl-t376). The errors of the package arrive as classes with params; without them the caller reads a status and a body by hand.",
+    "sameWork": "in the form the READMEs show, without the interfaces for the lint: 155 vs 147 lines",
+    "sameWorkAhead": "equal",
+    "verdict": "equal",
+    "verdictWhy": "On the same form the two differ by 8 lines of about 150, and Leyyo's package carries a run-time check of the answer and error classes that the NestJS library does not; the generated nestia row is shorter than both.",
+    "source": "workspaces/sdk/README.md, The code, per package; workspaces/sdk/README.md, Left as it is, on purpose; nvl-t363"
+  },
+  "sdk-renamed-field-caller": {
+    "kind": "chosen",
+    "why": "The NestJS side of this row is nestia, a community package: `orders`' own `TypedRoute` refuses the answer and its 500 names the field to the caller. Leyyo answers a 502 `Internal error` and writes the field to the log; in `development` the answer's `chain` names it. The documented NestJS row is a silent 200 (see sdk-renamed-field-silent).",
+    "buys": "The inside of a service (field names, paths of a broken contract) does not go to callers outside it; the developer still reads it in the log, and in the answer in development.",
+    "protects": "Details of an internal failure are kept from the caller (CWE-209). The price: the caller of a production service gets no hint and somebody has to read the log.",
+    "decision": "workspaces/sdk/README.md, Left as it is, on purpose",
+    "verdict": "none",
+    "verdictWhy": "A safe default against a telling one: nestia helps the caller debug and shows internals to everyone; Leyyo hides them by a written decision and shows them in development.",
+    "source": "workspaces/sdk/README.md, Part B; Where NestJS is ahead or equal; nvl-t376, nvl-t1135"
+  },
+  "sdk-error-class": {
+    "kind": "design",
+    "why": "Leyyo sends an error with its name and params and the client builds the class of the package again, so `instanceof OutOfStockError` holds and `e.sku` is typed. On NestJS an exception class is not sent, only its status and body: the `catch` holds an `AxiosError` (or nestia's `HttpError`) and reads the status and the body by hand.",
+    "verdict": "leyyo",
+    "source": "workspaces/sdk/README.md, A failure of inventory in the catch of orders; nvl-t364, nvl-t365"
+  },
+  "sdk-unknown-error-class": {
+    "kind": "design",
+    "why": "An error whose class the installed package lacks is built as the class of its status (`GoneError`) with the name, message and params it was sent with, and passes on to the next caller unchanged. On NestJS it is an `AxiosError` of a 410, which an uncaught path answers as a 500.",
+    "verdict": "leyyo",
+    "source": "workspaces/sdk/README.md, A new error; nvl-t378, nvl-t379"
+  },
+  "sdk-timeout-unreachable": {
+    "kind": "design",
+    "why": "Leyyo's HTTP client throws classes of its own for a call that timed out and a server it could not reach, and the server answers them as 504 and 502. An `AxiosError` is no `HttpException`, so NestJS's default filter answers both as a 500, the same as a bug.",
+    "verdict": "leyyo",
+    "source": "workspaces/sdk/README.md, nvl-t369, nvl-t370"
+  },
+  "sdk-context-propagation": {
+    "kind": "design",
+    "why": "Leyyo keeps a context for every call and its HTTP client sends the correlation id, the language (in `baggage`), the seconds left and a `via` hop with each outgoing call. NestJS has no context of a call: a middleware, a store for the request and an interceptor of `HttpService` are written by the team. The receiving Leyyo service reads the language and the hops only from callers it trusts (`SERVER_IS_BAGGAGE_TRUSTED`), so as started the language does not take effect.",
+    "verdict": "leyyo",
+    "source": "workspaces/sdk/README.md, What travels with the call, without code; Where Leyyo is weaker than expected; nvl-t371, nvl-t372"
+  },
+  "sdk-renamed-field-silent": {
+    "kind": "design",
+    "why": "Leyyo's client checks the answer against the DTO of the installed package: a missing required field fails the call (502) and the log names the field. The NestJS client types the answer at compile time only, so the old `orders` passes on a 200 without the number and logs nothing.",
+    "verdict": "leyyo",
+    "source": "workspaces/sdk/README.md, Part B; nvl-t376"
+  },
+  "sdk-renamed-field-new-package": {
+    "kind": "same",
+    "why": "On every row the answer type comes from the package, so TypeScript stops the unchanged caller with TS2339. The check is the compiler's.",
+    "verdict": "equal",
+    "source": "workspaces/sdk/README.md, nvl-t375"
+  },
+  "sdk-added-field": {
+    "kind": "more-work",
+    "why": "All answer as before. Leyyo's client also drops the field its DTO does not declare and says so once in the log (`undeclared input fields were dropped`, `keys: [\"warehouse\"]`); NestJS passes whatever came and logs nothing.",
+    "buys": "A team learns from its log that the other service changed its answer.",
+    "protects": "Only declared fields of another service's answer enter the caller; an unexpected field cannot ride along into the caller's own answer or store.",
+    "verdict": "equal",
+    "source": "workspaces/sdk/README.md, Part B; nvl-t373, nvl-t374"
+  },
+  "sdk-new-error-compile": {
+    "kind": "same",
+    "why": "TypeScript has no checked exceptions, so no row can tell the caller at compile time that a route throws a new error.",
+    "verdict": "equal",
+    "source": "workspaces/sdk/README.md, nvl-t377"
+  },
+  "sdk-5xx-cause": {
+    "kind": "same",
+    "why": "Both hide the cause of an unknown failure from the wire by default and write it to the log of the service that failed.",
+    "verdict": "equal",
+    "source": "workspaces/sdk/README.md, A 5xx; nvl-t368"
+  },
+  "sdk-start-check": {
+    "kind": "same",
+    "why": "Neither side compares the installed package with the running service at start; each `orders` starts without `inventory` and beside every version of it.",
+    "verdict": "equal",
+    "source": "workspaces/sdk/README.md, nvl-t370"
+  }
+}

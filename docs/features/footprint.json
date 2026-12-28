@@ -1,0 +1,44 @@
+[
+  {
+    "feature": "A generator that makes a runnable application",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo new`, `npm create @leyyo`",
+    "nest": "exists",
+    "nestNote": "`nest new`",
+    "source": "workspaces/footprint/README.md, Method"
+  },
+  {
+    "feature": "Lint, tests and a dev loop in the generated application",
+    "leyyo": "exists",
+    "leyyoNote": "ESLint, Vitest, tsx",
+    "nest": "exists",
+    "nestNote": "oxlint, Vitest",
+    "source": "workspaces/footprint/README.md, Size"
+  },
+  {
+    "feature": "A production install without the dev and test tooling (`npm ci --omit=dev`)",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/footprint/README.md, Method step 3"
+  },
+  {
+    "feature": "The framework's core loads as a few bundled files",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "a file per source file (209 `.js` files in `@nestjs/core`)",
+    "source": "common-mono/docs/use-cases.md, A core that loads as a few files; node_modules/@nestjs/core"
+  },
+  {
+    "feature": "Source maps of the framework shipped, so the place of an error is a line of the source",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/footprint/README.md, Results (2026-12-27); node_modules/@nestjs/core and common hold no `.map` file"
+  },
+  {
+    "feature": "The generated application wired to a hosted telemetry service",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`@nestjs/observe` in `AppModule`, with placeholder keys",
+    "source": "workspaces/first-endpoint/README.md, Wired to a hosted service"
+  }
+]

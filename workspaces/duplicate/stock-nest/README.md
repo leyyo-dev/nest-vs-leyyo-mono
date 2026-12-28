@@ -58,7 +58,7 @@
 🟥 x-nj-component
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-duplicate-stock-nest
+# @leyyo/vs-nest-duplicate-stock-nest
 
 Two framework copies: the stock package of another team on `@nestjs/common`: `StockModule` and
 `StockService`, which throws `NotFoundException` for a model the shop has not. Built by the

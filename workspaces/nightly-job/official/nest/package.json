@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-nightly-job-official-nest",
-  "version": "1.0.1",
+  "name": "@leyyo/vs-nest-nightly-job-official-nest",
+  "version": "1.0.2",
   "private": true,
   "description": "nightly-job: the NestJS application on @nestjs/locks, the official package (one run across pods)",
   "keywords": [
@@ -14,13 +14,13 @@
     "x-nest-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/nightly-job/official/nest"
   },
   "license": "ISC",
@@ -38,7 +38,7 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@nestjs/common": "^12.7.6",
     "@nestjs/core": "^12.7.6",
     "@nestjs/locks": "^1.0.1",

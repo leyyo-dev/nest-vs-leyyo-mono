@@ -1,0 +1,1679 @@
+{
+  "area": "Rules and validation",
+  "summary": "The field rules of Leyyo: about 150 validators and 40 pipes, each one definition that checks, documents and gives samples; the same rules as TypeScript types and tags without runtime code; bridges for zod and any Standard Schema; chained asserts in code; HTML and operator sanitizing; and the rules of one country as its own package.",
+  "features": [
+    {
+      "group": "How a rule behaves",
+      "feature": "A broken rule is an error object that names its rule by a stable full name, and that name is also the key of its text in every language",
+      "leyyo": "exists",
+      "leyyoNote": "`RuleViolationError` inside `ValidationError` (422); the rule is its FQN, `leyyo.rule.MinLength`",
+      "nest": "partial",
+      "nestNote": "`ValidationError.constraints` is keyed by the constraint's name with an English message; translating needs nestjs-i18n and a mapping by hand (class-validator 0.15.1, ValidationError.d.ts)",
+      "source": "rule-mono/docs/use-cases.md, Violations that are errors with a name"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "The value that failed a rule never goes into the error, so a refused password reaches no log and no answer",
+      "leyyo": "exists",
+      "leyyoNote": "no rule package puts the value in the params (rule-t201, rule-t52)",
+      "nest": "partial",
+      "nestNote": "`ValidationError` carries `value` and `target` unless `validationError: { target: false, value: false }` is set; the default answer of `ValidationPipe` sends only messages, and it removes the value of errors that have children (@nestjs/common 12.7.6, validation.pipe.d.ts)",
+      "source": "rule-mono/docs/use-cases.md, Violations that are errors with a name"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "Every problem has the path of the value it is about, down to the item of a list",
+      "leyyo": "exists",
+      "leyyoNote": "`$.user.tags[2]`, written the same by DTO rules, zod, Standard Schema and asserts",
+      "nest": "exists",
+      "nestNote": "`property` and `children` of `ValidationError`; `ValidationPipe` prefixes messages with the parent path, or keys them by path with `errorFormat: 'grouped'`",
+      "source": "rule-mono/workspaces/zod/README.md, Errors"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "A problem carries what the rule wanted as named values (the minimum, the allowed list), so a front end can fill its own text",
+      "leyyo": "exists",
+      "leyyoNote": "the rule's options are the params of the `RuleViolationError`",
+      "nest": "partial",
+      "nestNote": "the values are inside the English message; `contexts` holds what a developer puts in `context` per use; no structured params (class-validator 0.15.1, ValidationError.d.ts, ValidationOptions.d.ts)",
+      "source": "rule-mono/docs/use-cases.md, Violations that are errors with a name"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "The text of every rule ships with its package as a language file; an application adds its languages in its own files",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/i18n/en.json`, under `leyyo.rule.error`, `leyyo.rule.zod.error`, `leyyo.rule.tr.error`",
+      "nest": "partial",
+      "nestNote": "English default messages are built in; another text is `message` per use or a mapping through nestjs-i18n",
+      "source": "rule-mono/workspaces/validator/README.md, Texts"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "A wrong option of a rule (a negative length, a division by zero, an unknown locale) stops the service at import, never on a user's call",
+      "leyyo": "exists",
+      "leyyoNote": "developer error `leyyo.rule.invalid-option`, thrown when the decorator is made (rule-t57, rule-t173)",
+      "nest": "absent",
+      "nestNote": "class-validator takes any option; a negative length never fails",
+      "source": "rule-mono/docs/use-cases.md, Wrong options fail where the rule is used"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "The error of a wrong option says the rule, the option, what was expected, a hint and a fix",
+      "leyyo": "exists",
+      "leyyoNote": "`rule`, `option`, `expected`, `hint`, `fix` of the developer error",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "A missing or null value is decided once, by the field's type; validators skip an absent value and only the not-empty rule checks it",
+      "leyyo": "exists",
+      "leyyoNote": "`'text | undefined'` in the type; `NotEmpty` is the only validator that sees `undefined` and `null`",
+      "nest": "partial",
+      "nestNote": "`@IsOptional()` per field, which also lets `null` through to an optional text (measured: validation, A8), or `skipMissingProperties`, `skipNullProperties`, `skipUndefinedProperties` for the whole pipe",
+      "source": "rule-mono/workspaces/validator/README.md; vs-nest-mono/workspaces/validation/README.md"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "A rule put on a value of the wrong kind fails instead of passing silently (a text length on a number)",
+      "leyyo": "exists",
+      "leyyoNote": "every validator of `@leyyo/rule-validator`",
+      "nest": "exists",
+      "nestNote": "`minLength` answers false for a value that is no string (class-validator 0.15.1, cjs/decorator/string/MinLength.js)",
+      "source": "rule-mono/workspaces/validator/README.md"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "Equality rules compare deeply: dates by their time, arrays, sets, maps and plain objects item by item, and 5 equals 5n",
+      "leyyo": "exists",
+      "leyyoNote": "`Equals`, `IsIn`, `ContainsAny`, `NotDuplicated`, ...; `isEqual` of `@leyyo/rule`",
+      "nest": "partial",
+      "nestNote": "`Equals` is `value === comparison`, so two equal dates or objects differ (class-validator 0.15.1, cjs/decorator/common/Equals.js)",
+      "source": "rule-mono/workspaces/validator/README.md"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "Any rule can be put on each item of a list or set, on each value of a map or record, and on each key",
+      "leyyo": "exists",
+      "leyyoNote": "`@MinLength.items(3)`, `@Min.values(1)`, `@StartsWith.keys('x-')`, on arrays, `List`, `Set`, `Map`, `Record`",
+      "nest": "partial",
+      "nestNote": "`each: true` checks the items of an array or set and the values of a map; keys cannot be checked",
+      "source": "rule-mono/docs/use-cases.md, Rules on the items, keys and values of a collection"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "The same rule may sit on a list and on its items with other options, and each is told apart",
+      "leyyo": "exists",
+      "leyyoNote": "`@MinLength(2)` with `@MinLength.items(3)` on one field",
+      "nest": "partial",
+      "nestNote": "a rule on the list and one on its items are not told apart in the decorator list (the use case's text)",
+      "source": "rule-mono/docs/use-cases.md, Rules on the items, keys and values of a collection"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "A rule may say in which of these places it can be used; another use fails as the class is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`scopes` of the definition (`@leyyo/core`)",
+      "nest": "absent",
+      "source": "common-mono/workspaces/core/src/pipeline/rules.ts, ValidatorSpec"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "One definition of a rule gives its check and its JSON Schema keywords, so the API document cannot say other than the server checks",
+      "leyyo": "exists",
+      "leyyoNote": "`properties` of the definition, read by `@leyyo/doc`",
+      "nest": "partial",
+      "nestNote": "the `@nestjs/swagger` plugin reads the types and some class-validator decorators; most rules reach the document through a hand-written `@ApiProperty`",
+      "source": "rule-mono/docs/use-cases.md, One rule that checks, documents and gives samples"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "The JSON Schema keyword follows the type of the field: a not-empty rule is a minimum length on a text and a minimum of items on a list",
+      "leyyo": "exists",
+      "leyyoNote": "`byKind` of `@leyyo/rule`",
+      "nest": "absent",
+      "source": "rule-mono/docs/use-cases.md, One rule that checks, documents and gives samples"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "A rule gives sample values that pass it for the examples of the API document, fitting its options, and a test checks each sample",
+      "leyyo": "exists",
+      "leyyoNote": "`sample` property; test IBANs, test card numbers, reserved values only",
+      "nest": "absent",
+      "nestNote": "examples are written by hand; nothing checks that they pass",
+      "source": "rule-mono/docs/use-cases.md, One rule that checks, documents and gives samples"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "A rule JSON Schema cannot express gives no keyword rather than a wrong one",
+      "leyyo": "exists",
+      "leyyoNote": "words, lines, relative dates, classes, patterns with flags",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/validator/README.md"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "Rules ask one copy of zod for the checks zod has and keep their own message and params",
+      "leyyo": "exists",
+      "leyyoNote": "limits, lengths, patterns, sizes, Base64, hashes, MAC addresses through `@leyyo/rule-zod`",
+      "nest": "absent",
+      "nestNote": "class-validator uses its own validator library",
+      "source": "rule-mono/workspaces/validator/README.md, intro"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "A second copy of a rule package in one process fails at import, so two registries of rules never live side by side",
+      "leyyo": "exists",
+      "leyyoNote": "`packageGuard` in every workspace; `overrides` forces one version",
+      "nest": "absent",
+      "nestNote": "nothing checks for two copies (nvl-1070 note, item 2)",
+      "source": "rule-mono/workspaces/base/README.md, One copy"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "The validator library is installed once and re-exported; applications never install it",
+      "leyyo": "exists",
+      "leyyoNote": "`import { validator } from '@leyyo/rule-format'`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/format/README.md"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "A project writes its own validator or pipe and it behaves like the built-in ones",
+      "leyyo": "exists",
+      "leyyoNote": "`defineValidator`, `definePipe` of `@leyyo/core`, with the helpers of `@leyyo/rule`",
+      "nest": "exists",
+      "nestNote": "`registerDecorator`, `@ValidatorConstraint` with `@Validate`, `ValidateBy` (class-validator 0.15.1); a custom `PipeTransform`",
+      "source": "rule-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "Ready checks for the options of an own rule: counts, ranges, finite numbers, integers, divisors, dates, lists, texts, patterns, flags, one-of",
+      "leyyo": "exists",
+      "leyyoNote": "`failOption`, `checkCount`, `checkCountRange`, `checkFinite`, `checkInteger`, `checkDivisor`, `checkDate`, `checkList`, `checkText`, `checkPattern`, `checkFlag`, `checkOneOf`, `checkByCall`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "Ready helpers for the JSON Schema part and the samples of an own rule",
+      "leyyo": "exists",
+      "leyyoNote": "`byKind`, `always`, `samples`, `isJsonValue`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "The comparison the rules use is exported for own rules",
+      "leyyo": "exists",
+      "leyyoNote": "`isEqual`, `firstOfEqual`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "How a rule behaves",
+      "feature": "A rule option can be read from config at each call instead of being fixed when the class loads",
+      "leyyo": "exists",
+      "leyyoNote": "`dynamic(() => value)` of `@leyyo/core`; the option check runs on the value read",
+      "nest": "partial",
+      "nestNote": "decorator options are fixed at load; a custom validator class that injects the config",
+      "source": "common-mono/docs/use-cases.md, Rule options read from config"
+    },
+    {
+      "group": "Validators: values and numbers",
+      "feature": "Empty and not-empty rules for texts, lists, sets, maps and plain objects",
+      "leyyo": "exists",
+      "leyyoNote": "`NotEmpty`, `IsEmpty`; a text of only white space is empty",
+      "nest": "exists",
+      "nestNote": "`IsNotEmpty`, `IsEmpty`, `IsDefined`, `ArrayNotEmpty`, `IsNotEmptyObject`",
+      "source": "rule-mono/workspaces/validator/README.md, general"
+    },
+    {
+      "group": "Validators: values and numbers",
+      "feature": "Number rules: limits, sign, divisibility, even and odd",
+      "leyyo": "exists",
+      "leyyoNote": "`Min`, `Max`, `IsPositive`, `IsNegative`, `NotPositive`, `NotNegative`, `IsDivisibleBy`, `NotDivisibleBy`, `IsEven`, `IsOdd`",
+      "nest": "partial",
+      "nestNote": "`Min`, `Max`, `IsPositive`, `IsNegative`, `IsDivisibleBy`; the others are written with these or a custom constraint",
+      "source": "rule-mono/workspaces/validator/README.md, number"
+    },
+    {
+      "group": "Validators: values and numbers",
+      "feature": "Comparison rules with open and closed ends and ranges, for numbers, texts and dates",
+      "leyyo": "exists",
+      "leyyoNote": "`GreaterThan`, `GreaterThanOrEqualTo`, `LessThan`, `LessThanOrEqualTo`, `Between`, `NotBetween`",
+      "nest": "partial",
+      "nestNote": "`Min` and `Max` (closed ends, numbers), `MinDate`, `MaxDate`; no open end and no range in one rule",
+      "source": "rule-mono/workspaces/validator/README.md, compare"
+    },
+    {
+      "group": "Validators: values and numbers",
+      "feature": "Equal to a value, not equal, one of a list, none of a list",
+      "leyyo": "exists",
+      "leyyoNote": "`Equals`, `NotEqual`, `IsIn`, `NotIn`",
+      "nest": "exists",
+      "nestNote": "`Equals`, `NotEquals`, `IsIn`, `IsNotIn`",
+      "source": "rule-mono/workspaces/validator/README.md, compare"
+    },
+    {
+      "group": "Validators: values and numbers",
+      "feature": "Two fields of one object are compared by a rule (a password and its confirmation, an end after a start), also several pairs at once",
+      "leyyo": "exists",
+      "leyyoNote": "`CompareFields({ field, op, other })` on the class or an object field; `op` is `eq`, `not-eq`, `gt`, `gte`, `lt`, `lte`; a field left out passes",
+      "nest": "absent",
+      "nestNote": "no class-level decorators; a custom constraint reads the other field through `ValidationArguments.object`",
+      "source": "rule-mono/workspaces/validator/README.md; rule-mono/docs/use-cases.md, Rules on the whole object"
+    },
+    {
+      "group": "Validators: texts",
+      "feature": "Length rules of a text",
+      "leyyo": "exists",
+      "leyyoNote": "`MinLength`, `MaxLength`, `BetweenLength`",
+      "nest": "exists",
+      "nestNote": "`MinLength`, `MaxLength`, `Length`",
+      "source": "rule-mono/workspaces/validator/README.md, text"
+    },
+    {
+      "group": "Validators: texts",
+      "feature": "Pattern and part rules of a text, each with its opposite",
+      "leyyo": "exists",
+      "leyyoNote": "`Matches`, `NotMatch`, `StartsWith`, `NotStartWith`, `EndsWith`, `NotEndWith`, `Contains`, `NotContain`, `CharAt`, `NotCharAt`",
+      "nest": "partial",
+      "nestNote": "`Matches`, `Contains`, `NotContains`; the others are patterns written by hand",
+      "source": "rule-mono/workspaces/validator/README.md, text"
+    },
+    {
+      "group": "Validators: texts",
+      "feature": "Shape rules of a text: trimmed ends, one line or several, no tabs, no white space, no empty lines, counts of lines and words",
+      "leyyo": "exists",
+      "leyyoNote": "`IsTrimmed` (with `TrimSide`), `SingleLine`, `Multiline`, `NoTabs`, `NoWhitespace`, `NoEmptyLines`, `MinLines`, `MaxLines`, `MinWords`, `MaxWords`",
+      "nest": "absent",
+      "nestNote": "none in the decorator list; a `Matches` pattern or a custom constraint",
+      "source": "rule-mono/workspaces/validator/README.md, text"
+    },
+    {
+      "group": "Validators: texts",
+      "feature": "A pattern that can take exponential time on a short hostile text (ReDoS) is refused when the rule is made",
+      "leyyo": "exists",
+      "leyyoNote": "developer error `leyyo.rule.unsafe-pattern` (`patternSafety` of `@leyyo/core`): nested repeats, a repeat of an empty match, alternatives that start alike, backreferences. The README says the check is a help, not a proof",
+      "nest": "absent",
+      "nestNote": "`Matches` takes any `RegExp` (class-validator 0.15.1, decorator/string/Matches.d.ts)",
+      "source": "rule-mono/workspaces/validator/README.md, after the table"
+    },
+    {
+      "group": "Validators: texts",
+      "feature": "A pattern the check refuses although it was measured runs with the written reason next to it; without a reason it is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`@Matches({ pattern, checked: { reason } })` (rule-t298)",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/validator/src/string.ts"
+    },
+    {
+      "group": "Validators: texts",
+      "feature": "A text that a length rule of the field refuses is never matched against a pattern, in whatever order the rules are written",
+      "leyyo": "exists",
+      "leyyoNote": "`runsPattern` of the definition, with a `@leyyo/core` from 2026-12-25",
+      "nest": "unknown",
+      "source": "rule-mono/workspaces/validator/README.md; common-mono/workspaces/core/src/pipeline/rules.ts"
+    },
+    {
+      "group": "Validators: lists and objects",
+      "feature": "Size rules of a list, set or map",
+      "leyyo": "exists",
+      "leyyoNote": "`MinItems`, `MaxItems`",
+      "nest": "exists",
+      "nestNote": "`ArrayMinSize`, `ArrayMaxSize`",
+      "source": "rule-mono/workspaces/validator/README.md, list"
+    },
+    {
+      "group": "Validators: lists and objects",
+      "feature": "No item twice, compared deeply or by a key of the item",
+      "leyyo": "exists",
+      "leyyoNote": "`NotDuplicated({ by })`",
+      "nest": "exists",
+      "nestNote": "`ArrayUnique(identifier)`",
+      "source": "rule-mono/workspaces/types/src/options.ts, NotDuplicatedOptions"
+    },
+    {
+      "group": "Validators: lists and objects",
+      "feature": "A list holds any or every one of given values, or none of them",
+      "leyyo": "exists",
+      "leyyoNote": "`ContainsAny`, `ContainsEvery`, `NotContainAny`, `NotContainEvery`",
+      "nest": "partial",
+      "nestNote": "`ArrayContains` (every), `ArrayNotContains` (none); no any-of form",
+      "source": "rule-mono/workspaces/validator/README.md, list"
+    },
+    {
+      "group": "Validators: lists and objects",
+      "feature": "A rule of the whole object: at least one of these fields, all of them, never these together",
+      "leyyo": "exists",
+      "leyyoNote": "`RequiresAny`, `RequiresEvery`, `BanKeysAny`, `BanKeysEvery`, on the class or an object field, run after the fields; a normal 422 with a path",
+      "nest": "absent",
+      "nestNote": "no class-level decorators; a custom constraint on one field or a check in the service",
+      "source": "rule-mono/docs/use-cases.md, Rules on the whole object"
+    },
+    {
+      "group": "Validators: lists and objects",
+      "feature": "The rules of the whole object reach the API document as JSON Schema",
+      "leyyo": "exists",
+      "leyyoNote": "`anyOf` of `required`, `not: { required }`",
+      "nest": "absent",
+      "source": "rule-mono/docs/use-cases.md, Rules on the whole object, What it brings"
+    },
+    {
+      "group": "Validators: lists and objects",
+      "feature": "A value is, or is not, an instance of given classes",
+      "leyyo": "exists",
+      "leyyoNote": "`IsInstanceOf`, `NotInstanceOf` (classes only)",
+      "nest": "partial",
+      "nestNote": "`IsInstance`; no opposite",
+      "source": "rule-mono/workspaces/validator/README.md, list"
+    },
+    {
+      "group": "Validators: dates",
+      "feature": "A date not before or not after a fixed date",
+      "leyyo": "exists",
+      "leyyoNote": "`MinDate`, `MaxDate`",
+      "nest": "exists",
+      "nestNote": "`MinDate`, `MaxDate`",
+      "source": "rule-mono/workspaces/validator/README.md, date"
+    },
+    {
+      "group": "Validators: dates",
+      "feature": "A date relative to the time of the call, with a unit and the edge of a period (tomorrow 00:00 or later)",
+      "leyyo": "exists",
+      "leyyoNote": "`After`, `Before` with `{ amount, unit, edge }`, in UTC, on `dateTool` of `@leyyo/util-date`",
+      "nest": "partial",
+      "nestNote": "`MinDate(() => date)` takes a function; the edge of the day and the units are hand-written",
+      "source": "rule-mono/docs/use-cases.md, Dates relative to now and by their parts"
+    },
+    {
+      "group": "Validators: dates",
+      "feature": "A date by one of its parts: weekdays only, a range of hours, a quarter",
+      "leyyo": "exists",
+      "leyyoNote": "`InRange`, `NotInRange` with `{ part, between }`; weeks start on Monday, months and quarters count from 1",
+      "nest": "absent",
+      "nestNote": "a custom constraint",
+      "source": "rule-mono/docs/use-cases.md, Dates relative to now and by their parts, What Leyyo offers"
+    },
+    {
+      "group": "Validators: formats with a canonical form",
+      "feature": "Format rules for IBANs (by country), card numbers, UUIDs (by version), IP addresses (by version), phone numbers, ISO dates, times and date-times",
+      "leyyo": "exists",
+      "leyyoNote": "`IsIban`, `IsCardNumber`, `IsUuid`, `IsIp`, `IsPhoneNumber`, `IsIsoDate`, `IsIsoTime`, `IsIsoDateTime`",
+      "nest": "exists",
+      "nestNote": "`IsIBAN`, `IsCreditCard`, `IsUUID`, `IsIP`, `IsPhoneNumber`, `IsMobilePhone`, `IsISO8601`, `IsDateString`, `IsMilitaryTime`, `IsRFC3339`",
+      "source": "rule-mono/workspaces/validator/README.md, format"
+    },
+    {
+      "group": "Validators: formats with a canonical form",
+      "feature": "An ISO date-time is taken in UTC only unless an offset is allowed by an option",
+      "leyyo": "exists",
+      "leyyoNote": "`IsIsoDateTime({ offset: true })`",
+      "nest": "unknown",
+      "nestNote": "`IsISO8601` takes the validator library's options; no UTC-only switch was looked up",
+      "source": "rule-mono/workspaces/validator/README.md"
+    },
+    {
+      "group": "Validators: formats with a canonical form",
+      "feature": "A format names the pipe that brings a value into its one written form, and the format type runs it before the check",
+      "leyyo": "exists",
+      "leyyoNote": "`canonical`: `IsIban` → `ToIban` (no spaces, upper case), `IsUuid` → `ToUuid` (lower case), `IsPhoneNumber` → `ToPhoneNumber`, `IsIsoDate` → `ToIsoDate`, the core's `Email` → `ToEmail`",
+      "nest": "absent",
+      "nestNote": "a `@Transform` written per field; nothing links it to the validator",
+      "source": "rule-mono/workspaces/validator/README.md, Canonical forms and format values"
+    },
+    {
+      "group": "Validators: formats with a canonical form",
+      "feature": "A date-time without an offset is read as UTC, never in the time zone of the server",
+      "leyyo": "exists",
+      "leyyoNote": "`ToIsoDate` (rule-t219)",
+      "nest": "unknown",
+      "source": "rule-mono/workspaces/validator/README.md, Canonical forms and format values (ToIsoDate)"
+    },
+    {
+      "group": "Validators: formats with a canonical form",
+      "feature": "A format value is made in code the way the API would make it: normalised, checked, typed",
+      "leyyo": "exists",
+      "leyyoNote": "`email`, `iban`, `phoneNumber`, `isoDate`, `uuid`: `iban.parse(text, options)` throws the 422, `iban.is(value)` answers",
+      "nest": "absent",
+      "nestNote": "a helper that strips spaces and calls `isIBAN`; the result is a plain `string`",
+      "source": "rule-mono/docs/use-cases.md, Format values made in code"
+    },
+    {
+      "group": "Validators: formats with a canonical form",
+      "feature": "A constant of a format in a test or in code is checked where it is written; a wrong one is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`iban.of('TR33...')`",
+      "nest": "absent",
+      "source": "rule-mono/docs/use-cases.md, Format values made in code, What Leyyo offers"
+    },
+    {
+      "group": "Validators: formats with a canonical form",
+      "feature": "IBANs, card numbers and phone numbers have a mask of their own for logs",
+      "leyyo": "exists",
+      "leyyoNote": "`mask` of `IsIban`, `IsCardNumber`, `IsPhoneNumber` (`piiMasker`)",
+      "nest": "absent",
+      "nestNote": "nothing masks a DTO's fields in logs; the logger's own `redact` paths",
+      "source": "rule-mono/workspaces/validator/src/format.ts"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Language, locale and subdivision codes",
+      "leyyo": "exists",
+      "leyyoNote": "`IsLocale`, `IsLanguage` (ISO 639-1), `IsSubdivision` (ISO 3166-2)",
+      "nest": "partial",
+      "nestNote": "`IsLocale`, `isISO6391`; no subdivision",
+      "source": "rule-mono/workspaces/format/README.md, codes"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Alphabets and character classes, by locale where it matters",
+      "leyyo": "exists",
+      "leyyoNote": "`IsAlpha`, `IsAlphanumeric`, `IsAscii`, `IsMultibyte`, `IsLowercase`, `IsUppercase`, `IsDigits`, `IsDecimal`, `IsByteLength`",
+      "nest": "exists",
+      "nestNote": "`IsAlpha`, `IsAlphanumeric`, `IsAscii`, `IsMultibyte`, `IsLowercase`, `IsUppercase`, `IsNumberString`, `IsDecimal`, `IsByteLength`",
+      "source": "rule-mono/workspaces/format/README.md, characters"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Encodings",
+      "leyyo": "exists",
+      "leyyoNote": "`IsBase32`, `IsBase58`, `IsBase64`, `IsBase64Url`, `IsHexadecimal`, `IsDataUri`, `IsUtf8` (bytes or a text without a lone surrogate), `IsJsonText`, `IsEmoji`",
+      "nest": "partial",
+      "nestNote": "`IsBase32`, `IsBase58`, `IsBase64`, `IsHexadecimal`, `IsDataURI`, `IsJSON`; no UTF-8 and no emoji rule",
+      "source": "rule-mono/workspaces/format/README.md, encodings"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Identifiers of standards",
+      "leyyo": "exists",
+      "leyyoNote": "`IsHash` (by algorithm), `IsMongoId`, `IsSemVer`, `IsMimeType`, `IsIsrc`, `IsIssn`, `IsImei`, `IsBic`, `IsPassportNumber`, `IsFqdn`, `IsMacAddress`",
+      "nest": "partial",
+      "nestNote": "`IsHash`, `IsMongoId`, `IsSemVer`, `IsMimeType`, `IsISRC`, `IsISSN`, `IsBIC`, `IsPassportNumber`, `IsFQDN`, `IsMacAddress`; no IMEI",
+      "source": "rule-mono/workspaces/format/README.md, identifiers"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Kafka topic and consumer group names follow the platform's naming rule and are checked in a DTO",
+      "leyyo": "exists",
+      "leyyoNote": "`IsKafkaTopic` (`<domain>.<event-name>`, never `.dlq`, at most 249 characters), `IsConsumerGroup` (`<service>.<purpose>`)",
+      "nest": "absent",
+      "nestNote": "custom constraints",
+      "source": "rule-mono/workspaces/format/README.md, names"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Dotted names, translation keys and Redis keys are checked by their form",
+      "leyyo": "exists",
+      "leyyoNote": "`IsDotParts({ min, max })`, `IsI18nKey`, `IsRedisKey`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/format/README.md, names (IsDotParts, IsI18nKey, IsRedisKey)"
+    },
+    {
+      "group": "Format validators",
+      "feature": "A Prometheus metric name is checked by its kind: a counter ends with `_total`, a histogram never with `_bucket`",
+      "leyyo": "exists",
+      "leyyoNote": "`IsMetricName({ kind })`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/format/README.md, names (IsMetricName)"
+    },
+    {
+      "group": "Format validators",
+      "feature": "A full name of the platform (FQN) is a format",
+      "leyyo": "exists",
+      "leyyoNote": "`IsFqn`, type `QualifiedName`",
+      "nest": "absent",
+      "nestNote": "NestJS has no FQNs",
+      "source": "rule-mono/workspaces/format/README.md, names (IsFqn)"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Number formats: a natural number, a decimal with at most so many digits after the point, a percent, money in minor units",
+      "leyyo": "exists",
+      "leyyoNote": "`IsNatural`, `IsDecimalNumber({ scale })`, `IsPercent`, `IsMoney`; a numeric text is read as a number on a number field",
+      "nest": "partial",
+      "nestNote": "`IsInt`, `Min`, `Max`, `IsNumber({ maxDecimalPlaces })` joined by hand; no named formats",
+      "source": "rule-mono/workspaces/format/README.md, numbers"
+    },
+    {
+      "group": "Format validators",
+      "feature": "A relative path that cannot leave the folder it is joined to",
+      "leyyo": "exists",
+      "leyyoNote": "`IsSafePath`: no leading `/`, no drive letter, no `\\`, no `.` or `..` part, no control characters",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/format/README.md, safety"
+    },
+    {
+      "group": "Format validators",
+      "feature": "A folder path as POSIX writes it, absolute or relative by an option",
+      "leyyo": "exists",
+      "leyyoNote": "`IsFolder({ absolute })`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/format/README.md, IsFolder"
+    },
+    {
+      "group": "Format validators",
+      "feature": "A password rule with a minimum length and required character classes",
+      "leyyo": "exists",
+      "leyyoNote": "`IsPassword({ minLength, classes })`; 8 and no classes by default, as NIST SP 800-63B advises",
+      "nest": "exists",
+      "nestNote": "`IsStrongPassword(options)` with counts per class",
+      "source": "rule-mono/workspaces/format/README.md, safety (IsPassword)"
+    },
+    {
+      "group": "Format validators",
+      "feature": "A refused password names the character classes it lacks",
+      "leyyo": "exists",
+      "leyyoNote": "`missing` param of the violation",
+      "nest": "unknown",
+      "source": "rule-mono/workspaces/format/README.md, safety (IsPassword, missing)"
+    },
+    {
+      "group": "Format validators",
+      "feature": "A one-time code of a given number of digits",
+      "leyyo": "exists",
+      "leyyoNote": "`IsOtp({ length })`, 6 by default, 4 to 10",
+      "nest": "partial",
+      "nestNote": "`IsNumberString` with `Length` joined by hand",
+      "source": "rule-mono/workspaces/format/README.md, safety (IsOtp)"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Time formats: an ISO 8601 duration, a year and month, a Unix timestamp in seconds, a five-field cron expression, a calendar date in a country's order",
+      "leyyo": "exists",
+      "leyyoNote": "`IsIsoDuration`, `IsYearMonth`, `IsUnixTimestamp`, `IsCronExpression` (names, ranges, steps, lists, macros; no seconds field), `IsLocaleDate({ format })` (`29.02.2026` fails)",
+      "nest": "absent",
+      "nestNote": "none of the five in the decorator list; it has `IsISO8601`, `IsDateString`, `IsMilitaryTime`, `IsRFC3339`",
+      "source": "rule-mono/workspaces/format/README.md, time"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Generated identifiers",
+      "leyyo": "exists",
+      "leyyoNote": "`IsUlid`, `IsCuid2`, `IsNanoId({ length })`, `IsXid`, `IsKsuid`, `IsUrn` (RFC 8141)",
+      "nest": "absent",
+      "nestNote": "none in the decorator list; it has `IsUUID`, `IsMongoId`, `IsFirebasePushId`",
+      "source": "rule-mono/workspaces/format/README.md, generated"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Network formats: an address block, a host name, the form of a JWT, an HTTP header name",
+      "leyyo": "exists",
+      "leyyoNote": "`IsIpCidr({ version })`, `IsHostname` (RFC 1123), `IsJwt` (form only), `IsHttpHeaderName` (RFC 9110)",
+      "nest": "partial",
+      "nestNote": "`IsJWT`, `IsFQDN`, `IsIP`, `IsUrl`, `IsPort`; no address block and no header name",
+      "source": "rule-mono/workspaces/format/README.md, network"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Commerce formats with their check digits",
+      "leyyo": "exists",
+      "leyyoNote": "`IsGtin({ length })`, `IsEan13`, `IsUpc`, `IsIsbn({ version })`, `IsIsin`, `IsLei`, `IsVatNumber({ country })`, `IsPostalCode({ country })` (Turkey added), `IsCardExpiry`",
+      "nest": "partial",
+      "nestNote": "`IsEAN`, `IsISBN`, `IsISIN`, `IsPostalCode`; no UPC-A or 14-digit GTIN, LEI, VAT number or card expiry",
+      "source": "rule-mono/workspaces/format/README.md, commerce"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Colors",
+      "leyyo": "exists",
+      "leyyoNote": "`IsHexColor`, `IsRgbColor`",
+      "nest": "exists",
+      "nestNote": "`IsHexColor`, `IsRgbColor`, `IsHSL`",
+      "source": "rule-mono/workspaces/format/README.md, colors"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Coordinates, as texts or numbers",
+      "leyyo": "exists",
+      "leyyoNote": "`IsLatLong`, `IsLatitude`, `IsLongitude`",
+      "nest": "exists",
+      "nestNote": "`IsLatLong`, `IsLatitude`, `IsLongitude`",
+      "source": "rule-mono/workspaces/format/README.md, coordinates"
+    },
+    {
+      "group": "Format validators",
+      "feature": "HTML characters of a text are escaped or unescaped, and control characters removed, before the validators run",
+      "leyyo": "exists",
+      "leyyoNote": "`Escape`, `Unescape`, `StripLow({ keepNewLines })`",
+      "nest": "absent",
+      "nestNote": "a `@Transform` around the validator library by hand",
+      "source": "rule-mono/workspaces/format/README.md, pipes"
+    },
+    {
+      "group": "Format validators",
+      "feature": "Format rules give their JSON Schema keywords: a standard format, a content encoding, a pattern, limits",
+      "leyyo": "exists",
+      "leyyoNote": "`format: 'hostname'` of `IsFqdn`, `contentEncoding` of `IsBase64`, limits of `IsLatitude`",
+      "nest": "partial",
+      "nestNote": "hand-written `@ApiProperty({ format, pattern })`",
+      "source": "rule-mono/workspaces/format/README.md, API documents"
+    },
+    {
+      "group": "Pipes",
+      "feature": "Every pipe runs at a fixed stage: on the raw input, after the cast and before the validators, or on the copy that is sent",
+      "leyyo": "exists",
+      "leyyoNote": "modes `beforeCast` (`Default`, `FromJsonString`, `Split`), `beforeValidate` (the rest), `response` (`ToJsonString`)",
+      "nest": "partial",
+      "nestNote": "pipes before the handler, interceptors and `ClassSerializerInterceptor` after; `@Transform` has `toClassOnly` and `toPlainOnly` (nvl-1070 note, item 11)",
+      "source": "rule-mono/workspaces/pipe/README.md, modes"
+    },
+    {
+      "group": "Pipes",
+      "feature": "The stage is the pipe's own, so the order of decorators on a field cannot put a transform at the wrong time",
+      "leyyo": "exists",
+      "leyyoNote": "`Split` always before the cast, `Distinct` after it",
+      "nest": "partial",
+      "nestNote": "every `@Transform` runs in `plainToInstance`, before validation; no stage before or after the type conversion",
+      "source": "rule-mono/docs/use-cases.md, Pipes that run at a fixed stage"
+    },
+    {
+      "group": "Pipes",
+      "feature": "A text pipe can work on the answer instead of the input, and both may stand on one field",
+      "leyyo": "exists",
+      "leyyoNote": "`@Uppercase(undefined, { mode: 'response' })` next to `@Trim()` (rule-t233)",
+      "nest": "partial",
+      "nestNote": "`@Transform(fn, { toPlainOnly: true })` with `ClassSerializerInterceptor`; the function is hand-written",
+      "source": "rule-mono/workspaces/pipe/README.md, text pipes and the answer"
+    },
+    {
+      "group": "Pipes",
+      "feature": "A pipe used in a stage it has no meaning in is a developer error where the decorator is written",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.pipe.mode-not-allowed` (a default in an answer)",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/pipe/README.md, mode-not-allowed"
+    },
+    {
+      "group": "Pipes",
+      "feature": "A pipe never changes its input: lists, sets, maps and objects come back as new ones",
+      "leyyo": "exists",
+      "leyyoNote": "rule-t221",
+      "nest": "absent",
+      "nestNote": "nothing promises it; `ValidationPipe` itself closes the gaps of arrays in place (@nestjs/common 12.7.6, validation.pipe.d.ts, closeArrayGaps)",
+      "source": "rule-mono/workspaces/pipe/README.md, notes"
+    },
+    {
+      "group": "Pipes",
+      "feature": "A default value for a missing field, copied for every use so two calls never share one object",
+      "leyyo": "exists",
+      "leyyoNote": "`Default` (`structuredClone`); a primitive, plain object, array, date, map or set",
+      "nest": "partial",
+      "nestNote": "`DefaultValuePipe` per parameter; on a DTO a field initializer with class-transformer's `exposeDefaultValues`",
+      "source": "rule-mono/workspaces/pipe/README.md, Default"
+    },
+    {
+      "group": "Pipes",
+      "feature": "A partial update never writes a default over the stored value",
+      "leyyo": "exists",
+      "leyyoNote": "`PartialType` of `@leyyo/core` drops `Default` and field initializers (rule-t217)",
+      "nest": "unknown",
+      "source": "rule-mono/workspaces/pipe/README.md, Default and PartialType"
+    },
+    {
+      "group": "Pipes",
+      "feature": "A JSON text is read into a value on input, and a value is sent as a JSON text in the answer",
+      "leyyo": "exists",
+      "leyyoNote": "`FromJsonString`, `ToJsonString`",
+      "nest": "absent",
+      "nestNote": "`@Transform` by hand",
+      "source": "rule-mono/workspaces/pipe/README.md, general"
+    },
+    {
+      "group": "Pipes",
+      "feature": "Number pipes: clamp to a limit, round, and convert units",
+      "leyyo": "exists",
+      "leyyoNote": "`CropMin`, `CropMax`, `Floor`, `Round`, `Trunc`, `Multiply`, `Divide`",
+      "nest": "absent",
+      "nestNote": "`@Transform` by hand",
+      "source": "rule-mono/workspaces/pipe/README.md, number; pipe/src/index.ts"
+    },
+    {
+      "group": "Pipes",
+      "feature": "Text pipes",
+      "leyyo": "exists",
+      "leyyoNote": "`Trim` (a side), `Lowercase`, `Uppercase`, `Replace`, `Extract`, `Substring`, `CropLength`, `PadStart`, `PadEnd`, `AppendStart`, `AppendEnd`, `RemoveTabs`, `StripEmptyLines`",
+      "nest": "absent",
+      "nestNote": "`@Transform` by hand",
+      "source": "rule-mono/workspaces/pipe/README.md, text"
+    },
+    {
+      "group": "Pipes",
+      "feature": "Lower and upper case follow a locale (the Turkish i), and a wrong locale tag fails where the pipe is used",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lowercase('tr')`, a BCP 47 tag",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/pipe/README.md, locale"
+    },
+    {
+      "group": "Pipes",
+      "feature": "List and object pipes: split a text, drop duplicates, sort, cut to a size, add or remove items and keys, sort keys",
+      "leyyo": "exists",
+      "leyyoNote": "`Split`, `Distinct`, `Sort`, `CropSize`, `RemoveItems`, `AddItems`, `RemoveKeys`, `AddKeys`, `SortedKeys`",
+      "nest": "partial",
+      "nestNote": "`ParseArrayPipe({ items, separator })` splits and converts one parameter; the rest by hand",
+      "source": "rule-mono/workspaces/pipe/README.md, list"
+    },
+    {
+      "group": "Pipes",
+      "feature": "A pipe can change each item, key or value of a collection",
+      "leyyo": "exists",
+      "leyyoNote": "`@Trim.items()`, `@Lowercase.keys()`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/pipe/README.md, parts of a collection"
+    },
+    {
+      "group": "Pipes",
+      "feature": "A default and a JSON-text answer reach the API document",
+      "leyyo": "exists",
+      "leyyoNote": "`default` of the input from `Default`; `ToJsonString` makes the answer a JSON text",
+      "nest": "unknown",
+      "source": "rule-mono/workspaces/pipe/README.md, API documents"
+    },
+    {
+      "group": "Sanitizing",
+      "feature": "HTML of a field is cleaned by an allow list before validation; with no option no tag stays",
+      "leyyo": "exists",
+      "leyyoNote": "`@SanitizeHtml(options?)` on sanitize-html; scripts and event handlers always removed; link schemes `http`, `https`, `mailto` by default (rule-t120)",
+      "nest": "package",
+      "nestNote": "class-sanitizer (unmaintained) or a `@Transform` around sanitize-html; neither is installed in the comparison",
+      "source": "rule-mono/docs/use-cases.md, HTML cleaning and operator injection"
+    },
+    {
+      "group": "Sanitizing",
+      "feature": "Options of the cleaner that would let code through are refused when the decorator is made",
+      "leyyo": "exists",
+      "leyyoNote": "a `script`, `style`, `iframe`, `frame`, `object`, `embed`, `base`, `meta` or `link` tag, an `on*` or `srcdoc` attribute, a `javascript` or `vbscript` link: `leyyo.rule.invalid-option` (rule-t224)",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/sanitize/README.md, SanitizeHtml"
+    },
+    {
+      "group": "Sanitizing",
+      "feature": "An input with a database operator or a dotted key anywhere in it is refused with a 400 that names the key",
+      "leyyo": "exists",
+      "leyyoNote": "`@NoOperators()`, `UnsafeKeyError` (`{ key }`)",
+      "nest": "package",
+      "nestNote": "express-mongo-sanitize, which removes the keys in place without telling the client",
+      "source": "rule-mono/docs/use-cases.md, HTML cleaning and operator injection, NoOperators"
+    },
+    {
+      "group": "Sanitizing",
+      "feature": "The operator guard runs on every call of every transport, or on one route",
+      "leyyo": "exists",
+      "leyyoNote": "`pipeline.use(registry.get(NoOperators))` or `@NoOperators()`",
+      "nest": "absent",
+      "nestNote": "the package is Express middleware and covers HTTP only",
+      "source": "rule-mono/docs/use-cases.md, HTML cleaning and operator injection, What it brings"
+    },
+    {
+      "group": "Sanitizing",
+      "feature": "An object nested deeper than 32 levels is refused by the guard instead of being walked",
+      "leyyo": "exists",
+      "leyyoNote": "`MAX_DEPTH = 32`; the key of the error is its path",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/sanitize/src/no-operators.ts"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "A field's TypeScript type says its format and its options, and the server checks it from the type",
+      "leyyo": "exists",
+      "leyyoNote": "`Iban<{ countries: ['TR'] }>`, `PlainText<{ max: 200 }>`, `Integer<{ min: 18 }>`; `leyyo extract` reads the FQN and the options",
+      "nest": "package",
+      "nestNote": "typia with nestia (`string & tags.MaxLength<200>`), mature, needs its compiler transform; class-validator rules exist only on classes",
+      "source": "rule-mono/docs/use-cases.md, Rules written as TypeScript types"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "A format with a canonical form is branded: an unchecked plain text does not fit at compile time",
+      "leyyo": "exists",
+      "leyyoNote": "`Format<F, O>`: `Email`, `Iban`, `PhoneNumber`, `IsoDate`, `Uuid`",
+      "nest": "absent",
+      "nestNote": "a DTO field is a plain `string`",
+      "source": "rule-mono/workspaces/types/README.md, Format types"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "A format that only constrains takes a plain value, so code needs no cast",
+      "leyyo": "exists",
+      "leyyoNote": "`Constrained<F, O>`: `PlainText`, `Integer`, `WebUrl`, `Host`, `Port`, `IpAddress`, `CardNumber`, ...",
+      "nest": "package",
+      "nestNote": "typia's tags constrain a plain type",
+      "source": "rule-mono/workspaces/types/src/format.ts"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "Format types of standards",
+      "leyyo": "exists",
+      "leyyoNote": "`Bic`, `DataUri`, `Fqdn`, `HexColor`, `RgbColor`, `HashDigest`, `Imei`, `IsoDateTime`, `IsoTime`, `Isrc`, `Issn`, `LatLong`, `Latitude`, `Longitude`, `LocaleTag`, `MacAddress`, `MediaType`, `MongoId`, `PassportNumber`, `SemVer`, `Base32`, `Base58`, `Base64`, `Hexadecimal`, `DecimalText`, `Digits`",
+      "nest": "unknown",
+      "nestNote": "typia has format tags; its list was not read",
+      "source": "rule-mono/workspaces/types/src/formats.ts"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "Format types of the platform's naming rules",
+      "leyyo": "exists",
+      "leyyoNote": "`DotParts<{ min, max }>`, `KafkaTopic`, `ConsumerGroup`, `I18nKey`, `RedisKey`, `MetricName<{ kind }>`, `QualifiedName`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/types/README.md, Format types (names)"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "Format types of numbers, safety, time and identifiers",
+      "leyyo": "exists",
+      "leyyoNote": "`Natural`, `Decimal<{ scale }>`, `Percent`, `Money`, `UnixTimestamp`; `SafePath`, `Password<{ minLength, classes }>`, `Otp<{ length }>`; `IsoDuration`, `YearMonth`, `CronExpression`, `TimeZone`; `Ulid`, `Cuid2`, `NanoId<{ length }>`, `Urn`, `Slug`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/types/README.md, Format types (basics)"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "Format types of the network, commerce and languages",
+      "leyyo": "exists",
+      "leyyoNote": "`IpCidr<{ version }>`, `Hostname`, `Jwt`, `Base64Url`, `JsonText`, `HttpHeaderName`, `Xid`, `Ksuid`, `Emoji`; `Gtin<{ length }>`, `Ean13`, `Upc`, `Isbn<{ version }>`, `Isin`, `Lei`, `VatNumber<{ country }>`, `PostalCode<{ country }>`, `CardExpiry`; `LanguageCode`, `Subdivision`; `Folder<{ absolute }>`, `Utf8`, `LocaleDate<{ format }>`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/types/README.md, Format types (network, commerce, i18n)"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "Formats of validators that live in other packages can be named without installing those packages",
+      "leyyo": "exists",
+      "leyyoNote": "`Cased` (`leyyo.text.IsCase`), `IdempotencyKey` (`leyyo.caller.IdempotencyKey`), `TimeZone`, `Slug`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/types/README.md, Format types (outside formats)"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "A project names its own format as a type",
+      "leyyo": "exists",
+      "leyyoNote": "`type TaxNumber = Format<'velo.IsTaxNumber'>`",
+      "nest": "unknown",
+      "source": "rule-mono/workspaces/types/README.md, Format types (own format)"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "Every validator and pipe has a type tag with its options; tags are joined on a plain type",
+      "leyyo": "exists",
+      "leyyoNote": "`string & leyyo.Trim & leyyo.MaxLength<200>`; 204 tags under the `leyyo` namespace",
+      "nest": "package",
+      "nestNote": "typia's tags for validators (`tags.MaxLength<200>`), with its compiler transform",
+      "source": "rule-mono/workspaces/types/README.md, Rule tags"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "The tags are generated from the rule definitions, and the check fails when they are out of date",
+      "leyyo": "exists",
+      "leyyoNote": "`commands/rule-types.cjs`, `npm run x:tags`; `npm run check`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/types/README.md, Rule tags (generated)"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "A project writes its own tags in its own namespace, sharing the options type with the rule, so the editor completes and checks a tag's options",
+      "leyyo": "exists",
+      "leyyoNote": "`RuleTag<F, O>` next to `defineValidator<TaxRuleOpt>`",
+      "nest": "unknown",
+      "source": "rule-mono/workspaces/types/README.md, Own tags"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "A tag an interface extends is a rule of the whole DTO",
+      "leyyo": "exists",
+      "leyyoNote": "`interface InvoiceDto extends foobar.SameCurrency`; the validator has `targets: ['class']`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/types/README.md, Own tags (class rules)"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "A tag that names a rule no loaded module defines is a developer error naming the field and the rule",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.types.unknown-rule`, at the start or at the first use of the type",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/types/README.md, Own tags (unknown rule)"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "The rule types have no runtime code and no dependency, so a front end or a shared types package names the rules without server code",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/rule-types`; only the lists of the literals exist at runtime",
+      "nest": "absent",
+      "nestNote": "class-validator decorators are runtime code on a class; a front end installs the library or copies the DTO as an interface and loses the rules",
+      "source": "rule-mono/docs/use-cases.md, A country's types without its code"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "The value lists of rule options are exported for a form to iterate",
+      "leyyo": "exists",
+      "leyyoNote": "`TrimSideItems`, `HashAlgorithmItems`, `HashEncodingItems`, `MetricKindItems`, `PasswordClassItems`, `FieldCompareOpItems`, `CaseTypeItems`, with `CaseAlias`, `CaseName`, `CaseOf`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/types/src/index.ts"
+    },
+    {
+      "group": "Rules written as TypeScript types",
+      "feature": "The options types of every rule are exported from the types package",
+      "leyyo": "exists",
+      "leyyoNote": "`IbanOptions`, `UrlOptions`, ... (`options.ts`)",
+      "nest": "partial",
+      "nestNote": "class-validator exports some options types (`IsIBANOptions`, `IsNumberOptions`, `IsStrongPasswordOptions`) with the runtime package",
+      "source": "rule-mono/workspaces/types/README.md, Options"
+    },
+    {
+      "group": "Marks on a type",
+      "feature": "A field the server sets is marked on the type: its input value is ignored and it is read-only in documents",
+      "leyyo": "exists",
+      "leyyoNote": "`ServerSet<T>`, the same as `@ServerSet()` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "`@Exclude({ toClassOnly: true })` or `OmitType` per DTO; `readOnly` of `@ApiProperty` by hand (class-transformer 0.5.1, exclude-options)",
+      "source": "rule-mono/workspaces/types/README.md, Marks (ServerSet)"
+    },
+    {
+      "group": "Marks on a type",
+      "feature": "A secret is marked on the type: masked in logs and error params, never sent in answers",
+      "leyyo": "exists",
+      "leyyoNote": "`Secret<T>`, like `@Secret()`",
+      "nest": "partial",
+      "nestNote": "`@Exclude()` with `ClassSerializerInterceptor` keeps it out of answers, opt-in per controller; nothing masks it in logs",
+      "source": "rule-mono/workspaces/types/README.md, Marks (Secret); common-mono/docs/use-cases.md, Output is a whitelist"
+    },
+    {
+      "group": "Marks on a type",
+      "feature": "A field of an interface input is read from a request header or a cookie by its type",
+      "leyyo": "exists",
+      "leyyoNote": "`InHeader<T, 'Name'>`, `InCookie<T, 'name'>`",
+      "nest": "absent",
+      "nestNote": "`@Headers` and cookies arrive as separate method parameters, each validated on its own",
+      "source": "rule-mono/workspaces/types/README.md, Marks (InHeader, InCookie); common-mono/docs/use-cases.md, One input DTO with a source per field"
+    },
+    {
+      "group": "Marks on a type",
+      "feature": "An interface puts itself into a namespace, so its full name does not depend on its package",
+      "leyyo": "exists",
+      "leyyoNote": "`extends leyyo.Namespace<'velo.Sales'>`",
+      "nest": "absent",
+      "nestNote": "NestJS has no FQNs",
+      "source": "rule-mono/workspaces/types/README.md, Marks (Namespace)"
+    },
+    {
+      "group": "Marks on a type",
+      "feature": "The type of a value before anything checked it is derived from the DTO: brands of formats fall away, a brand of the project stays",
+      "leyyo": "exists",
+      "leyyoNote": "`Unbranded<T>`, through objects, arrays, tuples and unions; used by `remoteContract.of` of `@leyyo/http`",
+      "nest": "absent",
+      "nestNote": "no branded formats to remove",
+      "source": "rule-mono/workspaces/types/README.md, Plain inputs"
+    },
+    {
+      "group": "Unknown fields",
+      "feature": "Fields a DTO does not declare are dropped unless the DTO says otherwise, so mass assignment is closed by default",
+      "leyyo": "exists",
+      "leyyoNote": "`INPUT_EXTRA=strip` is the default",
+      "nest": "partial",
+      "nestNote": "off by default; `whitelist: true` on the `ValidationPipe` turns it on (measured equal with it on: validation, A9)",
+      "source": "common-mono/docs/use-cases.md, Input that cannot hurt the service"
+    },
+    {
+      "group": "Unknown fields",
+      "feature": "The keys of dropped fields (never their values) are logged, at most once a minute per DTO",
+      "leyyo": "exists",
+      "leyyoNote": "a `warn` line of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "`whitelist` strips without a word",
+      "source": "common-mono/docs/use-cases.md, Input that cannot hurt the service, What Leyyo offers"
+    },
+    {
+      "group": "Unknown fields",
+      "feature": "One DTO refuses unknown fields, on input only",
+      "leyyo": "exists",
+      "leyyoNote": "`extends leyyo.Strict` on an interface, `@Strict()` on a class; 422 at the field's path",
+      "nest": "partial",
+      "nestNote": "`forbidNonWhitelisted` on the pipe (global or per route), not on the DTO; 400",
+      "source": "rule-mono/workspaces/types/README.md, Marks (Strict); vs-nest-mono/workspaces/validation/README.md"
+    },
+    {
+      "group": "Unknown fields",
+      "feature": "One DTO keeps unknown fields for pass-through data",
+      "leyyo": "exists",
+      "leyyoNote": "`extends leyyo.AllowExtraProperties`, `@AllowExtraProperties()`",
+      "nest": "exists",
+      "nestNote": "a pipe without `whitelist`; `@Allow()` per property",
+      "source": "rule-mono/workspaces/types/README.md, Marks (AllowExtraProperties)"
+    },
+    {
+      "group": "Unknown fields",
+      "feature": "The behaviour for DTOs that say nothing is one config value",
+      "leyyo": "exists",
+      "leyyoNote": "`INPUT_EXTRA`: `strip`, `allow` or `reject`",
+      "nest": "exists",
+      "nestNote": "the options of the global `ValidationPipe`",
+      "source": "common-mono/docs/use-cases.md, Input that cannot hurt the service, INPUT_EXTRA"
+    },
+    {
+      "group": "Unions",
+      "feature": "A union of object types is told apart by a field, written on the type, and TypeScript narrows on it",
+      "leyyo": "exists",
+      "leyyoNote": "`Discriminated<'type', { cr: Car; tr: Truck }>`, the same as `@Discriminator` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "class-transformer's `@Type(() => Base, { discriminator })` picks a class for transforming; class-validator checks only the class it gets; Swagger's `oneOf` is written again by hand",
+      "source": "common-mono/docs/use-cases.md, Unions picked by a field or a key; rule-mono/workspaces/types/src/unions.ts"
+    },
+    {
+      "group": "Unions",
+      "feature": "A union is told apart by a key only one member has",
+      "leyyo": "exists",
+      "leyyoNote": "`DiscriminatedKeys<{ type: Car; passengers: Bus }>`, `@DiscriminatorKeys`",
+      "nest": "absent",
+      "nestNote": "the discriminator is a property value only",
+      "source": "rule-mono/workspaces/types/src/unions.ts"
+    },
+    {
+      "group": "Unions",
+      "feature": "The member is picked, never tried one after another: one check per value whatever the number of members",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "class-transformer picks by the discriminator; schema libraries try members",
+      "source": "common-mono/docs/use-cases.md, Unions picked by a field or a key, What it brings"
+    },
+    {
+      "group": "Unions",
+      "feature": "Union declarations that differ, or a member another member holds, are a developer error at the start",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/core`; `leyyo extract` checks every union at build time",
+      "nest": "absent",
+      "source": "common-mono/docs/use-cases.md, Unions picked by a field or a key, developer errors"
+    },
+    {
+      "group": "Wire forms",
+      "feature": "A format names the JavaScript type of its values once, and the cast, answers, OpenAPI, GraphQL and the remote client read the wire form from it",
+      "leyyo": "exists",
+      "leyyoNote": "`primitive` of the definition (every format validator of rule-mono names one)",
+      "nest": "partial",
+      "nestNote": "three places that do not know each other: `@Type(() => Date)`, `@ApiProperty({ format })`, the GraphQL scalar",
+      "source": "common-mono/docs/use-cases.md, A format says what its values are"
+    },
+    {
+      "group": "Wire forms",
+      "feature": "A format without a named primitive is a developer error when it is used as a type, never a silent text",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.format.no-primitive`",
+      "nest": "absent",
+      "source": "common-mono/docs/use-cases.md, A format says what its values are, Why it is shaped this way"
+    },
+    {
+      "group": "Wire forms",
+      "feature": "A bigint travels as a decimal text and never breaks an answer",
+      "leyyo": "exists",
+      "leyyoNote": "primitive `'bigint'`",
+      "nest": "absent",
+      "nestNote": "`JSON.stringify` throws until `BigInt.prototype.toJSON` is patched",
+      "source": "common-mono/docs/use-cases.md, A format says what its values are, In NestJS"
+    },
+    {
+      "group": "Limits on hostile input",
+      "feature": "The number of items of every list, set, map or record of an input is limited",
+      "leyyo": "exists",
+      "leyyoNote": "`INPUT_MAX_ITEMS=10000` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "only the body size and the query's depth and array limit; no cap on the items of a JSON body (nvl-1070 note, item 10)",
+      "source": "common-mono/docs/use-cases.md, Input that cannot hurt the service, INPUT_MAX_ITEMS"
+    },
+    {
+      "group": "Limits on hostile input",
+      "feature": "The number of keys of an input object is limited",
+      "leyyo": "exists",
+      "leyyoNote": "`INPUT_MAX_KEYS=1000`",
+      "nest": "absent",
+      "source": "common-mono/docs/use-cases.md, Input that cannot hurt the service, INPUT_MAX_KEYS"
+    },
+    {
+      "group": "Limits on hostile input",
+      "feature": "The depth of an input is limited",
+      "leyyo": "exists",
+      "leyyoNote": "`INPUT_MAX_DEPTH=64`",
+      "nest": "partial",
+      "nestNote": "the query parser's depth; no cap on the depth of a JSON body (nvl-1070 note, item 10)",
+      "source": "common-mono/docs/use-cases.md, Input that cannot hurt the service, INPUT_MAX_DEPTH"
+    },
+    {
+      "group": "Limits on hostile input",
+      "feature": "One input gives at most a hundred problems; then the walk stops and the error says the rest was not checked",
+      "leyyo": "exists",
+      "leyyoNote": "`INPUT_MAX_ISSUES=100`, `TooManyIssuesError`; type problems and broken rules counted together",
+      "nest": "partial",
+      "nestNote": "class-validator collects every error; `stopAtFirstError` stops per property; `maxErrorMessagesLength` (1,000,000 characters) cuts the answer, not the work (@nestjs/common 12.7.6, validation.pipe.d.ts)",
+      "source": "common-mono/docs/use-cases.md, One input, at most a hundred problems"
+    },
+    {
+      "group": "Limits on hostile input",
+      "feature": "The answer to a hostile payload cannot grow faster than the payload",
+      "leyyo": "exists",
+      "leyyoNote": "the limit on problems; five stacks joined in a `MultipleError`",
+      "nest": "exists",
+      "nestNote": "`maxErrorMessagesLength` counts each message with its path and leaves out the rest (@nestjs/common 12.7.6, validation.pipe.d.ts)",
+      "source": "common-mono/docs/use-cases.md, One input, at most a hundred problems, What it brings"
+    },
+    {
+      "group": "Collecting errors",
+      "feature": "Path, query, headers, cookies and body are checked in one walk and answered in one error",
+      "leyyo": "exists",
+      "leyyoNote": "one input DTO per route, one `ValidationError`",
+      "nest": "partial",
+      "nestNote": "`@Param`, `@Query`, `@Body`, `@Headers` are separate parameters, each validated on its own",
+      "source": "common-mono/docs/use-cases.md, One input DTO with a source per field"
+    },
+    {
+      "group": "Collecting errors",
+      "feature": "A check that reads the database adds field errors to the same 422, with one query for all lines",
+      "leyyo": "exists",
+      "leyyoNote": "an enricher of `stage: 'input'` and `FIELD_ISSUES` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "an async class-validator constraint runs a query per field and per line, or the service throws one exception for the first problem",
+      "source": "common-mono/docs/use-cases.md, Field errors from a check that reads the database"
+    },
+    {
+      "group": "Collecting errors",
+      "feature": "DTO rules, zod schemas, Standard Schemas and asserts in code fail with one error shape, one status and the same text keys",
+      "leyyo": "exists",
+      "leyyoNote": "`ValidationError` (422) with `TypeMismatchError` and `RuleViolationError` items",
+      "nest": "partial",
+      "nestNote": "`ValidationPipe` and `StandardSchemaValidationPipe` both answer a 400 with messages; class-validator's errors and a schema's issues differ in shape",
+      "source": "rule-mono/docs/use-cases.md, Violations that are errors with a name, What it brings"
+    },
+    {
+      "group": "zod bridge",
+      "feature": "A zod schema validates a value and its issues become the platform's validation errors, never a `ZodError`",
+      "leyyo": "exists",
+      "leyyoNote": "`validator.parse(schema, input)` of `@leyyo/rule-zod` (experimental); typed `z.output` (rule-t201)",
+      "nest": "exists",
+      "nestNote": "`StandardSchemaValidationPipe` takes a zod schema (@nestjs/common 12.7.6, standard-schema-validation.pipe.d.ts); nestjs-zod as a community package",
+      "source": "rule-mono/workspaces/zod/README.md"
+    },
+    {
+      "group": "zod bridge",
+      "feature": "Schemas with async refinements or transforms are awaited",
+      "leyyo": "exists",
+      "leyyoNote": "`validator.parseAsync`",
+      "nest": "exists",
+      "nestNote": "the pipe's `transform` is async",
+      "source": "rule-mono/workspaces/zod/README.md, table"
+    },
+    {
+      "group": "zod bridge",
+      "feature": "A `ZodError` caught elsewhere, from a library, is converted to the same validation error",
+      "leyyo": "exists",
+      "leyyoNote": "`validator.convert(error)`; anything else is the developer error `leyyo.rule.zod.not-zod-error`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/zod/README.md, convert"
+    },
+    {
+      "group": "zod bridge",
+      "feature": "Each zod issue has a rule name and a text key of its own, with a shipped English text per issue code",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.rule.zod.too_small`; `src/assets/i18n/en.json` under `leyyo.rule.zod.error`",
+      "nest": "absent",
+      "nestNote": "the issues' own messages",
+      "source": "rule-mono/workspaces/zod/README.md, Texts"
+    },
+    {
+      "group": "zod bridge",
+      "feature": "A zod violation carries what the rule wanted as params",
+      "leyyo": "exists",
+      "leyyoNote": "`minimum`, `maximum`, `inclusive`, `origin`, `expected`, `format`, `pattern`, `divisor`, `keys`, `values`, `discriminator`, `options`",
+      "nest": "partial",
+      "nestNote": "the `exceptionFactory` gets the raw issues; the default answer has messages only",
+      "source": "rule-mono/workspaces/zod/README.md, Errors"
+    },
+    {
+      "group": "zod bridge",
+      "feature": "Unions, maps and sets of a schema give one violation at their own path, so rejected values do not leak through nested issues",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/rule-zod`",
+      "nest": "unknown",
+      "source": "rule-mono/workspaces/zod/README.md, Errors (unions)"
+    },
+    {
+      "group": "zod bridge",
+      "feature": "A custom refinement maps to an application's own error class, set once at startup",
+      "leyyo": "exists",
+      "leyyoNote": "`validator.onCustomError(callback)`; a second call is the developer error `leyyo.rule.zod.custom-error-set`; `refine` keeps its `params`",
+      "nest": "partial",
+      "nestNote": "`exceptionFactory` of the pipe for all issues together",
+      "source": "rule-mono/workspaces/zod/README.md, Errors (custom rule)"
+    },
+    {
+      "group": "zod bridge",
+      "feature": "The process holds one copy of zod: projects import it from one package, and a second copy fails at import",
+      "leyyo": "exists",
+      "leyyoNote": "`import { z } from '@leyyo/rule-zod'` (rule-t222), `packageGuard`",
+      "nest": "absent",
+      "nestNote": "several copies of zod may live in one process",
+      "source": "rule-mono/docs/use-cases.md, zod as one copy, with Leyyo's errors"
+    },
+    {
+      "group": "zod bridge",
+      "feature": "Helpers for rule authors: a pass-or-fail test on a schema built once per options value and kept in a bounded cache, and the JSON Schema part zod writes",
+      "leyyo": "exists",
+      "leyyoNote": "`zodTest(build)` (at most 256 schemas kept, least recently used dropped; rule-t186), `zodPasses`, `zodSchemaPart`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/zod/src/zod-test.ts"
+    },
+    {
+      "group": "Standard Schema bridge",
+      "feature": "A schema of any library that implements Standard Schema (Valibot, ArkType, zod) validates a value",
+      "leyyo": "exists",
+      "leyyoNote": "`standardValidator.parse(schema, input)` of `@leyyo/rule-standard` (experimental); typed output",
+      "nest": "exists",
+      "nestNote": "`StandardSchemaValidationPipe` (@nestjs/common 12.7.6)",
+      "source": "rule-mono/workspaces/standard/README.md"
+    },
+    {
+      "group": "Standard Schema bridge",
+      "feature": "Its issues become one validation error with a path and a rule name per library",
+      "leyyo": "exists",
+      "leyyoNote": "`ValidationError` (422); rule `leyyo.rule.standard.<vendor>`; path `$.lines[0].sku` (rule-t235)",
+      "nest": "partial",
+      "nestNote": "a 400 with the issues' messages; `exceptionFactory` gets the issues",
+      "source": "rule-mono/workspaces/standard/README.md, One error"
+    },
+    {
+      "group": "Standard Schema bridge",
+      "feature": "Async schemas are awaited; a sync call on a schema that answers a promise is a developer error that names the fix",
+      "leyyo": "exists",
+      "leyyoNote": "`parseAsync`; `leyyo.rule.standard.async-schema` (rule-t236)",
+      "nest": "exists",
+      "nestNote": "the pipe always awaits",
+      "source": "rule-mono/workspaces/standard/README.md, Async schemas"
+    },
+    {
+      "group": "Standard Schema bridge",
+      "feature": "Issues a schema gave elsewhere are converted to the same validation error",
+      "leyyo": "exists",
+      "leyyoNote": "`standardValidator.convert(issues, vendor)` (rule-t239)",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/standard/README.md, Issues from elsewhere"
+    },
+    {
+      "group": "Standard Schema bridge",
+      "feature": "The JSON Schema of a schema is taken from a library that writes one",
+      "leyyo": "exists",
+      "leyyoNote": "`standardValidator.schemaPart(schema)` (2020-12; `undefined` when the library writes none; rule-t238)",
+      "nest": "unknown",
+      "source": "rule-mono/workspaces/standard/README.md, JSON Schema"
+    },
+    {
+      "group": "Standard Schema bridge",
+      "feature": "A DTO of the server is handed out as a Standard Schema, so a form library or a typed client runs the server's own rules",
+      "leyyo": "exists",
+      "leyyoNote": "`standardValidator.schemaOf(OrderDto)` or a type expression; vendor `leyyo`; one issue per problem with its path as segments (rule-t241, rule-t242)",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/standard/README.md, Leyyo's DTOs outward"
+    },
+    {
+      "group": "Standard Schema bridge",
+      "feature": "A value that is no Standard Schema is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.rule.standard.not-standard-schema` (rule-t237)",
+      "nest": "unknown",
+      "source": "rule-mono/workspaces/standard/README.md, Not a schema"
+    },
+    {
+      "group": "Standard Schema bridge",
+      "feature": "The bridge installs no schema library",
+      "leyyo": "exists",
+      "leyyoNote": "the interface of the specification is copied; types `StandardSchema`, `StandardSchemaIssue`, `StandardSchemaResult`, `StandardSchemaProps`, `StandardSchemaOutput`, `StandardJsonSchemaConverter`",
+      "nest": "exists",
+      "nestNote": "only the types of `@standard-schema/spec`",
+      "source": "rule-mono/workspaces/standard/src/index.ts"
+    },
+    {
+      "group": "Country package: Turkey",
+      "feature": "A Turkish citizen number is checked with its two check digits",
+      "leyyo": "exists",
+      "leyyoNote": "`IsTckn` of `@leyyo/rule-tr` (experimental; rule-t280, rule-t281)",
+      "nest": "partial",
+      "nestNote": "`@IsIdentityCard('TR')` through the validator library; no JSON Schema, no sample, no mask",
+      "source": "rule-mono/docs/use-cases.md, A country's rules in one package"
+    },
+    {
+      "group": "Country package: Turkey",
+      "feature": "A Turkish tax number is checked with its check digit",
+      "leyyo": "exists",
+      "leyyoNote": "`IsVkn` (rule-t282, rule-t283)",
+      "nest": "partial",
+      "nestNote": "`@IsTaxId('tr-TR')`; no JSON Schema, no sample, no mask",
+      "source": "rule-mono/docs/use-cases.md, A country's rules in one package, In NestJS"
+    },
+    {
+      "group": "Country package: Turkey",
+      "feature": "A trade registry number (MERSIS) is checked by its form",
+      "leyyo": "exists",
+      "leyyoNote": "`IsMersisNo`, sixteen digits (rule-t284)",
+      "nest": "absent",
+      "nestNote": "a custom constraint",
+      "source": "rule-mono/docs/use-cases.md, A country's rules in one package, MERSIS"
+    },
+    {
+      "group": "Country package: Turkey",
+      "feature": "National numbers are format types: the field's type is the rule",
+      "leyyo": "exists",
+      "leyyoNote": "`@Field('leyyo.rule.tr.IsTckn')`; `Tckn`, `Vkn`, `MersisNo`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/tr/README.md"
+    },
+    {
+      "group": "Country package: Turkey",
+      "feature": "A national number never reaches a log in full, with or without a mark on the field",
+      "leyyo": "exists",
+      "leyyoNote": "each validator has a mask (`*********46`); answers keep the value (rule-t288)",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/tr/README.md, Personal data"
+    },
+    {
+      "group": "Country package: Turkey",
+      "feature": "National numbers give a JSON Schema pattern and made-up samples with right check digits",
+      "leyyo": "exists",
+      "leyyoNote": "two samples each, none a real number (rule-t285, rule-t286)",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/tr/README.md, Documents"
+    },
+    {
+      "group": "Country package: Turkey",
+      "feature": "A country's types are a subpath with no runtime code, so a front end names the rules without server code",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/rule-tr/types`: `Tckn`, `Vkn`, `MersisNo` and the tags under `tr` (`string & tr.IsVkn`), generated from the validators (rule-t289 to rule-t292)",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/tr/README.md, Types without code"
+    },
+    {
+      "group": "Country package: Turkey",
+      "feature": "A country's rules are installed only by the services that work in that country",
+      "leyyo": "exists",
+      "leyyoNote": "one package per country; Turkey is the only one today",
+      "nest": "absent",
+      "nestNote": "every locale ships with the validator library",
+      "source": "rule-mono/docs/use-cases.md, A country's rules in one package, What it brings"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "A value that came outside a DTO is checked by a chain whose steps narrow its TypeScript type",
+      "leyyo": "exists",
+      "leyyoNote": "`assert(value, name).integer().between({ min, max }).value` of `@leyyo/rule-assert`; no build step",
+      "nest": "package",
+      "nestNote": "typia's `assert<T>()`, fast and type-driven, with its compiler transform and its own error type; or class-validator's functions (`isInt`, `isUUID`) and a hand-thrown exception",
+      "source": "rule-mono/docs/use-cases.md, Chained asserts in code, with the DTO pipeline"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "A failed assert throws the same 422 as DTO validation, with the same texts and keys",
+      "leyyo": "exists",
+      "leyyoNote": "`ValidationError` with `TypeMismatchError` or `RuleViolationError` at its path",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/assert/README.md, intro"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "Type steps for the basic kinds and for any named type",
+      "leyyo": "exists",
+      "leyyoNote": "`text()`, `integer()`, `number()`, `boolean()`, `bigint()`, `date()`, `array(item?)`, `object()`, `function()`, `class()`, `type(expr)`: built-ins, literals and enums by FQN, DTOs, generics (`velo.Page<velo.OrderDto>`)",
+      "nest": "package",
+      "nestNote": "typia `assert<T>()` for any TypeScript type",
+      "source": "rule-mono/workspaces/assert/README.md, Type steps"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "An assert on a DTO type runs the whole input pipeline and reports every problem below the given name",
+      "leyyo": "exists",
+      "leyyoNote": "pipes, casts, validators, `@ValidateIf`, groups (`type(OrderDto, { groups: ['create'] })`), nested DTOs; `.value` is the instance",
+      "nest": "partial",
+      "nestNote": "`plainToInstance` then `validate` or `validateOrReject` by hand (class-validator 0.15.1, index.d.ts)",
+      "source": "rule-mono/workspaces/assert/README.md, a type that holds a DTO"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "An assert on a type whose module is not loaded yet is a developer error that names the unit",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.rule.assert.unit-not-loaded`; `await catalog.resolve(fqn)` loads it",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/assert/README.md, unit-not-loaded"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "There is one assert step per validator, with the same options",
+      "leyyo": "exists",
+      "leyyoNote": "`minLength(3)`, `between({ min, max })`, `uuid()`, `iban()`, `hexColor()`, `email()`, ... (`rules.ts`)",
+      "nest": "partial",
+      "nestNote": "class-validator exports a boolean function per validator; throwing is by hand",
+      "source": "rule-mono/workspaces/assert/README.md, Rule steps"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "Any validator, also the application's own and with a scope, runs as an assert step",
+      "leyyo": "exists",
+      "leyyoNote": "`rule(MinLength.items(3))`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/assert/README.md, Rule steps (rule)"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "Optional values, every item of a collection at its own path, and one of several branches",
+      "leyyo": "exists",
+      "leyyoNote": "`optional()`, `each(steps)` (arrays, sets, map values), `oneOf(...branches)`",
+      "nest": "package",
+      "nestNote": "typia checks optional members, arrays and unions through the type",
+      "source": "rule-mono/workspaces/assert/README.md, optional, each, oneOf"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "A setup mistake is asserted as a developer error with the validation error as its cause",
+      "leyyo": "exists",
+      "leyyoNote": "`assert.dev(key, value, name?)`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/assert/README.md, Modes"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "A check that throws nothing and answers whether every step passed",
+      "leyyo": "exists",
+      "leyyoNote": "`assert.check(value, name?)`, `.ok`",
+      "nest": "package",
+      "nestNote": "typia `is<T>()`; class-validator's boolean functions for single rules",
+      "source": "rule-mono/workspaces/assert/README.md, Modes (check)"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "Failed asserts become the application's own error class through one handler, which gets what failed but never the value",
+      "leyyo": "exists",
+      "leyyoNote": "`assert.onError((error, failure) => ...)`: `name`, `path`, `kind`, `rule`, `type`, `params` (rule-t52); not called by `assert.dev` and `assert.check` (rule-t53)",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/assert/README.md, Own errors"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "Setting the handler twice, or throwing a native error from it, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.rule.assert.handler-set`, `leyyo.rule.assert.native-error`",
+      "nest": "absent",
+      "source": "rule-mono/workspaces/assert/README.md, Own errors (developer errors)"
+    },
+    {
+      "group": "Asserts in code",
+      "feature": "Tests reset what is set once at startup",
+      "leyyo": "exists",
+      "leyyoNote": "`assert.$testReset()`, `validator.$testReset()` of `@leyyo/rule-zod`",
+      "nest": "absent",
+      "nestNote": "nothing is set once on this side",
+      "source": "rule-mono/workspaces/assert/README.md; zod/README.md"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "Rules run only in named validation groups",
+      "leyyo": "exists",
+      "leyyoNote": "`@Groups(...)` of `@leyyo/core`; nothing of its own in rule-mono",
+      "nest": "exists",
+      "nestNote": "`groups` per decorator, `groups`, `always`, `strictGroups` of the validator options",
+      "source": "vs-nest-mono/node_modules/class-validator/types/validation/ValidatorOptions.d.ts"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "A field's rules run only when a condition on the object holds",
+      "leyyo": "exists",
+      "leyyoNote": "`@ValidateIf` of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "`@ValidateIf(condition)`",
+      "source": "vs-nest-mono/node_modules/class-validator/types/decorator/common"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "A DTO is derived from another: partial, a pick, an omit, an intersection",
+      "leyyo": "exists",
+      "leyyoNote": "`PartialType`, `PickType`, `OmitType`, `IntersectionType`, `RequiredType`, `MergePatchType` of `@leyyo/core`; nothing of its own in rule-mono",
+      "nest": "exists",
+      "nestNote": "`PartialType`, `PickType`, `OmitType`, `IntersectionType` of `@nestjs/mapped-types` 12.0.1",
+      "source": "vs-nest-mono/node_modules/@nestjs/mapped-types/dist; common-mono/workspaces/core/README.md"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "A validator that awaits (a lookup) is written like any other validator",
+      "leyyo": "partial",
+      "leyyoNote": "a validator's `check` is synchronous; a check that reads a store is an input check or an enricher that adds field errors",
+      "nest": "exists",
+      "nestNote": "async `ValidatorConstraintInterface`, `@ValidatePromise`",
+      "source": "vs-nest-mono/node_modules/class-validator/types; common-mono/workspaces/core/src/pipeline/rules.ts"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "The text of a rule is replaced where the rule is used, by a text or a function",
+      "leyyo": "partial",
+      "leyyoNote": "texts are replaced by key in language files; no `message` option per use was found in rule-mono",
+      "nest": "exists",
+      "nestNote": "`message` of `ValidationOptions`, a text or a function of the arguments",
+      "source": "vs-nest-mono/node_modules/class-validator/types/decorator/ValidationOptions.d.ts"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "A developer attaches own data to a rule at its use and reads it from the error",
+      "leyyo": "absent",
+      "leyyoNote": "not in rule-mono",
+      "nest": "exists",
+      "nestNote": "`context` of `ValidationOptions`, `contexts` of the error",
+      "source": "vs-nest-mono/node_modules/class-validator/types/decorator/ValidationOptions.d.ts, context"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "The status and the shape of the validation answer are chosen per pipe",
+      "leyyo": "partial",
+      "leyyoNote": "`assert.onError` and `validator.onCustomError` map failures of asserts and zod; the DTO pipeline answers 422 in one shape",
+      "nest": "exists",
+      "nestNote": "`errorHttpStatusCode`, `exceptionFactory`, `errorFormat: 'list' | 'grouped'`, `disableErrorMessages`",
+      "source": "vs-nest-mono/node_modules/@nestjs/common/pipes/validation.pipe.d.ts"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "One parameter of a handler is converted and checked by a ready pipe",
+      "leyyo": "exists",
+      "leyyoNote": "the field's type casts and checks (`Integer`, `boolean`, `date`, an enum by FQN, `Uuid`)",
+      "nest": "exists",
+      "nestNote": "`ParseIntPipe`, `ParseFloatPipe`, `ParseBoolPipe`, `ParseArrayPipe`, `ParseUUIDPipe`, `ParseEnumPipe`, `ParseDatePipe`, each with `optional`, `errorHttpStatusCode`, `exceptionFactory`",
+      "source": "vs-nest-mono/node_modules/@nestjs/common/pipes"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "An uploaded file is checked by size and by type, the type also read from the file's first bytes",
+      "leyyo": "partial",
+      "leyyoNote": "`@Upload({ maxSizeBytes, types, maxCount })` of `@leyyo/common-http`, outside rule-mono; a check of the first bytes was not looked up",
+      "nest": "exists",
+      "nestNote": "`ParseFilePipe` with `MaxFileSizeValidator` and `FileTypeValidator` (magic numbers, `fallbackToMimetype`), `fileIsRequired`",
+      "source": "vs-nest-mono/node_modules/@nestjs/common/pipes/file"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "A pipe is a class with injected dependencies, bound to a parameter, a handler, a controller or the whole application",
+      "leyyo": "partial",
+      "leyyoNote": "`definePipe` of `@leyyo/core` binds a pipe to a field or a part of it; rule-mono's pipes take no injected dependency",
+      "nest": "exists",
+      "nestNote": "`PipeTransform`, `@UsePipes`, global pipes",
+      "source": "vs-nest-mono/node_modules/@nestjs/common/pipes, PipeTransform"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "Rules are given without decorators, as a schema object registered by name",
+      "leyyo": "partial",
+      "leyyoNote": "zod and Standard Schema objects through the bridges; no schema form of the platform's own rules",
+      "nest": "exists",
+      "nestNote": "`registerSchema`, `validate(schemaName, object)`",
+      "source": "vs-nest-mono/node_modules/class-validator/types/index.d.ts"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "A field is renamed between the wire and the class, and shown by version",
+      "leyyo": "absent",
+      "leyyoNote": "not in rule-mono",
+      "nest": "exists",
+      "nestNote": "`@Expose({ name, since, until })`, `version` of the transform options",
+      "source": "vs-nest-mono/node_modules/class-transformer/types/interfaces/decorator-options/expose-options.interface.d.ts"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "Values are converted by the declared TypeScript type without a decorator",
+      "leyyo": "partial",
+      "leyyoNote": "a class field needs `@Field(...)` or `leyyo fill`; an interface is read by `leyyo extract`",
+      "nest": "exists",
+      "nestNote": "`transformOptions: { enableImplicitConversion: true }`; it reads `'false'` as true for a boolean without the pipe's own conversion (measured: validation, A7)",
+      "source": "vs-nest-mono/node_modules/class-transformer/types/interfaces/class-transformer-options.interface.d.ts; vs-nest-mono/workspaces/validation/README.md"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "Crypto addresses and links",
+      "leyyo": "absent",
+      "leyyoNote": "none in rule-mono's src",
+      "nest": "exists",
+      "nestNote": "`IsBtcAddress`, `IsEthereumAddress`, `IsMagnetURI`, `IsFirebasePushId`",
+      "source": "vs-nest-mono/node_modules/class-validator/types/decorator/string"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "Full-width, half-width and variable-width characters, surrogate pairs, octal numbers, HSL colors",
+      "leyyo": "absent",
+      "leyyoNote": "none in rule-mono's src",
+      "nest": "exists",
+      "nestNote": "`IsFullWidth`, `IsHalfWidth`, `IsVariableWidth`, `IsSurrogatePair`, `IsOctal`, `IsHSL`",
+      "source": "vs-nest-mono/node_modules/class-validator/types/decorator/string (widths)"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "Identity cards and tax numbers of many countries by a locale option",
+      "leyyo": "partial",
+      "leyyoNote": "Turkey only (`IsTckn`, `IsVkn`); other countries wait for their packages",
+      "nest": "exists",
+      "nestNote": "`IsIdentityCard(locale)`, `is-tax-id`, `IsMobilePhone(locale)`, `IsPassportNumber(country)`",
+      "source": "vs-nest-mono/node_modules/class-validator/types/decorator/string (locales)"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "Country codes of three letters and of numbers, and currency amounts as texts",
+      "leyyo": "partial",
+      "leyyoNote": "a country and a currency code are `@IsCountry`, `@IsCurrency` of `@leyyo/caller-geo` (not read here); no alpha-3, numeric or amount-text rule in rule-mono",
+      "nest": "exists",
+      "nestNote": "`IsISO31661Alpha2`, `IsISO31661Alpha3`, `IsISO31661Numeric`, `is-iso4217-currency-code`, `IsCurrency`",
+      "source": "vs-nest-mono/node_modules/class-validator/types/decorator/string (ISO codes)"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "A text that holds a boolean or a number is checked as a text",
+      "leyyo": "partial",
+      "leyyoNote": "`IsDigits`, `IsDecimal`; no boolean-text rule, the field's type casts",
+      "nest": "exists",
+      "nestNote": "`IsBooleanString`, `IsNumberString`",
+      "source": "vs-nest-mono/node_modules/class-validator/types/decorator/string (IsBooleanString)"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "A password rule counts how many characters of each class are needed",
+      "leyyo": "partial",
+      "leyyoNote": "`IsPassword` asks for classes, not for a count per class",
+      "nest": "exists",
+      "nestNote": "`IsStrongPassword(options)`",
+      "source": "vs-nest-mono/node_modules/class-validator/types/decorator/string/IsStrongPassword.d.ts"
+    }
+  ]
+}

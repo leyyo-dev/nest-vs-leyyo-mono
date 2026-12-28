@@ -1,0 +1,50 @@
+{
+  "validation-non-object-body": {
+    "kind": "same",
+    "why": "Both refuse a body that is no object before the handler runs. Only the status differs: Leyyo answers 422 for every input that fails its rules, the `ValidationPipe` answers 400.",
+    "verdict": "equal",
+    "source": "workspaces/validation/README.md, samples-t8"
+  },
+  "validation-unknown-fields": {
+    "kind": "default",
+    "why": "Both drop a field the DTO does not declare. In Leyyo it is the default (`INPUT_EXTRA=strip`); in NestJS it is `whitelist: true` on the `ValidationPipe`, which the row's NestJS side sets.",
+    "verdict": "equal",
+    "source": "workspaces/validation/README.md, samples-t6, samples-t7; common-mono/docs/use-cases.md, Input that cannot hurt the service"
+  },
+  "validation-nested-lines": {
+    "kind": "design",
+    "why": "Leyyo reads the type of `lines` from the DTO itself, so every line is checked with nothing more to write. class-validator checks a nested object only when the field carries `@ValidateNested()` and `@Type()`; the row is the case where they were forgotten, and the order is placed with a quantity of `\"many\"`.",
+    "verdict": "leyyo",
+    "source": "workspaces/validation/README.md, samples-t2; common-mono/docs/type-reflection.md"
+  },
+  "validation-boolean-type-false": {
+    "kind": "same",
+    "why": "On the documented way (the primitive conversion of the `ValidationPipe`) NestJS reads `false` as false, as Leyyo does from the field's type. The known trap, `@Type(() => Boolean)`, reads it as true; it is not the documented way and is not this row.",
+    "verdict": "equal",
+    "source": "workspaces/validation/README.md, nvl-t1099, samples-t3"
+  },
+  "validation-boolean-no-conversion": {
+    "kind": "same",
+    "why": "Leyyo converts the query text by the field's type; NestJS does the same once the parameter carries `ParseBoolPipe`. Without any conversion NestJS answers 400, which refuses the call and loses nothing.",
+    "verdict": "equal",
+    "source": "workspaces/validation/README.md, nvl-t1100, samples-t4"
+  },
+  "validation-boolean-text": {
+    "kind": "design",
+    "why": "Leyyo converts and checks in one walk, so a text that is no boolean (`maybe`) is a problem at its field. On both documented NestJS ways, next to the global transform, the text is converted to `false` before any check sees it, and the list is filtered by a value nobody sent.",
+    "verdict": "leyyo",
+    "source": "workspaces/validation/README.md, nvl-t1101"
+  },
+  "validation-null-optional": {
+    "kind": "design",
+    "why": "Leyyo checks the value against the declared type: `nickname?: string` holds a string or nothing, so `null` is read as no value and the stored nickname stays. class-validator's `@IsOptional()` skips the checks for `null` as for `undefined`, so `null` passes and is stored in a field typed `string`.",
+    "verdict": "leyyo",
+    "source": "workspaces/validation/README.md, samples-t5"
+  },
+  "validation-unknown-field-refused": {
+    "kind": "same",
+    "why": "Both can refuse an unknown field instead of dropping it. Leyyo sets it per DTO (`@Dto({ extra: 'reject' })`) or for all (`INPUT_EXTRA=reject`); NestJS sets `forbidNonWhitelisted` on the pipe, for the routes the pipe covers.",
+    "verdict": "equal",
+    "source": "workspaces/validation/README.md, samples-t7"
+  }
+}

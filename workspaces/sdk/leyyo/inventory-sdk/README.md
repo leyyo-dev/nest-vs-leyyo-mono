@@ -56,12 +56,12 @@
 
 🟥 x-be-component x-mr-child
 
-# @leyyo/nest-vs-leyyo-sdk-leyyo-inventory-sdk
+# @leyyo/vs-nest-sdk-leyyo-inventory-sdk
 
 The SDK of the Leyyo inventory service of the Velo bike shop: its @HttpApi contract, DTOs and error classes, as another service installs it.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-sdk-leyyo-inventory-sdk
+npm run build -w @leyyo/vs-nest-sdk-leyyo-inventory-sdk
 ```
 
 | Entry of `exports`                    | What it is                                                                               |

@@ -50,7 +50,7 @@
 <!-- banner:end -->
 <!-- prettier-ignore-end -->
 
-# @leyyo/nest-vs-leyyo-hung-downstream-leyyo
+# @leyyo/vs-nest-hung-downstream-leyyo
 
 🟩 leyyo
 🟩 velo
@@ -61,15 +61,15 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-hung-downstream-leyyo
+# @leyyo/vs-nest-hung-downstream-leyyo
 
 A downstream service that hangs: the Leyyo application of the topic: Leyyo on the `node:http`
 server, the warehouse called through four `HttpClient`s of `@leyyo/http` on the fetch provider,
 each with one more protection (`timeoutMs`, `retry`, `circuit`).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-hung-downstream-leyyo
-npm start -w @leyyo/nest-vs-leyyo-hung-downstream-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-hung-downstream-leyyo
+npm start -w @leyyo/vs-nest-hung-downstream-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                             | The client                                             |

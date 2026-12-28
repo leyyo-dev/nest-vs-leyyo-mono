@@ -2,7 +2,7 @@ import { BaseError, Inject, Input, Output } from '@leyyo/core';
 import { Get, Post } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import { OutOfStockError } from '@leyyo/nest-vs-leyyo-sdk-leyyo-inventory-sdk';
+import { OutOfStockError } from '@leyyo/vs-nest-sdk-leyyo-inventory-sdk';
 import { InventoryRemote } from '../client/inventory.remote.ts';
 import { AvailabilityDto, type Availability } from './availability.dto.ts';
 import { FindingDto, type Finding } from './finding.dto.ts';

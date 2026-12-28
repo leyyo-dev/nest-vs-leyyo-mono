@@ -1,7 +1,7 @@
 // Leyyo: the warehouse accepts a request and does not answer; what each client of the shop does.
 import { strict as assert } from 'node:assert';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import type { ShopApp, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp, ShopReply } from '@leyyo/vs-nest-shared/testing';
 import {
   burst,
   countOf,

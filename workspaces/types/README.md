@@ -14,7 +14,7 @@ Every row is a real process started from its build; the suite sends each the sam
 asserts what it answers.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-types
+npm test -w @leyyo/vs-nest-types
 ```
 
 It needs no container. Speed was not measured: the todo says typia is the fastest of these
@@ -24,7 +24,7 @@ Tested (2026-12-04): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nes
 on Express, `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer 0.5.1; typia
 15.5.0, `@nestia/core` and `@nestia/sdk` 14.4.0, built by ttsc 0.39.1 on TypeScript 7.0.2;
 `@leyyo/core` 2.0.164, `@leyyo/server` 2.0.74 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http`
-2.0.67, `@leyyo/doc-openapi` 2.0.30, `@leyyo/rule-types` 2.0.23, `@leyyo/cli` 2.0.111 (`leyyo gen`).
+2.0.67, `@leyyo/doc-openapi` 2.0.30, `@leyyo/rule-types` 2.0.23, `@leyyo/cli` 2.0.111 (`leyyo extract`).
 The suite ran again on 2026-12-11 with `@leyyo/core` 2.0.194, `@leyyo/server` 2.0.96 and
 `@leyyo/common-http` 2.0.71: only the texts of two 422 answers changed (nvl-t197, nvl-t198).
 
@@ -32,7 +32,7 @@ The suite ran again on 2026-12-11 with `@leyyo/core` 2.0.194, `@leyyo/server` 2.
 
 | Row                           | The page                                                                                                                                                                                                                                        | The listing                                                                                                                                                                                       | Process                    |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Leyyo                         | `HttpList<T>` of `@leyyo/common-http`, the generic list answer the framework ships (`@Dto({ params: ['T'] })` with `@Field('T[]')`); a use names its argument: `@Output('leyyo.http.HttpList<velo.shop.Bike>')` or `generic(HttpList, BikeDto)` | an exported interface with the format types of `@leyyo/rule-types`; `leyyo gen` records it and the route                                                                                          | `leyyo`, `dist/main.js`    |
+| Leyyo                         | `HttpList<T>` of `@leyyo/common-http`, the generic list answer the framework ships (`@Dto({ params: ['T'] })` with `@Field('T[]')`); a use names its argument: `@Output('leyyo.http.HttpList<velo.shop.Bike>')` or `generic(HttpList, BikeDto)` | an exported interface with the format types of `@leyyo/rule-types`; `leyyo extract` records it and the route                                                                                      | `leyyo`, `dist/main.js`    |
 | NestJS, documented            | the mixin factory `PaginatedDto(ItemDto)` with `@ValidateNested({ each: true })` and `@Type(() => ItemDto)`, a named class per item type; `@nestjs/swagger`                                                                                     | a class with class-validator decorators                                                                                                                                                           | `nest`, `dist/main.js`     |
 | NestJS, generic class         | `GenericPageDto<T>` used as `GenericPageDto<BikeDto>`; in Swagger the documentation's recipe (`@ApiExtraModels`, `getSchemaPath`, `allOf`)                                                                                                      | the interface as the type of `@Body()`; first written, the form `pipes.md:200` warns against, does not score                                                                                      | the same process           |
 | NestJS, typia / nestia        | `interface Page<T>`; `@TypedBody()` and `@TypedRoute` of nestia; `NestiaSwaggerComposer`                                                                                                                                                        | `interface CreateBike` with typia's tags                                                                                                                                                          | `nest`, `dist/ttsc/typia…` |
@@ -167,7 +167,7 @@ items typed, `gears` an `integer` from 1 to 30, the JSDoc of the interfaces as d
 
 | Question                                                 | Leyyo                                                                                                                                                                                      | NestJS, class                                                                     | NestJS, interface                                  | typia / nestia                                      | Test                         |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------- | ---------------------------- |
-| Is the interface the rule?                               | yes, through the record `leyyo gen` writes (`types.json`, 126 lines, generated)                                                                                                            | no interface: a class                                                             | **nothing is validated, nothing is stripped**: 201 | yes, compiled by `ttsc`                             | nvl-t198, nvl-t199, nvl-t202 |
+| Is the interface the rule?                               | yes, through the record `leyyo extract` writes (`types.json`, 126 lines, generated)                                                                                                        | no interface: a class                                                             | **nothing is validated, nothing is stripped**: 201 | yes, compiled by `ttsc`                             | nvl-t198, nvl-t199, nvl-t202 |
 | Five bad values                                          | 422, five problems with their paths                                                                                                                                                        | 400, five messages                                                                | 201, the five values and `isAdmin: true` answered  | 400, five errors with their paths                   | nvl-t198, nvl-t199           |
 | A good listing with `isAdmin: true`                      | 201; `isAdmin` dropped; the answer is the five fields of `BikeListing`                                                                                                                     | 201; `isAdmin` dropped; the seller's `email` is answered, `isElectric` is missing | 201; everything answered                           | 201; the answer is the five fields of `BikeListing` | nvl-t197                     |
 | `name: "  Old Rondine "`                                 | `"Old Rondine"`: trimmed, since `@leyyo/core` 2.0.164 as up to 2.0.160 (2.0.161 to 2.0.163 with `@leyyo/server` 2.0.70 or later: 422); a name of only spaces is a 422 with `reason: empty` | as sent                                                                           | as sent                                            | as sent                                             | nvl-t197                     |
@@ -270,18 +270,18 @@ class row, and against it the result is **equal on validation**: five bad values
 five messages on NestJS and a 422 with five problems on Leyyo (nvl-t198), and an undeclared
 `isAdmin` is dropped on both (nvl-t197). What stays for Leyyo is narrower: the rule is the
 interface itself (7 lines, no decorator, against a class of 19 lines and 16 decorators), at the
-price of `leyyo gen` and a generated file (nvl-t202); and on NestJS the interface form, which
+price of `leyyo extract` and a generated file (nvl-t202); and on NestJS the interface form, which
 compiles and starts without a word, validates nothing (nvl-t199), a risk, not a result.
 
 ### The generation step of Leyyo
 
-`leyyo gen` reads the exported interfaces and the signature of the route
+`leyyo extract` reads the exported interfaces and the signature of the route
 (`create(input: CreateBike): BikeListing`, no `@Input`, no `@Output`) and writes
 `src/assets/leyyo/types.json`; the build copies it and the application reads it at the first
 call. It is part of this row's cost:
 
-- one more step of the build (`leyyo gen && … tsc …`), the CLI `@leyyo/cli` as a dev dependency,
-  and a generated file of 126 lines that is committed; `leyyo gen --check` fails while it is out
+- one more step of the build (`leyyo extract && … tsc …`), the CLI `@leyyo/cli` as a dev dependency,
+  and a generated file of 126 lines that is committed; `leyyo extract --check` fails while it is out
   of date (it passes on these sources, nvl-t202);
 - the controller needs an FQN of its own. The first run without it stopped the build:
 
@@ -410,7 +410,7 @@ newer is required.`
   `@Output(...)`; typia reads the return type through a compiler transform. Leyyo runs on the
   stock `tsc` of the repository, so the type is named where the code runs (nvl-t196 shows what the
   transform asks of the build).
-- **The generated file** (`leyyo gen`, 126 lines here) is the build step that records an interface
+- **The generated file** (`leyyo extract`, 126 lines here) is the build step that records an interface
   as a rule without a second compiler; it is counted under "Around the build", never in the
   hand-written lines.
 
@@ -430,7 +430,7 @@ are left out.
 | The OpenAPI document            | 2 lines of the setup, 2 packages                                                                                                                                                   | 4 lines of `main.ts`, 1 package, `@ApiProperty` on every field (12 here)            | 9 lines of `main.ts`, 1 package, 1 line of tsconfig         |
 | `CreateBike`                    | 7 lines, no decorator, 4 format types                                                                                                                                              | 1 file, 19 lines, 16 decorators (11 of class-validator, 5 of Swagger)               | 7 lines, no decorator, 7 tags                               |
 | The route of the listing        | no `@Input` / `@Output`; `@Fqn` on the controller                                                                                                                                  | `@Body() input: CreateBikeDto`                                                      | `@TypedBody() input: CreateBike`                            |
-| Around the build                | `leyyo gen` before `tsc`, `@leyyo/cli`, a generated file of 126 lines                                                                                                              | nothing                                                                             | `ttsc`, TypeScript 7 beside TypeScript 6, a second tsconfig |
+| Around the build                | `leyyo extract` before `tsc`, `@leyyo/cli`, a generated file of 126 lines                                                                                                          | nothing                                                                             | `ttsc`, TypeScript 7 beside TypeScript 6, a second tsconfig |
 
 ## Not measured
 

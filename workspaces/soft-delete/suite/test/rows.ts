@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import type { Framework, ShopApp, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopApp, ShopReply } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 export type Json = Record<string, unknown>;

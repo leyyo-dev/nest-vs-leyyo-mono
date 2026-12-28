@@ -1,5 +1,5 @@
 // The stock service, "renamed".
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { AppModule } from './server/renamed/app.module.ts';
 
 await bootstrap(AppModule);

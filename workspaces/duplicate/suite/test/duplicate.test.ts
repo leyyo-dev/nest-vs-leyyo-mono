@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { cpSync, realpathSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 const SETUP_TIMEOUT_MS = 60_000;

@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-lazy-curve-leyyo",
-  "version": "1.0.6",
+  "name": "@leyyo/vs-nest-lazy-curve-leyyo",
+  "version": "1.0.7",
   "private": true,
   "description": "Where lazy loading pays: the Leyyo applications of the topic, twenty feature areas as catalog units and four scheduled jobs",
   "keywords": [
@@ -11,13 +11,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/lazy-curve/leyyo"
   },
   "license": "ISC",
@@ -29,7 +29,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "leyyo gen && rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
+    "build": "leyyo build",
     "clean": "rimraf dist",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "start:jobs": "node --env-file-if-exists=.env dist/jobs-main.js",
@@ -38,12 +38,12 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/common-http": "^2.0.60",
-    "@leyyo/core": "^2.0.140",
-    "@leyyo/scheduler": "^2.0.42",
-    "@leyyo/security": "^2.0.25",
-    "@leyyo/server": "^2.0.112",
-    "@leyyo/server-node": "^2.0.19",
+    "@leyyo/common-http": "^2.0.103",
+    "@leyyo/core": "^2.0.323",
+    "@leyyo/scheduler": "^2.0.80",
+    "@leyyo/security": "^2.0.64",
+    "@leyyo/server": "^2.0.172",
+    "@leyyo/server-node": "^2.0.49",
     "ajv": "^6.15.0",
     "class-transformer": "^0.5.1",
     "croner": "^11.0.1",
@@ -66,7 +66,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@leyyo/cli-runner": "^2.0.66",
+    "@leyyo/cli-runner": "^2.0.120",
     "@types/luxon": "^3.7.6",
     "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",

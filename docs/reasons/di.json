@@ -1,0 +1,8 @@
+{
+  "di-interface-token": {
+    "kind": "design",
+    "why": "NestJS injects by the type of a constructor parameter, read from the emitted metadata: an interface leaves `Object` there and a class imported with `import type` leaves `Function`, so the mistake compiles and the start fails naming only the argument's index. Leyyo's `@Inject` takes a value (a class or a typed token), so an interface or a type-only import does not compile, and a key nobody provides fails the start with the key and the accessor that asked.",
+    "verdict": "leyyo",
+    "source": "workspaces/di/README.md; workspaces/di/suite/test/di.test.ts, samples-t13; workspaces/di/leyyo/src/receipts.controller.ts"
+  }
+}

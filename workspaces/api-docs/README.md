@@ -18,7 +18,7 @@ and what a client generated from the OpenAPI document gets (nvl-26).
 | `nestjs-asyncapi` (community) | 2.0.1, the AsyncAPI package the NestJS community uses; NestJS itself has no AsyncAPI document |
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-api-docs
+npm test -w @leyyo/vs-nest-api-docs
 ```
 
 It needs no container: no broker runs, the documents are made from the code. The Leyyo
@@ -37,7 +37,7 @@ Tested again (2026-12-25) on `@leyyo/core` 2.0.295, `@leyyo/server` 2.0.153 on
 2.0.55, `@leyyo/doc-openapi` 2.0.44, `@leyyo/doc-asyncapi` 2.0.35, `@leyyo/broker` 2.0.102,
 `@leyyo/broker-kafka` 2.0.50 and `@leyyo/cli` 2.0.170; what changed is marked with its version.
 
-The Leyyo build runs `leyyo gen` first, as every Leyyo application does, and ships its
+The Leyyo build runs `leyyo extract` first, as every Leyyo application does, and ships its
 `src/assets/leyyo/types.json` in `dist/assets`; the core does not start in production without it
 (`leyyo.core.di.records.missing`, on `@leyyo/core` 2.0.295, not on 2.0.282). The three variants share one
 package, and gen takes them all: the two `Address` classes without `@Fqn` and the two with one
@@ -210,7 +210,7 @@ used:
 
 So the clash is refused, not written: no document with one `Address` for two classes leaves the
 application. In the running application it surfaces when a document is built (the first request
-of it), not at start; the routes are not affected. The build says it before that: `leyyo gen`
+of it), not at start; the routes are not affected. The build says it before that: `leyyo extract`
 (`@leyyo/cli-manifest` 2.0.123 and later) warns of two classes with `@Field` fields, one name and
 no FQN, each with the file of the other (nvl-t1144):
 
@@ -370,7 +370,7 @@ and the NestJS module are not counted in any row.
 
 - **Leyyo ahead: when it shows.** NestJS notices the two classes of one name when the document
   is first built, with one `WARN` line that names no file (nvl-t265). Leyyo's application does
-  too (nvl-t272), and since `@leyyo/cli-manifest` 2.0.123 `leyyo gen`, the first step of the
+  too (nvl-t272), and since `@leyyo/cli-manifest` 2.0.123 `leyyo extract`, the first step of the
   build, warns of the two classes without an FQN: one line per class, with its file and line
   and the file of the other (nvl-t1144). An application whose document nobody asks for still
   gets that warning at build time.
@@ -415,7 +415,7 @@ Decided 2026-12-26 (nvl-1025, by the session that works the nvl items):
 - **The OpenAPI clash named neither the routes nor the files** up to `@leyyo/doc-openapi` 2.0.45;
   since 2.0.46 it names the route and the member of each class
   (`at POST /billing/addresses (BillingController.keep)`), as the AsyncAPI message names the
-  fields (nvl-t272, nvl-t273). It names no file; `leyyo gen` names the files at build time
+  fields (nvl-t272, nvl-t273). It names no file; `leyyo extract` names the files at build time
   (nvl-t1144). Before 2.0.36 the message named
   `"Address.Response"`, a schema that is in no source and in no document.
 - **The caller of the document gets `Internal error`** outside `development`; the reason is in the

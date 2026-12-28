@@ -1,6 +1,6 @@
 import { Field, Fqn } from '@leyyo/core';
 import { Path } from '@leyyo/common-http';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** A customer as the shop shows it: what it answers is a whitelist, so no password hash. */
 @Fqn(FQN.of('Customer'))

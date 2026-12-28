@@ -54,12 +54,12 @@
 
 🟥 x-nj-component x-mr-child
 
-# @leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk
+# @leyyo/vs-nest-sdk-nest-inventory-sdk
 
 The SDK of the NestJS inventory service of the Velo bike shop: a shared library with its DTOs, exceptions and a hand-written HttpService client, and the SDK nestia generates.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk
+npm run build -w @leyyo/vs-nest-sdk-nest-inventory-sdk
 ```
 
 | Entry of `exports`                    | What it is                                                                                          |

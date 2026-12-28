@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createConnection, createServer } from 'node:net';
-import type { Framework, ShopReply, ShopRequest } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopReply, ShopRequest } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** The time limit of a scenario: it starts several processes. */

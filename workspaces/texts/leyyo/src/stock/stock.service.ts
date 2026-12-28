@@ -2,8 +2,9 @@ import { Inject, Injectable, logger } from '@leyyo/core';
 import { OutOfStockError } from './out-of-stock.error.ts';
 import { StockNotes, type StockNote } from './stock-notes.service.ts';
 import { STOCK } from './stock.ts';
+import { FQN } from '../shop/namespace.ts';
 
-const log = logger.named('velo.shop.Stock');
+const log = logger.named(FQN.of('Stock'));
 
 /** The stock of the shop. */
 @Injectable()

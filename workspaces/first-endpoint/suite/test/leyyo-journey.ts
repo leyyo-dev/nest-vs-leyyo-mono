@@ -99,7 +99,7 @@ export interface LeyyoJourney {
   readonly badPortLog: string;
   /** `leyyo generate resource Wheel --no-remote` with no `npm run dev` running. */
   readonly offlineGenerate: Ran;
-  /** `npm run check` straight after it, then `npx leyyo gen` and `npm run check` again. */
+  /** `npm run check` straight after it, then `npx leyyo extract` and `npm run check` again. */
   readonly offlineCheck: Ran;
   readonly offlineGen: Ran;
   readonly offlineCheckAfter: Ran;
@@ -291,7 +291,7 @@ export const runLeyyoJourney = async (work: string): Promise<LeyyoJourney> => {
     const wheel = ['leyyo', 'generate', 'resource', 'Wheel', '--no-remote'];
     const offlineGenerate = await run(project, 'npx', wheel);
     const offlineCheck = await run(project, 'npm', ['run', 'check']);
-    const offlineGen = await run(project, 'npx', ['leyyo', 'gen']);
+    const offlineGen = await run(project, 'npx', ['leyyo', 'extract']);
     const offlineCheckAfter = await run(project, 'npm', ['run', 'check']);
 
     return {

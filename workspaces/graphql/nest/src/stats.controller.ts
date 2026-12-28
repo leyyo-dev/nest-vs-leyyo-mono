@@ -1,5 +1,5 @@
 import { Controller, Delete, Get } from '@nestjs/common';
-import type { BookStats } from '@leyyo/nest-vs-leyyo-shared';
+import type { BookStats } from '@leyyo/vs-nest-shared';
 import { OrderStore } from './order-store.ts';
 
 /** The counters of the store, for the scenario suite. */

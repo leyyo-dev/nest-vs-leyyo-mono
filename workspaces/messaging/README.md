@@ -7,7 +7,7 @@ Tested (2026-12-26, macOS, Apple M3 Max): Node.js 24.22.1, TypeScript 6.0.3; `@n
 ## Run it
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-messaging
+npm test -w @leyyo/vs-nest-messaging
 ```
 
 It needs the Kafka of the container catalog (`BROKER_KAFKA_BROKERS`); without it the suite is skipped.

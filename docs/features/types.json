@@ -1,0 +1,116 @@
+[
+  {
+    "feature": "A generic DTO (`Page<Bike>`) checked item by item at runtime",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a factory and a named class per item type; a generic class used directly checks no item (nvl-t187)",
+    "source": "workspaces/types/README.md, nvl-t186, nvl-t187"
+  },
+  {
+    "feature": "A ready list answer with its paging (`HttpList<T>`, `PageQuery`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "written by the team: 39 lines in 2 files here",
+    "source": "workspaces/types/README.md, Code"
+  },
+  {
+    "feature": "A TypeScript interface as the rule of a body",
+    "leyyo": "exists",
+    "leyyoNote": "through `leyyo extract`: one build step and a generated, committed file",
+    "nest": "package",
+    "nestNote": "typia with nestia; needs `ttsc` on TypeScript 7. With NestJS alone an interface validates nothing (nvl-t199)",
+    "source": "workspaces/types/README.md, nvl-t196, nvl-t198, nvl-t199"
+  },
+  {
+    "feature": "A schema of zod or any Standard Schema library as the rule of a body",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/rule-standard`, `@leyyo/rule-zod`",
+    "nest": "exists",
+    "nestNote": "`@Body({ schema })` with `StandardSchemaValidationPipe`",
+    "source": "rule-mono/workspaces/standard/README.md; workspaces/types/README.md, The zod row"
+  },
+  {
+    "feature": "Validation with no generated file and no extra build step",
+    "leyyo": "partial",
+    "leyyoNote": "a decorated class needs none; an interface or a signature without `@Input` needs `leyyo extract`",
+    "nest": "exists",
+    "source": "workspaces/types/README.md, The generation step of Leyyo"
+  },
+  {
+    "feature": "The answer cut to its declared fields, with nothing written per field",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "by default everything the handler returns leaves; cut with `@Expose()` on every field and `excludeExtraneousValues`, or with a schema in `@SerializeOptions`",
+    "source": "workspaces/types/README.md, nvl-t189, nvl-t190, nvl-t1124"
+  },
+  {
+    "feature": "A log line that names the keys dropped from an input or an answer",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/types/README.md, nvl-t188, nvl-t189"
+  },
+  {
+    "feature": "Undeclared keys of the input dropped",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`whitelist: true`",
+    "source": "workspaces/types/README.md, nvl-t188, nvl-t197"
+  },
+  {
+    "feature": "One declaration of a field for the check, the cut and the OpenAPI schema",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "with a zod schema; a class repeats the limits for class-validator and `@ApiProperty` (or uses the Swagger CLI plugin)",
+    "source": "workspaces/types/README.md, nvl-t192, nvl-t1127"
+  },
+  {
+    "feature": "Formats and limits written on the type (`Email`, `Integer`, a range)",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/rule-types`",
+    "nest": "package",
+    "nestNote": "typia's tags; with NestJS alone they are decorators or schema calls",
+    "source": "workspaces/types/README.md, Code"
+  },
+  {
+    "feature": "A JSON body read strictly: no text cast to a boolean or a number",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/types/README.md, nvl-t200"
+  },
+  {
+    "feature": "A text trimmed by its type",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@Transform` per field, or `.trim()` in a zod schema",
+    "source": "workspaces/types/README.md, nvl-t197, nvl-t1124"
+  },
+  {
+    "feature": "`null` for an optional field refused, so the client is told",
+    "leyyo": "absent",
+    "leyyoNote": "read as the field left out, by decision",
+    "nest": "partial",
+    "nestNote": "with a zod schema; the class row answers the `null`",
+    "source": "workspaces/types/README.md, nvl-t201, nvl-t1126"
+  },
+  {
+    "feature": "`Partial`, `Pick`, `Omit` of a DTO at runtime",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/mapped-types`",
+    "source": "workspaces/rules/README.md, Code; ~/.claude/orgs/leyyo/notes/nvl-1070-nestjs-none-2026-12-26.md, item 8"
+  },
+  {
+    "feature": "OpenAPI schemas of generic uses named apart by themselves",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a named class per use; the factory used in place gives both routes one schema, with a `WARN`",
+    "source": "workspaces/types/README.md, nvl-t191, nvl-t193"
+  },
+  {
+    "feature": "Caps on the items, keys and depth of a JSON body",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the size of the body and the depth of the query; no cap on items or depth of a JSON body",
+    "source": "common-mono/docs/use-cases.md, Input that cannot hurt the service; ~/.claude/orgs/leyyo/notes/nvl-1070-nestjs-none-2026-12-26.md, item 10"
+  }
+]

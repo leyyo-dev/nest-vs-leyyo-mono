@@ -1,0 +1,3309 @@
+{
+  "area": "Message brokers",
+  "summary": "One API for events over Kafka, RabbitMQ, NATS JetStream, AWS SNS/SQS, Google Pub/Sub and Azure Service Bus: listeners and producers, retries, dead letters and their replay, an inbox against second copies, deadlines, push delivery, health, metrics and tracing. A schema registry package and a database inbox sit on top.",
+  "features": [
+    {
+      "group": "Brokers and their setup",
+      "feature": "One publish and subscribe API over Kafka, RabbitMQ, NATS JetStream, SNS with SQS, Google Pub/Sub and Azure Service Bus",
+      "leyyo": "exists",
+      "leyyoNote": "`brokers.get(name).publish(...)` / `.subscribe(...)`; a driver extends `BrokerBase`",
+      "nest": "partial",
+      "nestNote": "`ClientProxy.emit` and `@EventPattern` over Kafka, RabbitMQ, NATS core, Redis, MQTT, gRPC and TCP; no JetStream, SNS/SQS, Pub/Sub or Service Bus transport (@nestjs/microservices 12.7.6, MicroserviceOptions)",
+      "source": "broker-mono/workspaces/base/README.md, intro; broker-mono/docs/use-cases.md, One API over six brokers"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "Several named brokers live in one application and are found by name",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerKafka.named('events')`, `brokers.get('events')`, `brokers.find`, `brokers.list()`; `main` without a name",
+      "nest": "exists",
+      "nestNote": "`ClientsModule.register([{ name, transport, options }])` and injection by token",
+      "source": "broker-mono/workspaces/base/README.md, Drivers"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "A named broker reads environment keys of its own, so two brokers of one driver never share a key",
+      "leyyo": "exists",
+      "leyyoNote": "`BROKER_{DRIVER}_{NAME}_*`",
+      "nest": "partial",
+      "nestNote": "`ClientsModule.registerAsync` with a factory; the team maps its own keys",
+      "source": "broker-mono/workspaces/base/README.md, Drivers"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "The config of every broker is checked when the start loads the config, and one error names every wrong or missing key, also of a broker that opens later",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(BROKER_KAFKA_CONFIG)`, `ConfigLoadError`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/config` validates what the team declares; the transport options themselves are not checked (nvl-1070 note, item 35)",
+      "source": "broker-mono/workspaces/base/README.md, Drivers"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "A driver that is imported but not configured makes no environment key required",
+      "leyyo": "exists",
+      "leyyoNote": "config sections are read on demand",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Drivers"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "A setup that names no config, or the config of another driver, is a developer error that names the broker and both config classes",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Drivers"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "A setup attached without its options is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.missing-options`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "A second broker under a name that is taken is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.duplicate-name`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "A broker name that is not kebab-case is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.invalid-name`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "The options of the client library pass through as they are (TLS objects, SASL, credentials, timeouts)",
+      "leyyo": "exists",
+      "leyyoNote": "`.native({...})` of the setup",
+      "nest": "exists",
+      "nestNote": "`client`, `consumer`, `producer`, `socketOptions`, ... of each transport's options are the library's own",
+      "source": "broker-mono/workspaces/base/README.md, Drivers"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "A library option that the broker's own option overrides is warned about, not silently dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`warnOverridden` of `BrokerBase`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Drivers"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "The client of the library is reachable for what the API does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`broker.native`",
+      "nest": "exists",
+      "nestNote": "`unwrap()` of `ClientProxy` and `Server`",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "Reading the native client of a broker that is not open is a developer error, not an undefined value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.not-open`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "Fields that say where and as whom a broker connects cannot be changed by a config change while running; tuning fields (retries, timeouts, concurrency) can",
+      "leyyo": "exists",
+      "leyyoNote": "`@Sealed()` fields of each driver's config",
+      "nest": "absent",
+      "nestNote": "transport options are read once at bootstrap; any change is a restart (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, Connection fields a change while running cannot touch"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "A new driver for another broker is written against one base class and proved by the shared test suite",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerBase`, `BrokerSetup`, `brokerSuite` of `@leyyo/broker-testing`",
+      "nest": "partial",
+      "nestNote": "`CustomTransportStrategy` and a `ClientProxy` subclass; no shared behaviour suite (custom-transport-strategy.interface.d.ts)",
+      "source": "broker-mono/workspaces/base/README.md, Drivers; broker-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Brokers and their setup",
+      "feature": "Every package refuses to load twice in one process, so two copies never keep two pools of brokers",
+      "leyyo": "exists",
+      "leyyoNote": "`packageGuard`",
+      "nest": "absent",
+      "nestNote": "nothing checks duplicate copies (nvl-1070 note, item 2)",
+      "source": "broker-mono/CONTRIBUTING.md, Code"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A broker with a listener opens at bootstrap, before its listeners subscribe",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerHost`",
+      "nest": "exists",
+      "nestNote": "`connectMicroservice` + `startAllMicroservices`",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A broker without listeners opens on its first publish, so an unreachable server does not stop the start of a publish-only service",
+      "leyyo": "exists",
+      "leyyoNote": "default; logged `connection left for its first use`",
+      "nest": "exists",
+      "nestNote": "a `ClientProxy` connects on its first `emit` unless the code calls `connect()` (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens; broker-mono/README.md"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "The client library of a driver is loaded only when the broker opens, so a service that never publishes never loads it",
+      "leyyo": "exists",
+      "leyyoNote": "drivers load with `await import(...)`",
+      "nest": "absent",
+      "nestNote": "the transport package is imported with the module either way (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, A publish-only service opens its broker on its first publish"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A broker can be told to open at bootstrap anyway, per broker in code, per driver by an environment key, or for every broker with one key",
+      "leyyo": "exists",
+      "leyyoNote": "`eager: true`, `BROKER_{DRIVER}_EAGER`, `BROKER_EAGER`",
+      "nest": "partial",
+      "nestNote": "a `connect()` call in `onApplicationBootstrap`, per client, in code",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "Concurrent first publishes share one open of the broker",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A first `subscribe`, a topic creation or a replay opens a closed broker the same way as a first publish",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A required broker whose first open fails is not marked down: the call fails and the next use tries again",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerUnavailableError`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A close that comes while the broker is still opening fails that open with the broker's own error, never with a raw abort error",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerUnavailableError` (`op: 'connect'`)",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A broker attached after the bootstrap (in a later hook, or while the application runs) still gets its config read, its health check, its listeners and its close at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerHost.connectLate`",
+      "nest": "absent",
+      "nestNote": "a client registered after `onApplicationBootstrap` is connected by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A late broker whose config is wrong or whose open fails during the start stops the start with its own error",
+      "leyyo": "exists",
+      "leyyoNote": "`connectLate` at `ready` and `verify`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A listener or producer that names a broker nobody attached stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.not-found`",
+      "nest": "exists",
+      "nestNote": "an unresolved client token fails the start (\"Nest can't resolve dependencies\", nvl-1070 note, item 3)",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A listener on a driver that only publishes fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`static direction`, `leyyo.core.connections.inbound-on-outbound`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "In a command line task of the application no listener is subscribed, and a broker opens only on the task's first publish",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run`, `tasks.isTask`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "Code can ask what the settings decided for a broker: whether it opens at start and whether its listeners run",
+      "leyyo": "exists",
+      "leyyoNote": "`broker.$leyyo.isEager()`, `broker.$leyyo.isListening()`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A message that a platform pushes before the start has succeeded is answered as unavailable, so a service that may still fail to start never handles it",
+      "leyyo": "exists",
+      "leyyoNote": "activation gate of pushed deliveries",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Before the start"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A pulling consumer makes its first receive only once the start has succeeded; a failed start receives nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`activationOutcome` of `SubscribeOptions`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Before the start"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A driver declares whether it may open one client per request (for runtimes that forbid shared sockets); asking for a scope it does not run is refused, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`connectionScope`, `leyyo.broker.unsupported-scope`; every driver runs `process` only today",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "When a broker opens",
+      "feature": "A per-request broker can never be opened at start or hold a pulling consumer; both setups are refused at attach or at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.eager-request`, `leyyo.broker.request-inbound`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Web pods and worker pods",
+      "feature": "One image runs web pods without consumers and worker pods with them, decided by one environment key",
+      "leyyo": "exists",
+      "leyyoNote": "`BROKER_LISTENERS=off`, `BROKER_{DRIVER}_LISTENERS=off`, `listeners: false`",
+      "nest": "absent",
+      "nestNote": "a second bootstrap file or an environment check around `startAllMicroservices` written by hand (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, Web pods and worker pods from one image"
+    },
+    {
+      "group": "Web pods and worker pods",
+      "feature": "Listeners that are held back are still compiled and checked at bootstrap, so a mistake shows on the web pods too",
+      "leyyo": "exists",
+      "leyyoNote": "logged once: `listeners held back until listeners.start(...)`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "Web pods and worker pods",
+      "feature": "Held listeners can be started later, for one broker or all, and the classes still held can be listed",
+      "leyyo": "exists",
+      "leyyoNote": "`listeners.start(broker?)`, `listeners.held(broker?)`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A topic name that is not `<domain>.<event-name>` in kebab-case is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.invalid-topic`",
+      "nest": "absent",
+      "nestNote": "a pattern is any value (`emit(pattern: any, ...)`, client-proxy.d.ts)",
+      "source": "broker-mono/workspaces/base/README.md, intro and Developer error codes"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A consumer group is named `<service>.<purpose>` by the library; the developer gives only the purpose",
+      "leyyo": "exists",
+      "leyyoNote": "`purpose` of `subscribe` and `@Listener`",
+      "nest": "partial",
+      "nestNote": "Kafka: `consumer.groupId` plus `postfixId`; RabbitMQ: a queue name; each written by hand",
+      "source": "broker-mono/workspaces/base/README.md, intro; broker-mono/docs/design.md, 4"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "Without a purpose the group is named after the listener class",
+      "leyyo": "exists",
+      "leyyoNote": "`OrderListener` gives `order`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "On every driver each group gets every message and the instances of a group share them",
+      "leyyo": "exists",
+      "leyyoNote": "Kafka groups, RabbitMQ quorum queues on fanout exchanges, JetStream durable consumers, SQS queues on SNS, Pub/Sub and Service Bus subscriptions",
+      "nest": "partial",
+      "nestNote": "true for Kafka groups; on RabbitMQ and NATS it depends on the queue, exchange and routing options the team sets",
+      "source": "broker-mono/docs/design.md, 4"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A broadcast consumer gives every pod its own group, so every pod gets every message (clearing a local cache)",
+      "leyyo": "exists",
+      "leyyoNote": "`isBroadcast: true`; the instance comes from `HOSTNAME`",
+      "nest": "absent",
+      "nestNote": "a group name built from the host name by hand, and cleanup of dead pods' groups by hand (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, Broadcast groups, one per pod"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A service name, purpose or instance that is not kebab-case is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.invalid-group`, `invalid-purpose`, `invalid-instance`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "Missing topics are created when first used, and a list of topics can be created ahead",
+      "leyyo": "exists",
+      "leyyoNote": "`broker.ensureTopics([...])`",
+      "nest": "partial",
+      "nestNote": "kafkajs `allowAutoTopicCreation`, RabbitMQ queue assertion (`noAssert`); no single call",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "Only the broker may write to a dead letter topic; a publish to `<topic>.dlq` is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.invalid-topic`",
+      "nest": "absent",
+      "nestNote": "no dead letter topics in @nestjs/microservices",
+      "source": "broker-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "Topics of the framework itself (`leyyo.*`) are refused to application code",
+      "leyyo": "exists",
+      "leyyoNote": "`publish`, `subscribe`, `ensureTopics` refuse them",
+      "nest": "absent",
+      "nestNote": "no such namespace",
+      "source": "broker-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "The version of a payload travels in a header, so a breaking change keeps its topic and consumers read both versions side by side",
+      "leyyo": "exists",
+      "leyyoNote": "`dataVersion` of the publish, the `data-version` header",
+      "nest": "absent",
+      "nestNote": "a version is usually put into the topic name (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, Correlation, data version and baggage in headers"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A received message without a data version is version 1",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data version",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A received message with a data version that is not a positive integer goes to the dead letters untried",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerDataVersionInvalidError`",
+      "nest": "absent",
+      "nestNote": "no data version",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A publish with an invalid data version is refused before anything is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.invalid-data-version`",
+      "nest": "absent",
+      "nestNote": "no data version",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A topic may end in one version segment from `v2`; a `v0`, a `v1` or a version elsewhere in the name still works and is warned about once",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "topic names are not looked at",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A message key keeps the order of its messages on every driver; where the broker has no key it travels in a header",
+      "leyyo": "exists",
+      "leyyoNote": "`key` of the publish; `message-key` header (`BROKER_KEY_HEADER`)",
+      "nest": "partial",
+      "nestNote": "a Kafka record `{ key, value }`; no key across the other transports",
+      "source": "broker-mono/workspaces/base/README.md, Drivers"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A consumer may start at the beginning of a topic where the broker keeps a log",
+      "leyyo": "exists",
+      "leyyoNote": "`fromBeginning` of `subscribe` and `@Listener`",
+      "nest": "exists",
+      "nestNote": "`subscribe.fromBeginning` of `KafkaOptions`",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A subscribe can wait until the broker assigned the consumer its share, so a test or a start step misses no first message",
+      "leyyo": "exists",
+      "leyyoNote": "`waitsForAssignment: true` (at most 30 s, logged when longer)",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A topic can be given by a policy object that names its owner and allowed readers; a consumer outside it fails as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`MessagingPolicy`, `leyyo.core.messaging.not-allowed`",
+      "nest": "absent",
+      "nestNote": "no inventory or policy of topics (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Topic policies"
+    },
+    {
+      "group": "Topics and groups",
+      "feature": "A message published outside a topic's policy still goes, with one warning",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no topic policy",
+      "source": "broker-mono/workspaces/base/README.md, Topic policies"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A publish takes the key, the data, a data version, headers, a type and a deadline in one input",
+      "leyyo": "exists",
+      "leyyoNote": "`publish(topic, PublishInput)`",
+      "nest": "partial",
+      "nestNote": "`emit(pattern, data)`; headers and keys through per-transport records (`RmqRecordBuilder`, `NatsRecordBuilder`, a Kafka `{ key, value, headers }`)",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Publishing",
+      "feature": "Several messages of a topic are published in one call",
+      "leyyo": "exists",
+      "leyyoNote": "`publishMany(topic, inputs)`",
+      "nest": "partial",
+      "nestNote": "`ClientKafka.emitBatch`, Kafka only",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Publishing",
+      "feature": "Every message carries the correlation id of the call that published it, without code",
+      "leyyo": "exists",
+      "leyyoNote": "`correlation-id` header",
+      "nest": "partial",
+      "nestNote": "`setOnDispatchHook` lets a team attach metadata headers; nothing is written by default (client-proxy.d.ts; measured A23 in workspaces/messaging)",
+      "source": "broker-mono/docs/use-cases.md, Correlation, data version and baggage in headers"
+    },
+    {
+      "group": "Publishing",
+      "feature": "Every message carries its content type",
+      "leyyo": "exists",
+      "leyyoNote": "`content-type` header",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A caller cannot set a header that the broker writes",
+      "leyyo": "exists",
+      "leyyoNote": "`RESERVED_HEADERS`, `leyyo.broker.reserved-header`",
+      "nest": "partial",
+      "nestNote": "a header set on the record wins over hook metadata of the same name; nothing is refused (client-proxy.d.ts)",
+      "source": "broker-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Publishing",
+      "feature": "Context fields marked for propagation travel with the message in the W3C `baggage` header",
+      "leyyo": "exists",
+      "leyyoNote": "fields marked `propagate` in `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "the application's own fields are carried by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A consumer takes the propagated fields only from a broker it was told to trust, since anyone who can publish could set them",
+      "leyyo": "exists",
+      "leyyoNote": "`isBaggageTrusted`, `BROKER_{DRIVER}_IS_BAGGAGE_TRUSTED`, `PROPAGATION_TRUSTED_KINDS`",
+      "nest": "absent",
+      "nestNote": "no baggage handling",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A producer class declares its events as methods; the method body is replaced by the publish",
+      "leyyo": "exists",
+      "leyyoNote": "`@Producer()`, `@Publish(topic, { dataVersion })`, `published(data, options)`",
+      "nest": "absent",
+      "nestNote": "a producer is an injected `ClientProxy` called by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "Publishing",
+      "feature": "The data of a producer method is validated before it is sent; invalid data sends nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(Dto)` on a `@Publish` method, `ValidationError`",
+      "nest": "absent",
+      "nestNote": "a `ClientProxy` does not validate what it sends (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, Listeners and producers through the handler pipeline"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A producer method takes per-call options: key, headers, deadline",
+      "leyyo": "exists",
+      "leyyoNote": "`ProduceOptions`",
+      "nest": "partial",
+      "nestNote": "through the per-transport record builders",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A producer class without a publish method, or a publish method outside a producer class, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.no-publish`, `leyyo.broker.not-a-producer`",
+      "nest": "absent",
+      "nestNote": "no producer classes",
+      "source": "broker-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Publishing",
+      "feature": "The events a service publishes are known at bootstrap and can be listed in code",
+      "leyyo": "exists",
+      "leyyoNote": "`producers.events()`, `broker.declare(topic)`",
+      "nest": "absent",
+      "nestNote": "emits are plain calls; nothing lists them",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Publishing",
+      "feature": "A message that must go out only if a database write commits is written through the outbox, whose relay publishes it on the named broker with an event id",
+      "leyyo": "exists",
+      "leyyoNote": "`outboxes.get().in(tx).publish(...)` of `@leyyo/outbox`; `event-id` header",
+      "nest": "exists",
+      "nestNote": "`@nestjs/outbox` 1.0.1: `outbox.add(tx, message)` and `ClientProxyTransport`; the envelope carries the id",
+      "source": "broker-mono/workspaces/base/README.md, A publish that follows a database write"
+    },
+    {
+      "group": "Message deadlines",
+      "feature": "A message may carry a deadline after which nobody waits for its work",
+      "leyyo": "exists",
+      "leyyoNote": "`deadline` of the publish (`Date` or epoch ms), `Deadline` header in ISO 8601 UTC",
+      "nest": "partial",
+      "nestNote": "RabbitMQ only: `expiration` of `RmqRecordBuilder`; Kafka and NATS consumers get none (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, A message nobody waits for anymore is not run"
+    },
+    {
+      "group": "Message deadlines",
+      "feature": "The deadline of a message is never taken from the deadline of the request that publishes it, so an event outlives its request",
+      "leyyo": "exists",
+      "leyyoNote": "`Request-Timeout` is never written to a message",
+      "nest": "absent",
+      "nestNote": "no deadline",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Message deadlines",
+      "feature": "A handler sees the time left of its message, and its outgoing calls send that time on",
+      "leyyo": "exists",
+      "leyyoNote": "`callDeadline.remainingMs`, `callDeadline.signal`",
+      "nest": "absent",
+      "nestNote": "no deadline is passed on (nvl-1070 note, item 28)",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Message deadlines",
+      "feature": "A message that arrives past its deadline, or whose next try would begin past it, is not run, not retried and not dead-lettered: it is acknowledged, logged once and counted as expired",
+      "leyyo": "exists",
+      "leyyoNote": "result `expired` of `broker_messages_consumed_total`",
+      "nest": "absent",
+      "nestNote": "an `expiresAt` in every payload checked in every handler (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Message deadlines",
+      "feature": "A dead letter is still readable after its deadline, so a failure in time is never lost",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no deadline",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Message deadlines",
+      "feature": "A replay drops dead letters that are past their deadline and reports their count",
+      "leyyo": "exists",
+      "leyyoNote": "`expired` of the replay's answer",
+      "nest": "absent",
+      "nestNote": "no deadline, no replay",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Message deadlines",
+      "feature": "A caller cannot write the deadline header by hand",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.reserved-header`",
+      "nest": "absent",
+      "nestNote": "no deadline",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Listeners",
+      "feature": "A class declares its event handlers as methods, one per topic",
+      "leyyo": "exists",
+      "leyyoNote": "`@Listener({ purpose })`, `@OnEvent(topic)`",
+      "nest": "exists",
+      "nestNote": "`@EventPattern(pattern)` on controller methods",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "Listeners",
+      "feature": "The methods of one listener class share one subscription and one group",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "all handlers of a transport share its one consumer and group",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "Listeners",
+      "feature": "Retries, waits, the time limit, the broker and the start position are set per listener class",
+      "leyyo": "exists",
+      "leyyoNote": "`retries`, `retryDelayMs`, `retryMaxDelayMs`, `handlerTimeoutMs`, `fromBeginning`, `broker` of `@Listener`",
+      "nest": "partial",
+      "nestNote": "transport options are per server; per handler `@Retry()` and `@Timeout()` of `@nestjs/resilience` 1.0.0",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "Listeners",
+      "feature": "A consumer can also be started without a class, with a handler function",
+      "leyyo": "exists",
+      "leyyoNote": "`broker.subscribe({ topics, purpose, handler })`, returns a `Subscription` (`stop`, `topics`, `group`)",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Listeners",
+      "feature": "A listener method runs through the same handler pipeline as an HTTP route: middleware, input validation, duration limits",
+      "leyyo": "exists",
+      "leyyoNote": "handler pipeline of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "pipes, guards, interceptors and filters run on RPC handlers; in a hybrid app the global ones apply only with `inheritAppConfig` (measured A22 in workspaces/messaging)",
+      "source": "broker-mono/docs/use-cases.md, Listeners and producers through the handler pipeline"
+    },
+    {
+      "group": "Listeners",
+      "feature": "The payload of a message is validated against a DTO before the handler runs",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(Dto)`",
+      "nest": "exists",
+      "nestNote": "`ValidationPipe` on the handler or globally (with `inheritAppConfig` in a hybrid app)",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "Listeners",
+      "feature": "A payload that fails validation is not retried and goes straight to the dead letters with the name of its error",
+      "leyyo": "exists",
+      "leyyoNote": "`dlq-attempts: 1`, `leyyo.core.ValidationError`",
+      "nest": "absent",
+      "nestNote": "no dead letters; the rejection is handled as any handler error",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers; vs-nest-mono/workspaces/messaging/README.md"
+    },
+    {
+      "group": "Listeners",
+      "feature": "The message (key, headers, signal) is read the same way on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.get(EVENT_MESSAGE)`",
+      "nest": "partial",
+      "nestNote": "transport objects: `KafkaContext`, `RmqContext`, `NatsContext` through `@Ctx()` (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, Listeners and producers through the handler pipeline"
+    },
+    {
+      "group": "Listeners",
+      "feature": "Every message runs in a context of its own that carries the publisher's correlation id, so the consumer's log lines carry it without code",
+      "leyyo": "exists",
+      "leyyoNote": "`event` context kind",
+      "nest": "partial",
+      "nestNote": "`setOnProcessingStartHook` lets a team open an AsyncLocalStorage; nothing by default (server.d.ts; measured A23)",
+      "source": "broker-mono/docs/use-cases.md, Correlation, data version and baggage in headers"
+    },
+    {
+      "group": "Listeners",
+      "feature": "The context of a message names the system, the topic, the group, the message id and the attempt",
+      "leyyo": "exists",
+      "leyyoNote": "`messaging` fields of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "topic and partition from `KafkaContext`, pattern from `RmqContext`; no attempt",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Listeners",
+      "feature": "The message itself is kept out of the async local storage, so a large payload is not held by everything that captures the context",
+      "leyyo": "exists",
+      "leyyoNote": "only in the handler context",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "Listeners",
+      "feature": "A token the publisher sent in a header is verified by the same authentication decorator as on an HTTP route",
+      "leyyo": "exists",
+      "leyyoNote": "headers are `CALL_REQUEST`; `@Authenticate` of `@leyyo/security`",
+      "nest": "partial",
+      "nestNote": "guards run on RPC handlers; the team reads the header from the transport context",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "Listeners",
+      "feature": "Two methods of one class that handle the same topic are a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.duplicate-topic`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Listeners",
+      "feature": "An event decorator without a topic is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.no-topics`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Listeners",
+      "feature": "A handler may stop its own subscription or close its own broker without waiting for itself",
+      "leyyo": "exists",
+      "leyyoNote": "the base knows the calling handler from an `AsyncLocalStorage`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Retries",
+      "feature": "A failed message is tried again in the process, 3 times by default, the same on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`retries`",
+      "nest": "partial",
+      "nestNote": "Kafka: kafkajs redelivers, then the consumer crashes and restarts (measured A24); `@Retry()` of `@nestjs/resilience` per handler; other transports by hand",
+      "source": "broker-mono/docs/use-cases.md, The same retries and dead letters on every broker"
+    },
+    {
+      "group": "Retries",
+      "feature": "The wait between tries doubles from 1 s up to 30 s",
+      "leyyo": "exists",
+      "leyyoNote": "`retryDelayMs`, `retryMaxDelayMs`",
+      "nest": "partial",
+      "nestNote": "`backoff` of `@Retry()` (`@nestjs/resilience`), per handler",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Retries",
+      "feature": "The waits are spread by 20 % up and down, so retries of many pods do not come at once",
+      "leyyo": "exists",
+      "leyyoNote": "`retryDelayOf` through `@leyyo/util-retry`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Drivers"
+    },
+    {
+      "group": "Retries",
+      "feature": "Retries and waits have upper bounds (100 tries, 5 minutes), so a message is never tried without end or parked for hours",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Retries",
+      "feature": "A stop during the wait between tries ends the wait at once; the message comes again and never goes to the dead letters for it",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Retries",
+      "feature": "Redeliveries by the broker count as tries, so a message that keeps coming back unhandled (a pod that dies on it, an overrun) still ends in the dead letters",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerDeliveryLimitError`; the server's delivery count, or the driver's own on Kafka",
+      "nest": "absent",
+      "nestNote": "no delivery limit in @nestjs/microservices; a RabbitMQ quorum queue has its own",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Retries",
+      "feature": "A message that always fails does not block the good messages behind it for good",
+      "leyyo": "exists",
+      "leyyoNote": "after its tries it moves to `<topic>.dlq` and the consumer goes on",
+      "nest": "absent",
+      "nestNote": "on Kafka the consumer crashes after kafkajs's retries and the next message of the partition is never reached (measured A24, nvl-t993)",
+      "source": "vs-nest-mono/workspaces/messaging/README.md"
+    },
+    {
+      "group": "Retries",
+      "feature": "Two tries of one message never run side by side in one process",
+      "leyyo": "exists",
+      "leyyoNote": "a handler past its grace fails back to the driver instead of being retried here",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Retries",
+      "feature": "A handler can say that an error is worth another delivery",
+      "leyyo": "partial",
+      "leyyoNote": "every error is retried except validation and payload-check rejections; no per-error marker",
+      "nest": "exists",
+      "nestNote": "`KafkaRetriableException`; `retryIf` of `@Retry()`",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Handler time limit",
+      "feature": "One try of a handler has a time limit, 60 s by default",
+      "leyyo": "exists",
+      "leyyoNote": "`handlerTimeoutMs` (1 ms to 1 h)",
+      "nest": "exists",
+      "nestNote": "`@Timeout()` of `@nestjs/resilience` 1.0.0 on the handler; no default limit",
+      "source": "broker-mono/docs/use-cases.md, Handler timeout, abort signal and grace"
+    },
+    {
+      "group": "Handler time limit",
+      "feature": "A handler gets an abort signal that fires at its time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`message.signal`, `HandlerTimeoutError`",
+      "nest": "exists",
+      "nestNote": "`@Signal()` of `@nestjs/resilience`",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Handler time limit",
+      "feature": "After the time limit the broker waits a grace for the handler to end; one that ends in it is retried like any failure",
+      "leyyo": "exists",
+      "leyyoNote": "`handlerGraceMs` (5 % of the timeout, at least 1 s)",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Handler time limit",
+      "feature": "A handler that ignores its signal past the grace is logged as an error and its message is given back to the broker, not retried next to the stuck try",
+      "leyyo": "exists",
+      "leyyoNote": "`a timed-out handler did not end within its grace`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Handler time limit",
+      "feature": "Outgoing calls made in a handler without a signal of their own are cut when the try's time is up",
+      "leyyo": "exists",
+      "leyyoNote": "`callSignal` read by `@leyyo/http`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Handler time limit",
+      "feature": "In a batch, the signal belongs to one try of one message: a lost message cuts only its own calls",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "After its tries a message moves to a dead letter topic, on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`<topic>.dlq`",
+      "nest": "partial",
+      "nestNote": "RabbitMQ: `queueOptions.deadLetterExchange` set by hand; the Kafka transport has none (use-cases.md; measured A24)",
+      "source": "broker-mono/docs/use-cases.md, The same retries and dead letters on every broker"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "A dead letter names its error class, its attempts, its topic, the group that gave it up and an id of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`dlq-error`, `dlq-attempts`, `dlq-topic`, `dlq-group`, `dlq-id` headers",
+      "nest": "absent",
+      "nestNote": "nothing writes them",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "The error of a dead letter is named so that code can revive its class; the error message is never stored",
+      "leyyo": "exists",
+      "leyyoNote": "the FQN of the class, `findByFqn` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "`RpcException` sends a plain object (nvl-1070 note, item 21)",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "A dead letter keeps no credentials: authorization, cookie, token and API key headers are dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`logger.piiKeys()`",
+      "nest": "absent",
+      "nestNote": "no dead letters",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "A dead letter whose reader fails is never dropped: it is given back to the broker and paced by the longest wait",
+      "leyyo": "exists",
+      "leyyoNote": "result `kept`",
+      "nest": "absent",
+      "nestNote": "no dead letters",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "Dead letters are moved back to their topic with one call or one command, once the cause is fixed",
+      "leyyo": "exists",
+      "leyyoNote": "`broker.replay(topic, { limit, idleMs })`, `leyyo run broker.replay <topic>`",
+      "nest": "partial",
+      "nestNote": "`OutboxDeadLetters.requeue` of `@nestjs/outbox` for the outbox's own dead letters; nothing for a consumer's",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "A replay sends each letter before it removes it, so a stop in the middle may send one twice and never loses one",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "A second replay moves only what came since the first",
+      "leyyo": "exists",
+      "leyyoNote": "the driver's `.dlq` queue, or the group `<service>.dlq-replay` on Kafka and NATS",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "After a replay only the group the message failed in runs it again; the groups that handled it drop it as a copy",
+      "leyyo": "exists",
+      "leyyoNote": "`replay-group`, `replay-id`, `replay-only` headers",
+      "nest": "absent",
+      "nestNote": "no replay of consumer dead letters",
+      "source": "broker-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "A replay ends at the first letter that failed again meanwhile, so an unfixed cause never sends the same letters round",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerReplayEndedError`",
+      "nest": "absent",
+      "nestNote": "no replay of consumer dead letters",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "One dead letter is replayed by its id while the others stay",
+      "leyyo": "exists",
+      "leyyoNote": "`broker.replay(topic, { id, group })`, `--id`; on NATS and the memory broker",
+      "nest": "partial",
+      "nestNote": "`OutboxDeadLetters.requeue(target)` for outbox dead letters only",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "An id that fits letters of several groups, or no letter, is an error; the oldest letter is never taken instead",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerDeadLetterAmbiguousError`, `BrokerDeadLetterNotFoundError`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "Two replays of one letter in one process send it once",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "Dead letters can be listed with id, group, error, attempts and size, never with their data, key or headers",
+      "leyyo": "exists",
+      "leyyoNote": "`broker.listDeadLetters(topic, { limit, cursor, group })`; NATS, memory and Kafka",
+      "nest": "partial",
+      "nestNote": "`OutboxDeadLetters.list` / `get` for outbox dead letters, with the payload",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "One dead letter can be discarded for good",
+      "leyyo": "exists",
+      "leyyoNote": "`broker.discardDeadLetter(topic, { id, group })`; NATS and memory",
+      "nest": "partial",
+      "nestNote": "`OutboxDeadLetters.purge` for outbox dead letters",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Dead letters",
+      "feature": "A driver says what it can do with single dead letters, and one that cannot refuses instead of delaying or dropping letters by trying",
+      "leyyo": "exists",
+      "leyyoNote": "`broker.deadLetterSupport`, `leyyo.broker.dead-letters-unsupported`",
+      "nest": "absent",
+      "nestNote": "no such API",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "A second copy of a message with an event id is dropped before its handler, on every driver, without code in the handler",
+      "leyyo": "exists",
+      "leyyoNote": "the event ledger; `eventWindowMs` (24 h, `0` off)",
+      "nest": "exists",
+      "nestNote": "`@Idempotent()` of `@nestjs/idempotency` on the handler, or `OutboxInbox.process()` of `@nestjs/outbox` called in it; opt-in per handler",
+      "source": "broker-mono/docs/use-cases.md, A message published twice runs once per group"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "Each consumer group runs an event once; a group of another service is not a copy",
+      "leyyo": "exists",
+      "leyyoNote": "the claim is per topic and group",
+      "nest": "exists",
+      "nestNote": "`OutboxInbox.process(consumer, messageId, ...)` is per consumer",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "A dropped copy is logged and counted in a metric of its own, never as consumed",
+      "leyyo": "exists",
+      "leyyoNote": "`broker_messages_duplicate_total`",
+      "nest": "partial",
+      "nestNote": "the result says `duplicate: true`; no metric",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "A copy whose event another delivery still holds is not acknowledged: it waits, and runs if that delivery dies",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerEventHeldError` when the wait ends",
+      "nest": "partial",
+      "nestNote": "`OutboxInbox.process` waits for a first delivery in the same process only; across processes the work can run twice (outbox-inbox.service.d.ts)",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "A message that comes again (a failed try given back, a stop, a lost lease) frees its claim, so a failed handler never leaves its event taken",
+      "leyyo": "exists",
+      "leyyoNote": "`release` of the ledger",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "A delivery that outran its claim can never free the claim another delivery took since",
+      "leyyo": "exists",
+      "leyyoNote": "a claim token compared on release (`deleteIfEqual`)",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "A message without an event id is never dropped as a copy",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "the inbox works on a message id only",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "When the ledger cannot be asked, the message is given back and comes again; it is never run unchecked or lost",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "Without any setup the events are kept in the memory of the process, bounded to 100000",
+      "leyyo": "exists",
+      "leyyoNote": "the default ledger",
+      "nest": "partial",
+      "nestNote": "the in-memory stores grow without limit until pruned (@nestjs/outbox README, Retention)",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "The events can be kept in a cache shared by every pod, named by one option or environment key",
+      "leyyo": "exists",
+      "leyyoNote": "`eventLedger`, `BROKER_{DRIVER}_EVENT_LEDGER`, `BROKER_EVENT_LEDGER`; Redis `SET NX EX`, memcached `add`",
+      "nest": "partial",
+      "nestNote": "a pluggable store of `@nestjs/idempotency` (only the in-memory one is in the package); no cache store in `@nestjs/outbox`",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "A cache ledger named without the cache package, or with an unknown cache, stops the subscribe with a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.event-ledger-missing`, `leyyo.cache.not-found`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "A service can plug in a ledger of its own (a table, a store)",
+      "leyyo": "exists",
+      "leyyoNote": "`brokerEventLedgers.attach(broker, ledger)`, `BrokerEventLedger`",
+      "nest": "exists",
+      "nestNote": "`OutboxInboxStore` of `@nestjs/outbox`",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "One broker can keep its events in memory while the others use the shared cache",
+      "leyyo": "exists",
+      "leyyoNote": "`brokerEventLedgers.attachMemory(broker)`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "A second ledger for one broker is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.event-ledger-taken`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "A handler can commit its database writes and \"this event is done\" in one transaction, so its effect happens exactly once",
+      "leyyo": "exists",
+      "leyyoNote": "`brokerEvent.finishInTransaction()`; joins the open transaction",
+      "nest": "exists",
+      "nestNote": "`OutboxInbox.processInTransaction(tx, consumer, messageId, work)` of `@nestjs/outbox`",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "Finishing in a transaction is refused when the handler outran its claim, so the transaction rolls back instead of running next to another delivery",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerEventHeldError`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "Finishing in a transaction on a ledger that cannot join one (memory, cache) is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.event.ledger-not-transactional`, `leyyo.broker.event.no-delivery`",
+      "nest": "partial",
+      "nestNote": "a store without transactions is the team's to avoid",
+      "source": "broker-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "Finished events expire by themselves after the window",
+      "leyyo": "exists",
+      "leyyoNote": "TTL in the cache; `expiresAt` in the records",
+      "nest": "absent",
+      "nestNote": "nothing prunes the inbox; the team schedules `OutboxInbox.prune()` (@nestjs/outbox README, Retention)",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    },
+    {
+      "group": "Second copies of a message (inbox)",
+      "feature": "A ledger of the team's own is proved by a shared contract test suite",
+      "leyyo": "exists",
+      "leyyoNote": "`ledgerSuite` of `@leyyo/broker-testing`",
+      "nest": "exists",
+      "nestNote": "`outboxInboxStoreContract()` of `@nestjs/outbox/testing`",
+      "source": "broker-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Inbox on a database (@leyyo/broker-records)",
+      "feature": "The inbox lives in the database the service already has, shared by every pod and kept over restarts, without a table written by the team",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerInboxRecords.create().configure({ store: 'main' }).attach()`",
+      "nest": "exists",
+      "nestNote": "`PostgresOutboxStore` / `MySqlOutboxStore` of `@nestjs/outbox` keep an inbox table",
+      "source": "broker-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "Inbox on a database (@leyyo/broker-records)",
+      "feature": "The database inbox runs on PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, Couchbase, Cosmos DB, Firestore and DynamoDB",
+      "leyyo": "exists",
+      "leyyoNote": "through the record stores of `@leyyo/record`",
+      "nest": "partial",
+      "nestNote": "PostgreSQL and MySQL/MariaDB only",
+      "source": "broker-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "Inbox on a database (@leyyo/broker-records)",
+      "feature": "Of many pods that claim one event at once, exactly one wins, by one insert the database decides",
+      "leyyo": "exists",
+      "leyyoNote": "`insertIfAbsent` on a key of SHA-256(topic, group, event id)",
+      "nest": "exists",
+      "nestNote": "covered by the concurrent cases of `outboxInboxStoreContract()`",
+      "source": "broker-mono/workspaces/records/README.md, What it keeps"
+    },
+    {
+      "group": "Inbox on a database (@leyyo/broker-records)",
+      "feature": "Claim times come from the clock of the database, so pods whose clocks differ agree on when a hold ended",
+      "leyyo": "exists",
+      "leyyoNote": "`now()` of the collection; offset kept for `clockRefreshMs`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/records/README.md, What it keeps"
+    },
+    {
+      "group": "Inbox on a database (@leyyo/broker-records)",
+      "feature": "Ended inbox records are removed in the background as claims come in, without a timer and without a cron of the team",
+      "leyyo": "exists",
+      "leyyoNote": "`expireEveryMs` (10 minutes); `ledger.expire()` for a cron",
+      "nest": "absent",
+      "nestNote": "the team schedules `OutboxInbox.prune()`",
+      "source": "broker-mono/workspaces/records/README.md, What it keeps"
+    },
+    {
+      "group": "Inbox on a database (@leyyo/broker-records)",
+      "feature": "In staging and production the inbox collection must exist from a schema step; a missing one gives the message back instead of creating tables at run time",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run core.schema`, `leyyo.record.missing-collection`; made on start in development and test",
+      "nest": "exists",
+      "nestNote": "migrations at startup except in production; `npx @nestjs/outbox migrate` on deploy",
+      "source": "broker-mono/workspaces/records/README.md, Schema"
+    },
+    {
+      "group": "Inbox on a database (@leyyo/broker-records)",
+      "feature": "Two brokers may share one inbox collection, or each keep its own",
+      "leyyo": "exists",
+      "leyyoNote": "`collection` option",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "Inbox on a database (@leyyo/broker-records)",
+      "feature": "A store without a clock is refused for the inbox",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.no-capability`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/records/README.md, Options"
+    },
+    {
+      "group": "Payload checks",
+      "feature": "A broker can ask something outside the service about every payload, going out and coming in (a schema registry is the first use)",
+      "leyyo": "exists",
+      "leyyoNote": "`brokerPayloadChecks.attach(broker, check)`, `BrokerPayloadCheck`",
+      "nest": "partial",
+      "nestNote": "a `serializer` and `deserializer` per transport",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Payload checks",
+      "feature": "The check is told every event the service publishes once at bootstrap, and a rejection there stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`prepare(events)`",
+      "nest": "absent",
+      "nestNote": "emits are not known at start",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Payload checks",
+      "feature": "An outgoing check may add headers; they win over the caller's, never over the broker's",
+      "leyyo": "exists",
+      "leyyoNote": "`outgoing(topic, payload)`",
+      "nest": "partial",
+      "nestNote": "a serializer shapes the outgoing packet",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Payload checks",
+      "feature": "A rejected outgoing payload sends nothing, also not the other messages of the same batch",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Payload checks",
+      "feature": "An incoming check runs before every try, within the try's time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`incoming(topic, payload)`",
+      "nest": "partial",
+      "nestNote": "a deserializer runs before the handler; no time limit",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Payload checks",
+      "feature": "When the check itself is broken (refused credentials, a registry that is down), the message is held back without spending a try and never becomes a dead letter",
+      "leyyo": "exists",
+      "leyyoNote": "`isSetupFailure(error)`; result `kept`",
+      "nest": "absent",
+      "nestNote": "nothing tells a setup failure from a bad message",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Payload checks",
+      "feature": "A payload the producer method already validated against the same type is not validated a second time",
+      "leyyo": "exists",
+      "leyyoNote": "`payload.checkedType`, set only by the broker",
+      "nest": "absent",
+      "nestNote": "no such record",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Payload checks",
+      "feature": "A check can write and read some events in a binary format",
+      "leyyo": "exists",
+      "leyyoNote": "`binary` (`has`, `encode`, `decode`) of the check",
+      "nest": "partial",
+      "nestNote": "a custom serializer/deserializer; Kafka `parser.keepBinary`",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Payload checks",
+      "feature": "A binary payload on a broker that carries only text (SNS, SQS) is refused at start and at the publish, never sent as base64 text",
+      "leyyo": "exists",
+      "leyyoNote": "`canCarryBytes`, `leyyo.broker.unsupported-bytes`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Payload checks",
+      "feature": "Received bytes that nothing can read go to the dead letters byte for byte",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerValueBinaryError`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Payload checks",
+      "feature": "A second payload check for one broker is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.payload-check-taken`",
+      "nest": "absent",
+      "nestNote": "no such check",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "Code that runs in a worker thread publishes through the main thread's open broker, so a worker opens no connection",
+      "leyyo": "exists",
+      "leyyoNote": "`@Isolated()` of `@leyyo/core`; relays `leyyo.broker.publish`, `ensure-topics`, `replay`",
+      "nest": "absent",
+      "nestNote": "a worker thread has none of the application's providers; the team posts its own messages (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Producers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A message published from a worker carries the worker call's correlation id, trace and propagated fields",
+      "leyyo": "exists",
+      "leyyoNote": "span `relay leyyo.broker.publish`",
+      "nest": "absent",
+      "nestNote": "a worker thread has none of the application's providers; the team posts its own messages (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Producers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The publishes of one worker leave in the order it made them, also when it does not await each",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "a worker thread has none of the application's providers; the team posts its own messages (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Producers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A failed publish reaches the worker as the same error class, with a stack that says it came through the relay",
+      "leyyo": "exists",
+      "leyyoNote": "errors revived by FQN",
+      "nest": "absent",
+      "nestNote": "a worker thread has none of the application's providers; the team posts its own messages (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Producers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "An abort of the worker's call never cuts a publish the main thread has begun, so it is never unknown whether a message went",
+      "leyyo": "exists",
+      "leyyoNote": "decided 2026-12-02",
+      "nest": "absent",
+      "nestNote": "a worker thread has none of the application's providers; the team posts its own messages (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Producers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "What would open a connection inside a worker (connect, subscribe, the native client) is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.worker-call`",
+      "nest": "absent",
+      "nestNote": "a worker thread has none of the application's providers; the team posts its own messages (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Producers in an isolated worker"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A listener can run every message in a worker thread of its own that ends after the message, so a rare heavy message frees what it imported",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy() @Isolated() @Listener(...)`; about 80-170 ms per message",
+      "nest": "absent",
+      "nestNote": "a worker thread has none of the application's providers; the team posts its own messages (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, A listener marked @Lazy() @Isolated()"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The time limit of a message ends its worker thread after the grace; a stop only tells the thread, so a deploy lets it finish",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.signal`",
+      "nest": "absent",
+      "nestNote": "a worker thread has none of the application's providers; the team posts its own messages (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, A listener marked @Lazy() @Isolated()"
+    },
+    {
+      "group": "Lazy listeners",
+      "feature": "A rarely used listener subscribes at start but its class and imports load only when its first message comes",
+      "leyyo": "exists",
+      "leyyoNote": "`listeners.lazy(fqn, { topics, ... })` with a unit of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "a handler cannot be declared without its class; `LazyModuleLoader` loads only from code that calls it (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, A rarely used listener loaded on its first message"
+    },
+    {
+      "group": "Lazy listeners",
+      "feature": "Concurrent first messages share one load of the class, and the load time is logged",
+      "leyyo": "exists",
+      "leyyoNote": "`lazy listener loaded`, `loadMs`",
+      "nest": "absent",
+      "nestNote": "a handler cannot be declared without its class; `LazyModuleLoader` loads only from code that calls it (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Lazy listeners"
+    },
+    {
+      "group": "Lazy listeners",
+      "feature": "A failed load fails only that try of the message: it is retried, then dead-lettered, and the consumer keeps running",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.lazy-load-failed`",
+      "nest": "absent",
+      "nestNote": "a handler cannot be declared without its class; `LazyModuleLoader` loads only from code that calls it (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Lazy listeners"
+    },
+    {
+      "group": "Lazy listeners",
+      "feature": "A lazy listener that no unit lists stops the start, without importing anything",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.lazy-without-unit`",
+      "nest": "absent",
+      "nestNote": "a handler cannot be declared without its class; `LazyModuleLoader` loads only from code that calls it (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Lazy listeners"
+    },
+    {
+      "group": "Lazy listeners",
+      "feature": "A lazy declaration with a malformed name, no topic, a duplicate, or made after the start is refused at once",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.invalid-listener`, `no-topics`, `duplicate-listener`, `lazy-after-start`",
+      "nest": "absent",
+      "nestNote": "a handler cannot be declared without its class; `LazyModuleLoader` loads only from code that calls it (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Lazy listeners"
+    },
+    {
+      "group": "Lazy listeners",
+      "feature": "A loaded class whose handlers differ from the declared topics, or that is no listener, fails the try with an error that names the topics",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.lazy-topics-mismatch`, `lazy-not-a-listener`, `lazy-declared-twice`",
+      "nest": "absent",
+      "nestNote": "a handler cannot be declared without its class; `LazyModuleLoader` loads only from code that calls it (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Lazy listeners"
+    },
+    {
+      "group": "Lazy listeners",
+      "feature": "A lazy listener can keep its declaration on its class; a build step writes a record so the start knows it without importing the file",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy()` on a `@Listener`; `leyyo extract` writes `src/leyyo/gen/lazy.ts`",
+      "nest": "absent",
+      "nestNote": "a handler cannot be declared without its class; `LazyModuleLoader` loads only from code that calls it (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, A lazy listener declared on its class"
+    },
+    {
+      "group": "Lazy listeners",
+      "feature": "A record that no longer matches its class is warned about when the class loads, and the build check finds it before",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.lazy.stale.record`, `leyyo extract --check`",
+      "nest": "absent",
+      "nestNote": "a handler cannot be declared without its class; `LazyModuleLoader` loads only from code that calls it (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, A listener marked @Lazy()"
+    },
+    {
+      "group": "Lazy listeners",
+      "feature": "A message of a recorded topic that the class no longer handles goes through the retries to the dead letters, never acknowledged unhandled",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "a handler cannot be declared without its class; `LazyModuleLoader` loads only from code that calls it (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, A listener marked @Lazy()"
+    },
+    {
+      "group": "Lazy listeners",
+      "feature": "Lazy loading can be turned off for tests, so listeners mount from their classes",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_LAZY=off`",
+      "nest": "absent",
+      "nestNote": "a handler cannot be declared without its class; `LazyModuleLoader` loads only from code that calls it (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, A listener marked @Lazy()"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "Where a platform hands messages over (an edge queue consumer, a function trigger, a push subscription), the same listeners handle them with no consumer started",
+      "leyyo": "exists",
+      "leyyoNote": "`listeners.useMode('push')`, `listeners.deliver({ topic, messages })`",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, Messages pushed by an edge queue or a push subscription"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "A pushed message gets the same validation, context, time limit, dead letter and metrics as a pulled one",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Messages pushed by a platform"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "Each pushed message is answered with an outcome the host maps to the platform's ack or retry with a delay",
+      "leyyo": "exists",
+      "leyyoNote": "`DeliveryOutcome` (`isAcked`, `result`, `error`, `retryDelayMs`), a stable contract",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, DeliveryOutcome"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "A delivery call never rejects for one message; an error is in that message's outcome",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Messages pushed by a platform"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "Every field of a pushed message is checked, not trusted",
+      "leyyo": "exists",
+      "leyyoNote": "`WireMessage` (`value`, `headers`, `key`, `messageId`, `deliveryCount`)",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Messages pushed by a platform"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "The platform's delivery count is used as the try count, so a pushed message reaches the dead letters after its tries",
+      "leyyo": "exists",
+      "leyyoNote": "`retryMode: 'single-try'` (default), `deliveryCount`",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Retry modes"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "For a platform that delivers once, the tries run in the process with their waits",
+      "leyyo": "exists",
+      "leyyoNote": "`retryMode: 'in-process'`",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Retry modes"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "The messages of one delivery run in order; separate deliveries run concurrently",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Batches and concurrency"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "After a stop, a pause or a shutdown every pushed message is given back untried, so the platform delivers it to the next pod",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerUnavailableError` (`op: 'stop'`)",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Batches and concurrency"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "A pushed listener opens no broker at start; the broker opens on a first publish or a first dead letter",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, What a pushed listener opens"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "A message pushed to a pulling consumer is refused, since it could be handled twice",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.not-push`",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Refusals"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "A push with no listener for its topic, with several and no group named, or for a topic the consumer does not read is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.no-push-listener`, `ambiguous-listener`, `unknown-topic`",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Refusals"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "A pushed broadcast, an unknown mode or retry mode, and malformed messages are refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.invalid-options`",
+      "nest": "absent",
+      "nestNote": "a transport pulls from its broker; a pushed batch has no entry point (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Refusals"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "CloudEvents 1.0 posted over HTTP (binary, structured and batch mode) reach the listeners through one call on a route",
+      "leyyo": "exists",
+      "leyyoNote": "`cloudEventsHttp.deliver({ headers, body })`; answers 200 or 503",
+      "nest": "absent",
+      "nestNote": "no CloudEvents support in @nestjs/microservices 12.7.6",
+      "source": "broker-mono/workspaces/base/README.md, CloudEvents over HTTP"
+    },
+    {
+      "group": "Messages pushed by a platform",
+      "feature": "An HTTP request that carries no valid CloudEvent is refused with the reason",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.not-cloud-event`",
+      "nest": "absent",
+      "nestNote": "no CloudEvents support",
+      "source": "broker-mono/workspaces/base/README.md, CloudEvents over HTTP"
+    },
+    {
+      "group": "Optional brokers",
+      "feature": "A broker the application can run without is marked optional: when it cannot open, the start goes on",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()` on the setup",
+      "nest": "absent",
+      "nestNote": "a transport that fails at bootstrap fails the application; optional means catching and reconnecting by hand (use-cases.md; nvl-1070 note, item 19)",
+      "source": "broker-mono/docs/use-cases.md, Optional brokers"
+    },
+    {
+      "group": "Optional brokers",
+      "feature": "A down optional broker is logged once and opened again in the background",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "broker-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional brokers",
+      "feature": "Publishes to a down optional broker fail at once with a 503 error instead of waiting",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerUnavailableError`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "broker-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional brokers",
+      "feature": "The listeners of a down optional broker subscribe by themselves once it is back, with backoff while a subscribe fails",
+      "leyyo": "exists",
+      "leyyoNote": "`ConnectionSpec.restore`; 1 s doubling up to 30 s",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "broker-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional brokers",
+      "feature": "While listeners wait for their broker, readiness shows them as waiting",
+      "leyyo": "exists",
+      "leyyoNote": "health details `waiting`, `connection: 'restoring'`",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "broker-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional brokers",
+      "feature": "Only an unreachable server marks a broker down; a throttled call, a timed-out call, a too large message or refused credentials fail that call only",
+      "leyyo": "exists",
+      "leyyoNote": "`errorClassOf` of each driver",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Call limits and reconnects",
+      "feature": "Every call to the broker has a time limit: connect, publish, starting a consumer, a dead letter, a replay move, the health check",
+      "leyyo": "exists",
+      "leyyoNote": "`callTimeoutMs` (120 s, `0` off), `BrokerTimeoutError` (504)",
+      "nest": "partial",
+      "nestNote": "each client library has its own timeouts or none (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, A time limit on every call to the server"
+    },
+    {
+      "group": "Call limits and reconnects",
+      "feature": "A timed-out call leaves the connection up, and a consumer that starts after its call timed out is stopped",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Drivers"
+    },
+    {
+      "group": "Call limits and reconnects",
+      "feature": "Closing a broker is bounded too, so a half-open socket never holds the shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "given up with one warning after `callTimeoutMs`",
+      "nest": "partial",
+      "nestNote": "`gracePeriod` bounds the wait for handlers; a client `close()` that never answers holds the hook (use-cases.md)",
+      "source": "broker-mono/CONTRIBUTING.md, Rules shared by the messaging areas"
+    },
+    {
+      "group": "Call limits and reconnects",
+      "feature": "What the broker keeps per topic (created topics, per-topic clients) is bounded, least recently used dropped first, with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`maxTopics` (1000)",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Drivers"
+    },
+    {
+      "group": "Call limits and reconnects",
+      "feature": "A lost connection is opened again with waits that double from 1 s to 30 s, spread by 20 %",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "kafkajs retries; RabbitMQ through amqp-connection-manager; NATS `maxReconnectAttempts`, `reconnectTimeWait`, `reconnectJitter`",
+      "source": "broker-mono/docs/use-cases.md, Connections that come back by themselves"
+    },
+    {
+      "group": "Call limits and reconnects",
+      "feature": "A consumer whose loop ended or whose subscription was deleted on the server starts again by itself",
+      "leyyo": "exists",
+      "leyyoNote": "NATS, Pub/Sub, SQS, Service Bus drivers",
+      "nest": "absent",
+      "nestNote": "a subscription deleted on the server is not created again (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, Connections that come back by themselves"
+    },
+    {
+      "group": "Call limits and reconnects",
+      "feature": "Off loopback a broker connection must use TLS with the certificate verified; a plain-text one is refused at attach or start unless a reason is given",
+      "leyyo": "exists",
+      "leyyoNote": "`transportPolicy` of `@leyyo/core`, `leyyo.core.transport.refused`, `insecure: { reason }`, `BROKER_{DRIVER}_INSECURE_REASON`",
+      "nest": "absent",
+      "nestNote": "TLS is whatever the client options say",
+      "source": "broker-mono/workspaces/kafka/README.md"
+    },
+    {
+      "group": "Call limits and reconnects",
+      "feature": "Every plain-text exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "nestNote": "no transport policy",
+      "source": "broker-mono/workspaces/kafka/README.md"
+    },
+    {
+      "group": "Shutdown and stops",
+      "feature": "A stop, a pause or a close tells the running handlers through their abort signal, so a drain is as short as the handlers allow",
+      "leyyo": "exists",
+      "leyyoNote": "`message.signal` aborted with `BrokerUnavailableError` (`op: 'stop'`)",
+      "nest": "partial",
+      "nestNote": "`gracefulShutdown` and `gracePeriod` (10 s) wait for handlers in flight; the handlers are not told (microservice-configuration.interface.d.ts; use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, Stop running handlers on shutdown"
+    },
+    {
+      "group": "Shutdown and stops",
+      "feature": "A try cut by a stop is not retried in the process and never dead-lettered: the message comes again",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Shutdown and stops",
+      "feature": "The stop waits for a handler that ignores its signal, up to its time limit",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "up to `gracePeriod`",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Shutdown and stops",
+      "feature": "Messages of a batch that were not begun are given back at once at a stop, so another pod takes them",
+      "leyyo": "exists",
+      "leyyoNote": "SQS, Service Bus, NATS `nak`, Pub/Sub `nack`",
+      "nest": "unknown",
+      "source": "broker-mono/CONTRIBUTING.md, Rules shared by the messaging areas"
+    },
+    {
+      "group": "Shutdown and stops",
+      "feature": "A stop does not cut the outgoing calls of a running handler, so a deploy never cuts a payment in flight",
+      "leyyo": "exists",
+      "leyyoNote": "`callSignal` is not aborted at a stop",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Shutdown and stops",
+      "feature": "Listeners are stopped and brokers closed with the application lifecycle, without code",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerHost`",
+      "nest": "exists",
+      "nestNote": "`enableShutdownHooks()` closes the transports",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "Lost leases (fencing)",
+      "feature": "When the broker has taken a message back (a lost lock, a lost visibility, a closed channel), the handler's signal is aborted and the try is not retried here, so it never runs next to the consumer that has it now",
+      "leyyo": "exists",
+      "leyyoNote": "`leaseLost` of the wire message; SQS, NATS, RabbitMQ, Service Bus, Kafka (lost partitions)",
+      "nest": "absent",
+      "nestNote": "no signal reaches a handler for it; `@Signal()` of `@nestjs/resilience` aborts at its timeout only (signal.decorator.d.ts)",
+      "source": "broker-mono/CONTRIBUTING.md, Rules shared by the messaging areas"
+    },
+    {
+      "group": "Lost leases (fencing)",
+      "feature": "The outgoing calls of a handler are cut when the lease of its message is lost",
+      "leyyo": "exists",
+      "leyyoNote": "`callSignal`",
+      "nest": "absent",
+      "nestNote": "as above",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Health",
+      "feature": "Every broker gets a readiness check without code",
+      "leyyo": "exists",
+      "leyyoNote": "`broker-<name>` through `healthChecks` of `@leyyo/core`",
+      "nest": "partial",
+      "nestNote": "`MicroserviceHealthIndicator.pingCheck(key, options)` of `@nestjs/terminus`, added per transport in a health controller",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The check asks the server one cheap question that reads and writes no data, within the call time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`Broker.ping`: Kafka metadata, RabbitMQ passive declare, NATS PING, SNS `ListTopics`, ...",
+      "nest": "partial",
+      "nestNote": "`pingCheck` connects a client with a `timeout`",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "An optional broker that was never used reads as up and idle; a required one is opened by its check, so a down server shows before the first publish",
+      "leyyo": "exists",
+      "leyyoNote": "`connection: 'idle'`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The check lists the consumers of the pod with group, topics, status and the messages in hand",
+      "leyyo": "exists",
+      "leyyoNote": "`broker.consumers()`; `running`, `starting`, `paused`, `down`",
+      "nest": "absent",
+      "nestNote": "status events of the transport (`status` observable) only; nothing in a health check",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "A consumer that stopped taking messages by itself turns the service degraded while it keeps its traffic",
+      "leyyo": "exists",
+      "leyyoNote": "a `down` consumer makes the non-critical check `DOWN`",
+      "nest": "absent",
+      "nestNote": "written by hand from `KafkaStatus.CRASHED` and the like",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "The backlog of each consumer group is read at the check where the broker tells it cheaply, and a lag that cannot be read is never a failure",
+      "leyyo": "exists",
+      "leyyoNote": "`lag` in the details; Kafka, RabbitMQ, NATS, SQS, Service Bus, memory",
+      "nest": "absent",
+      "nestNote": "written by hand with the admin client",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "Listeners that are held back show as held and never as down",
+      "leyyo": "exists",
+      "leyyoNote": "`held` in the details",
+      "nest": "absent",
+      "nestNote": "no held listeners",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health",
+      "feature": "A required broker can be made critical for readiness by one setting",
+      "leyyo": "exists",
+      "leyyoNote": "`INFRA_CRITICAL_REQUIRED`",
+      "nest": "partial",
+      "nestNote": "a failing indicator always fails the check it is in",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Published and consumed messages are counted per broker and topic without code in handlers",
+      "leyyo": "exists",
+      "leyyoNote": "`broker_messages_published_total`, `broker_messages_consumed_total`",
+      "nest": "package",
+      "nestNote": "`@willsoto/nestjs-prometheus` and code per handler (use-cases.md, At parity with NestJS)",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The consumed counter says how each message ended: first try, retried, dead letter, expired, kept",
+      "leyyo": "exists",
+      "leyyoNote": "label `result`",
+      "nest": "package",
+      "nestNote": "as above, written per handler",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The handling time of a message, retries included, is a histogram",
+      "leyyo": "exists",
+      "leyyoNote": "`broker_message_duration_seconds`",
+      "nest": "package",
+      "nestNote": "as above",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "The backlog of each consumer group is a gauge whose label stays bounded for broadcast groups",
+      "leyyo": "exists",
+      "leyyoNote": "`broker_consumer_lag_messages`",
+      "nest": "package",
+      "nestNote": "as above, with the admin client",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Metrics",
+      "feature": "Without a metrics package plugged in nothing is measured and nothing is paid",
+      "leyyo": "exists",
+      "leyyoNote": "`metricFactory` of `@leyyo/core`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "CloudEvents",
+      "feature": "A broker writes its messages as CloudEvents 1.0, in binary or structured mode, by one option or one environment key",
+      "leyyo": "exists",
+      "leyyoNote": "`cloudEvents`, `BROKER_CLOUD_EVENTS`",
+      "nest": "absent",
+      "nestNote": "no CloudEvents support in @nestjs/microservices 12.7.6",
+      "source": "broker-mono/workspaces/base/README.md, CloudEvents"
+    },
+    {
+      "group": "CloudEvents",
+      "feature": "In binary mode the attributes use the header prefix of each protocol binding",
+      "leyyo": "exists",
+      "leyyoNote": "`ce_` on Kafka, `cloudEvents:` on AMQP, `ce-` on NATS, Pub/Sub and SNS/SQS",
+      "nest": "absent",
+      "nestNote": "as above",
+      "source": "broker-mono/workspaces/base/README.md, CloudEvents"
+    },
+    {
+      "group": "CloudEvents",
+      "feature": "The event id, source, type, time and data version are filled from the publish",
+      "leyyo": "exists",
+      "leyyoNote": "`type` of the publish; `id` from the outbox event id",
+      "nest": "absent",
+      "nestNote": "as above",
+      "source": "broker-mono/workspaces/base/README.md, CloudEvents"
+    },
+    {
+      "group": "CloudEvents",
+      "feature": "A listener reads CloudEvents of every mode, also those of other producers",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "as above",
+      "source": "broker-mono/workspaces/base/README.md, CloudEvents"
+    },
+    {
+      "group": "CloudEvents",
+      "feature": "A binary payload in a structured CloudEvent is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.structured-bytes`",
+      "nest": "absent",
+      "nestNote": "as above",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Tracing",
+      "feature": "A publish writes the trace context of the active span into the message",
+      "leyyo": "exists",
+      "leyyoNote": "`traceparent` header, with `@leyyo/app-otel`",
+      "nest": "package",
+      "nestNote": "OpenTelemetry instrumentation per client library (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, The consumer's span continues the publisher's trace"
+    },
+    {
+      "group": "Tracing",
+      "feature": "Every try of a message runs in a consumer span that is a child of the publisher's trace",
+      "leyyo": "exists",
+      "leyyoNote": "span `process <topic>`",
+      "nest": "package",
+      "nestNote": "as above, with each library's own span names",
+      "source": "broker-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Tracing",
+      "feature": "Moving a message to the dead letters has a span of its own",
+      "leyyo": "exists",
+      "leyyoNote": "span `settle <topic>`",
+      "nest": "absent",
+      "nestNote": "no dead letter step",
+      "source": "broker-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Tracing",
+      "feature": "The spans carry the messaging attributes: system, topic, group, message id, Kafka partition and offset, correlation id",
+      "leyyo": "exists",
+      "leyyoNote": "`messaging.*` attributes",
+      "nest": "package",
+      "nestNote": "as the instrumentation of each library names them",
+      "source": "broker-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Tracing",
+      "feature": "The log lines of a handler and of its failure carry the trace ids",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "only when the logger is wired to OpenTelemetry by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/base/README.md, Tracing"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "An application hears every broker open and close, with the resolved options",
+      "leyyo": "exists",
+      "leyyoNote": "`brokers.hook({ opened, closed })`",
+      "nest": "partial",
+      "nestNote": "the `status` observable and `on(event)` of each client and server",
+      "source": "broker-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "Secrets in a hook event go out as an HMAC digest or are left out; the library's raw options are never sent",
+      "leyyo": "exists",
+      "leyyoNote": "`digestKey`",
+      "nest": "absent",
+      "nestNote": "no such event",
+      "source": "broker-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "A hook never delays or fails the broker, and nothing is built while none is attached",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "Hooks attach at three levels: every data source, every broker, one broker",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `brokers.hook`, `.hook(...)` of a setup; `override`",
+      "nest": "absent",
+      "nestNote": "no such levels",
+      "source": "broker-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "A broker can carry the framework's own events between services, in order per source",
+      "leyyo": "exists",
+      "leyyoNote": "`brokerHookTransport(broker)` on `leyyo.{channel}` topics",
+      "nest": "absent",
+      "nestNote": "a platform-wide event channel is built by hand (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, The hook transport over a broker"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "Events sent before the broker is open are held (at most 1000) and published in order once it opens; events after its close are dropped quietly",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "as above",
+      "source": "broker-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "A channel is consumed by one pod or by every pod, by one option",
+      "leyyo": "exists",
+      "leyyoNote": "`consume(channel, handler, { mode: 'shared' | 'broadcast' })`",
+      "nest": "absent",
+      "nestNote": "as above",
+      "source": "broker-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "The reply subscription of the hook transport misses no answer on a new Kafka group and reads no answers of the past",
+      "leyyo": "exists",
+      "leyyoNote": "probes every 250 ms until one comes back",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "A reply never goes to an address the request names, so a request cannot redirect it",
+      "leyyo": "exists",
+      "leyyoNote": "`brokerHookReplier`",
+      "nest": "partial",
+      "nestNote": "the Kafka server checks whether it may reply on a named topic (`canReplyOn`, server-kafka.d.ts)",
+      "source": "broker-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "Every consumer and producer reports itself (declared, first used, Kafka partitions assigned), so the platform has an inventory",
+      "leyyo": "exists",
+      "leyyoNote": "`broker.endpoint-declared`, `endpoint-observed`, `endpoint-assigned`",
+      "nest": "absent",
+      "nestNote": "no inventory; teams keep a wiki page (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, Endpoint reports and topic policies"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "A hook attached late still learns the living consumers and the declared producers",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no inventory",
+      "source": "broker-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "Readers can be paused and resumed from a central place on every pod, by service, pod, topic or group, without scaling the deployment",
+      "leyyo": "exists",
+      "leyyoNote": "`HUB_MESSAGING_COMMANDS=broker`; `broker.pause-reader`, `broker.resume-reader`",
+      "nest": "absent",
+      "nestNote": "no remote pause (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, Pausing readers from the hub on every pod"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "A pod that starts while a pause holds starts its readers paused",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no remote pause",
+      "source": "broker-mono/workspaces/base/README.md, Pausing readers"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "A resume that cannot start a consumer leaves it paused, is logged, and is tried again in the background",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no remote pause",
+      "source": "broker-mono/CONTRIBUTING.md, Rules shared by the messaging areas"
+    },
+    {
+      "group": "Hooks and the platform",
+      "feature": "The platform's domain topics (lookup changes, translation changes) are heard through a broker with one line",
+      "leyyo": "exists",
+      "leyyoNote": "`hub.useTopics(brokerHubTopics('main'))`",
+      "nest": "absent",
+      "nestNote": "no such hub",
+      "source": "broker-mono/workspaces/base/README.md, Domain topics of the hub"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every driver maps its library's failures to the same error classes with HTTP statuses: unavailable 503, quota 429, timeout 504, too large 413, refused credentials 500",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerUnavailableError`, `BrokerQuotaError`, `BrokerTimeoutError`, `BrokerMessageTooLargeError`, `BrokerAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "each library's own errors reach the caller",
+      "source": "broker-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Mistakes of the setup are developer errors with a stable code, apart from run-time failures",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.*` codes, listed in the README",
+      "nest": "partial",
+      "nestNote": "start-up errors of Nest are messages, not codes",
+      "source": "broker-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Errors",
+      "feature": "An error is logged once: the base logs why a message is given back, a driver only its own failures",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/CONTRIBUTING.md, Code"
+    },
+    {
+      "group": "Memory broker and tests",
+      "feature": "A broker in memory runs the whole API for tests, opens at bootstrap and shows its kept topics",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerMemory` of `@leyyo/broker/testing`; `native`, `drain()`",
+      "nest": "unknown",
+      "nestNote": "use-cases.md lists a memory broker at parity but names no NestJS API",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Memory broker and tests",
+      "feature": "Outside development and test the memory broker starts only with a stated reason, which is logged",
+      "leyyo": "exists",
+      "leyyoNote": "`BROKER_MEMORY_REASON`, `leyyo.broker.memory.refused`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/outbox` has `allowInMemoryStorage` for its in-memory store",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Memory broker and tests",
+      "feature": "One shared test suite proves the same behaviour on every driver, against a real server when its key is set",
+      "leyyo": "exists",
+      "leyyoNote": "`brokerSuite(...)` of `@leyyo/broker-testing`",
+      "nest": "absent",
+      "nestNote": "each transport has its own tests in the framework; nothing for a custom transport",
+      "source": "broker-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Memory broker and tests",
+      "feature": "The suite gives every run topics and groups of its own and removes them, so a shared server stays clean",
+      "leyyo": "exists",
+      "leyyoNote": "`prefix` of `BrokerSuiteFactory`",
+      "nest": "absent",
+      "nestNote": "as above",
+      "source": "broker-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Memory broker and tests",
+      "feature": "Tests reset the broker pool, the ledgers and the checks through test-only methods",
+      "leyyo": "exists",
+      "leyyoNote": "`brokers.$testReset()`",
+      "nest": "exists",
+      "nestNote": "`Test.createTestingModule` builds a fresh container per test",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "Memory broker and tests",
+      "feature": "The test package is a dev dependency only; production installs carry neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/broker-testing`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/testing` is a dev dependency",
+      "source": "broker-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "The schema of every published event is registered in a schema registry at start, made from the DTO the service already has",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerSchemaRegistry.create().configure(...).attach()`; schema from `@leyyo/doc`, JSON Schema 2020-12",
+      "nest": "package",
+      "nestNote": "`@kafkajs/confluent-schema-registry` by hand: the schema written a second time, encode and decode in every producer and handler, Kafka only (use-cases.md)",
+      "source": "broker-mono/docs/use-cases.md, The schema of every event in a registry, its id in each message"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "It works with Confluent Schema Registry and Confluent Cloud, Apicurio, Redpanda and Karapace over one REST API",
+      "leyyo": "exists",
+      "leyyoNote": "`url`",
+      "nest": "package",
+      "nestNote": "the Confluent API through `@kafkajs/confluent-schema-registry`",
+      "source": "broker-mono/workspaces/schema-registry/README.md, intro"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "It works with AWS Glue Schema Registry, with Glue's ids and wire format",
+      "leyyo": "exists",
+      "leyyoNote": "`GlueSchemaRegistry` of `@leyyo/broker-schema-registry/glue`; tested against a fake of the service, not against AWS",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, AWS Glue"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Every message carries the id of its schema, on every driver, while the payload stays plain JSON",
+      "leyyo": "exists",
+      "leyyoNote": "`schema-id` header (`SCHEMA_ID_HEADER`)",
+      "nest": "package",
+      "nestNote": "the Confluent wire format on Kafka only",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Registering the same schema again adds no version, so every pod and every restart may register",
+      "leyyo": "exists",
+      "leyyoNote": "`normalize=true`",
+      "nest": "package",
+      "nestNote": "the registry's own behaviour",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Renaming a DTO class, nested or not, changes nothing in the registered schema",
+      "leyyo": "exists",
+      "leyyoNote": "classes are written inline (`SchemaInliner`)",
+      "nest": "absent",
+      "nestNote": "the schema is a second file the team keeps",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Edge cases"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "An event published without a producer method is declared on the setup",
+      "leyyo": "exists",
+      "leyyoNote": "`.event(topic, Dto, { dataVersion })`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A publish method without a payload type is warned about once, or refused when schemas are required",
+      "leyyo": "exists",
+      "leyyoNote": "`isRequired`, `leyyo.broker.schema.no-type`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Two different DTOs for one topic and data version are a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.schema.two-types`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A schema that breaks the compatibility of its subject stops the start, so the service never publishes what its consumers cannot read",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerSchemaIncompatibleError` (409)",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A registry that is down at start does not stop the start; each event is registered by its first publish",
+      "leyyo": "exists",
+      "leyyoNote": "warned once per event",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "While the id of an event is unknown, its publish fails with a 503 and nothing is sent: a declared event never goes without its id",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerSchemaRegistryUnavailableError`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "An event whose id is kept is published while the registry is down",
+      "leyyo": "exists",
+      "leyyoNote": "ids are cached",
+      "nest": "package",
+      "nestNote": "the client caches ids",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Publishes that wait for the same schema share one registration",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A payload that does not fit its event's schema fails the publish with one item per broken rule, without a call to the registry",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldValidateOutgoing` (default on); `ValidationError` 422",
+      "nest": "package",
+      "nestNote": "the encoder rejects what does not fit an Avro schema; JSON by hand",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A topic without a declared event is refused when schemas are required",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.schema.undeclared-event`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A consumer can check every received payload against the schema its id names",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldValidate`; schemas cached up to `maxSchemas` (1000)",
+      "nest": "package",
+      "nestNote": "decode by hand in every handler",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "The schema id of a received message must belong to the subject of its topic, so a schema of another team is not accepted",
+      "leyyo": "exists",
+      "leyyoNote": "`GET /schemas/ids/{id}/subjects`; `BrokerSchemaForeignError`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A message with an unknown, foreign, invalid or unreadable schema id goes to the dead letters untried with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerSchemaUnknownError`, `BrokerSchemaIdInvalidError`, `BrokerSchemaTypeUnsupportedError` (422)",
+      "nest": "absent",
+      "nestNote": "no dead letters on the Kafka transport",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A message without a schema id still runs (a publisher outside the registry), unless schemas are required",
+      "leyyo": "exists",
+      "leyyoNote": "`isRequired`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Refused credentials of the registry hold the messages back without spending their tries, so a wrong token never empties a topic into the dead letters",
+      "leyyo": "exists",
+      "leyyoNote": "behaviour of 2026-12-25; health says `refused`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A registry outage holds the messages back the same way and they run once it is back",
+      "leyyo": "exists",
+      "leyyoNote": "down means no answer or 429, 502, 503, 504",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "After a refusal or a failure for one id, the registry is asked for something else, to tell a broken schema id from a broken registry",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What happens"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Each data version of an event has a subject of its own, named as Confluent's serializers expect for version 1",
+      "leyyo": "exists",
+      "leyyoNote": "`<topic>-value`, `<topic>.v<n>-value`; `subjectOf`",
+      "nest": "absent",
+      "nestNote": "no data version",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Subjects and data versions"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "The compatibility mode of every subject can be set at start",
+      "leyyo": "exists",
+      "leyyoNote": "`compatibility` (`backward`, `forward`, `full`, their transitive forms, `none`)",
+      "nest": "package",
+      "nestNote": "through the registry's API by hand",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Subjects and data versions"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "The same DTOs are written as Avro or Protobuf instead of JSON, for all events or per topic, with no change in producers and listeners",
+      "leyyo": "exists",
+      "leyyoNote": "`format`, `formatOf`; `avsc` and `protobufjs` as optional peers",
+      "nest": "package",
+      "nestNote": "Avro through `@kafkajs/confluent-schema-registry`, with a schema file per event",
+      "source": "broker-mono/docs/use-cases.md, An event shared with a team that reads Avro or Protobuf"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Avro and Protobuf values use the wire format of the registry, so serializers of other languages read and write the same messages",
+      "leyyo": "exists",
+      "leyyoNote": "magic byte, id, payload; verified with Confluent's Java serializers both ways",
+      "nest": "package",
+      "nestNote": "the Confluent wire format",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Avro and Protobuf"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A DTO field with no faithful Avro or Protobuf form stops the start and names the field",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.schema.unmapped-field`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Avro and Protobuf"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A payload with something its binary schema has no place for (an undeclared field, an inexact integer) is refused instead of silently dropped or rounded",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerSchemaPayloadUnfitError` (`PayloadFitter`)",
+      "nest": "absent",
+      "nestNote": "an encoder alone drops or changes it",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Avro and Protobuf"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Protobuf field numbers come from the field names, so adding or moving a field never renumbers another; own numbers can be given",
+      "leyyo": "exists",
+      "leyyoNote": "`fieldNumberOf`; `leyyo.broker.schema.field-number` for a clash",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Avro and Protobuf"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A consumer reads Avro, Protobuf and framed JSON that other producers wrote, by the schema the id names",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerSchemaPayloadUnreadableError` for what cannot be read",
+      "nest": "package",
+      "nestNote": "decode by hand in every handler",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Avro and Protobuf"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Dead letters keep their bytes, and a replay sends them as they came",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no dead letters",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Avro and Protobuf"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A missing Avro or Protobuf library is a developer error at the first event that needs it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.schema.no-library`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Avro and Protobuf"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "A pipeline asks the registry before a deploy whether a changed DTO breaks its consumers",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run broker.schema-check [--broker] [--register]`",
+      "nest": "absent",
+      "nestNote": "a compatibility check wired into the pipeline by the team (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Before a deploy"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "The schemas of a build are written to files for a review or for generating consumers in another language",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run broker.schema-files [--out <dir>]` (`.json`, `.avsc`, `.proto`)",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Before a deploy"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "The same check runs from a script and answers per event",
+      "leyyo": "exists",
+      "leyyoNote": "`schemaRegistryBuild.run({ broker, mode })`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Before a deploy"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Pods can run with read-only registry credentials while the pipeline registers",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldRegister: false`",
+      "nest": "package",
+      "nestNote": "by not calling register",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Before a deploy"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "The registry is reached with Basic credentials, a bearer token, or any named HTTP client (mTLS, OAuth, a signer)",
+      "leyyo": "exists",
+      "leyyoNote": "`user`/`password`, `token`, `client`",
+      "nest": "package",
+      "nestNote": "Basic auth and agent options of the client",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Options and environment"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Contradicting or missing registry credentials are developer errors",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.schema.two-credentials`, `no-password`, `no-address`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Options and environment"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "No credential, authorization value or answer body of the registry appears in an error or a log line",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Options and environment"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Registry calls go through the HTTP client of the framework, with its retries, circuit, metrics and transport policy",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/http`; `remote` is `schema-registry-<broker>`",
+      "nest": "absent",
+      "nestNote": "the package has its own HTTP client",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Production notes"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "The registry has a readiness check that is not critical and says whether every event of the service can still be published without it",
+      "leyyo": "exists",
+      "leyyoNote": "`broker-schema-registry-<broker>`; `canPublish`, `declared`, `cached`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Health and metrics"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Registrations, lookups, cache hits, failures by kind and call durations are metrics with bounded labels",
+      "leyyo": "exists",
+      "leyyoNote": "`broker_schema_registry_*`",
+      "nest": "absent",
+      "nestNote": "not in the package the team adds; written by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/schema-registry/README.md, Health and metrics"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "On Kafka the schema id of a JSON message can be framed as Confluent's serializers expect, and such messages are read back",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldFrameSchemaId`, `BROKER_KAFKA_SHOULD_FRAME_SCHEMA_ID`",
+      "nest": "package",
+      "nestNote": "the package always frames",
+      "source": "broker-mono/workspaces/schema-registry/README.md, The Confluent wire format on Kafka"
+    },
+    {
+      "group": "Schema registry (@leyyo/broker-schema-registry)",
+      "feature": "Avro schema resolution onto the reader's schema, schema references and logical types",
+      "leyyo": "absent",
+      "leyyoNote": "named under \"What it does not do\"; a payload is read with the writer's schema",
+      "nest": "package",
+      "nestNote": "`@kafkajs/confluent-schema-registry` takes reader schemas and references",
+      "source": "broker-mono/workspaces/schema-registry/README.md, What it does not do"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "Provider: Kafka, and Redpanda with the same driver",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerKafka` on the official Confluent client (librdkafka); suite passed against Redpanda 26.2.7",
+      "nest": "exists",
+      "nestNote": "`Transport.KAFKA` on kafkajs 2.2.4",
+      "source": "broker-mono/workspaces/kafka/README.md"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "A slow message or its retries hold only their own partition; the other partitions of the consumer go on",
+      "leyyo": "exists",
+      "leyyoNote": "the partition reader; `concurrency` partitions at once",
+      "nest": "partial",
+      "nestNote": "`run.partitionsConsumedConcurrently` of kafkajs; a failing message still stops its partition for good (measured nvl-t993)",
+      "source": "broker-mono/docs/use-cases.md, One slow Kafka message holds only its own partition"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "A partition that falls behind is paused at 100 waiting messages and resumed at 50, which bounds memory",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/kafka/README.md, The partition reader"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "An offset is committed only once its message is handled",
+      "leyyo": "exists",
+      "leyyoNote": "the library's auto commit is off",
+      "nest": "partial",
+      "nestNote": "kafkajs commits after `eachMessage` resolves (auto commit); manual with `ClientKafka.commitOffsets`",
+      "source": "broker-mono/workspaces/kafka/README.md, The partition reader"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "A rebalance waits for the messages in hand and commits them before the partition goes",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/kafka/README.md, The partition reader"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "When partitions were lost already, the handler in hand is told through its signal and not retried here",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerUnavailableError` (`op: 'partition'`)",
+      "nest": "absent",
+      "nestNote": "no signal reaches a handler",
+      "source": "broker-mono/workspaces/kafka/README.md, The partition reader"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "A message given back is read again first, and its deliveries are counted per partition",
+      "leyyo": "exists",
+      "leyyoNote": "seek back to its offset; `deliveryCount`",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/kafka/README.md, The partition reader"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "The poll interval is raised when all tries of one message may take longer, and a setup that could never fit is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.kafka.handling-too-long` beyond 12 h",
+      "nest": "absent",
+      "nestNote": "the team tunes `sessionTimeout` and heartbeats (`KafkaContext.getHeartbeat`)",
+      "source": "broker-mono/workspaces/kafka/README.md"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "A new consumer group does not skip the messages published between the subscribe and its first assignment",
+      "leyyo": "exists",
+      "leyyoNote": "end offsets taken at subscribe",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/kafka/README.md, The partition reader"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "Missing topics are created with a set number of partitions, so the cluster's automatic creation can stay off",
+      "leyyo": "exists",
+      "leyyoNote": "`partitions` (3)",
+      "nest": "partial",
+      "nestNote": "kafkajs `allowAutoTopicCreation`; partitions are the cluster's default",
+      "source": "broker-mono/workspaces/kafka/README.md"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "A cluster that cannot be reached marks the broker down within seconds, so publishes fail fast instead of waiting for the call limit",
+      "leyyo": "exists",
+      "leyyoNote": "behaviour of 2026-12-25",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/kafka/README.md"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "The partition and the offset of a message are in its context and its span",
+      "leyyo": "exists",
+      "leyyoNote": "`kafkaCall.partition`, `kafkaCall.offset`",
+      "nest": "exists",
+      "nestNote": "`KafkaContext.getPartition()`, `getMessage().offset`",
+      "source": "broker-mono/workspaces/kafka/README.md"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "Dead letters can be listed on Kafka without committing anything",
+      "leyyo": "exists",
+      "leyyoNote": "a reader in a group of its own, deleted afterwards",
+      "nest": "absent",
+      "nestNote": "no dead letters",
+      "source": "broker-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Driver: Kafka",
+      "feature": "A private certificate authority for the Kafka TLS connection",
+      "leyyo": "partial",
+      "leyyoNote": "the client takes `ssl` as a boolean only; a private CA cannot be given through `.native(...)`",
+      "nest": "exists",
+      "nestNote": "kafkajs `ssl` takes TLS options (`client: KafkaConfig`)",
+      "source": "broker-mono/workspaces/kafka/README.md"
+    },
+    {
+      "group": "Driver: NATS JetStream",
+      "feature": "Provider: NATS JetStream, with messages kept on disk",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerNats` on nats.js; a stream per topic, a durable pull consumer per group",
+      "nest": "absent",
+      "nestNote": "no JetStream in @nestjs/microservices 12.7.6 (NATS core only); a community transport or code by hand",
+      "source": "broker-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Driver: NATS JetStream",
+      "feature": "Streams are bounded by age and size, also streams made before with no limits",
+      "leyyo": "exists",
+      "leyyoNote": "`streamMaxAgeMs` (7 days), `dlqMaxAgeMs` (14 days), `streamMaxBytes`",
+      "nest": "absent",
+      "nestNote": "no JetStream in @nestjs/microservices 12.7.6 (NATS core only); a community transport or code by hand",
+      "source": "broker-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Driver: NATS JetStream",
+      "feature": "A message in hand sends progress signals, so the server does not send it twice while it is handled",
+      "leyyo": "exists",
+      "leyyoNote": "`ackWaitMs` (60 s), `working()`",
+      "nest": "absent",
+      "nestNote": "no JetStream in @nestjs/microservices 12.7.6 (NATS core only); a community transport or code by hand",
+      "source": "broker-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Driver: NATS JetStream",
+      "feature": "A message is pulled only when the consumer takes it, so none waits unseen in the client",
+      "leyyo": "exists",
+      "leyyoNote": "`concurrency` (1 keeps the order)",
+      "nest": "absent",
+      "nestNote": "no JetStream in @nestjs/microservices 12.7.6 (NATS core only); a community transport or code by hand",
+      "source": "broker-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Driver: NATS JetStream",
+      "feature": "Every message gets an id that lets the server drop a message sent twice",
+      "leyyo": "exists",
+      "leyyoNote": "`Nats-Msg-Id`",
+      "nest": "absent",
+      "nestNote": "no JetStream in @nestjs/microservices 12.7.6 (NATS core only); a community transport or code by hand",
+      "source": "broker-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Driver: NATS JetStream",
+      "feature": "A lost server marks the broker down while the client reconnects, and a connection closed for good is opened again with backoff",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "NATS core: `maxReconnectAttempts`, `reconnectTimeWait`, status events",
+      "source": "broker-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Driver: NATS JetStream",
+      "feature": "The consumer of a broadcast group is removed when it stops or five minutes after its pod is gone",
+      "leyyo": "exists",
+      "leyyoNote": "`inactive_threshold`",
+      "nest": "absent",
+      "nestNote": "no JetStream in @nestjs/microservices 12.7.6 (NATS core only); a community transport or code by hand",
+      "source": "broker-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "Driver: RabbitMQ",
+      "feature": "Provider: RabbitMQ",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerRabbitmq` on rabbitmq-client; fanout exchange per topic, quorum queue per group; experimental",
+      "nest": "exists",
+      "nestNote": "`Transport.RMQ` on amqplib with amqp-connection-manager",
+      "source": "broker-mono/workspaces/rabbitmq/README.md"
+    },
+    {
+      "group": "Driver: RabbitMQ",
+      "feature": "Messages are sent with publisher confirms and kept on disk",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "`persistent` option; a confirm channel is not named in the options",
+      "source": "broker-mono/workspaces/rabbitmq/README.md"
+    },
+    {
+      "group": "Driver: RabbitMQ",
+      "feature": "Publishing and consuming use two connections, so a memory or disk alarm of the server stops only the publishes and the consumers keep emptying the queues",
+      "leyyo": "exists",
+      "leyyoNote": "`<name>.publish` connection",
+      "nest": "partial",
+      "nestNote": "`RmqStatus.BLOCKED` and `blocked` events are reported; one connection",
+      "source": "broker-mono/workspaces/rabbitmq/README.md"
+    },
+    {
+      "group": "Driver: RabbitMQ",
+      "feature": "During an alarm a publish fails at once with a 503 and the health check fails",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerUnavailableError` (`reason: 'blocked'`)",
+      "nest": "absent",
+      "nestNote": "the team listens to `blocked`",
+      "source": "broker-mono/workspaces/rabbitmq/README.md"
+    },
+    {
+      "group": "Driver: RabbitMQ",
+      "feature": "A message on its last allowed delivery is moved to the dead letters instead of being dropped by the quorum queue's delivery limit",
+      "leyyo": "exists",
+      "leyyoNote": "`deliveryLimit` (20), `x-delivery-count`",
+      "nest": "partial",
+      "nestNote": "a dead letter exchange set in `queueOptions` by hand",
+      "source": "broker-mono/workspaces/rabbitmq/README.md"
+    },
+    {
+      "group": "Driver: RabbitMQ",
+      "feature": "Opening and closing wait a bounded time; a close that hangs is cut and its socket destroyed",
+      "leyyo": "exists",
+      "leyyoNote": "`connectionTimeout` of `.native(...)` (10 s)",
+      "nest": "partial",
+      "nestNote": "`maxConnectionAttempts`; `gracePeriod` on close",
+      "source": "broker-mono/workspaces/rabbitmq/README.md"
+    },
+    {
+      "group": "Driver: RabbitMQ",
+      "feature": "Errors the client emits (a lost connection, a failed ack, a cancel by the server) are logged and never end the process",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "broker-mono/workspaces/rabbitmq/README.md"
+    },
+    {
+      "group": "Driver: RabbitMQ",
+      "feature": "A broadcast group gets an exclusive queue that goes with its connection",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "queue options by hand",
+      "source": "broker-mono/workspaces/rabbitmq/README.md"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "Provider: AWS SNS topics with SQS queues",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerAws` on the AWS SDK v3; the SDK re-exported from `/sdk`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "Topics and queues are FIFO by default, so messages of one key keep their order as on Kafka",
+      "leyyo": "exists",
+      "leyyoNote": "`fifo: false` for standard ones",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "A received message stays hidden while its handler runs, by extending its visibility; when no extension works the handler is told",
+      "leyyo": "exists",
+      "leyyoNote": "`visibilitySeconds` (60), extended every third",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "The queue of a pod that died without stopping is found and removed by the other pods, with its subscriptions",
+      "leyyo": "exists",
+      "leyyoNote": "tags `leyyo:broadcast`, `leyyo:seen`; `broadcastHeartbeatMs`, `broadcastStaleMs`, `broadcastReapIntervalMs`, `broadcastReapMax`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md, Broadcast queues of gone instances"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "A broadcast queue keeps a message one hour instead of 14 days",
+      "leyyo": "exists",
+      "leyyoNote": "`broadcastRetentionSeconds`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md, Broadcast queues of gone instances"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "A missing permission for the cleanup is warned about and never stops a consumer",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md, Broadcast queues of gone instances"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "A queue body that is not the expected SNS envelope goes to the dead letters at once, as it came",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerEnvelopeInvalidError`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "The policy of a queue lets only the SNS topics of its group write to it",
+      "leyyo": "exists",
+      "leyyoNote": "`ArnEquals` on `aws:SourceArn`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "A failed receive is retried with backoff and reports the broker down and up again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "A Lambda function triggered by SQS runs the same listeners and answers per-message failures",
+      "leyyo": "exists",
+      "leyyoNote": "`lambdaSqs.handler()`, `lambdaSqs.trigger()`; `{ batchItemFailures }`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md, On AWS Lambda"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "On a FIFO queue in Lambda every record after one given back is given back untried, so a message group keeps its order",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md, On AWS Lambda"
+    },
+    {
+      "group": "Driver: AWS",
+      "feature": "Credentials come from keys, a profile, a role, a web identity or the SDK's chain, by config",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/cloud-aws` options",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/aws/README.md"
+    },
+    {
+      "group": "Driver: Azure",
+      "feature": "Provider: Azure Service Bus topics and subscriptions",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerAzure` on `@azure/service-bus`; the library re-exported from `/sdk`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Driver: Azure",
+      "feature": "Subscriptions use sessions by default, so messages of one key keep their order",
+      "leyyo": "exists",
+      "leyyoNote": "`sessions: false` for throughput",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Driver: Azure",
+      "feature": "Message locks are renewed for as long as all tries of a batch may take",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Driver: Azure",
+      "feature": "A lost lock aborts the handler's signal and nothing is settled with it",
+      "leyyo": "exists",
+      "leyyoNote": "behaviour of 2026-12-25",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Driver: Azure",
+      "feature": "A session that never runs empty is left after 30 minutes, so other sessions get their turn",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Driver: Azure",
+      "feature": "A failed receive never ends a consumer: a new receiver is tried with backoff",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Driver: Azure",
+      "feature": "One way to authenticate per broker; a connection string together with a credential is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.broker.azure.repeated-credential`; Entra ID options of `@leyyo/cloud-azure`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Driver: Azure",
+      "feature": "An Azure Functions Service Bus trigger runs the same listeners",
+      "leyyo": "exists",
+      "leyyoNote": "`functionsServiceBus.handler({ topic })`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/azure/README.md, On Azure Functions"
+    },
+    {
+      "group": "Driver: Google Cloud",
+      "feature": "Provider: Google Cloud Pub/Sub",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerGcp` on `@google-cloud/pubsub`; the library re-exported from `/sdk`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/gcp/README.md"
+    },
+    {
+      "group": "Driver: Google Cloud",
+      "feature": "Delivery is ordered by key by default",
+      "leyyo": "exists",
+      "leyyoNote": "`ordering: false` for throughput",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/gcp/README.md"
+    },
+    {
+      "group": "Driver: Google Cloud",
+      "feature": "A stop lets the message in hand finish and settles it as it ended, instead of giving back everything",
+      "leyyo": "exists",
+      "leyyoNote": "`closeOptions` `WAIT`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/gcp/README.md"
+    },
+    {
+      "group": "Driver: Google Cloud",
+      "feature": "A subscription the library closed for good is created again when missing and opened again with backoff",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/gcp/README.md"
+    },
+    {
+      "group": "Driver: Google Cloud",
+      "feature": "Flow control sends no more messages than the consumer handles at a time, and none is held unseen in the library",
+      "leyyo": "exists",
+      "leyyoNote": "`concurrency` as `maxMessages`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/gcp/README.md"
+    },
+    {
+      "group": "Driver: Google Cloud",
+      "feature": "The subscriptions of a broadcast group expire a day after their pod is gone",
+      "leyyo": "exists",
+      "leyyoNote": "`expirationPolicy`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/gcp/README.md"
+    },
+    {
+      "group": "Driver: Google Cloud",
+      "feature": "A Cloud Run function that Pub/Sub pushes to runs the same listeners",
+      "leyyo": "exists",
+      "leyyoNote": "`functionsPubsub.handler()`, `functionsPubsub.handle(body, { topic })`",
+      "nest": "absent",
+      "nestNote": "no SNS/SQS, Pub/Sub or Service Bus transport in @nestjs/microservices 12.7.6; a community transport or code by hand (use-cases.md)",
+      "source": "broker-mono/workspaces/gcp/README.md, On Cloud Run functions"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "Request and response over a broker: a caller sends a message and awaits the handler's answer",
+      "leyyo": "partial",
+      "leyyoNote": "only for the framework's own channels (`brokerHookTransport.request`, `brokerHookReplier`); no API for application topics",
+      "nest": "exists",
+      "nestNote": "`@MessagePattern()` and `ClientProxy.send()`; reply topics on Kafka (`subscribeToResponseOf`), `replyQueue` on RabbitMQ",
+      "source": "broker-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "A handler answers with a stream of values",
+      "leyyo": "absent",
+      "leyyoNote": "no streamed reply",
+      "nest": "exists",
+      "nestNote": "a handler returns an `Observable`; `send()` returns one",
+      "source": "broker-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "Transport: Redis pub/sub",
+      "leyyo": "partial",
+      "leyyoNote": "not in broker-mono (Redis is kept as a cache, CONTRIBUTING.md); plain pub/sub lives in leyyo/pubsub-mono",
+      "nest": "exists",
+      "nestNote": "`Transport.REDIS`",
+      "source": "broker-mono/CONTRIBUTING.md, Notes from the todo"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "Transport: MQTT",
+      "leyyo": "partial",
+      "leyyoNote": "not in broker-mono; MQTT lives in leyyo/mqtt-mono",
+      "nest": "exists",
+      "nestNote": "`Transport.MQTT`, `MqttRecordBuilder`",
+      "source": "broker-mono/CONTRIBUTING.md, Notes from the todo"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "Transport: plain NATS without JetStream, with subject wildcards and queue groups",
+      "leyyo": "partial",
+      "leyyoNote": "not in broker-mono; plain NATS lives in leyyo/pubsub-mono",
+      "nest": "exists",
+      "nestNote": "`Transport.NATS`, `queue` option",
+      "source": "broker-mono/workspaces/nats/README.md"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "Transport: TCP between services",
+      "leyyo": "absent",
+      "leyyoNote": "no TCP transport",
+      "nest": "exists",
+      "nestNote": "`Transport.TCP` with `maxConcurrentMessages`, `maxBufferSize`, TLS",
+      "source": "broker-mono/README.md"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "Transport: gRPC under the same handler decorators",
+      "leyyo": "absent",
+      "leyyoNote": "not in broker-mono (gRPC is its own area, leyyo/grpc-mono)",
+      "nest": "exists",
+      "nestNote": "`Transport.GRPC`, `@GrpcMethod`",
+      "source": "broker-mono/README.md"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "A handler subscribes by a pattern: a regular expression of Kafka topics, wildcards on RabbitMQ routing keys",
+      "leyyo": "absent",
+      "leyyoNote": "a listener names its topics exactly",
+      "nest": "exists",
+      "nestNote": "regex patterns on `ServerKafka`; `wildcards` of `RmqOptions`",
+      "source": "broker-mono/workspaces/base/README.md, Listeners and producers"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "RabbitMQ exchange type, routing key and per-message properties (priority, expiration, persistence)",
+      "leyyo": "absent",
+      "leyyoNote": "a topic is always a fanout exchange; `.native(...)` covers the connection only",
+      "nest": "exists",
+      "nestNote": "`exchangeType`, `routingKey`, `RmqRecordBuilder.setOptions({ priority, expiration, ... })`",
+      "source": "broker-mono/workspaces/rabbitmq/README.md"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "A handler acknowledges a RabbitMQ message itself",
+      "leyyo": "absent",
+      "leyyoNote": "the broker settles every message by its result",
+      "nest": "exists",
+      "nestNote": "`noAck: false` with `RmqContext.getChannelRef().ack(...)`",
+      "source": "broker-mono/workspaces/rabbitmq/README.md"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "A handler commits Kafka offsets or sends heartbeats itself",
+      "leyyo": "absent",
+      "leyyoNote": "the partition reader commits; no manual commit",
+      "nest": "exists",
+      "nestNote": "`ClientKafka.commitOffsets`, `KafkaContext.getConsumer()`, `getHeartbeat()`",
+      "source": "broker-mono/workspaces/kafka/README.md, The partition reader"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "A custom serializer and deserializer per transport",
+      "leyyo": "partial",
+      "leyyoNote": "JSON always; another format only through a payload check's `binary` part",
+      "nest": "exists",
+      "nestNote": "`serializer` / `deserializer` options",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "A hook on every outgoing and incoming packet to attach and read metadata",
+      "leyyo": "partial",
+      "leyyoNote": "outgoing headers through a payload check's `outgoing`; incoming through middleware of the handler pipeline",
+      "nest": "exists",
+      "nestNote": "`ClientProxy.setOnDispatchHook`, `Server.setOnProcessingStartHook` / `setOnProcessingEndHook`",
+      "source": "broker-mono/workspaces/base/README.md, Payload checks"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "A status stream of a client or server (connected, disconnected, rebalancing, crashed, blocked)",
+      "leyyo": "partial",
+      "leyyoNote": "open and close hooks, and the consumer states in the health check; no stream",
+      "nest": "exists",
+      "nestNote": "`status` observable; `KafkaStatus`, `RmqStatus`",
+      "source": "broker-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "A size limit on a received message before it is decoded",
+      "leyyo": "absent",
+      "leyyoNote": "not named in the READMEs; the broker's own limit applies",
+      "nest": "exists",
+      "nestNote": "`maxMessageSize` (RabbitMQ, MQTT, Redis), `parser.maxMessageSize` (Kafka)",
+      "source": "broker-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "A Kafka client that only produces, without joining a consumer group",
+      "leyyo": "exists",
+      "leyyoNote": "a broker without listeners starts no consumer",
+      "nest": "exists",
+      "nestNote": "`producerOnlyMode`",
+      "source": "broker-mono/workspaces/base/README.md, When a broker opens"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "Per-handler circuit breaker, bulkhead and fallback on message handlers",
+      "leyyo": "absent",
+      "leyyoNote": "not in broker-mono",
+      "nest": "exists",
+      "nestNote": "`@CircuitBreaker()`, `@Bulkhead()`, `@Fallback()` of `@nestjs/resilience` 1.0.0",
+      "source": "broker-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "What NestJS gives here",
+      "feature": "The stored result of a handler is replayed to a retry of the same key",
+      "leyyo": "absent",
+      "leyyoNote": "the inbox drops a copy; it keeps no result",
+      "nest": "exists",
+      "nestNote": "`@Idempotent()` of `@nestjs/idempotency` on microservice handlers",
+      "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message"
+    }
+  ]
+}

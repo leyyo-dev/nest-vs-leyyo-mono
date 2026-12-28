@@ -1,0 +1,1336 @@
+{
+  "area": "Outbox",
+  "summary": "A message written in the transaction of the business data and sent after the commit by a relay on every pod: to a broker, a queue, a webhook, an HTTP call or a target of the application's own, on six SQL and five document databases. NestJS has an official package for the same job, `@nestjs/outbox` 1.0.1, with PostgreSQL and MySQL stores, an inbox and a dead-letter table.",
+  "features": [
+    {
+      "group": "Writing a message",
+      "feature": "A message is written in the same database transaction as the business data, so a rollback sends nothing and a commit is sent even when the pod dies right after it",
+      "leyyo": "exists",
+      "leyyoNote": "`outboxes.get().in(tx)`",
+      "nest": "exists",
+      "nestNote": "`Outbox.add(tx, message)` (@nestjs/outbox 1.0.1, outbox.service.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "A message for a broker topic is written with its key, data version and headers",
+      "leyyo": "exists",
+      "leyyoNote": "`in(tx).publish(topic, data, { connection, key, dataVersion, headers })`",
+      "nest": "exists",
+      "nestNote": "`add(tx, { topic, payload, key, headers })`, sent by `ClientProxyTransport`; no data version field (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "A job for a queue is written in the transaction and added to the queue after the commit",
+      "leyyo": "exists",
+      "leyyoNote": "`in(tx).enqueue(queue, { data, headers }, { connection, orderKey })`",
+      "nest": "partial",
+      "nestNote": "no queue transport is shipped; a custom `OutboxTransport` class may inject a queue of `@nestjs/bullmq` (@nestjs/outbox 1.0.1, outbox.transport.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "A webhook is written in the transaction and handed to the webhook sender after the commit, which signs and retries it",
+      "leyyo": "exists",
+      "leyyoNote": "`in(tx).emit(type, data, { owner, key })`; `@leyyo/webhook` is experimental (0.x)",
+      "nest": "exists",
+      "nestNote": "`@nestjs/webhooks` (README: dispatched in the same transaction, built on `@nestjs/outbox`)",
+      "source": "outbox-mono/workspaces/base/README.md, Webhooks and HTTP calls"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "An HTTP call to a third party is written in the transaction and made after the commit through a named client",
+      "leyyo": "exists",
+      "leyyoNote": "`in(tx).call(client, method, path, { body, query, headers, orderKey })`",
+      "nest": "absent",
+      "nestNote": "no HTTP transport; the team writes an `OutboxTransport` (@nestjs/outbox 1.0.1, transports/)",
+      "source": "outbox-mono/workspaces/base/README.md, Webhooks and HTTP calls"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "An outbox HTTP call takes only methods that change something; a read is refused at the write",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxCallMethodItems` (`POST`, `PUT`, `PATCH`, `DELETE`); `leyyo.outbox.invalid-input`",
+      "nest": "absent",
+      "nestNote": "no HTTP transport (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Webhooks and HTTP calls"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "Credentials of an outbox HTTP call never wait in the store: the client's token provider adds them when the call is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`tokenProvider` of the `HttpClient`; `authorization` is a reserved header",
+      "nest": "absent",
+      "nestNote": "no HTTP transport (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/docs/design.md, 4"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "A message for a target of the application's own is written the same way",
+      "leyyo": "exists",
+      "leyyoNote": "`in(tx).send(target, destination, payload, options)` with `outboxTargets.define(name, { send })`",
+      "nest": "exists",
+      "nestNote": "a class that extends `OutboxTransport`, named in `transports` and picked by `route` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "A target name defined twice, or a message for a target that was never defined, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.target-taken`, `leyyo.outbox.target-unknown`",
+      "nest": "partial",
+      "nestNote": "each transport name is set in one place and a missing `route` with several destinations is refused at startup; an unknown name returned by `route` was not checked (@nestjs/outbox 1.0.1, outbox-module-options, outbox-dispatcher)",
+      "source": "outbox-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "Every write answers the message's id, a UUID",
+      "leyyo": "exists",
+      "leyyoNote": "the return value of `publish`, `enqueue`, `emit`, `call`, `send`",
+      "nest": "exists",
+      "nestNote": "`add()` answers the stored message, id a UUIDv7 (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "The message's id travels to the consumer as a header, so a consumer can drop a second copy",
+      "leyyo": "exists",
+      "leyyoNote": "`event-id` (`OUTBOX_EVENT_ID_HEADER`)",
+      "nest": "exists",
+      "nestNote": "`OutboxEnvelope.id` (@nestjs/outbox 1.0.1, client-proxy-transport.interface.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "An outbox HTTP call carries the message's id as its idempotency key unless the call gives its own, so a receiver answers a second copy without doing the work again",
+      "leyyo": "exists",
+      "leyyoNote": "`Idempotency-Key` (`OUTBOX_IDEMPOTENCY_HEADER`)",
+      "nest": "absent",
+      "nestNote": "no HTTP transport (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Webhooks and HTTP calls"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "The message's id is the webhook's key unless one is given, so a message the relay sends twice is emitted once",
+      "leyyo": "exists",
+      "leyyoNote": "`key` of `emit`",
+      "nest": "unknown",
+      "nestNote": "`@nestjs/webhooks` is built on `@nestjs/outbox`; how it dedupes a second relay send was not read",
+      "source": "outbox-mono/workspaces/base/README.md, Webhooks and HTTP calls"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "A webhook without an owner is refused at the write",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.invalid-input`",
+      "nest": "unknown",
+      "nestNote": "`@nestjs/webhooks` was not read in detail",
+      "source": "outbox-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "A message can carry a deadline as a point in time; the wait in the outbox does not stretch it and the consumer does not run a message that comes past it",
+      "leyyo": "exists",
+      "leyyoNote": "`deadline` of `publish` and `enqueue`; the relay itself still sends a late message, the broker or queue ends it",
+      "nest": "absent",
+      "nestNote": "`availableAt` and `delay` are a not-before time; no not-after time (@nestjs/outbox 1.0.1, outbox-message.interface.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "A deadline that is no valid time is refused at the write",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.invalid-input` (outbox-t105)",
+      "nest": "absent",
+      "nestNote": "no deadline (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "A message is sent in the correlation id of the call that wrote it",
+      "leyyo": "exists",
+      "leyyoNote": "the row keeps `correlationId`; the relay sends in a context of it",
+      "nest": "partial",
+      "nestNote": "the relay runs in the async context it started in, never the caller's; a correlation id goes into `headers` by hand (@nestjs/outbox 1.0.1, outbox-relay.service.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "Without a transaction the message is written on its own and the relay is woken at once",
+      "leyyo": "exists",
+      "leyyoNote": "`in()` without `tx`",
+      "nest": "absent",
+      "nestNote": "`add()` refuses a call without an open transaction (`OutboxTransactionRequiredError`); see the row on refusing such writes (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Use"
+    },
+    {
+      "group": "Writing a message",
+      "feature": "The optional packages of the webhook and HTTP targets are loaded only with the first message of their target",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/webhook`, `@leyyo/http` as optional peers",
+      "nest": "partial",
+      "nestNote": "the package has no dependency on `@nestjs/microservices` (structural `emit`); webhooks are a separate package (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Webhooks and HTTP calls"
+    },
+    {
+      "group": "Several outboxes",
+      "feature": "An application can have several named outboxes, one per database or kind of work, each with its own relay and tuning",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxSql.create('billing')...attach()`, `outboxes.get('billing')`; `main` is the default (`OUTBOX_DEFAULT_NAME`)",
+      "nest": "absent",
+      "nestNote": "`OutboxStorage` holds one messages store per application; the module is global (@nestjs/outbox 1.0.1, outbox.storage.d.ts, outbox.module.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, Several outboxes"
+    },
+    {
+      "group": "Several outboxes",
+      "feature": "An outbox name that is not kebab-case, is taken, or is unknown is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.invalid-name`, `leyyo.outbox.name-taken`, `leyyo.outbox.unknown`",
+      "nest": "absent",
+      "nestNote": "no named outboxes (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Several outboxes",
+      "feature": "Per outbox the batch size, interval, attempts, first retry wait and lease can be set at attach",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxAttachOptions` (`batchSize`, `intervalMs`, `maxAttempts`, `retryMs`, `leaseMs`)",
+      "nest": "exists",
+      "nestNote": "`relay: { batchSize, pollInterval, lease }`, `retry` of `OutboxModule.forRoot`, for the one outbox (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "Several outboxes",
+      "feature": "The relay's tuning can be changed while the application runs, without a restart",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxSettings` (`leyyo.outbox.OutboxSettings.*`)",
+      "nest": "absent",
+      "nestNote": "options are resolved once at startup (`resolveRetry`, readonly fields of `OutboxRelay`) (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/docs/design.md, 2"
+    },
+    {
+      "group": "The relay",
+      "feature": "Every pod runs a relay and a relay claims a message before sending it, so two pods never send one message at once and no leader is elected",
+      "leyyo": "exists",
+      "leyyoNote": "claim with a lease (`claimed_by`, `claimed_until`)",
+      "nest": "exists",
+      "nestNote": "`claim()` with a lease and an owner (@nestjs/outbox 1.0.1, outbox-store.interface.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "Messages go oldest first",
+      "leyyo": "exists",
+      "leyyoNote": "a sequence number per row",
+      "nest": "exists",
+      "nestNote": "the store's `seq` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A message with an order key waits while an older message of its key is unsent, so the messages of one record keep their order",
+      "leyyo": "exists",
+      "leyyoNote": "`key` of `publish`, `orderKey` of the others",
+      "nest": "exists",
+      "nestNote": "`key` of the message (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "One claim takes all due messages of a key together and in order, so the events of one write go in one round",
+      "leyyo": "exists",
+      "leyyoNote": "outbox-89, outbox-t90",
+      "nest": "exists",
+      "nestNote": "a contiguous run from the oldest pending message of a key (@nestjs/outbox 1.0.1, `claim` contract)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "When a message of a key fails, the later ones of its key claimed in the same round are given back unsent with no attempt counted",
+      "leyyo": "exists",
+      "leyyoNote": "relay round",
+      "nest": "exists",
+      "nestNote": "the first failure reschedules that message and releases the rest of its key (@nestjs/outbox 1.0.1, outbox-relay.service.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A message that was given up on keeps holding the later messages of its key until an operator sends it again, so the order of a record is never broken",
+      "leyyo": "exists",
+      "leyyoNote": "a parked message blocks its key (outbox-t92)",
+      "nest": "absent",
+      "nestNote": "a dead letter leaves the messages table and the later ones of its key go on; a requeued one goes back ahead of what is still waiting. A different choice: no key is blocked (@nestjs/outbox 1.0.1, `deadLetter`, `requeueDeadLetters`)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A failed send waits and is tried again, the wait doubling up to 5 minutes",
+      "leyyo": "exists",
+      "leyyoNote": "`retryMs` (1 s), cap 5 minutes; no jitter",
+      "nest": "exists",
+      "nestNote": "`retry.backoff` (1 s, factor 2, cap 5 m, jitter) (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "After a set number of failures a message is put aside and logged as an error instead of being retried forever",
+      "leyyo": "exists",
+      "leyyoNote": "`maxAttempts` (10): parked",
+      "nest": "exists",
+      "nestNote": "`retry.attempts` (20): moved to the dead-letter table (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A mistake in the code or setup (such as an invalid queue name) puts the message aside at the first failure, since a retry would not fix it",
+      "leyyo": "exists",
+      "leyyoNote": "a `DeveloperError` parks at once",
+      "nest": "partial",
+      "nestNote": "only when the transport or handler throws `NonRetryableMessageError`, or `retryIf` says so; the team classifies (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A target's refusal of the message as it is (a 4xx other than 408, 409, 423, 425, 429) puts it aside at the first failure instead of nine more refused tries",
+      "leyyo": "exists",
+      "leyyoNote": "client status check in the relay",
+      "nest": "partial",
+      "nestNote": "`retryIf` or `NonRetryableMessageError`, written by the team; no status rule shipped (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A message for a target, client or connection this pod does not know yet (a rolling deploy) waits and is retried instead of being put aside at once",
+      "leyyo": "exists",
+      "leyyoNote": "outbox-t123; warned at every try",
+      "nest": "partial",
+      "nestNote": "a topic with no handler in this process is retried (`OutboxNoHandlerError`); a transport name this process lacks was not checked (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A target that is unavailable (503) holds only the messages of its own target and connection; nothing is counted against them and the other messages of the batch go",
+      "leyyo": "exists",
+      "leyyoNote": "`ServiceUnavailableError` (outbox-t124, outbox-t128)",
+      "nest": "absent",
+      "nestNote": "every failure counts an attempt and backs off per message; no notion of an unavailable target (@nestjs/outbox 1.0.1, outbox-relay.service.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "While a target is unavailable the claims leave its messages out (the time doubling up to a minute), so a long backlog of one target never fills the batches of the others",
+      "leyyo": "exists",
+      "leyyoNote": "the `closed` argument of `OutboxStore.claim` (outbox-t131, outbox-t133)",
+      "nest": "absent",
+      "nestNote": "not in the claim contract (`OutboxClaimRequest`: owner, now, leaseMs, limit) (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A store of another package that does not know the closed targets keeps working: their messages are put off one by one",
+      "leyyo": "exists",
+      "leyyoNote": "outbox-t132",
+      "nest": "absent",
+      "nestNote": "no closed targets (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A manual round or a tick throws the unavailable error once the other messages went, so a cron job reports the outage",
+      "leyyo": "exists",
+      "leyyoNote": "`runOnce`, `tick`",
+      "nest": "absent",
+      "nestNote": "`runOnce()` answers counts (`retried`, `deadLettered`) (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A round stops starting sends when its lease is spent and gives the rest of its claims back, so a slow round never sends under an expired claim",
+      "leyyo": "exists",
+      "leyyoNote": "`leaseMs` (60 s), counted from the claim or from `claimedAtMs`",
+      "nest": "exists",
+      "nestNote": "the relay never starts a publish with less than `publishTimeout` of lease left (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "The relay",
+      "feature": "A round that ran out of its lease but sent something runs again at once instead of waiting the interval",
+      "leyyo": "exists",
+      "leyyoNote": "outbox-t67",
+      "nest": "unknown",
+      "nestNote": "not found in the type files of @nestjs/outbox 1.0.1",
+      "source": "outbox-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "The relay",
+      "feature": "Each round uses a fresh claim owner, so a late send of an old round cannot delete, release or fail a message another relay has taken over",
+      "leyyo": "exists",
+      "leyyoNote": "fencing by claim owner",
+      "nest": "exists",
+      "nestNote": "a fencing token per claim (@nestjs/outbox 1.0.1, outbox-relay.service.d.ts)",
+      "source": "outbox-mono/docs/design.md, 5"
+    },
+    {
+      "group": "The relay",
+      "feature": "When acknowledging a sent message fails, the unsent rest of the batch is released and the uncertain message stays under its lease to be retried",
+      "leyyo": "exists",
+      "leyyoNote": "relay round",
+      "nest": "partial",
+      "nestNote": "a lost lease is reported (`lease-lost` event, `leaseLost` count); the handling of a failed store write was not read (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/docs/design.md, 5"
+    },
+    {
+      "group": "The relay",
+      "feature": "A write wakes the relay of its pod after the commit by itself, so the message goes within one round instead of waiting the poll interval",
+      "leyyo": "exists",
+      "leyyoNote": "`afterCommit` of a `@leyyo/sql` transaction, once per transaction and outbox (outbox-t70); not on a document store",
+      "nest": "partial",
+      "nestNote": "`outbox.notify()` called by hand after the commit (@nestjs/outbox 1.0.1, outbox.service.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "The relay",
+      "feature": "The relay polls at an interval when nothing was due",
+      "leyyo": "exists",
+      "leyyoNote": "`intervalMs` (1000)",
+      "nest": "exists",
+      "nestNote": "`relay.pollInterval` (1 s) (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "The relay",
+      "feature": "A relay claims a bounded batch per round",
+      "leyyo": "exists",
+      "leyyoNote": "`batchSize` (100)",
+      "nest": "exists",
+      "nestNote": "`relay.batchSize` (100) (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "The relay",
+      "feature": "A store may say it stopped before it saw every due message, and the tick then claims again, also after a claim that took none",
+      "leyyo": "exists",
+      "leyyoNote": "`hasMore` of `OutboxClaim` (outbox-t141)",
+      "nest": "absent",
+      "nestNote": "`claim()` answers an array (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "One batch can be sent by hand, for a script or a test",
+      "leyyo": "exists",
+      "leyyoNote": "`outbox.runOnce()`",
+      "nest": "exists",
+      "nestNote": "`OutboxRelay.runOnce()` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A message that was put aside is sent again by one call once the cause is repaired, all of them, those of one target or by id, with its failures counted from 0",
+      "leyyo": "exists",
+      "leyyoNote": "`outboxes.get().unpark({ target, ids })` (outbox-t125)",
+      "nest": "exists",
+      "nestNote": "`OutboxDeadLetters.requeue(ids | { topic, key, failedBefore, all })` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "A store without the send-again operation is a developer error instead of a silent no-op",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.unpark-unsupported`",
+      "nest": "exists",
+      "nestNote": "`registerSource` refuses a store that lacks a method of its contract (@nestjs/outbox 1.0.1, outbox.storage.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The relay",
+      "feature": "Delivery is at least once, stated and backed by the id header",
+      "leyyo": "exists",
+      "leyyoNote": "`event-id`",
+      "nest": "exists",
+      "nestNote": "envelope id; plus an inbox, see below (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "The stores are opened at the start of the application and a store that cannot open fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxHost` (`verify`)",
+      "nest": "exists",
+      "nestNote": "the SQL stores check or migrate their schema in `onModuleInit`; startup fails if they cannot serve (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "The relays start only once the start of the application succeeded",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxHost` (`serve`, `activationOutcome`)",
+      "nest": "exists",
+      "nestNote": "the relay starts in `onApplicationBootstrap` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "At shutdown a relay stops claiming, ends its round between two messages and gives the unsent claims back",
+      "leyyo": "exists",
+      "leyyoNote": "`outboxes.stop`, at drain",
+      "nest": "exists",
+      "nestNote": "`OutboxRelay.stop()` in `onModuleDestroy`, before the clients close (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "The stop of the relays is bounded by a share of the application's drain budget and warns when a round did not stop in time",
+      "leyyo": "exists",
+      "leyyoNote": "`stop(timeoutMs)`",
+      "nest": "partial",
+      "nestNote": "each in-flight publish is waited for at most `publishTimeout`; no overall budget (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "A store that opens or an activation that resolves after the drain began cannot start a relay",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxHost`",
+      "nest": "unknown",
+      "nestNote": "not found in the type files of @nestjs/outbox 1.0.1",
+      "source": "outbox-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "An outbox attached while the application runs is opened and its relay started at once, with the checks of the start",
+      "leyyo": "exists",
+      "leyyoNote": "`attach()` after the start (outbox-t118 to outbox-t120)",
+      "nest": "absent",
+      "nestNote": "the store registry locks at `onModuleInit`; a later `registerSource` throws (@nestjs/outbox 1.0.1, outbox.storage.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "A failure of an outbox attached late is logged and retried at the next tick, never thrown into the caller of the attach",
+      "leyyo": "exists",
+      "leyyoNote": "`_add` of `outboxes`",
+      "nest": "absent",
+      "nestNote": "no late attach (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "An outbox attached before its database connection uses the connection the source's host opens, since stores keep no connection of their own",
+      "leyyo": "exists",
+      "leyyoNote": "`sqls.get`, `documents.get` at every use",
+      "nest": "partial",
+      "nestNote": "the store uses the application's own client through an executor; order is the DI order (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/docs/design.md, 5"
+    },
+    {
+      "group": "Cron and edge hosts",
+      "feature": "On a platform without a long-running process a cron call empties the outboxes within a deadline: no batch starts after it and the running one ends between two messages",
+      "leyyo": "exists",
+      "leyyoNote": "`outbox.tick(deadline)`, `outboxes.tick(deadline)`",
+      "nest": "absent",
+      "nestNote": "`runOnce()` sends one batch; no deadline (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "Cron and edge hosts",
+      "feature": "The outbox adds its round to the framework's scheduled rounds by itself, so one scheduled handler runs every outbox",
+      "leyyo": "exists",
+      "leyyoNote": "the round `leyyo.outbox.relays` of `scheduledRounds`",
+      "nest": "absent",
+      "nestNote": "the team calls `runOnce()` from its own handler (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "Cron and edge hosts",
+      "feature": "Where the relay loops run, a tick sends nothing, so a cron beside a running service does not double the work",
+      "leyyo": "exists",
+      "leyyoNote": "outbox-t96",
+      "nest": "absent",
+      "nestNote": "no tick (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "Cron and edge hosts",
+      "feature": "On an edge or function host the same relay runs at the ticks only: no loop, no timer and no listener that would outlive the call",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork.use(isolateBackgroundWorkHost)`; `outboxes.isTickOnly` (outbox-t107 to outbox-t112)",
+      "nest": "absent",
+      "nestNote": "the relay is a referenced poll timer of a Node.js process; `relay.enabled: false` plus `runOnce()` by hand (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "Cron and edge hosts",
+      "feature": "A second tick of an outbox beside a running one sends nothing, so overlapping invocations do not double the claims",
+      "leyyo": "exists",
+      "leyyoNote": "answers 0",
+      "nest": "absent",
+      "nestNote": "no tick (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "Cron and edge hosts",
+      "feature": "The drain ends a running tick between two messages and waits for it",
+      "leyyo": "exists",
+      "leyyoNote": "`outboxes.stop`",
+      "nest": "absent",
+      "nestNote": "no tick (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "Cron and edge hosts",
+      "feature": "A tick over a long backlog of blocked messages keeps its claimed messages safe: what it could not send waits for its lease",
+      "leyyo": "exists",
+      "leyyoNote": "`tick(new Date(Date.now() + 50_000))`",
+      "nest": "absent",
+      "nestNote": "no tick (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "The memory outbox",
+      "feature": "Without a store an application can already write to an outbox: messages are kept in the process",
+      "leyyo": "exists",
+      "leyyoNote": "`outboxes.get()` makes a memory `main`; `attachMemory`, `memoryOutboxStore`",
+      "nest": "exists",
+      "nestNote": "`InMemoryOutboxStore` is the default (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The memory outbox"
+    },
+    {
+      "group": "The memory outbox",
+      "feature": "The memory outbox follows the transaction: its messages are sent after the commit and dropped on a rollback",
+      "leyyo": "exists",
+      "leyyoNote": "`afterCommit` of a `@leyyo/sql` transaction",
+      "nest": "partial",
+      "nestNote": "the in-memory store cannot join the database's transaction: it writes at once and warns once; only its own `store.transaction()` rolls back (@nestjs/outbox 1.0.1, in-memory-outbox.store.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, The memory outbox"
+    },
+    {
+      "group": "The memory outbox",
+      "feature": "A memory outbox given a transaction it cannot follow is a developer error, so no message outlives a rollback unnoticed",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.memory-without-commit`",
+      "nest": "partial",
+      "nestNote": "a warning, once per store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "The memory outbox",
+      "feature": "In development and test the memory outbox runs with a developer warning",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.memory`",
+      "nest": "exists",
+      "nestNote": "runs; the registry logs its sources (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The memory outbox"
+    },
+    {
+      "group": "The memory outbox",
+      "feature": "Outside development and test the start fails while messages would be kept in memory, until the team states it on purpose",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.memory-refused`; `OUTBOX_MEMORY_REASON` or `memory: { reason }` (`OutboxMemoryConfig`)",
+      "nest": "exists",
+      "nestNote": "with `NODE_ENV=production` startup fails unless `allowInMemoryStorage: true` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The memory outbox"
+    },
+    {
+      "group": "The memory outbox",
+      "feature": "The exception for a memory outbox carries a written reason that is logged once at the start, so an operator reads why",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.memory.exception`",
+      "nest": "absent",
+      "nestNote": "a boolean, no reason text (@nestjs/outbox 1.0.1, `allowInMemoryStorage`)",
+      "source": "outbox-mono/workspaces/base/README.md, The memory outbox"
+    },
+    {
+      "group": "The memory outbox",
+      "feature": "A memory outbox made by the first write after the start is checked when it is made: refused, the write and its transaction fail, so no message is kept that would never be sent",
+      "leyyo": "exists",
+      "leyyoNote": "outbox-t39",
+      "nest": "partial",
+      "nestNote": "a store read in production with no source fails at that first read (@nestjs/outbox 1.0.1, outbox.storage.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, The memory outbox"
+    },
+    {
+      "group": "The memory outbox",
+      "feature": "On an edge host the refusal and the log line of a memory outbox name the second risk: an isolate ended before the next tick loses the messages",
+      "leyyo": "exists",
+      "leyyoNote": "`isTickOnly: true` in the error and the log (outbox-t113 to outbox-t116)",
+      "nest": "absent",
+      "nestNote": "no edge mode (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The memory outbox"
+    },
+    {
+      "group": "Observability",
+      "feature": "A counter of messages by outbox, target and outcome (sent, failed, parked)",
+      "leyyo": "exists",
+      "leyyoNote": "`outbox_messages_total{outbox, target, outcome}` (`outboxMetrics`)",
+      "nest": "partial",
+      "nestNote": "no metric; events (`OutboxEvents.events$`, `node:diagnostics_channel`) for the team's own counters (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Observability"
+    },
+    {
+      "group": "Observability",
+      "feature": "A gauge of the messages waiting per outbox",
+      "leyyo": "exists",
+      "leyyoNote": "`outbox_backlog{outbox}`, set at the health check",
+      "nest": "partial",
+      "nestNote": "`OutboxRelay.stats()` (`pending`, `ready`, `leased`, `deadLetters`, `lagMs`), no metric (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Observability"
+    },
+    {
+      "group": "Observability",
+      "feature": "A health check per outbox that turns the service degraded while it holds messages that were given up on",
+      "leyyo": "exists",
+      "leyyoNote": "`outbox-<name>`, not critical: `DOWN` with parked messages",
+      "nest": "partial",
+      "nestNote": "`stats()` to wire into `@nestjs/terminus` by hand; no indicator found in either package",
+      "source": "outbox-mono/workspaces/base/README.md, Observability"
+    },
+    {
+      "group": "Observability",
+      "feature": "The health check names the unavailable targets and is down once one was unavailable for 5 minutes",
+      "leyyo": "exists",
+      "leyyoNote": "`unavailable` of the check",
+      "nest": "absent",
+      "nestNote": "no unavailable targets (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, The relay"
+    },
+    {
+      "group": "Observability",
+      "feature": "A hook tells when a relay starts (its store, tuning, service, pod) and stops (its run time)",
+      "leyyo": "exists",
+      "leyyoNote": "`outboxes.hook({ started, stopped })` (`OutboxStarted`, `OutboxStopped`)",
+      "nest": "absent",
+      "nestNote": "events are per message only (@nestjs/outbox 1.0.1, outbox-events.interface.d.ts)",
+      "source": "outbox-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Observability",
+      "feature": "A hook tells when a message is given up on, for an alert",
+      "leyyo": "exists",
+      "leyyoNote": "`parked` (`OutboxParked`: id, target, connection, destination, attempts, error)",
+      "nest": "exists",
+      "nestNote": "`dead-lettered` event (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Observability",
+      "feature": "The given-up event names the message and never carries its payload, so business data does not leak into an alert channel",
+      "leyyo": "exists",
+      "leyyoNote": "outbox-t47",
+      "nest": "absent",
+      "nestNote": "the event carries the whole `OutboxMessage`, payload included (@nestjs/outbox 1.0.1, `OutboxDeadLetteredEvent`)",
+      "source": "outbox-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Observability",
+      "feature": "The hooks can go to a transport (an HTTP endpoint) instead of code",
+      "leyyo": "exists",
+      "leyyoNote": "`outboxes.hook(httpHookTransport({...}))`: `outbox.started`, `outbox.stopped`, `outbox.parked`",
+      "nest": "absent",
+      "nestNote": "an Observable and diagnostics channels in the process (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Observability",
+      "feature": "A hook runs after the work, is not awaited, and one that throws is logged and dropped: it never stops a relay",
+      "leyyo": "exists",
+      "leyyoNote": "outbox-t48",
+      "nest": "unknown",
+      "nestNote": "not readable from the type files of @nestjs/outbox 1.0.1",
+      "source": "outbox-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Schema and config",
+      "feature": "The table of every outbox is made by one schema command of the framework",
+      "leyyo": "exists",
+      "leyyoNote": "the schema step `outbox` of `leyyo run core.schema`",
+      "nest": "exists",
+      "nestNote": "`npx @nestjs/outbox migrate --url ...` (@nestjs/outbox 1.0.1, README)",
+      "source": "outbox-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "Schema and config",
+      "feature": "The table is made at the start where the environment says so (development, test)",
+      "leyyo": "exists",
+      "leyyoNote": "`OUTBOX_SCHEMA_ON_START`, else `SCHEMA_ON_START` of core (`OutboxSchemaConfig`)",
+      "nest": "exists",
+      "nestNote": "`migrate` option: on except with `NODE_ENV=production` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "Schema and config",
+      "feature": "Where the start does not make the table, a missing table stops the start with an error that names the command, instead of failing every write and every round",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.missing-table` (`hasSchema` of `OutboxStore`, outbox-t68)",
+      "nest": "exists",
+      "nestNote": "`OutboxSchemaError` at startup (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "Schema and config",
+      "feature": "A dry run lists the statements of a missing table, or says it is up to date",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run core.schema --dry-run`",
+      "nest": "exists",
+      "nestNote": "`status` and `sql` of the command line; `migrationSql()` (@nestjs/outbox 1.0.1, README)",
+      "source": "outbox-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "SQL store",
+      "feature": "An outbox store on the application's own SQL connection: rows of one table in the caller's transaction",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxSql.create().configure({ sql: 'main' }).attach()` (`@leyyo/outbox-sql`, experimental 0.x)",
+      "nest": "exists",
+      "nestNote": "`PostgresOutboxStore`, `MySqlOutboxStore` (stable 1.0) (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Use"
+    },
+    {
+      "group": "SQL store",
+      "feature": "Database: PostgreSQL",
+      "leyyo": "exists",
+      "leyyoNote": "one `UPDATE ... RETURNING` over a `FOR UPDATE SKIP LOCKED` select",
+      "nest": "exists",
+      "nestNote": "`@nestjs/outbox/postgres`, `SKIP LOCKED` (@nestjs/outbox 1.0.1, postgres-outbox.store.d.ts)",
+      "source": "outbox-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "SQL store",
+      "feature": "Database: MySQL 8 and MariaDB",
+      "leyyo": "exists",
+      "leyyoNote": "a `SKIP LOCKED` select and one `UPDATE` in a `READ COMMITTED` transaction; MySQL 8.0.1, MariaDB 10.6",
+      "nest": "exists",
+      "nestNote": "`@nestjs/outbox/mysql`: MySQL 8.4 and 9.x, MariaDB 11.4.7 and later (@nestjs/outbox 1.0.1, README)",
+      "source": "outbox-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "SQL store",
+      "feature": "Database: SQLite",
+      "leyyo": "exists",
+      "leyyoNote": "a conditional `UPDATE` per message",
+      "nest": "absent",
+      "nestNote": "no store; the team implements `OutboxStore` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "SQL store",
+      "feature": "Database: SQL Server",
+      "leyyo": "exists",
+      "leyyoNote": "a conditional `UPDATE` per message",
+      "nest": "absent",
+      "nestNote": "no store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "SQL store",
+      "feature": "Database: Oracle",
+      "leyyo": "exists",
+      "leyyoNote": "payload as `CLOB`, batch of single-row inserts, an empty service name kept as one space",
+      "nest": "absent",
+      "nestNote": "no store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "SQL store",
+      "feature": "Database: Spanner, with the rows ordered by commit timestamp since its identity columns keep no order",
+      "leyyo": "exists",
+      "leyyoNote": "`committed_at` as `PENDING_COMMIT_TIMESTAMP()` plus `seq`; table made through `updateSchema`",
+      "nest": "absent",
+      "nestNote": "no store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "SQL store",
+      "feature": "Relays that claim at once pass each other's rows instead of racing for them, and a claim of 100 is one round trip (PostgreSQL) or three (MySQL)",
+      "leyyo": "exists",
+      "leyyoNote": "`SKIP LOCKED` (outbox-3); measured 36 to 3 ms and 88 to 5 ms a claim with 4 relays",
+      "nest": "exists",
+      "nestNote": "`SKIP LOCKED` on both stores; round trips not counted (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "SQL store",
+      "feature": "With skipped rows the order of a key still holds: a keyed message is taken only when every older one of its key was locked by the same claim",
+      "leyyo": "exists",
+      "leyyoNote": "claim query",
+      "nest": "exists",
+      "nestNote": "concurrent claims never split a key's run between two owners (@nestjs/outbox 1.0.1, `claim` contract)",
+      "source": "outbox-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "SQL store",
+      "feature": "The order never depends on the clocks of the pods: each row has a sequence number of the database",
+      "leyyo": "exists",
+      "leyyoNote": "identity column, `AUTOINCREMENT`, `AUTO_INCREMENT`",
+      "nest": "exists",
+      "nestNote": "`seq`, never the id or `createdAt` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "SQL store",
+      "feature": "Leases and retry times use the database's clock, so pods whose clocks differ change nothing",
+      "leyyo": "exists",
+      "leyyoNote": "SQL store",
+      "nest": "absent",
+      "nestNote": "times are epoch milliseconds from the producers' and relays' clocks (@nestjs/outbox 1.0.1, initial.migration.d.ts)",
+      "source": "outbox-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "SQL store",
+      "feature": "The claim rechecks the attempt count and retry time it selected, so a stale selection cannot claim a row that was just rescheduled",
+      "leyyo": "exists",
+      "leyyoNote": "SQL claim update",
+      "nest": "unknown",
+      "nestNote": "not readable from the type files of @nestjs/outbox 1.0.1",
+      "source": "outbox-mono/docs/design.md, 5"
+    },
+    {
+      "group": "SQL store",
+      "feature": "A batch claim that fails releases just the rows it acquired; if that fails too they come back when the lease ends",
+      "leyyo": "exists",
+      "leyyoNote": "SQL store",
+      "nest": "unknown",
+      "nestNote": "not readable from the type files of @nestjs/outbox 1.0.1",
+      "source": "outbox-mono/docs/design.md, 5"
+    },
+    {
+      "group": "SQL store",
+      "feature": "On PostgreSQL a write also wakes the relays of the other pods at the commit, and never on a rollback",
+      "leyyo": "exists",
+      "leyyoNote": "`NOTIFY` in the write's statement; every relay `LISTEN`s (`listen` of `OutboxStore`)",
+      "nest": "absent",
+      "nestNote": "no `LISTEN`/`NOTIFY` in the PostgreSQL store; other pods poll (@nestjs/outbox 1.0.1, postgres-outbox.store.d.ts)",
+      "source": "outbox-mono/workspaces/sql/README.md, Waking the relays of other pods"
+    },
+    {
+      "group": "SQL store",
+      "feature": "A lost listener connection is tried again with a doubling wait (1 s up to 30 s), with polling as the fallback everywhere",
+      "leyyo": "exists",
+      "leyyoNote": "SQL store listener",
+      "nest": "absent",
+      "nestNote": "no listener (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Waking the relays of other pods"
+    },
+    {
+      "group": "SQL store",
+      "feature": "A transaction that is not a live one of the configured connection (another connection's, an ended one, a plain object) is refused before the row is inserted",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.sql.invalid-transaction`; asks `activeTransaction` of `@leyyo/sql`, never opens a transaction (outbox-t66)",
+      "nest": "exists",
+      "nestNote": "`OutboxTransactionRequiredError` for a handle that is not a transaction (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Use"
+    },
+    {
+      "group": "SQL store",
+      "feature": "Inside a declarative transaction the connection itself can be passed as the transaction",
+      "leyyo": "exists",
+      "leyyoNote": "`@Transactional` of `@leyyo/sql`",
+      "nest": "partial",
+      "nestNote": "the ORM's transaction object is passed; the database itself is refused (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Use"
+    },
+    {
+      "group": "SQL store",
+      "feature": "The table name can be set and is checked to be lowercase snake_case; several outboxes may share one table",
+      "leyyo": "exists",
+      "leyyoNote": "`table` (`OUTBOX_SQL_TABLE`, default `leyyo_outbox`); `leyyo.outbox.sql.invalid-table`",
+      "nest": "exists",
+      "nestNote": "`schema` option (default `nest_outbox`), checked for letters, digits, underscores (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Use"
+    },
+    {
+      "group": "SQL store",
+      "feature": "Two applications that write to the same outbox table never send each other's messages: each row keeps the application that wrote it and a relay claims only its own",
+      "leyyo": "exists",
+      "leyyoNote": "column `service` (`service`, `OUTBOX_SQL_SERVICE`, default `systemInfo.serviceName`)",
+      "nest": "partial",
+      "nestNote": "a schema (or table prefix) per application through `schema`; no owner per row (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Two applications on one database"
+    },
+    {
+      "group": "SQL store",
+      "feature": "A service renamed while rows wait can keep claiming the rows of its old name",
+      "leyyo": "exists",
+      "leyyoNote": "`OUTBOX_SQL_SERVICE` or `service`",
+      "nest": "absent",
+      "nestNote": "no owner per row (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Two applications on one database"
+    },
+    {
+      "group": "SQL store",
+      "feature": "An older table gets a new column added by the schema step, and the start stops until then",
+      "leyyo": "exists",
+      "leyyoNote": "`ALTER TABLE ... ADD COLUMN service`; `leyyo.outbox.missing-table`",
+      "nest": "exists",
+      "nestNote": "versioned migrations; startup fails while the schema is behind (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Two applications on one database"
+    },
+    {
+      "group": "SQL store",
+      "feature": "What the setup leaves out comes from the environment, with the options in code winning",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxSqlConfig` (`OUTBOX_SQL_TABLE`, `OUTBOX_SQL_SERVICE`)",
+      "nest": "partial",
+      "nestNote": "options in code; `forRootAsync` with a factory reads the team's own config (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Use"
+    },
+    {
+      "group": "SQL store",
+      "feature": "A SQL dialect the store does not know, a second configure, or an attach before configure is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.sql.unsupported`, `.configured`, `.not-configured`",
+      "nest": "partial",
+      "nestNote": "the MySQL store refuses an earlier MariaDB at startup; a store lacking a contract method is refused (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Errors"
+    },
+    {
+      "group": "Document store",
+      "feature": "An outbox store on a document database: a document per message in the caller's document transaction",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxDocument.create().configure({ document: 'main' }).attach()` (`@leyyo/outbox-document`, experimental 0.x)",
+      "nest": "absent",
+      "nestNote": "SQL stores only; the team implements `OutboxStore` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, Use"
+    },
+    {
+      "group": "Document store",
+      "feature": "Database: MongoDB",
+      "leyyo": "exists",
+      "leyyoNote": "through `@leyyo/document-mongodb`",
+      "nest": "absent",
+      "nestNote": "no store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, intro"
+    },
+    {
+      "group": "Document store",
+      "feature": "Database: Couchbase",
+      "leyyo": "exists",
+      "leyyoNote": "through `@leyyo/document`",
+      "nest": "absent",
+      "nestNote": "no store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, intro"
+    },
+    {
+      "group": "Document store",
+      "feature": "Database: Cosmos DB",
+      "leyyo": "exists",
+      "leyyoNote": "through `@leyyo/document`",
+      "nest": "absent",
+      "nestNote": "no store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, intro"
+    },
+    {
+      "group": "Document store",
+      "feature": "Database: DynamoDB",
+      "leyyo": "exists",
+      "leyyoNote": "claim queries kept under its limits (300 operators, 4 KB): at most 10 closed targets in a query (outbox-t136)",
+      "nest": "absent",
+      "nestNote": "no store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, The collection"
+    },
+    {
+      "group": "Document store",
+      "feature": "Database: Firestore",
+      "leyyo": "exists",
+      "leyyoNote": "closed targets passed by the store itself past the scan limit (outbox-t134)",
+      "nest": "absent",
+      "nestNote": "no store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, The collection"
+    },
+    {
+      "group": "Document store",
+      "feature": "A document driver that runs no transactions is refused at attach or at the start, so no outbox runs that could not roll back",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.document.no-transactions` (`capabilities.hasTransactions`)",
+      "nest": "absent",
+      "nestNote": "no document store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, Use"
+    },
+    {
+      "group": "Document store",
+      "feature": "Something that is not a document transaction is refused at the write",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.outbox.document.invalid-transaction`; only its shape is checked",
+      "nest": "absent",
+      "nestNote": "no document store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, Use"
+    },
+    {
+      "group": "Document store",
+      "feature": "The collection and its two indexes (due messages, older messages of a key) are made by the schema step or at the start",
+      "leyyo": "exists",
+      "leyyoNote": "`ix_<collection>_due`, `ix_<collection>_order_key`; a missing collection cannot be detected at the start",
+      "nest": "absent",
+      "nestNote": "no document store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, The collection"
+    },
+    {
+      "group": "Document store",
+      "feature": "On a document store the order comes from a counter document, so it never depends on pod clocks; a rolled-back write only leaves a gap",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo-outbox-seq`; leases use the pod's clock (NTP needed)",
+      "nest": "absent",
+      "nestNote": "no document store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, The collection"
+    },
+    {
+      "group": "Document store",
+      "feature": "Of two relays claiming one document message, one wins by compare-and-swap; a driver without it claims in a transaction",
+      "leyyo": "exists",
+      "leyyoNote": "replace with the CAS of the read",
+      "nest": "absent",
+      "nestNote": "no document store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, The collection"
+    },
+    {
+      "group": "Document store",
+      "feature": "A document claim reads a bounded number of pages, so a backlog held back by its keys costs a bound per round",
+      "leyyo": "exists",
+      "leyyoNote": "four pages of at least 50",
+      "nest": "absent",
+      "nestNote": "no document store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, The collection"
+    },
+    {
+      "group": "Document store",
+      "feature": "The place where a claim ended is kept in the collection, so a function or cron that is a new process at every tick goes on there instead of reading the same pages again",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo-outbox-place:<service>:<outbox>` (outbox-t137)",
+      "nest": "absent",
+      "nestNote": "no document store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, The collection"
+    },
+    {
+      "group": "Document store",
+      "feature": "A store that sorts only by a scan keeps sending past its scan limit by reading bounded samples; the order of a key always holds",
+      "leyyo": "exists",
+      "leyyoNote": "outbox-t139; a page may then not be the very oldest",
+      "nest": "absent",
+      "nestNote": "no document store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, The collection"
+    },
+    {
+      "group": "Document store",
+      "feature": "A slow claim leaves most of its lease to the sends: it stops within a quarter of the lease and warns once of a query that is too slow",
+      "leyyo": "exists",
+      "leyyoNote": "outbox-t140, outbox-t143; `claimedAtMs`",
+      "nest": "absent",
+      "nestNote": "no document store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, The collection"
+    },
+    {
+      "group": "Document store",
+      "feature": "The collection name and the application's name on a document store come from options or the environment",
+      "leyyo": "exists",
+      "leyyoNote": "`collection`, `service`; `OutboxDocumentConfig` (`OUTBOX_DOCUMENT_COLLECTION`, `OUTBOX_DOCUMENT_SERVICE`); `leyyo.outbox.document.invalid-collection`",
+      "nest": "absent",
+      "nestNote": "no document store (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/document/README.md, Use"
+    },
+    {
+      "group": "Store contract and tests",
+      "feature": "A store of another package plugs in through one contract",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxStore` (`open`, `write`, `claim`, `delete`, `release`, `fail`, `stats`, optional `planSchema`, `applySchema`, `hasSchema`, `listen`, `unpark`)",
+      "nest": "exists",
+      "nestNote": "`OutboxStore` registered with `OutboxStorage.registerSource()` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Store contract and tests",
+      "feature": "A shared test suite checks every store against the contract: claimed once with every field, oldest first, only the holder deletes or releases, retries, parked, key order, many relays at once",
+      "leyyo": "exists",
+      "leyyoNote": "`outboxStoreSuite` of `@leyyo/outbox-testing/suite` (12 tests, Vitest only)",
+      "nest": "exists",
+      "nestNote": "`outboxStoreContract()` of `@nestjs/outbox/testing`, cases for any test runner, with optional concurrency cases (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/testing/README.md, Use"
+    },
+    {
+      "group": "Store contract and tests",
+      "feature": "A helper makes a message to write in a test",
+      "leyyo": "exists",
+      "leyyoNote": "`outboxDraft(fields)`",
+      "nest": "unknown",
+      "nestNote": "not found in `@nestjs/outbox/testing` type file",
+      "source": "outbox-mono/workspaces/testing/README.md, Use"
+    },
+    {
+      "group": "Store contract and tests",
+      "feature": "The records of an entity repository use the same engine: their events are written in the record's transaction",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityOutboxStore` of `@leyyo/entity/outbox` (in entity-mono)",
+      "nest": "absent",
+      "nestNote": "no record layer on the outbox (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Store contract and tests",
+      "feature": "A queue job added with a transaction goes through the outbox",
+      "leyyo": "exists",
+      "leyyoNote": "`add(queue, input, { tx })` of `@leyyo/queue`",
+      "nest": "absent",
+      "nestNote": "no queue transport; `@nestjs/bullmq` was not found to name the outbox",
+      "source": "outbox-mono/docs/design.md, 1"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "A consumer-side inbox records which consumer processed which message, so a redelivery is skipped without the team's own table",
+      "leyyo": "partial",
+      "leyyoNote": "the id travels as `event-id` and the README leaves dropping a copy to the consumer; no inbox table in this repository",
+      "nest": "exists",
+      "nestNote": "`OutboxInbox.process()`, inbox store, `prune()` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "A consumer's effects are exactly-once when they live in the same database: the inbox record commits with the work",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`processInTransaction(tx, work)` (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, outbox-inbox.service.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "A message can be handled in the same process by decorated methods, each consumer skipped on a retry if it already succeeded",
+      "leyyo": "partial",
+      "leyyoNote": "a target of the application's own (`outboxTargets.define`) can call code; no decorator and no per-consumer record",
+      "nest": "exists",
+      "nestNote": "`@OnOutboxMessage(topic, { consumer })` (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, on-outbox-message.decorator.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "Given-up messages can be listed, read one by one with the history of every failed attempt, and deleted",
+      "leyyo": "partial",
+      "leyyoNote": "parked rows keep the last failure and a count (`stats.parked`); `unpark` only, no list, history or purge API",
+      "nest": "exists",
+      "nestNote": "`OutboxDeadLetters.list/get/purge`, `history` (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, outbox-dead-letters.service.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "A message can be written to go out no earlier than a time or after a delay",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`availableAt`, `delay` of `add()` (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, outbox-message.interface.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "Messages of different keys are sent in parallel within a batch",
+      "leyyo": "absent",
+      "leyyoNote": "a round sends one message after another",
+      "nest": "exists",
+      "nestNote": "`relay.concurrency` (10 key groups) (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, outbox-module-options.interface.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "A send that takes too long is counted as failed and told to stop through an abort signal",
+      "leyyo": "partial",
+      "leyyoNote": "the round's lease stops new sends and the targets' clients have their own time limits; no per-send limit in the relay",
+      "nest": "exists",
+      "nestNote": "`relay.publishTimeout`, `signal` of `publish` (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, outbox-module-options.interface.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "Retry waits are spread with jitter and can be a function of the attempt, the error and the message; the team can decide per error whether to retry",
+      "leyyo": "partial",
+      "leyyoNote": "doubling without jitter (one relay retries each message) and a fixed classification of errors",
+      "nest": "exists",
+      "nestNote": "`retry.backoff` (`jitter`, function), `retry.retryIf` (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, outbox-module-options.interface.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "An event per message sent, retry planned and lease lost, also on diagnostics channels for instrumentation",
+      "leyyo": "absent",
+      "leyyoNote": "left out on purpose: hooks carry no traffic; `outbox_messages_total` counts",
+      "nest": "exists",
+      "nestNote": "`OutboxEvents.events$`, `nestjs:outbox:<type>` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/docs/design.md, 7"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "The relay reports how long the oldest message has waited, the number to alert on",
+      "leyyo": "partial",
+      "leyyoNote": "backlog and parked counts (`OutboxStats`), no lag",
+      "nest": "exists",
+      "nestNote": "`lagMs` of `OutboxRelay.stats()` (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, outbox-relay.interface.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "The store writes through the transaction object of the team's ORM or driver (Drizzle, TypeORM, Prisma, Kysely, node-postgres, mysql2)",
+      "leyyo": "partial",
+      "leyyoNote": "transactions of `@leyyo/sql` and `@leyyo/document` only",
+      "nest": "exists",
+      "nestNote": "`fromDrizzle`, `fromTypeOrm`, `fromPrisma`, `fromKysely`, `fromPg`, `fromMysql2` (@nestjs/outbox 1.0.1, README)",
+      "source": "node_modules/@nestjs/outbox/README.md"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "Two transactions that write the same key commit in the order their rows are numbered, by a lock per key at the write",
+      "leyyo": "absent",
+      "leyyoNote": "the order is the identity column; no lock per key found in `sql-store.ts`",
+      "nest": "exists",
+      "nestNote": "`pg_advisory_xact_lock` or a lock row per key in `add()` (@nestjs/outbox 1.0.1, outbox-store.interface.d.ts)",
+      "source": "node_modules/@nestjs/outbox, outbox-store.interface.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "A write without an open transaction is refused, so a message is never written outside the business transaction by mistake",
+      "leyyo": "absent",
+      "leyyoNote": "allowed on purpose: the row is written on its own",
+      "nest": "exists",
+      "nestNote": "`OutboxTransactionRequiredError` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/workspaces/sql/README.md, Use"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "The schema has versioned migrations applied under a lock, with SQL the team can hand to its own migration tool",
+      "leyyo": "partial",
+      "leyyoNote": "an idempotent schema step with a dry run; no versions",
+      "nest": "exists",
+      "nestNote": "`migrate()`, `migrationSql()`, `schemaVersion`, `nest-outbox` command (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, postgres-outbox.store.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "The relay can be switched off in a process that only writes (an API-only instance)",
+      "leyyo": "partial",
+      "leyyoNote": "a process without `OutboxHost` runs no relay; no option",
+      "nest": "exists",
+      "nestNote": "`relay.enabled: false` (@nestjs/outbox 1.0.1)",
+      "source": "outbox-mono/docs/design.md, 3"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "The caller can give the message's id, and several messages go in one call",
+      "leyyo": "partial",
+      "leyyoNote": "the id is always generated; one call per message (the store contract takes several)",
+      "nest": "exists",
+      "nestNote": "`id` of `NewOutboxMessage`; `add(tx, messages[])` (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, outbox.service.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "A contract test suite for the consumer-side store, and concurrency cases with overlapping transactions",
+      "leyyo": "partial",
+      "leyyoNote": "`outboxStoreSuite` has one case of many relays at once; no inbox",
+      "nest": "exists",
+      "nestNote": "`outboxInboxStoreContract()`, `{ concurrent: true }` (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, testing/index.d.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "Text the database cannot store (a NUL character, a lone surrogate) is refused at the write on every store",
+      "leyyo": "absent",
+      "leyyoNote": "not found in the writer",
+      "nest": "exists",
+      "nestNote": "`add()` throws a `TypeError` (@nestjs/outbox 1.0.1)",
+      "source": "node_modules/@nestjs/outbox, outbox.service.d.ts"
+    }
+  ]
+}

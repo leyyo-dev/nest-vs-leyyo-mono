@@ -13,7 +13,7 @@ clock of the machine. The **measurement command** sends 500 MB and 1 GB and writ
 the memory; its tables are below, under "The measurement".
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-large-upload                 # the suite, about 20 s
+npm test -w @leyyo/vs-nest-large-upload                 # the suite, about 20 s
 node workspaces/large-upload/commands/measure.cjs             # the measurement, see below
 ```
 

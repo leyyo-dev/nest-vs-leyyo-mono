@@ -9,7 +9,7 @@ forgotten. Every entry point is built with its application's compiler settings a
 `dist/` as a process of its own, with `NODE_ENV=production`.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-trace
+npm test -w @leyyo/vs-nest-trace
 ```
 
 It needs no container: the stock server is a TCP port of the suite, closed in every scenario but
@@ -98,7 +98,7 @@ The answer of the default row carries `X-Powered-By: Express`; Leyyo's has no su
 its status line is `500 leyyo.core.InternalError` (nvl-t483). Until `@leyyo/core` 2.0.165 Leyyo's
 body also had `services`, the name of the service; now only a caller the service is told to trust
 gets it (`SERVER_IS_BAGGAGE_TRUSTED=true`, or `http` among `PROPAGATION_TRUSTED_KINDS`), and with
-the first of them set the body ends with `"services":["nest-vs-leyyo-trace-leyyo"]` (nvl-t483). The
+the first of them set the body ends with `"services":["vs-nest-trace-leyyo"]` (nvl-t483). The
 same holds between two services: a hop over HTTP is untrusted by default, so the service that calls
 this one gets no `services` either until the hop is marked with one of the two variables
 (`workspaces/sdk`, nvl-t366).

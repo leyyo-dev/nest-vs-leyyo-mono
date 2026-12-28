@@ -1,0 +1,132 @@
+{
+  "cold-start-code": {
+    "kind": "chosen",
+    "why": "A Leyyo resource writes its contract: four DTOs (the answer, the new record, the id in the path, the change) and `@Input`, `@Output` and `@Throws` on each of its five routes. A NestJS resource has two DTOs, its handler parameters say where the input comes from, and nothing declares the answer or the errors.",
+    "buys": "The answer cast to its DTO, the API document and the typed client from the same lines; NestJS writes these in other files when it has them.",
+    "protects": "Every answer of the 200 routes is cast to its declared DTO, so an undeclared field never leaves, and a route's errors are named. On the NestJS side a handler returns what its service built.",
+    "decision": "workspaces/cold-start/README.md, Left as it is, on purpose (A resource is 150 lines against 94)",
+    "verdict": "none",
+    "verdictWhy": "The 56 lines a resource are the contract of its answers and errors, which the NestJS resource does not write; the README has no count on the same work.",
+    "source": "workspaces/cold-start/README.md, What each side writes, Left as it is, on purpose, nvl-t853"
+  },
+  "cold-start-cost-per-route": {
+    "kind": "more-work",
+    "why": "A Leyyo resource brings more to load and define at the start: four DTOs against two, the input, the output and the errors of each route, and standard decorators that `tsc` rewrites into longer code than NestJS's `__decorate` calls (a built controller is 6.4 KB against 3.3). The README does not split the time between them. The whole start is still shorter on Leyyo at both measured sizes; by the cost per route Express would catch up at about 490 routes.",
+    "buys": "The contract of every route known at the start: its input, its answer and its errors as definitions the checks, the API document and the client read.",
+    "protects": "The input and output DTOs of each route are defined and linked when the application starts, so a wrong type or decorator in any of the 200 routes stops the start; nothing of the answer is declared on the NestJS side.",
+    "pending": "All timing rows are being measured again.",
+    "verdict": "none",
+    "verdictWhy": "A Leyyo route declares more (its answer and its errors), so the cost per route is not on the same work; the start as a whole, the same work for a caller, is Leyyo's at 50 and at 200 routes.",
+    "source": "workspaces/cold-start/README.md, What the numbers say (A route costs Leyyo more at the start), Again on `@leyyo/core` 2.0.279, Left as it is, on purpose"
+  },
+  "cold-start-rss-200-express": {
+    "kind": "more-work",
+    "why": "The two ranges overlap, and RSS moves with what else the machine does. Under it Leyyo holds more per route (171 KB against 69 KB of RSS a route as built), because each resource has four DTOs and the contract of its routes, and less for the framework itself (8 packages loaded against 85).",
+    "buys": "The definitions of every answer and error, held for the checks and the API document.",
+    "verdict": "equal",
+    "source": "workspaces/cold-start/README.md, Again on `@leyyo/core` 2.0.279, What the numbers say (RSS), What the numbers do not say"
+  },
+  "cold-start-heap-200-express": {
+    "kind": "more-work",
+    "why": "A Leyyo route keeps about twice the heap of a NestJS route (48.8 KB against 23.5 KB as built): the four DTOs of a resource and the input, output and errors of each route are definitions held in memory. The framework itself takes less, so at 50 routes Leyyo's heap is the lower one and at 200 routes as built Express's is, by a few percent.",
+    "buys": "The contract of every route readable at runtime.",
+    "protects": "The held definitions are what casts each answer to its DTO and checks each input; without them a handler's answer leaves as it was built.",
+    "verdict": "none",
+    "verdictWhy": "The heap holds definitions of answers and errors that the NestJS application does not declare; in seven of the eight measured cells Leyyo's heap is the lower one.",
+    "source": "workspaces/cold-start/README.md, Again on `@leyyo/core` 2.0.279, What the numbers say (Heap after the start; Heap after every route answered once)"
+  },
+  "cold-start-first-get": {
+    "kind": "more-work",
+    "why": "The two lists are not the same work: Leyyo's reads and checks a `PageQuery`, answers a page (`{ items, pagination }`) and casts it to its DTO; NestJS's returns the array of the service, as `nest g resource` writes `findAll`. What part of the difference that is was not measured. It is paid once per list and process.",
+    "buys": "A list with paging by contract and an answer checked against its type.",
+    "protects": "`limit` and `offset` are checked and bounded, so a caller cannot ask for every record at once, and each item is cast to its DTO. The NestJS list returns all rows as they are.",
+    "pending": "All timing rows are being measured again.",
+    "verdict": "none",
+    "verdictWhy": "Leyyo's first list checks a page query and casts a page; NestJS's returns an array. The README says they are not the same work and does not measure the share.",
+    "source": "workspaces/cold-start/README.md, The rows, What the numbers say (First `GET` of every list)"
+  },
+  "cold-start-bundling-gain": {
+    "kind": "design",
+    "why": "Bundling takes less off Leyyo's start because there is less to take: its start loads 211 files against NestJS's 1,125, since the core already ships as a few bundled files. Bundled, Leyyo still answers first in every cell. The README says the gain is not a row of its own; the start of each build is.",
+    "verdict": "none",
+    "verdictWhy": "A gain is the distance between two starts of the same side; who starts sooner is in the start rows.",
+    "source": "workspaces/cold-start/README.md, Measured again alone (2026-12-27), What the numbers say (Bundling shortens every start)"
+  },
+  "cold-start-dist-size": {
+    "kind": "chosen",
+    "why": "Leyyo's `dist/` holds 1.20 MB of JavaScript against 0.34 (the standard decorators that `tsc` rewrites for Node.js, and four DTOs a resource), 0.27 MB of source maps against 0.18, and `leyyo.manifest.json`, 0.57 MB, which only the development tools read. What a deployment carries is `dist/` with `node_modules`, and that is smaller on Leyyo; the NestJS figure there holds both platforms, Express and Fastify.",
+    "buys": "The manifest for the editor, `leyyo doctor`, the search and the lint rules; the DTOs of every answer; decorators of the language standard.",
+    "decision": "workspaces/cold-start/README.md, Left as it is, on purpose (`dist/` is 2.0 MB against 0.5)",
+    "sameWork": "what a deployment carries, `dist/` with `node_modules`: 10.8 MB on Leyyo against 38.7 MB on NestJS",
+    "sameWorkAhead": "leyyo",
+    "verdict": "none",
+    "verdictWhy": "`dist/` alone is not what is deployed or loaded: the larger folder buys the manifest and the DTOs, and with `node_modules` the deployment is the smaller one.",
+    "source": "workspaces/cold-start/README.md, Left as it is, on purpose, What the numbers say (What is deployed)"
+  },
+  "cold-start-start-200": {
+    "kind": "design",
+    "why": "Bundled, both sides read few files and the start is what the framework does with 200 routes. Leyyo answers first although each of its routes declares more; NestJS on Express builds a module per resource and logs a line per module, controller and route by default (285 lines against Leyyo's 4).",
+    "verdict": "leyyo",
+    "source": "workspaces/cold-start/README.md, Measured again alone (2026-12-27), What the numbers say (Modules and output)"
+  },
+  "cold-start-start-50-built": {
+    "kind": "design",
+    "why": "At 50 routes the start is mostly the framework and its packages, and Leyyo has less to load: 145 package files of 8 packages against 1,062 of 85 on Express and 1,331 of 47 on Fastify; its core ships as a few bundled files. Node.js alone takes 21 ms of each.",
+    "verdict": "leyyo",
+    "source": "workspaces/cold-start/README.md, Measured again alone (2026-12-27), What the numbers say (A route costs Leyyo more at the start)"
+  },
+  "cold-start-start-200-built": {
+    "kind": "design",
+    "why": "Leyyo still loads far fewer files at 200 routes (391 against 1,305 on Express and 1,574 on Fastify). Its lead is smaller than at 50 routes, because each of its routes costs more at the start (its DTOs and contract).",
+    "verdict": "leyyo",
+    "source": "workspaces/cold-start/README.md, Measured again alone (2026-12-27), What the numbers say (Modules and output)"
+  },
+  "cold-start-bundles-fastify": {
+    "kind": "design",
+    "why": "A Leyyo bundle is one module with 0.1 MB of assets beside it; a NestJS bundle is 356 modules, itself and 355 files of class-validator, class-transformer and theirs, which cannot be bundled in. Less is read and linked before the first answer.",
+    "verdict": "leyyo",
+    "source": "workspaces/cold-start/README.md, Measured again alone (2026-12-27), What bundling takes, What the numbers say (Modules and output)"
+  },
+  "cold-start-first-post": {
+    "kind": "unknown",
+    "why": "The first `POST` of a process is about half as long on Leyyo, at 50 and at 200 routes alike, and it is paid once per process. The README measures it and does not say what NestJS on Express does in its first validated write that Leyyo does not; no profile is in the topic.",
+    "verdict": "leyyo",
+    "source": "workspaces/cold-start/README.md, What the numbers say (First `POST /bikes`)"
+  },
+  "cold-start-first-post-fastify": {
+    "kind": "unknown",
+    "why": "Against Fastify the first `POST` is a few tenths of a millisecond shorter on Leyyo in three of four cells; the fourth is equal through one Leyyo run of 2.7 ms. The README does not say what causes it.",
+    "verdict": "leyyo",
+    "source": "workspaces/cold-start/README.md, What the numbers say (First `POST /bikes`)"
+  },
+  "cold-start-heap-after-start": {
+    "kind": "design",
+    "why": "The framework and its packages take less heap on Leyyo (8 packages loaded against 85 and 47), so its heap after the start is lower in seven of the eight cells. Each Leyyo route keeps about twice the heap of a NestJS route, so the lead shrinks with the routes and turns at 200 routes as built against Express.",
+    "verdict": "leyyo",
+    "source": "workspaces/cold-start/README.md, What the numbers say (Heap after the start)"
+  },
+  "cold-start-routes-answer": {
+    "kind": "same",
+    "why": "Every route of both applications answers at 50 and at 200 routes, as built and bundled.",
+    "verdict": "equal",
+    "source": "workspaces/cold-start/README.md, What the suite asserts, nvl-t839 to nvl-t843"
+  },
+  "cold-start-modules": {
+    "kind": "same",
+    "why": "150 more routes load the files of the 30 more resources and not one package file more on either side: neither framework loads anything of its own per route.",
+    "verdict": "equal",
+    "source": "workspaces/cold-start/README.md, Where NestJS is ahead or equal, nvl-t846"
+  },
+  "cold-start-heap-bound": {
+    "kind": "same",
+    "why": "On every row the heap at 200 routes is under twice the heap at 50, and calling every route once adds less than half: neither side's memory grows faster than its routes.",
+    "verdict": "equal",
+    "source": "workspaces/cold-start/README.md, Where NestJS is ahead or equal, nvl-t848, nvl-t849"
+  },
+  "cold-start-bundle-extras": {
+    "kind": "same",
+    "why": "Neither bundle stands alone. Leyyo's needs the texts and type records of its packages beside it, copied by `leyyo-build assets` (0.1 MB); NestJS's needs class-validator and class-transformer installed beside it (16.4 MB with theirs), because `@nestjs/mapped-types` loads them in a way esbuild leaves out. With them bundled in, the NestJS bundle builds and starts and `PATCH` validates nothing, without a line in the log (nvl-t844); what a Leyyo bundle does without its assets is not measured.",
+    "verdict": "equal",
+    "source": "workspaces/cold-start/README.md, What bundling takes, What the numbers say (What is deployed), nvl-t842 to nvl-t844"
+  }
+}

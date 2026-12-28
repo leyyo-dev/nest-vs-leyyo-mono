@@ -1,0 +1,1203 @@
+{
+  "area": "Wide-column databases",
+  "summary": "One row model over Cassandra, Bigtable, HBase and Azure Tables: tables, rows, bounded scans, conditional writes, counters, timestamps, versions and time to live, one set of errors, with the lifecycle, health, metrics, migrations, a memory database and a shared driver test suite.",
+  "features": [
+    {
+      "group": "Setup and injection",
+      "feature": "Several named wide-column connections live in one process, each attached under its own name",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnBigtable.create(name)` / `.named(name)`; `main` without a name",
+      "nest": "partial",
+      "nestNote": "a custom provider per connection, written by the team; no official module for any wide-column database (use-cases widecolumn-u11)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A wide-column connection is injected into a class by its name",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectWidecolumn(name)` on an accessor",
+      "nest": "partial",
+      "nestNote": "a custom provider and `@Inject(token)` per connection, written by the team (@nestjs/common); no decorator for this area",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A wide-column connection can be injected typed by its driver class, so the library client is typed",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectWidecolumn(Class, name)`, `widecolumns.get(Class, name)`",
+      "nest": "partial",
+      "nestNote": "the type of a custom provider is whatever the team declares for its token",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Every wide-column connection driver is set up with the same chain: options or a config, the library's own options, attach",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(...)`, `.native(...)`, `.attach()`",
+      "nest": "absent",
+      "nestNote": "each client library is wrapped in its own provider, set up its own way (widecolumn-mono/docs/use-cases.md)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The options of a wide-column connection can come from a typed config class read from the environment, one per driver",
+      "leyyo": "exists",
+      "leyyoNote": "`WIDECOLUMN_{DRIVER}_*`; `.configure(CONFIG_TOKEN)`",
+      "nest": "partial",
+      "nestNote": "`ConfigModule` / `registerAs` of @nestjs/config read the environment; the keys and the mapping to the client are written by the team",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A wide-column connection with another name reads its own environment keys with no extra code",
+      "leyyo": "exists",
+      "leyyoNote": "`WIDECOLUMN_{DRIVER}_{NAME}_*`",
+      "nest": "absent",
+      "nestNote": "a second set of keys is declared and read by hand",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The config of every attached wide-column connection is read and checked at start, opened or not; a missing or wrong key stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnHost` at bootstrap",
+      "nest": "partial",
+      "nestNote": "`validate` / `validationSchema` of `ConfigModuleOptions` (@nestjs/config 4) checks the environment at start once the team writes the schema",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The client library of a wide-column connection stays at hand for what the base does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`native`",
+      "nest": "exists",
+      "nestNote": "the team's own provider holds the client itself (use-cases widecolumn-u11)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "An application imports a wide-column connection library from the driver's own entry and never installs or pins it itself",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/widecolumn-{driver}/sdk`",
+      "nest": "absent",
+      "nestNote": "the application installs each client library and keeps its version itself",
+      "source": "widecolumn-mono/workspaces/cassandra/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Importing a wide-column connection driver loads no client library; the library is loaded when the connection opens",
+      "leyyo": "exists",
+      "leyyoNote": "`await import(...)` inside the driver",
+      "nest": "absent",
+      "nestNote": "a library is loaded when its module is imported (widecolumn-mono/docs/use-cases.md)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Every wide-column connection is closed at shutdown by the lifecycle",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnHost`",
+      "nest": "partial",
+      "nestNote": "`onApplicationShutdown` exists (@nestjs/common, with `enableShutdownHooks()`); the close is written per provider",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A call on a wide-column connection that runs past its time limit fails with a timeout error on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs`: 5 minutes per operation by default (Cassandra and HBase keep their library's own bound when it is missing), `0` turns it off; `WidecolumnTimeoutError`",
+      "nest": "absent",
+      "nestNote": "the client's own timeout, if it has one (widecolumn-mono/docs/use-cases.md)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A time limit of a wide-column connection that is negative, a fraction or not a number is refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.invalid-option`",
+      "nest": "absent",
+      "nestNote": "each client checks, or does not check, its own options",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "An error of the library's own wide-column client can be turned into the shared error classes",
+      "leyyo": "exists",
+      "leyyoNote": "`mapError(e, op?)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The original error of the wide-column library is kept as the cause",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A wide-column connection that fails to close at shutdown is logged as a warning",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The shared limits of a wide-column connection have safe defaults, and zero turns each off",
+      "leyyo": "exists",
+      "leyyoNote": "`WIDECOLUMN_LIMIT_DEFAULTS`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Tables and rows",
+      "feature": "One row model on Cassandra, Bigtable, HBase and Azure Tables: a row key, column families, qualifiers and values",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnBase`",
+      "nest": "absent",
+      "nestNote": "each client keeps its own API, its own errors and its own idea of a row (use-cases widecolumn-u11)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Tables and rows",
+      "feature": "A table is created with its column families when it is missing and dropped when it exists",
+      "leyyo": "exists",
+      "leyyoNote": "`createTable(table, families)`, `dropTable(table)`",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Tables and rows",
+      "feature": "Cells are written to a row atomically",
+      "leyyo": "exists",
+      "leyyoNote": "`put(table, key, cells)`",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Tables and rows",
+      "feature": "A row is read whole or by chosen families and columns, as text or as bytes",
+      "leyyo": "exists",
+      "leyyoNote": "`find(table, key, { columns?, as? })`; `as: 'bytes'`",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Tables and rows",
+      "feature": "Many rows are read by key in one call, missing ones left out, at most 1000 keys",
+      "leyyo": "exists",
+      "leyyoNote": "`findMany`; `MAX_FIND_MANY_KEYS`; one call on Bigtable and Cassandra",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Tables and rows",
+      "feature": "Many rows are written in one call, each row atomic, at most 1000 rows",
+      "leyyo": "exists",
+      "leyyoNote": "`putMany`; `MAX_PUT_MANY_ROWS`; one call on Bigtable and HBase",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Tables and rows",
+      "feature": "A row, or only some of its families and columns, is deleted",
+      "leyyo": "exists",
+      "leyyoNote": "`delete(table, key, columns?)`",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Tables and rows",
+      "feature": "Too many keys or rows in one call, or a key given twice in a write, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.too-many-keys`, `leyyo.widecolumn.duplicate-key`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Tables and rows",
+      "feature": "An empty table name, row key or qualifier, or a malformed column or family, is refused before anything is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.invalid-table`, `invalid-key`, `invalid-qualifier`, `invalid-column`, `invalid-family`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Tables and rows",
+      "feature": "The memory database refuses an unknown table or family, as the real databases do",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnMemory`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Scans and streams",
+      "feature": "Rows are read in key order by prefix or by a range of keys, a page at a time",
+      "leyyo": "exists",
+      "leyyoNote": "`scan(table, { prefix?, start?, end?, after?, limit?, columns? })`; 100 rows by default",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Scans and streams",
+      "feature": "The next page of a scan starts after the last key of the page before",
+      "leyyo": "exists",
+      "leyyoNote": "`after`",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Scans and streams",
+      "feature": "Every scan is bounded: a larger limit is lowered to the maximum, with a warning logged once per connection",
+      "leyyo": "exists",
+      "leyyoNote": "`maxScanRows` (100 000)",
+      "nest": "absent",
+      "nestNote": "limits are whatever each client does by default (use-cases widecolumn-u15)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Scans and streams",
+      "feature": "A scan is refused where the database keeps no key order, instead of reading the whole table under load",
+      "leyyo": "exists",
+      "leyyoNote": "`hasScan`; `leyyo.widecolumn.no-scan` (Cassandra)",
+      "nest": "absent",
+      "nestNote": "nothing stops it; the mistake shows up only under load (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Scans and streams",
+      "feature": "Contradicting scan options are refused: a prefix with a range, a start after the end, both ways of paging",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.invalid-range`, `leyyo.widecolumn.invalid-limit`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Scans and streams",
+      "feature": "Every row of a range is read as a stream, page by page; leaving the loop reads no further page",
+      "leyyo": "exists",
+      "leyyoNote": "`stream(table, { ... })`",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Scans and streams",
+      "feature": "A read of a wide row follows its pages to the end, so a result is complete or the call fails",
+      "leyyo": "exists",
+      "leyyoNote": "Cassandra: `find` reads the whole partition page by page; `executeMaxRows` bounds `execute`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Conditional writes",
+      "feature": "Cells are written only while one cell holds an expected value or is missing, atomically on every database, for locks, leases and first values",
+      "leyyo": "exists",
+      "leyyoNote": "`putIf(table, key, check, cells)`",
+      "nest": "absent",
+      "nestNote": "a Redis lock beside the database, or each driver's own API by hand (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Conditional writes",
+      "feature": "A row or its columns are deleted only while one cell holds an expected value",
+      "leyyo": "exists",
+      "leyyoNote": "`deleteIf(table, key, check, columns?)`",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Conditional writes",
+      "feature": "A check that the database cannot make atomically is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.invalid-check`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Counters",
+      "feature": "A counter cell is added to atomically, counting from zero when missing, and the new value comes back as a big integer",
+      "leyyo": "exists",
+      "leyyoNote": "`increment(table, key, column, by?)`",
+      "nest": "absent",
+      "nestNote": "each driver's API by hand: `ReadModifyWriteRow`, a counter table, an ETag loop (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Counters",
+      "feature": "Increments made at once all count, also where the database has no counter of its own",
+      "leyyo": "exists",
+      "leyyoNote": "read and written back with `putIf`, again while another writer won",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Counters",
+      "feature": "A counter cell has one encoding on every database and a decoder for it",
+      "leyyo": "exists",
+      "leyyoNote": "`widecolumnCounter.decode(...)`; a signed 64-bit big-endian integer",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Counters",
+      "feature": "A writer that keeps losing the race for a counter gets a timeout instead of looping for ever",
+      "leyyo": "exists",
+      "leyyoNote": "`MAX_INCREMENT_ATTEMPTS` (50); `WidecolumnTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Counters",
+      "feature": "A cell that is no counter, a sum out of range or a step that is no safe integer is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnQueryError`; `leyyo.widecolumn.invalid-increment`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Timestamps, versions and time to live",
+      "feature": "A write can carry its own timestamp, in milliseconds on every database",
+      "leyyo": "exists",
+      "leyyoNote": "`timestampMs` of `put` / `putMany`",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Timestamps, versions and time to live",
+      "feature": "The versions of a cell are read with their timestamps, the newest first",
+      "leyyo": "exists",
+      "leyyoNote": "`findVersions(table, key, { columns?, maxVersions? })`",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Timestamps, versions and time to live",
+      "feature": "A column family keeps a set number of versions of each cell",
+      "leyyo": "exists",
+      "leyyoNote": "`maxVersions` of a family",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Timestamps, versions and time to live",
+      "feature": "A column family expires its cells after a time, counted from each cell's timestamp",
+      "leyyo": "exists",
+      "leyyoNote": "`ttlSeconds` of a family",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Timestamps, versions and time to live",
+      "feature": "One write expires its own cells after a time",
+      "leyyo": "exists",
+      "leyyoNote": "`ttlSeconds` of `put` / `putMany`",
+      "nest": "absent",
+      "nestNote": "each driver's own API by hand, each with its own encoding and units (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Timestamps, versions and time to live",
+      "feature": "A cell past its time is never read, also while the database still holds it",
+      "leyyo": "exists",
+      "leyyoNote": "Bigtable collects its garbage later (widecolumn-t180)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Timestamps, versions and time to live",
+      "feature": "Every connection says which of timestamps, versions and the two kinds of time to live it has",
+      "leyyo": "exists",
+      "leyyoNote": "`hasTimestamps`, `hasVersions`, `hasCellTtl`, `hasFamilyTtl`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Timestamps, versions and time to live",
+      "feature": "A feature the database lacks is refused with a developer error that names the fix, never left out silently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.no-timestamps`, `no-versions`, `no-cell-ttl`, `no-family-ttl`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Timestamps, versions and time to live",
+      "feature": "A time to live of zero is refused, since the databases read it in opposite ways",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.invalid-ttl`; 1 second to `MAX_TTL_SECONDS` (20 years)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Timestamps, versions and time to live",
+      "feature": "A timestamp or a number of versions that is not a whole number from 1 is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.invalid-timestamp`, `leyyo.widecolumn.invalid-versions`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Timestamps, versions and time to live",
+      "feature": "On Bigtable a conditional write removes versions with a future timestamp of the cells it writes, so the write is not hidden",
+      "leyyo": "exists",
+      "leyyoNote": "widecolumn-t207",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "A wide-column connection opens on its first call, not at start, so a pod that never uses it never connects",
+      "leyyo": "exists",
+      "leyyoNote": "the default of every driver; `WidecolumnHost`",
+      "nest": "absent",
+      "nestNote": "a custom provider connects in `onModuleInit` or on its first use, written by hand; the library is imported with the module either way (use-cases, 2026-11-27)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "Concurrent first calls on a wide-column connection share one open",
+      "leyyo": "exists",
+      "leyyoNote": "in the base",
+      "nest": "absent",
+      "nestNote": "a hand-written lazy getter needs its own locking (widecolumn-mono/docs/use-cases.md)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "One wide-column connection can be made to open at start",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ eager: true })`, `WIDECOLUMN_{DRIVER}_EAGER`",
+      "nest": "partial",
+      "nestNote": "a provider factory or `onModuleInit` that connects runs at start; this is the only mode without extra code",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "One environment key decides for every wide-column connection of the process whether it opens at start, in both directions",
+      "leyyo": "exists",
+      "leyyoNote": "`WIDECOLUMN_EAGER` (`WidecolumnConfig`); wins over each connection",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "An eager required wide-column connection that cannot open stops the start, so a wrong secret is found before traffic",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnHost`",
+      "nest": "partial",
+      "nestNote": "a provider factory that throws stops the bootstrap; whether the client connects there depends on the client",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "A required wide-column connection whose first open fails gives that call the mapped error and tries to open again on the next call",
+      "leyyo": "exists",
+      "leyyoNote": "not marked down",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "Reading the client of a wide-column connection before it opened is a developer error that says how to open it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.not-open`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "The in-memory wide-column connection opens at start by default, since it reads no server and no secret",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnMemory`",
+      "nest": "absent",
+      "nestNote": "no in-memory implementation",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "A config reference a wide-column connection driver cannot read is a developer error that names the area and the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "A wide-column connection attached late, inside a start hook or while the application runs, joins the lifecycle with nothing to declare: health check, first-call open, close at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnHost` takes it in as it is attached",
+      "nest": "absent",
+      "nestNote": "providers are fixed when the module graph is built; a late client is managed by hand",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "A wide-column connection attached during the start still has its config checked, and an eager one opened, before the application counts as running",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnHost.connectLate` (the `ready` or `verify` hook)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a wide-column connection opens",
+      "feature": "A wide-column connection driver declares that it only makes outbound calls, so nothing inbound can be mounted on it",
+      "leyyo": "exists",
+      "leyyoNote": "`static direction = 'outbound'`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A wide-column connection can ask for one client per request, for runtimes that forbid reusing a socket across requests",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope: 'request'` is in the options; every driver runs `process` only today, so it is refused",
+      "nest": "partial",
+      "nestNote": "a provider can be `Scope.REQUEST` (@nestjs/common); the client per request is written by hand",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A connection scope a wide-column connection driver cannot run is refused at attach or at start, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.unsupported-scope`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "Opening at start together with a client per request is refused for a wide-column connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.eager-request`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "The connection scope of a wide-column connection is given in code only, since it follows the runtime and not the deployment",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ connectionScope })`; no config key",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A wide-column connection can be marked optional: when it cannot open, the application starts and runs without it",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "a failing provider factory stops the bootstrap; tolerating it is written by hand",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional wide-column connection that is down is opened again in the background until it is back",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Calls on an optional wide-column connection that is down fail at once as unavailable instead of waiting on a dead server",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnUnavailableError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional wide-column connection going down and coming back is logged once each, not once per call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Only an unavailable error marks an optional wide-column connection down; refused credentials and a timeout fail that call only",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnAuthenticationError`, `WidecolumnTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "The health check of an optional wide-column connection says it is not required and lists the classes that inject it",
+      "leyyo": "exists",
+      "leyyoNote": "`required: false`, `usedBy`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "An application can be told when a wide-column connection opens and closes, through a callback or a transport",
+      "leyyo": "exists",
+      "leyyoNote": "`widecolumns.hook(...)`; channels `widecolumn.opened`, `widecolumn.closed`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The open event of a wide-column connection tells the driver, the name, the resolved options and where each config key came from, never a secret value",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceOpened` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Secret fields of a wide-column connection config go out in the open event only as HMAC-SHA256 digests, or are left out without a key",
+      "leyyo": "exists",
+      "leyyoNote": "`digestKey`; `omitted`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The close event of a wide-column connection tells how long the connection was open",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceClosed`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook is attached at three levels: every data source, every wide-column connection, or one connection",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `widecolumns.hook`, `.hook(h)` of a setup",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A default hook can take over the events of a wide-column connection that has hooks of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`{ override: true }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook of a wide-column connection runs after the work and is never awaited; a failing hook is logged and dropped",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Nothing is built for wide-column connection hooks while no hook is attached",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Only the application may attach wide-column connection hooks, not a library",
+      "leyyo": "exists",
+      "leyyoNote": "`attachGuard`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every wide-column connection gets a non-critical health check of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`widecolumn-<name>` through `healthChecks` of `@leyyo/core`; `ping()`",
+      "nest": "partial",
+      "nestNote": "`HealthIndicatorService` of @nestjs/terminus 11 for a custom indicator; the built-in ones are TypeORM, Mongoose, Sequelize, MikroORM, Prisma, HTTP, disk, memory and microservice",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "An optional wide-column connection that has not opened yet reads healthy and idle, and the check does not open it, so readiness never waits for an unused connection",
+      "leyyo": "exists",
+      "leyyoNote": "`UP` with `{ connection: 'idle' }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "A required wide-column connection is opened by its health check, so a server that is down reads down before the first call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every operation on a wide-column connection is counted and timed in the base, so every driver is measured with no code of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`widecolumn_operations_total`, `widecolumn_operation_duration_seconds`; `widecolumnMetrics`",
+      "nest": "package",
+      "nestNote": "`nestjs-prometheus` gives the registry and metric providers; each client call is wrapped by hand",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Metric labels of a wide-column connection never hold a table, a key or a value",
+      "leyyo": "exists",
+      "leyyoNote": "labels: `connection`, `op`, `result`",
+      "nest": "absent",
+      "nestNote": "label hygiene is the team's",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The wide-column connection base depends on no health or metrics server; both plug in when the application imports the infra package",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/app-infra`; `testTool.infra()` in tests",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every wide-column connection driver maps its library's errors to one set of error classes, so one catch works on all of them",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnUnavailableError`, `WidecolumnTimeoutError`, `WidecolumnQuotaError`, `WidecolumnAuthenticationError`, `WidecolumnQueryError`, ...",
+      "nest": "absent",
+      "nestNote": "library errors pass through; an exception filter per library is written by hand (widecolumn-mono/docs/use-cases.md)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A wide-column connection that cannot be reached answers 503",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnUnavailableError`",
+      "nest": "absent",
+      "nestNote": "500 unless a filter maps it",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A throttled or over-quota call on a wide-column connection answers 429",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnQuotaError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A call on a wide-column connection that ran out of time answers 504",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Refused credentials of a wide-column connection are a setup error (500), never a 401 shown to the end user",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Error messages of a wide-column connection name the connection and the operation",
+      "leyyo": "exists",
+      "leyyoNote": "`{{connection}}`, `{{op}}` params",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Attaching two wide-column connections under one name is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.duplicate-name`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "A wide-column connection name that is not kebab-case is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.invalid-name`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Attaching a wide-column connection without options or a config is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.missing-options`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Asking for a wide-column connection name that was never attached is a developer error, not an undefined value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.not-found`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Asking for a wide-column connection by a class it is not is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.wrong-class`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "A read that found no row is counted as its own result, apart from errors",
+      "leyyo": "exists",
+      "leyyoNote": "`result: not-found`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite states the behaviour every wide-column connection driver must have, and each driver runs it against its own server",
+      "leyyo": "exists",
+      "leyyoNote": "`widecolumnSuite` of `@leyyo/widecolumn-testing`",
+      "nest": "absent",
+      "nestNote": "no contract between client modules; tests mock the client or start a server (widecolumn-mono/docs/use-cases.md)",
+      "source": "widecolumn-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The shared wide-column connection suite cleans up after itself: it works on objects of its own, drops them and closes the connection",
+      "leyyo": "exists",
+      "leyyoNote": "widecolumnSuite",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Code that uses a wide-column connection is tested with no server and no container",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnMemory` of `@leyyo/widecolumn/testing`: tables in memory, rows sorted by the bytes of their keys, with timestamps, versions and both kinds of time to live",
+      "nest": "absent",
+      "nestNote": "no in-memory wide-column store; teams mock the client, and the mock behaves as its author thought the database does (use-cases)",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The wide-column connection test package is a dev dependency only, so a production install carries neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`npm ci --omit=dev`; fakes that need no runner stay in `/testing` of the base",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The shared suite runs the scan, timestamp, version and time to live tests only where the connection has them",
+      "leyyo": "exists",
+      "leyyoNote": "`widecolumnSuite`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Versioned migrations of a wide-column connection: forward only, each step once",
+      "leyyo": "exists",
+      "leyyoNote": "`widecolumnMigrations.define({ connection, version, name, up })` of `@leyyo/widecolumn-migrate`",
+      "nest": "package",
+      "nestNote": "no NestJS tool; cassandra-migrate or a hand-written runner for Cassandra, scripts beside the application for Bigtable and HBase (use-cases)",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The history of the wide-column connection migrations is recorded in the store itself, written atomically",
+      "leyyo": "exists",
+      "leyyoNote": "the table `leyyo_migrations` on each connection: one row, a cell per step with its name, checksum, time and duration",
+      "nest": "absent",
+      "nestNote": "no history of what ran where (widecolumn-mono/docs/use-cases.md)",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Only one pod runs the wide-column connection migrations at a time, under a lock judged by the clock of the lock store",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateLock` of `@leyyo/migrate` on `@leyyo/lock-records` or `@leyyo/lock-cache`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Another pod waits for the wide-column connection migration lock up to five minutes, then fails; the lock of a dead pod is taken when its lease ends",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLockTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A wide-column connection migration run without a lock store stops with a developer error that names what to attach",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A wide-column connection migration history that another runner wrote in the meantime stops the run instead of going on unguarded",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLeaseLostError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of wide-column connections run from a command of a deploy job",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run widecolumn.migrate`, `leyyo migrate widecolumn`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "One wide-column connection can be picked for a migration run by its driver and name",
+      "leyyo": "exists",
+      "leyyoNote": "`--<tech> [name]`, repeatable",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of wide-column connections can run at start",
+      "leyyo": "exists",
+      "leyyoNote": "`WIDECOLUMN_MIGRATE_ON_START`, `leyyo start --migrate`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Starting data of a wide-column connection is loaded per deploy environment and recorded, so a second start skips it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run widecolumn.seed`, `WIDECOLUMN_SEED_ON_START`, `DEPLOY_ENV`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A pod that does not run the wide-column connection migrations reads the history at start and warns when it holds a step the code lacks (an older image on a newer schema)",
+      "leyyo": "exists",
+      "leyyoNote": "`WIDECOLUMN_MIGRATE_SHOULD_CHECK`, on by default",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations and seeds of wide-column connections can be run from code",
+      "leyyo": "exists",
+      "leyyoNote": "`widecolumnMigrate.migrate()`, `.seed(...)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A wide-column connection attached late in the start is migrated, then seeded, before the application counts as running; a failing step stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A wide-column connection attached while the application runs is not migrated silently: a developer warning names it and the call that migrates it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.widecolumn.migrate.late.source`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of wide-column connections are tested with no server",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnMemory`; `locks.attachMemory()`, `locks.$testReset()`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The wide-column connection migration lock is renewed every 20 seconds of a 60 second lease, and a lock lost before a step stops the run",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLeaseLostError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A wide-column connection migration file changed after it ran stops the run",
+      "leyyo": "exists",
+      "leyyoNote": "a SHA-256 checksum per file",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "An optional wide-column connection that is down at start is skipped with a warning and migrated, then seeded, when it is back",
+      "leyyo": "exists",
+      "leyyoNote": "`Connection.onRestore` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "At start the migrations open only the wide-column connections they have steps for; the others stay closed until their first call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Cassandra migrations and seeds can be CQL files, one folder per connection and environment",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/migrations/cassandra/{connection}/V{version}__{name}.cql`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A CQL file is cut into statements at the right semicolons, and a batch is kept as one statement",
+      "leyyo": "exists",
+      "leyyoNote": "`BEGIN BATCH ... APPLY BATCH`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Cassandra (ScyllaDB, Amazon Keyspaces, Cosmos DB for Cassandra, Astra)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/widecolumn-cassandra` on `cassandra-driver`: a row is one partition; no scan; lightweight transactions; CQL through `execute`, prepared, bounded by `executeMaxRows`; a missing keyspace is refused; experimental",
+      "nest": "absent",
+      "nestNote": "the client library wrapped in a provider of its own (use-cases widecolumn-u11)",
+      "source": "widecolumn-mono/workspaces/cassandra/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Google Cloud Bigtable",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/widecolumn-bigtable` on `@google-cloud/bigtable`: `MutateRows`, `checkAndMutateRow`, counters in the database; versions and family time to live; experimental",
+      "nest": "absent",
+      "nestNote": "the client library wrapped in a provider of its own (use-cases widecolumn-u11)",
+      "source": "widecolumn-mono/workspaces/bigtable/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Apache HBase",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/widecolumn-hbase` over the REST server through `@leyyo/http` (no maintained Node.js client exists); credentials only from `tokenProvider` or Basic auth, no platform token or correlation id leaks to it; experimental",
+      "nest": "absent",
+      "nestNote": "the REST server called with `HttpService`, with URLs, base64 cells and errors built by hand (use-cases)",
+      "source": "widecolumn-mono/workspaces/hbase/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Azure Table Storage (Cosmos DB for Table)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/widecolumn-azure` on `@azure/data-tables`: conditional writes by ETag; no timestamps, versions or time to live; a write over 100 cells is more than one transaction; experimental",
+      "nest": "absent",
+      "nestNote": "the client library wrapped in a provider of its own (use-cases widecolumn-u11)",
+      "source": "widecolumn-mono/workspaces/azure/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: memory",
+      "leyyo": "exists",
+      "leyyoNote": "`WidecolumnMemory`: every feature flag on, keys sorted like Bigtable and HBase",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "widecolumn-mono/workspaces/base/README.md"
+    }
+  ]
+}

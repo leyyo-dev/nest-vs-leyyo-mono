@@ -1,5 +1,5 @@
 import { Config, Field } from '@leyyo/core';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** What the scenario suite sets for a run (`SAMPLE_*`); the defaults are the production values. */
 @Config(FQN.of('SampleConfig'), { prefix: 'SAMPLE' })

@@ -49,13 +49,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-decorators-leyyo
+# @leyyo/vs-nest-decorators-leyyo
 
 Decorator utilities: the Leyyo application of the topic: Leyyo on the `node:http` server, the decorators of the team on the registry of `@leyyo/core`, one entry point per mistake.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-decorators-leyyo
-npm start -w @leyyo/nest-vs-leyyo-decorators-leyyo   # dist/baseline.main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-decorators-leyyo
+npm start -w @leyyo/vs-nest-decorators-leyyo   # dist/baseline.main.js; PORT, 8040 by default
 node dist/conflict.main.js                           # in this folder: any other entry point
 curl http://127.0.0.1:8040/decorators/back-office
 ```

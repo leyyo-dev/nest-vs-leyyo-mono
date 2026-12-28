@@ -3,7 +3,7 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { ProfilesService } from '../areas/profiles.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** `GET /eager/profiles`: the profiles area (class-transformer). Imported at start with its service and the package. */
 @Controller({ path: '/eager/profiles' })

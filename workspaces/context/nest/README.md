@@ -49,13 +49,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-context-nest
+# @leyyo/vs-nest-context-nest
 
 The context of a call across two services: the NestJS orders service (A) and stock service (B) of
 the topic on Express, two entry points per row.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-context-nest
+npm run build -w @leyyo/vs-nest-context-nest
 node dist/hand-stock.main.js    # service B: PORT (HTTP), GRPC_PORT (gRPC)
 node dist/hand-orders.main.js   # service A: PORT; STOCK_URL, STOCK_GRPC_URL
 ```

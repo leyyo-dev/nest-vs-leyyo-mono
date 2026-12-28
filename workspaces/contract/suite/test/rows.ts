@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { promisify, stripVTControlCharacters } from 'node:util';
-import type { Framework, ShopApp, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopApp, ShopReply } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** The rows of the topic: Leyyo, NestJS as documented (`HttpService`), NestJS with nestia. */

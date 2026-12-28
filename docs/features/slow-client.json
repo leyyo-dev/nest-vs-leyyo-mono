@@ -1,0 +1,130 @@
+[
+  {
+    "feature": "Time limits for the headers, the whole request and an idle connection as named options of the server",
+    "leyyo": "exists",
+    "leyyoNote": "`headersTimeoutMs`, `requestTimeoutMs`, `keepAliveTimeoutMs` of `.http(...)`",
+    "nest": "partial",
+    "nestNote": "the Fastify adapter takes `requestTimeout`, `keepAliveTimeout` and `http: { headersTimeout }`; on the Express adapter (the default) they are set by hand on `app.getHttpServer()`",
+    "source": "workspaces/slow-client/README.md, Tightening it; nvl-t921, nvl-t926, nvl-t931"
+  },
+  {
+    "feature": "A slow or silent sender is cut by default (headers and body)",
+    "leyyo": "exists",
+    "leyyoNote": "60 s and 300 s",
+    "nest": "partial",
+    "nestNote": "Express keeps Node.js's 60 s and 300 s; the Fastify adapter has no limit for a slow body (`requestTimeout` is `0`)",
+    "source": "workspaces/slow-client/README.md, What each server is set to; nvl-t919, nvl-t924, nvl-t929"
+  },
+  {
+    "feature": "A limit below 30 s acts on time: the check follows the limit",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "acts at Node.js's next 30 s check unless `connectionsCheckingInterval` is set too: an option on Fastify, an untyped property by hand on Express",
+    "source": "workspaces/slow-client/README.md, Tightening it; nvl-t921, nvl-t926, nvl-t931"
+  },
+  {
+    "feature": "An idle connection kept longer than the load balancer keeps it, by default (no 502 from a reused connection)",
+    "leyyo": "exists",
+    "leyyoNote": "72 s",
+    "nest": "partial",
+    "nestNote": "72 s on the Fastify adapter; 5 s on Express, raised by hand on the server",
+    "source": "workspaces/slow-client/README.md, Left as it is, on purpose; nvl-t919, nvl-t924, nvl-t929"
+  },
+  {
+    "feature": "An idle connection freed after a few seconds by default",
+    "leyyo": "absent",
+    "leyyoNote": "one option, `keepAliveTimeoutMs`",
+    "nest": "partial",
+    "nestNote": "5 s on the Express adapter, Node.js's default; 72 s on Fastify",
+    "source": "workspaces/slow-client/README.md, Where NestJS is ahead or equal; nvl-t924"
+  },
+  {
+    "feature": "A client that reads nothing of its answer, whole or streamed, is cut after a time limit",
+    "leyyo": "exists",
+    "leyyoNote": "`streamWriteStallMs`, 60 s by default",
+    "nest": "absent",
+    "nestNote": "held until a socket timeout is set, which also cuts a slow handler",
+    "source": "workspaces/slow-client/README.md, nvl-t922, nvl-t927, nvl-t932"
+  },
+  {
+    "feature": "A socket timeout (no byte either way) as an option",
+    "leyyo": "exists",
+    "leyyoNote": "`socketTimeoutMs`",
+    "nest": "partial",
+    "nestNote": "`connectionTimeout` on the Fastify adapter; `server.setTimeout(...)` by hand on Express",
+    "source": "workspaces/slow-client/README.md, nvl-t922, nvl-t927, nvl-t932"
+  },
+  {
+    "feature": "A cap on the connections held at once, with a log line when it closes one",
+    "leyyo": "exists",
+    "leyyoNote": "`maxConnections`",
+    "nest": "partial",
+    "nestNote": "`maxConnections` of Node.js by hand on `getHttpServer()`; no log line (not run)",
+    "source": "workspaces/slow-client/README.md, nvl-t920"
+  },
+  {
+    "feature": "A cap on the connections of one address that are still sending their headers",
+    "leyyo": "exists",
+    "leyyoNote": "`maxPendingHeadersPerAddress`, off by default",
+    "nest": "absent",
+    "source": "server-mono/workspaces/base/src/server/provider.ts, maxPendingHeadersPerAddress (server-564); @nestjs/platform-express and @nestjs/platform-fastify 12.6.3, no such option"
+  },
+  {
+    "feature": "The 408 of a cut request has a body with the error's name and the limit",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a JSON body on the Fastify adapter; Node.js's bare 408 on Express",
+    "source": "workspaces/slow-client/README.md, nvl-t921, nvl-t926, nvl-t931"
+  },
+  {
+    "feature": "Every cut is logged once, with the request's method, path and correlation id where a request exists",
+    "leyyo": "exists",
+    "leyyoNote": "slow headers are no request yet: their line has the id of the application",
+    "nest": "absent",
+    "source": "workspaces/slow-client/README.md, What is checked, and what breaks silently; nvl-t921, nvl-t922, nvl-t926, nvl-t931"
+  },
+  {
+    "feature": "A warning when the event loop was held, with the routes that ran",
+    "leyyo": "exists",
+    "leyyoNote": "at 1 s, `SERVER_LOOP_HOLD_WARN_MS`",
+    "nest": "absent",
+    "source": "workspaces/slow-client/README.md, finding 12; server-mono/workspaces/base/README.md, the watch of the event loop"
+  },
+  {
+    "feature": "Limits that contradict each other are refused at the start (`headersTimeoutMs` above `requestTimeoutMs`)",
+    "leyyo": "exists",
+    "leyyoNote": "by its README; not run in the sample",
+    "nest": "absent",
+    "source": "workspaces/slow-client/README.md, Not measured; server-mono/workspaces/base/README.md"
+  },
+  {
+    "feature": "The same limits on every HTTP provider (Node.js, Express, Fastify)",
+    "leyyo": "exists",
+    "leyyoNote": "by its README; the sample runs `@leyyo/server-node` only",
+    "nest": "partial",
+    "nestNote": "each adapter has its own defaults and its own way to set them",
+    "source": "workspaces/slow-client/README.md, What each server is set to; Not measured"
+  },
+  {
+    "feature": "A streamed answer is written with backpressure, so an unread stream holds only the socket's buffers",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/slow-client/README.md, How many connections a process holds (4 MB of buffers on all three)"
+  },
+  {
+    "feature": "Server-sent events: an own stall limit and a cap on the bytes queued for a reader that falls behind",
+    "leyyo": "exists",
+    "leyyoNote": "`eventStreamWriteStallMs` (5 s), `eventStreamMaxQueuedBytes` (1 MiB); not exercised here",
+    "nest": "partial",
+    "nestNote": "`@Sse()`; no stall limit and no back-pressure for the reader (measured in the sse topic)",
+    "source": "server-mono/workspaces/base/src/server/provider.ts; ~/.claude/orgs/leyyo/notes/nvl-1070-nestjs-none-2026-12-26.md, item 26"
+  },
+  {
+    "feature": "A field changed on the way out by the DTO (lower case, a mask), without building instances",
+    "leyyo": "exists",
+    "leyyoNote": "a pipe in `response` mode, run by the compiled plan of the DTO",
+    "nest": "exists",
+    "nestNote": "class-transformer's `@Transform` under `ClassSerializerInterceptor`; the handler must return instances of the class",
+    "source": "workspaces/slow-client/README.md, The same catalog with a changed field; nvl-t987, nvl-t988"
+  }
+]

@@ -1,0 +1,1420 @@
+{
+  "area": "Data protection",
+  "summary": "Protectors by purpose that encrypt, sign and index values over a key ring that rotates on its own, is shared by every pod through a store, and rests wrapped by master keys from the secrets or a key management service. It protects cookies, CSRF tokens, links with a token and sensitive fields of records.",
+  "features": [
+    {
+      "group": "Protect a value",
+      "feature": "A value is encrypted and authenticated in one call, and the application never handles a key",
+      "leyyo": "exists",
+      "leyyoNote": "`dataProtection.forPurpose(...).protect(value)` / `unprotect(payload)`",
+      "nest": "partial",
+      "nestNote": "AES-256-GCM only inside two packages for their own secrets (`SecretEncryptionOptions` of @nestjs/authentication 1.1.0 for TOTP secrets, `WebhookEncryptionOptions` of @nestjs/webhooks 1.0.1); no API for a value of the application. common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Protect"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "The encryption is AES-256-GCM with a random 96-bit nonce and a 128-bit tag",
+      "leyyo": "exists",
+      "leyyoNote": "NIST SP 800-38D",
+      "nest": "partial",
+      "nestNote": "AES-256-GCM in the two packages above, for their own secrets only (mfa-options.interface.d.ts)",
+      "source": "protect-mono/docs/design.md, 4. Cryptography"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "Every message gets a key of its own (HKDF-SHA256 with a random 128-bit modifier), so a busy application never passes the limit of messages under one AES-GCM key",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "the installed `.d.ts` files say HKDF-SHA256 expands a string key; whether a key per message is derived is not documented there",
+      "source": "protect-mono/docs/design.md, 3. Decisions, A key per message"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "A changed, cut or foreign payload is always refused, with one error class for all of them, so an attacker learns nothing from the kind of failure",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectedPayloadInvalidError`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Protect (errors)"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "A protected text is base64url without padding, safe in a cookie, a URL and a header",
+      "leyyo": "exists",
+      "leyyoNote": "`protect` returns it",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 4. Cryptography"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "Bytes are protected as bytes, without a text encoding in between",
+      "leyyo": "exists",
+      "leyyoNote": "`protectBytes` / `unprotectBytes` (`Uint8Array`, a `Buffer` as it is)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Protect"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "A payload carries the id of its key, so it is read after any number of key rotations",
+      "leyyo": "exists",
+      "leyyoNote": "key id in the 33-byte header",
+      "nest": "absent",
+      "nestNote": "the key lists of the two packages try \"every key decrypts\"; nothing for application values",
+      "source": "protect-mono/docs/design.md, 5. Payload format"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "The version and the key id of a payload are authenticated, so they cannot be changed without failing",
+      "leyyo": "exists",
+      "leyyoNote": "the header is the additional authenticated data",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 5. Payload format"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "A payload has a version byte, so the format can change later without breaking stored values",
+      "leyyo": "exists",
+      "leyyoNote": "version 1; `0x81` signatures, `0x82` blind indexes",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 5. Payload format"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "The overhead of a payload is fixed and stated: 50 bytes, 58 with an end",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 5. Payload format"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "A payload opens under exactly one text; another spelling of the same bytes is refused, so a used one-time token cannot be sent again with a changed last character",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectedPayloadInvalidError` for a non-canonical base64url text",
+      "nest": "absent",
+      "nestNote": "`Buffer.from(text, 'base64url')` opens every spelling; protect-mono/docs/use-cases.md, protect-e55",
+      "source": "protect-mono/workspaces/base/README.md, Blind indexes (one text)"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "A text with a lone surrogate is refused instead of being stored as another text",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectedTextMalformedError`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Protect (errors)"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "The protector API is synchronous, so it can be used where a cookie is read",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 3. Decisions"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "Protecting before the keys are loaded is a developer error, not a silent weak key",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.not-ready`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Protect (developer errors)"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "The payload errors carry no HTTP status; the caller decides what a failure means (a failed cookie is absent, a failed field is a 500)",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 3. Decisions"
+    },
+    {
+      "group": "Protect a value",
+      "feature": "The length of a payload follows the length of its value; this is stated as not covered",
+      "leyyo": "partial",
+      "leyyoNote": "no padding against traffic analysis",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 7. Threats, Not covered"
+    },
+    {
+      "group": "Purposes",
+      "feature": "A payload protected for one purpose is refused by a protector of another, so a CSRF token is never accepted as a session cookie",
+      "leyyo": "exists",
+      "leyyoNote": "`dataProtection.forPurpose('velo.account.reset-link')`",
+      "nest": "partial",
+      "nestNote": "for signed tokens only: `audience` and `type` of `JwtSignerOptions` (@nestjs/authentication 1.1.0); nothing for encrypted values",
+      "source": "protect-mono/workspaces/base/README.md, Protect"
+    },
+    {
+      "group": "Purposes",
+      "feature": "Purposes nest: a payload of a narrower purpose (a tenant, a field) is read only by the same chain",
+      "leyyo": "exists",
+      "leyyoNote": "`.forPurpose('velo.export').forPurpose(`tenant=${id}`)`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling; protect-mono/docs/use-cases.md, first story",
+      "source": "protect-mono/workspaces/base/README.md, Protect"
+    },
+    {
+      "group": "Purposes",
+      "feature": "Purposes are written with their lengths, so `ab` + `c` is never the same as `a` + `bc`",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 4. Cryptography"
+    },
+    {
+      "group": "Purposes",
+      "feature": "An empty, too long (over 256 characters) or malformed purpose is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.invalid-purpose`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/protector.ts, checkPurpose"
+    },
+    {
+      "group": "Purposes",
+      "feature": "A protector tells its chain of purposes, and errors name it",
+      "leyyo": "exists",
+      "leyyoNote": "`protector.purposes`; `purpose` in the error params",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/protector.ts, Protector"
+    },
+    {
+      "group": "Time-limited payloads",
+      "feature": "A payload can end after a time, and a late read has its own error",
+      "leyyo": "exists",
+      "leyyoNote": "`protect(value, { ttlMs })`; `ProtectedPayloadExpiredError`",
+      "nest": "partial",
+      "nestNote": "signed, readable tokens with an end (`ttl` of `JwtSigner`, `expiresIn` of @nestjs/jwt 12.0.6) and the links of `MagicLinkService`; no encrypted value with an end",
+      "source": "protect-mono/workspaces/base/README.md, Protect"
+    },
+    {
+      "group": "Time-limited payloads",
+      "feature": "The end can be given as a moment instead of a duration",
+      "leyyo": "exists",
+      "leyyoNote": "`{ expiresAt: Date | string }`",
+      "nest": "partial",
+      "nestNote": "the `exp` claim of a JWT",
+      "source": "protect-mono/workspaces/base/src/protector.ts, ProtectOptions"
+    },
+    {
+      "group": "Time-limited payloads",
+      "feature": "The end of a payload is inside the ciphertext: hidden from the client and authenticated",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the `exp` of a JWT is readable",
+      "source": "protect-mono/docs/design.md, 5. Payload format"
+    },
+    {
+      "group": "Time-limited payloads",
+      "feature": "Giving both ends, a negative duration or an invalid date is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.invalid-expiry`",
+      "nest": "unknown",
+      "source": "protect-mono/workspaces/base/src/protector.ts, _expiryOf"
+    },
+    {
+      "group": "Signatures",
+      "feature": "A value that must stay readable (the path and query of a link) is signed instead of encrypted, with the keys of the same ring",
+      "leyyo": "exists",
+      "leyyoNote": "`protector.sign(data, { ttlMs })` / `verify(data, signature)`",
+      "nest": "partial",
+      "nestNote": "JWTs (`JwtSigner`, @nestjs/jwt) and signed cookies of Express (`cookie-signature`); nothing signs a link (~/.claude/orgs/leyyo/notes/nvl-1070-nestjs-none-2026-12-26.md, item 27)",
+      "source": "protect-mono/workspaces/base/README.md, Sign"
+    },
+    {
+      "group": "Signatures",
+      "feature": "The signature carries the key id and the end, both under the MAC, so neither can be changed",
+      "leyyo": "exists",
+      "leyyoNote": "HMAC-SHA256, 51 characters, 62 with an end",
+      "nest": "partial",
+      "nestNote": "a JWT has `kid` and `exp` under its signature",
+      "source": "protect-mono/docs/design.md, 5. Signatures"
+    },
+    {
+      "group": "Signatures",
+      "feature": "The key that signs differs from every key that encrypts, though both come from the same data key",
+      "leyyo": "exists",
+      "leyyoNote": "another HKDF info (`.mac`)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 5. Signatures"
+    },
+    {
+      "group": "Signatures",
+      "feature": "A signature is never read as a payload, nor a payload as a signature",
+      "leyyo": "exists",
+      "leyyoNote": "the high bit of the version byte",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 5. Signatures"
+    },
+    {
+      "group": "Signatures",
+      "feature": "Signatures are compared in constant time",
+      "leyyo": "exists",
+      "leyyoNote": "`timingSafeEqual`",
+      "nest": "unknown",
+      "nestNote": "`cookie-signature` and the JWT packages are not checked here",
+      "source": "protect-mono/docs/design.md, 5. Signatures"
+    },
+    {
+      "group": "Signatures",
+      "feature": "A signature of a revoked key, an unknown key or past its end fails with the same errors as a payload",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Sign"
+    },
+    {
+      "group": "Signatures",
+      "feature": "The server signs the links of its routes with the same protector",
+      "leyyo": "exists",
+      "leyyoNote": "`signedRoutes` of `@leyyo/server`",
+      "nest": "absent",
+      "nestNote": "nvl-1070 note, item 27: nothing",
+      "source": "protect-mono/workspaces/base/README.md, Sign"
+    },
+    {
+      "group": "Blind indexes",
+      "feature": "A value stored encrypted can still be found by equality, through a keyed index that never holds the text",
+      "leyyo": "exists",
+      "leyyoNote": "`protector.blind(text)`: HMAC-SHA256, 50 characters",
+      "nest": "absent",
+      "nestNote": "a hash column written by hand, often an unkeyed SHA-256; protect-mono/docs/use-cases.md, \"Finding a customer by an e-mail address\"",
+      "source": "protect-mono/workspaces/base/README.md, Blind indexes"
+    },
+    {
+      "group": "Blind indexes",
+      "feature": "After a key rotation a query still finds the records indexed under older keys",
+      "leyyo": "exists",
+      "leyyoNote": "`protector.blindAll(text)`: every key not revoked, newest first",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, same story",
+      "source": "protect-mono/workspaces/base/README.md, Blind indexes"
+    },
+    {
+      "group": "Blind indexes",
+      "feature": "The index of one tenant or field never matches the index of another, since it is narrowed by the same purposes as the payload",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, same story",
+      "source": "protect-mono/docs/design.md, 5. Blind indexes"
+    },
+    {
+      "group": "Blind indexes",
+      "feature": "The index of a text never equals a signature of it or a message key",
+      "leyyo": "exists",
+      "leyyoNote": "its own HKDF info (`.blind`)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 5. Blind indexes"
+    },
+    {
+      "group": "Blind indexes",
+      "feature": "The key id in front of an index says which key made it, so a job can index old records again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 5. Blind indexes"
+    },
+    {
+      "group": "Blind indexes",
+      "feature": "An index made under a revoked key is no longer looked for",
+      "leyyo": "exists",
+      "leyyoNote": "`blindAll` leaves revoked keys out",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/protector.ts, blindAll"
+    },
+    {
+      "group": "Blind indexes",
+      "feature": "What a blind index leaks is written down: which records share a value, and so the frequency of values",
+      "leyyo": "exists",
+      "leyyoNote": "documentation",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 5. Blind indexes"
+    },
+    {
+      "group": "Blind indexes",
+      "feature": "An entity field is made searchable by a flag, and its `eq` and `in` filters are turned into the index",
+      "leyyo": "exists",
+      "leyyoNote": "`@Encrypted({ isSearchable: true })` of `@leyyo/entity`",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, same story",
+      "source": "protect-mono/workspaces/base/README.md, Blind indexes"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "The keys form a ring: one key protects new values, every older key still reads old ones",
+      "leyyo": "exists",
+      "leyyoNote": "`keyRing.keys`, `keyRing.defaultKey`",
+      "nest": "partial",
+      "nestNote": "a list in the configuration for the two packages named above (\"the first key encrypts, and every key decrypts\"); no ring for the application",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "A new key is made on its own before the current one expires (a key lives 90 days, the next is made 2 days before)",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectSettings.keyLifetimeMs`, `renewBeforeMs`",
+      "nest": "absent",
+      "nestNote": "a key is rotated by hand, by prepending it to the list and deploying; protect-mono/docs/use-cases.md, first story",
+      "source": "protect-mono/docs/design.md, 6. Rotation"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "A new key waits 2 days before it protects, so no pod gets a payload of a key it has not loaded yet",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectSettings.activationDelayMs`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 6. Rotation"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "The first key of an empty store is made at the start, active at once",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectionHost` at bootstrap",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Set up"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "Two pods that make a key at the same moment end with one key: the store lets one insert in and the other loads it",
+      "leyyo": "exists",
+      "leyyoNote": "key ids are numbers, `insert` answers `false` for a taken id",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, \"Keeping the keys of the ring in the SQL database\"",
+      "source": "protect-mono/docs/design.md, 3. Decisions"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "Every pod with the same keys picks the same default key (activated last, then the highest id)",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 6. Rotation"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "Every pod reloads the ring every hour, so a new key or a revocation reaches all of them without a deploy",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectSettings.refreshMs`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "A payload whose key the pod does not know yet starts a reload in the background, at most once per 10 s, so the next request reads it",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectSettings.unknownKeyRefreshMs`; `ProtectionKeyNotFoundError` meanwhile",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 3. Decisions"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "When the next key is not active yet, the latest key protects a little past its expiry, with one warning",
+      "leyyo": "exists",
+      "leyyoNote": "for `renewBeforeMs`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 6. Rotation"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "When no key could be made for longer than that, nothing new is protected under an outdated key, while old payloads still open",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectionKeyNotFoundError`, an error log at most once an hour",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring (protect-t70)"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "A ring whose keys are all revoked or past their grace gets a key active at once",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 6. Rotation"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "The ring holds at most the newest 1000 keys; older ones are left out with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectSettings.maxKeys`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/protect.settings.ts"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "The rotation times are settings, changeable in the settings files",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.ProtectSettings`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "Rotation times that would let a key protect before every pod has it are refused at the load",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.invalid-settings`: `refreshMs < activationDelayMs <= renewBeforeMs < keyLifetimeMs`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "A key can be made by hand at any time, with its own activation moment",
+      "leyyo": "exists",
+      "leyyoNote": "`keyRing.create({ activatesAt })`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/key-ring.ts, create"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "When other pods keep taking the id of a hand-made key, the call fails with a developer error after three tries",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.key-taken`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/key-ring.ts, create"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "The ring lists its keys with their times and master id, and never the key itself",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectionKeyInfo`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "Keys are never deleted by the package, since old payloads need them",
+      "leyyo": "exists",
+      "leyyoNote": "the store contract has no delete",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Revocations (protect-t59)"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "Loads of the ring run one at a time; a load asked for during another waits and reads again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/key-ring.ts, load"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "A failed refresh keeps the keys the pod holds, and the next round tries again",
+      "leyyo": "exists",
+      "leyyoNote": "a warning log",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/host.ts, RingRefresher"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "The application is told when the keys change (a new key, a revocation, another default)",
+      "leyyo": "exists",
+      "leyyoNote": "`keyRing.onChange(listener)`, returns a function that stops it",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "The key ring and its rotation",
+      "feature": "A listener that throws is logged and does not break the load",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/key-ring.ts"
+    },
+    {
+      "group": "Telling the other pods",
+      "feature": "A change of the keys is told to every pod through a broker, so a revocation holds everywhere at once instead of within the hour",
+      "leyyo": "exists",
+      "leyyoNote": "`keyRing.broadcast({ topic, publish })` with the hub of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring (protect-t71)"
+    },
+    {
+      "group": "Telling the other pods",
+      "feature": "Only the fact travels on the topic, never a key",
+      "leyyo": "exists",
+      "leyyoNote": "`{ reason: 'keys-changed' }`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "Telling the other pods",
+      "feature": "A pod that changed because it heard does not publish again, and a starting pod does not publish its first load",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "Telling the other pods",
+      "feature": "A publish that fails is logged, and the other pods fall back to their hourly refresh",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "Telling the other pods",
+      "feature": "Setting the broadcast twice is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.broadcast-set`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "Revocation",
+      "feature": "A leaked key is revoked with one call: its payloads and signatures fail with their own error, at once on this pod",
+      "leyyo": "exists",
+      "leyyoNote": "`keyRing.revoke(id, reason)`; `ProtectionKeyRevokedError`",
+      "nest": "absent",
+      "nestNote": "a key is taken out of the list and deployed; protect-mono/docs/use-cases.md, first story",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "Revocation",
+      "feature": "Revoking the default key makes a new key that is active at once",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 6. Rotation"
+    },
+    {
+      "group": "Revocation",
+      "feature": "Revoking an id the ring does not have is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.unknown-key`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/key-ring.ts, revoke"
+    },
+    {
+      "group": "Revocation",
+      "feature": "A revocation is sealed in the wrapping of the key by the master key, so removing `revokedAt` in the store lifts nothing",
+      "leyyo": "exists",
+      "leyyoNote": "the binding ends with `|revoked` (protect-t87, protect-t88)",
+      "nest": "absent",
+      "nestNote": "a hand-made key table trusts its `revoked` column; protect-mono/docs/use-cases.md, \"A leaked key stays revoked\"",
+      "source": "protect-mono/workspaces/base/README.md, Revocations"
+    },
+    {
+      "group": "Revocation",
+      "feature": "A revoked key whose old record is put back in the store stays revoked on every pod that saw the revocation",
+      "leyyo": "exists",
+      "leyyoNote": "the memory of the running pod (protect-t89)",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, same story",
+      "source": "protect-mono/workspaces/base/README.md, Revocations"
+    },
+    {
+      "group": "Revocation",
+      "feature": "A list of revoked ids kept with the secrets revokes a key whatever the store says",
+      "leyyo": "exists",
+      "leyyoNote": "`PROTECT_REVOKED_KEYS`",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, same story",
+      "source": "protect-mono/workspaces/base/README.md, Revocations"
+    },
+    {
+      "group": "Revocation",
+      "feature": "A pod that starts after the old record was put back, without the id in that list or a new master key, reads the key as live",
+      "leyyo": "partial",
+      "leyyoNote": "stated as not caught (protect-t91); the operator adds the id or changes the master key",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Revocations"
+    },
+    {
+      "group": "Revocation",
+      "feature": "A key whose revocation was lifted in the store is logged at every load, listed, and its payloads fail with an error class of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`keyRing.tampered`; `ProtectionKeyTamperedError`, a `ProtectionKeyRevokedError`",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, same story",
+      "source": "protect-mono/workspaces/base/README.md, Revocations (protect-t92)"
+    },
+    {
+      "group": "Revocation",
+      "feature": "Tampering with the key store never stops the application, so a writer of the store gets no off switch",
+      "leyyo": "exists",
+      "leyyoNote": "the load does not fail for it",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 7. A store that someone may write"
+    },
+    {
+      "group": "Revocation",
+      "feature": "Revoking a tampered key again writes the revocation back",
+      "leyyo": "exists",
+      "leyyoNote": "`keyRing.revoke(id)` (protect-t93)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Revocations"
+    },
+    {
+      "group": "Revocation",
+      "feature": "A key revoked by an older version (only `revokedAt`) stays revoked and is sealed by the next rewrap",
+      "leyyo": "exists",
+      "leyyoNote": "`keyRing.rewrap()` (protect-t94)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Revocations"
+    },
+    {
+      "group": "Revocation",
+      "feature": "A wrapped key is bound to its id and its times, so it cannot be moved to another record or given other dates",
+      "leyyo": "exists",
+      "leyyoNote": "additional data `leyyo.protect.key.v1|id|createdAt|activatesAt|expiresAt`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 4. Cryptography"
+    },
+    {
+      "group": "Revocation",
+      "feature": "A key record damaged in the store is left out with an error log; its writer can refuse service but never read or lift anything",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Revocations"
+    },
+    {
+      "group": "Revocation",
+      "feature": "The threats covered and not covered are written down (a broken-into process, replay, moving a field between records)",
+      "leyyo": "exists",
+      "leyyoNote": "documentation",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 7. Threats"
+    },
+    {
+      "group": "Master keys from the configuration",
+      "feature": "The data keys rest wrapped by a master key from the secrets, so a copy of the store, a backup or a cache reads nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`PROTECT_MASTER_KEYS`, AES-256-GCM key wrapping",
+      "nest": "absent",
+      "nestNote": "the key itself is an environment variable; protect-mono/docs/use-cases.md, protect-d56",
+      "source": "protect-mono/workspaces/base/README.md, Set up"
+    },
+    {
+      "group": "Master keys from the configuration",
+      "feature": "Several master keys are listed newest first: the first wraps, every one unwraps",
+      "leyyo": "exists",
+      "leyyoNote": "separated by `;`",
+      "nest": "partial",
+      "nestNote": "the same shape for the keys of TOTP and webhook secrets (`keys` of `SecretEncryptionOptions`); they encrypt values directly, there is no wrapped data key",
+      "source": "protect-mono/docs/design.md, 6. Master keys"
+    },
+    {
+      "group": "Master keys from the configuration",
+      "feature": "A master key is replaced without touching any payload: one call wraps every data key again",
+      "leyyo": "exists",
+      "leyyoNote": "`keyRing.rewrap()`, returns the number of keys changed",
+      "nest": "absent",
+      "nestNote": "values encrypted under an old key keep needing it in the list",
+      "source": "protect-mono/docs/design.md, 6. Master keys"
+    },
+    {
+      "group": "Master keys from the configuration",
+      "feature": "The master keys are a secret field of a config class, read on first use only by an application that protects something",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectConfig` with `@Secret()`, `onDemand`",
+      "nest": "partial",
+      "nestNote": "`ConfigService` of @nestjs/config 12.1.2 reads the variable; masking is a list of names in `redact` of `ConsoleLogger`, and the value stays in `process.env` (vs-nest-mono/workspaces/secrets/README.md)",
+      "source": "protect-mono/workspaces/base/src/config/protect.config.ts"
+    },
+    {
+      "group": "Master keys from the configuration",
+      "feature": "An empty master key list is a developer error while the configuration is the one that wraps",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.no-master-key`",
+      "nest": "unknown",
+      "source": "protect-mono/docs/design.md, 8. The contract"
+    },
+    {
+      "group": "Master keys from the configuration",
+      "feature": "A master key that is not 32 bytes of base64 is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.invalid-master-key`",
+      "nest": "partial",
+      "nestNote": "the encryption keys of @nestjs/authentication 1.1.0 are 32-byte Buffers or strings of at least 32 characters (mfa-options.interface.d.ts); when it is checked is not stated there",
+      "source": "protect-mono/workspaces/base/src/env-master-key-provider.ts"
+    },
+    {
+      "group": "Master keys from the configuration",
+      "feature": "A stored key names its master key by an id derived from it, never by the key",
+      "leyyo": "exists",
+      "leyyoNote": "8 bytes of HKDF-SHA256, `masterId`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 4. Cryptography"
+    },
+    {
+      "group": "Master keys from the configuration",
+      "feature": "With the master key of another environment, or the old one removed too early, the application does not start instead of quietly making a second ring nobody else reads",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.master-key-mismatch`; a running ring keeps its keys",
+      "nest": "absent",
+      "nestNote": "a wrong key is found when decryption fails; protect-mono/docs/use-cases.md, protect-d56",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "Master keys from the configuration",
+      "feature": "When only some keys do not unwrap and one of them is live, the pod reads what it can, makes no key and logs an error at each refresh",
+      "leyyo": "exists",
+      "leyyoNote": "protect-t69, protect-58",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, The key ring"
+    },
+    {
+      "group": "Master keys from the configuration",
+      "feature": "A key wrapped by a master key that is no longer listed is left out with an error log",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 6. Master keys"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "The master key can live in a key management service, so it never enters the process and the service logs every use",
+      "leyyo": "exists",
+      "leyyoNote": "`masterKeys.use(provider)`",
+      "nest": "absent",
+      "nestNote": "the KMS SDK called by hand around own `crypto` code; protect-mono/docs/use-cases.md, \"The master key stays in the cloud's key service\"",
+      "source": "protect-mono/workspaces/base/README.md, Master keys in a key management service"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "One contract for every service, open to a provider of the application (an HSM, a secrets operator)",
+      "leyyo": "exists",
+      "leyyoNote": "`MasterKeyProvider`: `name`, `isRemote`, `owns`, `wrap`, `unwrap`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 8. The contract"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "Only one provider wraps; a second one, or a name used twice, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.master-keys-set`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/master-keys.ts"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "Moving from the configuration to a service needs no migration of payloads: set the provider, rewrap once, remove the variable",
+      "leyyo": "exists",
+      "leyyoNote": "`keyRing.rewrap()` (protect-t100)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Master keys in a key management service"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "Moving between two services works the same way, with the old one kept to unwrap only",
+      "leyyo": "exists",
+      "leyyoNote": "`masterKeys.use(old, { isUnwrapOnly: true })` (protect-t107)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Master keys in a key management service"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "A stored key names the provider, the key of the service and the version that wrapped it, so a rotation in the service breaks nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`masterId`, e.g. `vault-transit:<mount>/<key>:v<version>` (protect-t101)",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, same story",
+      "source": "protect-mono/docs/design.md, 8. Rotation"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "The stored keys, the payloads, the signatures and the blind indexes keep their format with a service",
+      "leyyo": "exists",
+      "leyyoNote": "`masterId` up to 255, `wrapped` up to 2000 characters",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 8. The contract"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "The revocation sealed in the wrapping holds with every service: the provider must authenticate the same binding",
+      "leyyo": "exists",
+      "leyyoNote": "protect-t102",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, same story",
+      "source": "protect-mono/workspaces/base/README.md, Master keys in a key management service"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "A revocation is sealed with the key that wrapped; only a rewrap moves a key to another one",
+      "leyyo": "exists",
+      "leyyoNote": "`stayWith` of `wrap`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 8. The contract"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "An unwrapped data key lives in the memory of the pod only: no file, no cache server, no log",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 8. Unwrapped keys in memory"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "The service is asked again for a key after half a day, or when its stored record changed",
+      "leyyo": "exists",
+      "leyyoNote": "half of `ProtectSettings.unwrapCacheMs` (protect-t103)",
+      "nest": "absent",
+      "nestNote": "cached for the life of the process, or a call per request; protect-mono/docs/use-cases.md, \"The key service is down\"",
+      "source": "protect-mono/workspaces/base/README.md, Master keys in a key management service"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "A key the service has not confirmed within a day is not used any more, so an access withdrawn in the service holds on every pod",
+      "leyyo": "exists",
+      "leyyoNote": "`unwrapCacheMs`; `ProtectionKeyNotFoundError`, an error log (protect-t105)",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, same story",
+      "source": "protect-mono/workspaces/base/README.md, Master keys in a key management service"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "An outage of the service shorter than half a day is not seen by the users of running pods",
+      "leyyo": "exists",
+      "leyyoNote": "the ring keeps its keys",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, same story",
+      "source": "protect-mono/docs/design.md, 8. Unwrapped keys in memory"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "The cache time must be at least two refreshes, or the load refuses the settings",
+      "leyyo": "exists",
+      "leyyoNote": "`2 * refreshMs <= unwrapCacheMs`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 8. Unwrapped keys in memory"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "A key the pod wrapped itself is not sent to the service again to unwrap",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 8. Unwrapped keys in memory"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "A service that cannot be used (unreachable, throttled, access denied, key disabled) is one error with a 503",
+      "leyyo": "exists",
+      "leyyoNote": "`MasterKeyUnavailableError`, a `ServiceUnavailableError`; `reason`, `serviceStatus`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Master keys in a key management service"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "With the service down a starting application does not start, and a running one keeps its keys",
+      "leyyo": "exists",
+      "leyyoNote": "protect-t104",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 8. When the service cannot be used"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "The ring never falls back to the master key of the configuration or to another provider, and makes no key during an outage",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "some teams fall back to a key from the environment; protect-mono/docs/use-cases.md, same story",
+      "source": "protect-mono/docs/design.md, 8. When the service cannot be used"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "A key can still be revoked while the service is down; the revocation is logged as not sealed and sealed by the next rewrap",
+      "leyyo": "exists",
+      "leyyoNote": "protect-t106",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Master keys in a key management service"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "A provider that does not answer is given up after 30 seconds, so a hung service never hangs the start or the refresh",
+      "leyyo": "exists",
+      "leyyoNote": "`MasterKeyUnavailableError` with `reason: 'timeout'` (protect-t148)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/aws/README.md, Use"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "No key material reaches a log, an error or an id; the error of the service is not attached, since a request to wrap carries the data key",
+      "leyyo": "exists",
+      "leyyoNote": "`MasterKeyUnavailableError.about(use, thrown)` keeps the name and a status only (protect-t108)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Master keys in a key management service"
+    },
+    {
+      "group": "Master keys in a key management service",
+      "feature": "\"This wrapping does not open\" and \"the service failed\" are never mixed up: the first drops one key, the second fails the load",
+      "leyyo": "exists",
+      "leyyoNote": "`unwrap` answers `undefined` only for the first",
+      "nest": "absent",
+      "nestNote": "`decrypt` wrappers report both as \"cannot decrypt\"; protect-mono/docs/use-cases.md, \"The transit key was deleted by mistake\"",
+      "source": "protect-mono/docs/design.md, 8. The contract"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Provider: AWS KMS. The binding is the encryption context; a rotation in KMS needs nothing here",
+      "leyyo": "partial",
+      "leyyoNote": "`AwsMasterKeyProvider({ client, key, oldKeys, name })` of `@leyyo/protect-aws`; experimental, verified on a fake of the client only",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, \"The master key stays in the cloud's key service\"",
+      "source": "protect-mono/workspaces/aws/README.md, Use"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "AWS KMS: the key must be given by its ARN; an alias, which can be pointed at another key, is refused, and every decrypt names its key",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.aws.invalid-key` (protect-t109)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/aws/README.md, Use"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Provider: Google Cloud KMS. The binding is the additional authenticated data; the key is named without a version and a rewrap moves keys to the primary version",
+      "leyyo": "partial",
+      "leyyoNote": "`GoogleMasterKeyProvider` of `@leyyo/protect-gcp`, `leyyo.protect.gcp.invalid-key`; experimental, verified on a fake only",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/gcp/README.md, Use"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Provider: Azure Key Vault with an RSA key",
+      "leyyo": "partial",
+      "leyyoNote": "`AzureMasterKeyProvider({ cryptography, key, oldKeys })` of `@leyyo/protect-azure`, `leyyo.protect.azure.invalid-key`; experimental, verified on a fake only; the AES keys of Managed HSM are not built",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/azure/README.md, Use"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Azure Key Vault: since its RSA wrap binds nothing and the public key can wrap, every wrapping is signed by the vault key and checked before it is unwrapped",
+      "leyyo": "exists",
+      "leyyoNote": "RSA-OAEP-256 + AES-256-GCM + PS256 (protect-t111)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/azure/README.md, How the binding is kept"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Provider: Vault Transit and OpenBao, over a named HTTP client. The binding is the `associated_data`",
+      "leyyo": "partial",
+      "leyyoNote": "`VaultMasterKeyProvider({ client, key, oldKeys, mount })` of `@leyyo/protect-vault`; experimental; run against a real Vault 2.2.3, not on OpenBao",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/vault/README.md, Use"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Vault: an old server that ignores the binding without a word is found at the first wrap and refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.vault.binding-ignored` (protect-t112)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/vault/README.md, Use"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Vault: a deleted or unusable transit key is an availability error that names the key, not a security alarm on every stored key",
+      "leyyo": "exists",
+      "leyyoNote": "`reason: 'key-not-found'`, `'key-unusable'` (protect-t118, protect-t119)",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, \"The transit key was deleted by mistake\"",
+      "source": "protect-mono/workspaces/vault/README.md, Use"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Vault: a wrapping of another version than its master id names is not sent to the server at all",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/vault/README.md, Use"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Vault: a mount or key name that is not one path segment is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.vault.invalid-name`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/vault/src/vault-master-key-provider.ts"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Each driver takes the client of the application with its credentials; the SDK is a dependency of the driver only",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 8. The drivers"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Each driver has a second list of old keys, so the application can move to another key of the same service",
+      "leyyo": "exists",
+      "leyyoNote": "`oldKeys`, then `keyRing.rewrap()`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/aws/README.md, Use"
+    },
+    {
+      "group": "Key management drivers",
+      "feature": "Each driver README says what it was verified on, and the policy or role the application needs",
+      "leyyo": "exists",
+      "leyyoNote": "documentation",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/vault/README.md, Verified on"
+    },
+    {
+      "group": "Key stores",
+      "feature": "The keys live in one store shared by every pod, attached by name",
+      "leyyo": "exists",
+      "leyyoNote": "`dataProtection.attach('main', store)`; the ring reads `main`",
+      "nest": "absent",
+      "nestNote": "protect-mono/docs/use-cases.md, first story: a store shared by the pods is written by every team",
+      "source": "protect-mono/workspaces/base/README.md, Set up"
+    },
+    {
+      "group": "Key stores",
+      "feature": "A key store of the application is three methods",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectionKeyStore`: `list`, `insert`, `update`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, A store of your own"
+    },
+    {
+      "group": "Key stores",
+      "feature": "Without a store, development and test run on memory keys with a developer warning",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.memory`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Set up"
+    },
+    {
+      "group": "Key stores",
+      "feature": "Outside development and test a memory key store is refused at bootstrap, since its keys and every payload die with the pod",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.memory-refused`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Set up"
+    },
+    {
+      "group": "Key stores",
+      "feature": "The refusal is lifted with a stated reason, which is logged",
+      "leyyo": "exists",
+      "leyyoNote": "`PROTECT_MEMORY_REASON` or `attachMemory(name, { memory: { reason } })`; `leyyo.protect.memory.exception`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Set up"
+    },
+    {
+      "group": "Key stores",
+      "feature": "The memory check also runs in a process without a lifecycle, where the ring first reads the store",
+      "leyyo": "exists",
+      "leyyoNote": "`dataProtection.get()`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 2. Packages"
+    },
+    {
+      "group": "Key stores",
+      "feature": "A key store name attached twice, not kebab-case, or never attached is a developer error with a fix",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.name-taken`, `invalid-name`, `unknown`, `no-source`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/data-protection.ts"
+    },
+    {
+      "group": "Key stores",
+      "feature": "Other packages can ask whether protection is set up and loaded",
+      "leyyo": "exists",
+      "leyyoNote": "`dataProtection.isConfigured`, `isReady`, `names`, `find()`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/data-protection.ts, DataProtection"
+    },
+    {
+      "group": "Key stores",
+      "feature": "The keys can be records of the application's record store, in one line",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectEntity.create().configure({ store, collection }).attach()` of `@leyyo/protect-entity`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/entity/README.md, Use"
+    },
+    {
+      "group": "Key stores",
+      "feature": "The collection of the keys is planned and made by the schema task like any entity, before the ring loads",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run entity.schema` (protect-t64, protect-t65)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/entity/README.md, Use"
+    },
+    {
+      "group": "Key stores",
+      "feature": "The entity key store reads its pages by keyset, so a record removed during a load moves no other key out of the read",
+      "leyyo": "exists",
+      "leyyoNote": "protect-t133",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/entity/README.md, Use"
+    },
+    {
+      "group": "Key stores",
+      "feature": "The keys can be rows of one table on a SQL connection, on PostgreSQL, MySQL, SQLite, SQL Server and Oracle",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectSql.create().configure({ sql, table }).attach()` of `@leyyo/protect-sql`",
+      "nest": "absent",
+      "nestNote": "a table, a repository and the startup order written by hand; protect-mono/docs/use-cases.md, \"Keeping the keys of the ring in the SQL database\"",
+      "source": "protect-mono/workspaces/sql/README.md, Use"
+    },
+    {
+      "group": "Key stores",
+      "feature": "The key table is made by a schema step of the deploy, or at the start in development and test",
+      "leyyo": "exists",
+      "leyyoNote": "step `protect` of `leyyo run core.schema`; `PROTECT_SQL_SCHEMA_ON_START`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "Key stores",
+      "feature": "In staging and production a missing key table stops the start with an error that names the deploy step, not the database's own error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.sql.missing-table` (protect-t76)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "Key stores",
+      "feature": "A table name that is not lowercase snake_case of at most 48 characters, or a database without statements here, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.sql.invalid-table`, `leyyo.protect.sql.unsupported`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/sql/README.md, Use"
+    },
+    {
+      "group": "Key stores",
+      "feature": "Configuring a key store twice, or attaching it before it is configured, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.protect.sql.configured`, `not-configured`; the same for `entity`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/sql/README.md, Use"
+    },
+    {
+      "group": "Key stores",
+      "feature": "A key store attached late (in a later bootstrap hook, or while the application runs) gets its table or collection as it is attached, and its reads wait for it",
+      "leyyo": "exists",
+      "leyyoNote": "protect-t141 to protect-t145",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/sql/README.md, The table"
+    },
+    {
+      "group": "Key stores",
+      "feature": "The SQL key store was run against PostgreSQL, MySQL, SQL Server and Oracle servers",
+      "leyyo": "exists",
+      "leyyoNote": "protect-t80, protect-t127 to protect-t129",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/sql/README.md, Tests"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "The key ring joins the lifecycle when the package is imported: loaded at bootstrap, refreshed from ready, stopped at the drain",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectionHost`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Set up"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "The key stores order themselves before the ring: after the pool, and after the migrations that make the table",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityKeyStoreHost`, `SqlKeyStoreHost`; `@OnBootstrap({ after, before: [ProtectionHost] })` for a store of the application",
+      "nest": "absent",
+      "nestNote": "the startup order is written by hand; protect-mono/docs/use-cases.md, \"Keeping the keys of the ring in the SQL database\"",
+      "source": "protect-mono/workspaces/base/README.md, A store of your own"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "A dry run of a schema task loads no ring and makes no key, so the plan of a first deploy can be read",
+      "leyyo": "exists",
+      "leyyoNote": "`--dry-run` (protect-t66, protect-t77)",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/host.ts, load"
+    },
+    {
+      "group": "Use by other packages",
+      "feature": "Cookies are encrypted with the key ring as soon as protection is set up",
+      "leyyo": "exists",
+      "leyyoNote": "`cookieJar.setSigned` of `@leyyo/caller-cookie`",
+      "nest": "partial",
+      "nestNote": "signed, readable cookies with a list of secrets (`cookie-signature` under Express); protect-mono/docs/use-cases.md, first story",
+      "source": "protect-mono/README.md"
+    },
+    {
+      "group": "Use by other packages",
+      "feature": "CSRF tokens are protected with the same ring, under their own purpose",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/caller-csrf`",
+      "nest": "unknown",
+      "nestNote": "no CSRF package is installed in vs-nest-mono/node_modules",
+      "source": "protect-mono/README.md"
+    },
+    {
+      "group": "Use by other packages",
+      "feature": "A field of an entity is stored encrypted by a decorator, per tenant",
+      "leyyo": "exists",
+      "leyyoNote": "`@Encrypted()` of `@leyyo/entity`",
+      "nest": "partial",
+      "nestNote": "a column `transformer` of TypeORM (`ValueTransformer`: `to`, `from`) around the team's own crypto and one key; protect-mono/docs/use-cases.md, first story",
+      "source": "protect-mono/README.md"
+    },
+    {
+      "group": "Use by other packages",
+      "feature": "Packages that use protection have it as an optional peer and find it without importing it, so an application without it loads nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`globalThis[Symbol.for(DATA_PROTECTION_KEY)]`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Other packages"
+    },
+    {
+      "group": "Use by other packages",
+      "feature": "The base package stays free of the entity and SQL packages; each store and each cloud is a package of its own",
+      "leyyo": "exists",
+      "leyyoNote": "7 workspaces",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/docs/design.md, 2. Packages"
+    },
+    {
+      "group": "Tests and tooling",
+      "feature": "Tests run without a container, on a memory key store",
+      "leyyo": "exists",
+      "leyyoNote": "`dataProtection.attachMemory()`; `MemoryKeyStore` of `@leyyo/protect/testing`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/README.md, Tests"
+    },
+    {
+      "group": "Tests and tooling",
+      "feature": "Every singleton of the area can be put back to its start in a test, and joins the reset of the core",
+      "leyyo": "exists",
+      "leyyoNote": "`dataProtection.$testReset()`, `keyRing.$testReset()`, `masterKeys.$testReset()`; `testResets`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/data-protection.ts"
+    },
+    {
+      "group": "Tests and tooling",
+      "feature": "Every error class is listed in a manifest of the package with its name, status and message",
+      "leyyo": "exists",
+      "leyyoNote": "`dist/leyyo.manifest.json`",
+      "nest": "unknown",
+      "source": "protect-mono/workspaces/base/README.md, Errors in the manifest"
+    },
+    {
+      "group": "Tests and tooling",
+      "feature": "Every developer error of the area carries a hint and a fix",
+      "leyyo": "exists",
+      "leyyoNote": "`DeveloperError` with `hint`, `fix`",
+      "nest": "absent",
+      "nestNote": "no data protection package; common-mono/docs/use-cases.md, \"A data protection key ring\": nothing built in, Node's `crypto` with own key handling",
+      "source": "protect-mono/workspaces/base/src/data-protection.ts"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "Passwords are hashed with a memory-hard function, and an unknown user takes as long as a wrong password",
+      "leyyo": "absent",
+      "leyyoNote": "nothing in protect-mono; no hasher found in the `src` of the security, caller, util and core repositories",
+      "nest": "exists",
+      "nestNote": "`PasswordHasher` (scrypt, `logN` 17 by default) of @nestjs/authentication 1.1.0, README \"Passwords\"",
+      "source": "vs-nest-mono/node_modules/@nestjs/authentication/README.md, Passwords"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "A link token works once: it is stored by its hash and taken out in one atomic step",
+      "leyyo": "absent",
+      "leyyoNote": "replay is stated as not covered: a payload is valid until its end, and the application records the use itself",
+      "nest": "exists",
+      "nestNote": "`consumeEmailToken`, `consumeMagicLink` of the stores of @nestjs/authentication 1.1.0 (email-token-store.interface.d.ts)",
+      "source": "protect-mono/docs/design.md, 7. Threats, Not covered"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "A value signed here can be verified by another party with a public key, without sharing a secret",
+      "leyyo": "absent",
+      "leyyoNote": "protect signs with HMAC under the ring, so only the application verifies; JWTs belong to another area and are not mapped here",
+      "nest": "exists",
+      "nestNote": "`JwtSigner` with RSA, EC or Ed25519 keys, `kid`, `JwksClient` of @nestjs/authentication 1.1.0 (jwt-options.interface.d.ts)",
+      "source": "protect-mono/docs/design.md, 5. Signatures"
+    },
+    {
+      "group": "What NestJS gives here and Leyyo does not",
+      "feature": "Values stored in clear before encryption was turned on are accepted and encrypted on their next use",
+      "leyyo": "absent",
+      "leyyoNote": "`unprotect` refuses everything that is not a payload; nothing in protect-mono migrates a clear value",
+      "nest": "partial",
+      "nestNote": "`migratePlaintext` of `SecretEncryptionOptions`, for TOTP secrets only (@nestjs/authentication 1.1.0)",
+      "source": "protect-mono/workspaces/base/src/protector.ts, unprotect"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 // (`dist/typia.main.js`, no transform) and by `ttsc` on TypeScript 7 (`dist/ttsc/typia.main.js`),
 // the compiler typia 15 needs for its transform. The OpenAPI document is composed by nestia from
 // the same types and served at `/docs-json`.
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { NestiaSwaggerComposer } from '@nestia/sdk';
 import { TypiaModule } from './typia/typia.module.ts';
 

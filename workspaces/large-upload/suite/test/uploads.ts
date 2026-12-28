@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, readdir, rm, stat, statfs } from 'node:fs/promises';
 import { request, type Agent, type ClientRequest, type IncomingHttpHeaders } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Framework, ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 export const MIB = 1024 * 1024;

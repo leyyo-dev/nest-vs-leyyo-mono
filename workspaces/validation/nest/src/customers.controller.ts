@@ -1,5 +1,5 @@
 import { Body, Controller, NotFoundException, Param, Patch, Post } from '@nestjs/common';
-import type { CustomerRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { CustomerRecord } from '@leyyo/vs-nest-shared';
 import { CustomerPatchDto, NewCustomerDto } from './customer.dto.ts';
 import { ShopStore } from './shop-store.ts';
 

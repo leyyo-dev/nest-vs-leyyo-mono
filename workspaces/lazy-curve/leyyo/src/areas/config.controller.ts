@@ -2,7 +2,7 @@ import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 import type { ConfigService } from './config.service.ts';
 
 /** The service of the config unit, imported by the first call that asks for it. */

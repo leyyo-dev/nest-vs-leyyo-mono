@@ -60,15 +60,15 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-lost-update-leyyo
+# @leyyo/vs-nest-lost-update-leyyo
 
 A lost update: the Leyyo application of the topic: Leyyo on the `node:http` server, `@leyyo/sql`
 with its PostgreSQL driver, and `@leyyo/entity` with `@leyyo/entity-http` on the entity store of
 the same connection. One entry point; each row has its own path.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-lost-update-leyyo
-npm start -w @leyyo/nest-vs-leyyo-lost-update-leyyo   # dist/main.js; PORT, 8040 by default; SQL_POSTGRES_*
+npm run build -w @leyyo/vs-nest-lost-update-leyyo
+npm start -w @leyyo/vs-nest-lost-update-leyyo   # dist/main.js; PORT, 8040 by default; SQL_POSTGRES_*
 ```
 
 | Path             | Folder        | What it has                                                                                                                              |

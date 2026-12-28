@@ -1,0 +1,1482 @@
+{
+  "area": "Delayed jobs",
+  "summary": "One-off jobs that run at a time, wait in the database the service already has, are run by one pod at a time and tried again when they fail. They keep the tenant of their call, can be tied to records, and also run from a platform cron.",
+  "features": [
+    {
+      "group": "Scheduling a job",
+      "feature": "A job runs once, a given number of milliseconds from now, and survives a restart of the service",
+      "leyyo": "exists",
+      "leyyoNote": "`delayMs` of `delayedJobs.schedule(JobClass, input)`",
+      "nest": "exists",
+      "nestNote": "`delay` of `queue.add` (bullmq 6.7 JobsOptions)",
+      "source": "delayed-mono/workspaces/base/README.md, Scheduling"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "A job runs at an absolute moment given as an ISO 8601 time with a zone, kept in UTC",
+      "leyyo": "exists",
+      "leyyoNote": "`runAt` of `schedule`",
+      "nest": "partial",
+      "nestNote": "only `delay` in milliseconds; the caller works it out from the wanted time (bullmq 6.7 JobsOptions)",
+      "source": "delayed-mono/workspaces/base/README.md, Scheduling"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "A time without a zone is refused, since it would mean another moment on every pod",
+      "leyyo": "exists",
+      "leyyoNote": "`InvalidRunAtError` (400)",
+      "nest": "absent",
+      "nestNote": "no absolute time to check; `delay` is a number",
+      "source": "delayed-mono/workspaces/base/README.md, Scheduling"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "Giving both a delay and a time, or neither, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.delayed.invalid-time`",
+      "nest": "absent",
+      "nestNote": "one `delay` field only",
+      "source": "delayed-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "The data of a job is typed by the job class and kept as JSON",
+      "leyyo": "exists",
+      "leyyoNote": "`BaseDelayedJob<D>`, `ScheduleInput<D>`",
+      "nest": "exists",
+      "nestNote": "`Job<DataType>`, `Queue<DataType>` of bullmq",
+      "source": "delayed-mono/workspaces/base/README.md, A job"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "A key makes a job one of its kind: the same key gives the same job id on every pod",
+      "leyyo": "exists",
+      "leyyoNote": "`key` of `schedule`",
+      "nest": "exists",
+      "nestNote": "`jobId` or `deduplication.id` of `queue.add` (bullmq 6.7 JobsOptions)",
+      "source": "delayed-mono/workspaces/base/README.md, Scheduling"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "Scheduling a key that already waits keeps the waiting job by default",
+      "leyyo": "exists",
+      "leyyoNote": "`onExists: 'keep'`",
+      "nest": "exists",
+      "nestNote": "a job with an existing `jobId` is not added (bullmq 6.7 JobsOptions, `jobId`)",
+      "source": "delayed-mono/workspaces/base/README.md, Scheduling"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "Scheduling a key that already waits can replace its time and data instead",
+      "leyyo": "exists",
+      "leyyoNote": "`onExists: 'replace'`; tries, park and last error are cleared",
+      "nest": "exists",
+      "nestNote": "`deduplication: { id, replace: true }` while the job is delayed (bullmq 6.7 DeduplicationOptions)",
+      "source": "delayed-mono/workspaces/base/README.md, Scheduling"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "The answer of a schedule call says what happened to the job, with its id and its time",
+      "leyyo": "exists",
+      "leyyoNote": "`ScheduledJob`: `id`, `outcome` (`AddOutcome`), `runAt`",
+      "nest": "partial",
+      "nestNote": "`add` returns the `Job`; that a duplicate was dropped is told by the `deduplicated` queue event, not by the call",
+      "source": "delayed-mono/workspaces/base/src/delayed-jobs.ts, ScheduledJob"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "An empty key is refused, since it would make every job of the class the same one",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.delayed.invalid-key`, with a hint and a fix",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/src/delayed-jobs.ts"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "A waiting job is moved to another time by its id",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.reschedule(id, { runAt | delayMs })`",
+      "nest": "exists",
+      "nestNote": "`job.changeDelay(delay)` (bullmq 6.7 Job)",
+      "source": "delayed-mono/workspaces/base/README.md, Scheduling"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "Moving a job that is not there is a 404 with its own error class",
+      "leyyo": "exists",
+      "leyyoNote": "`DelayedJobNotFoundError`",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "Moving a job that already started is a 409 with its own error class",
+      "leyyo": "exists",
+      "leyyoNote": "`DelayedJobRunningError`",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "A parked job is let wait again, with its tries back at zero",
+      "leyyo": "exists",
+      "leyyoNote": "`reschedule` of a parked job",
+      "nest": "exists",
+      "nestNote": "`job.retry('failed', { resetAttemptsMade })`, `queue.retryJobs()` (bullmq 6.7 RetryOptions)",
+      "source": "delayed-mono/workspaces/base/README.md, Scheduling"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "A waiting job is cancelled by its id, and the answer says whether it was removed, was running or was missing",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.cancel(id)`: `done`, `running`, `missing`",
+      "nest": "partial",
+      "nestNote": "`queue.remove(jobId)` returns a number, `job.remove()`; the three cases are not named (bullmq 6.7 Queue)",
+      "source": "delayed-mono/workspaces/base/README.md, Scheduling"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "A job that started is never replaced, moved or cancelled from outside; it finishes",
+      "leyyo": "exists",
+      "leyyoNote": "the store refuses the change while the claim holds",
+      "nest": "unknown",
+      "nestNote": "what `remove` and `changeDelay` do to an active job was not read",
+      "source": "delayed-mono/workspaces/base/README.md, Scheduling"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "A job is read by its id, with its time, tries, park time and last error",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.find(id)`: `DelayedJobRecord`",
+      "nest": "exists",
+      "nestNote": "`queue.getJob(jobId)` (bullmq 6.7 QueueGetters)",
+      "source": "delayed-mono/workspaces/base/src/delayed-jobs.ts, find"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "The parked jobs are listed in pages, the latest first, with their total",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.listParked({ limit, offset })`: `{ items, pagination }`",
+      "nest": "exists",
+      "nestNote": "`queue.getFailed(start, end)`, `getFailedCount()`",
+      "source": "delayed-mono/workspaces/records/README.md, What it keeps"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "All waiting jobs of one reference (a record) are cancelled in one call",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.cancelByRef(ref)`, on `findByRef` of the store",
+      "nest": "absent",
+      "nestNote": "no index from a reference to jobs; the team keeps the job ids itself",
+      "source": "delayed-mono/docs/design.md, section 9"
+    },
+    {
+      "group": "Scheduling a job",
+      "feature": "Repeating work for one record is a job that schedules the next one",
+      "leyyo": "partial",
+      "leyyoNote": "a pattern, no option; patterns in code are `@leyyo/scheduler`, another repository",
+      "nest": "exists",
+      "nestNote": "`queue.upsertJobScheduler(id, repeatOpts, template)` (bullmq 6.7 Queue)",
+      "source": "delayed-mono/docs/design.md, section 3"
+    },
+    {
+      "group": "A job class",
+      "feature": "A job is a class with a decorator; dependencies are injected into it",
+      "leyyo": "exists",
+      "leyyoNote": "`@DelayedJob()` on a `BaseDelayedJob<D>`; `inject(...)`",
+      "nest": "exists",
+      "nestNote": "`@Processor(queue)` on a `WorkerHost`",
+      "source": "delayed-mono/workspaces/base/README.md, A job"
+    },
+    {
+      "group": "A job class",
+      "feature": "A job is named by its class; scheduling takes the class, no queue name or job name string",
+      "leyyo": "exists",
+      "leyyoNote": "the class FQN is the job name",
+      "nest": "partial",
+      "nestNote": "a queue name string in `@Processor` and `@InjectQueue`, and `job.name` told apart by hand in `process`",
+      "source": "delayed-mono/workspaces/base/README.md, A job"
+    },
+    {
+      "group": "A job class",
+      "feature": "Scheduling a class that is not a job is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.delayed.not-a-job`, `leyyo.delayed.invalid-job`",
+      "nest": "partial",
+      "nestNote": "a `@Processor` class that is no `WorkerHost` is `InvalidProcessorClassError`; `queue.add` takes any name (@nestjs/bullmq 12 errors)",
+      "source": "delayed-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "A job class",
+      "feature": "Two job classes with one name are a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.delayed.duplicate-job`",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "A job class",
+      "feature": "A job class that does not write its work method is caught",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.delayed.run-not-written`",
+      "nest": "exists",
+      "nestNote": "`WorkerHost.process` is abstract: a compile error",
+      "source": "delayed-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "A job class",
+      "feature": "The number of tries can be set per job class",
+      "leyyo": "exists",
+      "leyyoNote": "`@DelayedJob({ maxAttempts })`; wins over the setting",
+      "nest": "exists",
+      "nestNote": "`attempts` per job or `defaultJobOptions` per queue",
+      "source": "delayed-mono/workspaces/base/README.md, A job"
+    },
+    {
+      "group": "A job class",
+      "feature": "The work gets a job id that is the same on every try, to use as its idempotency key",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.jobId`",
+      "nest": "exists",
+      "nestNote": "`job.id`",
+      "source": "delayed-mono/workspaces/base/README.md, A job"
+    },
+    {
+      "group": "A job class",
+      "feature": "The work knows which try it is and when it was due",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.attempt`, `ctx.runAt`, `ctx.key`",
+      "nest": "exists",
+      "nestNote": "`job.attemptsMade`, `job.attemptsStarted`, `job.timestamp`, `job.delay`",
+      "source": "delayed-mono/workspaces/base/src/job.ts, DelayedJobContext"
+    },
+    {
+      "group": "A job class",
+      "feature": "A job is asked right before it runs whether it still makes sense; a reason skips it for good, without a try",
+      "leyyo": "exists",
+      "leyyoNote": "`findSkipReason(ctx)` of the job class",
+      "nest": "absent",
+      "nestNote": "the team checks at the top of `process`",
+      "source": "delayed-mono/workspaces/base/README.md, A job"
+    },
+    {
+      "group": "A job class",
+      "feature": "A skip is told apart from a run: counted, and given to the hooks with its reason",
+      "leyyo": "exists",
+      "leyyoNote": "outcome `skipped` with `reason`",
+      "nest": "absent",
+      "nestNote": "a job that returns early is `completed`",
+      "source": "delayed-mono/docs/design.md, section 4"
+    },
+    {
+      "group": "A job class",
+      "feature": "A job runs in a context of its own kind with messaging attributes, apart from a broker event",
+      "leyyo": "exists",
+      "leyyoNote": "context `delayed`: `messaging.system`, `destination`, `messageId`",
+      "nest": "partial",
+      "nestNote": "the `telemetry` option of bullmq gives tracing spans; no request context on processors (nvl-1070 note, row 20)",
+      "source": "delayed-mono/workspaces/base/README.md, A job"
+    },
+    {
+      "group": "A job class",
+      "feature": "A job gets an abort signal that fires when its pod loses the claim or stops",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.signal`",
+      "nest": "partial",
+      "nestNote": "bullmq passes a `signal` as third argument and has `worker.cancelJob`; `WorkerHost.process(job, token)` does not declare it (@nestjs/bullmq 12 worker-host.class.d.ts)",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "A job class",
+      "feature": "A cancel from outside never stops a run in the middle",
+      "leyyo": "exists",
+      "leyyoNote": "by design: a started job finishes",
+      "nest": "exists",
+      "nestNote": "a run ends early only through `worker.cancelJob`, which the team calls",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "Stores",
+      "feature": "The jobs wait in the database the service already has; no Redis is kept for them",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/delayed-records` on a record store",
+      "nest": "partial",
+      "nestNote": "Redis by default; the installed bullmq 6.7 also has a PostgreSQL backend (`createPostgresBackend`, `backendFactory` of `BullModule`); no other database",
+      "source": "delayed-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Stores",
+      "feature": "One store works on PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, Couchbase, Cosmos DB, Firestore and DynamoDB, with no driver of its own",
+      "leyyo": "partial",
+      "leyyoNote": "the shared tests run on the first six; Cosmos DB, Firestore and DynamoDB are not run yet",
+      "nest": "partial",
+      "nestNote": "Redis (and Redis-compatible clients) and PostgreSQL (bullmq 6.7 `postgres/`)",
+      "source": "delayed-mono/workspaces/records/README.md, Testing"
+    },
+    {
+      "group": "Stores",
+      "feature": "A store is attached in one fluent line at startup",
+      "leyyo": "exists",
+      "leyyoNote": "`DelayedRecords.create(name?).configure({ store }).attach()`",
+      "nest": "exists",
+      "nestNote": "`BullModule.forRoot({ connection })` and `BullModule.registerQueue({ name })`",
+      "source": "delayed-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Stores",
+      "feature": "A team can write a store of its own against a small contract",
+      "leyyo": "exists",
+      "leyyoNote": "`DelayedStore` (`add`, `claimDue`, `extend`, `retry`, `park`, `remove`, ...); `delayedJobs.attach(name, store)`",
+      "nest": "exists",
+      "nestNote": "`IQueueBackend` with `backendFactory` (bullmq 6.7 queue-backend.d.ts)",
+      "source": "delayed-mono/workspaces/base/src/store.ts"
+    },
+    {
+      "group": "Stores",
+      "feature": "Stores are attached under names and taken by name",
+      "leyyo": "exists",
+      "leyyoNote": "`attach`, `getStore(name)`, `findStore(name)`, `names`",
+      "nest": "exists",
+      "nestNote": "`configKey` of `forRoot` and `registerQueue`",
+      "source": "delayed-mono/docs/design.md, section 2"
+    },
+    {
+      "group": "Stores",
+      "feature": "A name taken twice, an invalid name or an unknown name is a developer error that lists the known names and a fix",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.delayed.name-taken`, `invalid-name`, `unknown`",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Stores",
+      "feature": "Several independent sets of jobs, each with its own workers and settings",
+      "leyyo": "partial",
+      "leyyoNote": "only the store `main` is run by the runner; a store of another name is driven by hand",
+      "nest": "exists",
+      "nestNote": "any number of queues, each with its own `@Processor` and worker options",
+      "source": "delayed-mono/docs/design.md, section 4"
+    },
+    {
+      "group": "Stores",
+      "feature": "Without an attached store, development and tests get a memory store by themselves, with a developer warning",
+      "leyyo": "exists",
+      "leyyoNote": "warning `leyyo.delayed.memory`; `delayedJobs.attachMemory()`",
+      "nest": "absent",
+      "nestNote": "bullmq has no memory backend; a Redis (or PostgreSQL) must run",
+      "source": "delayed-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Stores",
+      "feature": "A memory store is refused outside development and tests unless a reason is written down, so jobs are not lost silently in production",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.delayed.memory-refused`; `memory: { reason }` or `DELAYED_MEMORY_REASON`",
+      "nest": "absent",
+      "nestNote": "no memory backend; a Redis that loses its data on restart is not detected",
+      "source": "delayed-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Stores",
+      "feature": "In a process that never starts the runner, the memory check is made at the first use, which fails and keeps nothing",
+      "leyyo": "exists",
+      "leyyoNote": "checked once per store, at `schedule`, `runDue`, ...",
+      "nest": "absent",
+      "source": "delayed-mono/docs/design.md, section 2"
+    },
+    {
+      "group": "Stores",
+      "feature": "An application that loads the package but has no store and no job class starts nothing and asks for no drain time",
+      "leyyo": "exists",
+      "leyyoNote": "`DelayedHost`",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Stores",
+      "feature": "A store attached after the application started is opened, its schema made where allowed, and its runner started",
+      "leyyo": "exists",
+      "leyyoNote": "a late `attach` or `attachMemory` of `main`; a use meanwhile waits for it",
+      "nest": "unknown",
+      "source": "delayed-mono/docs/design.md, section 4"
+    },
+    {
+      "group": "Stores",
+      "feature": "A late start that fails is logged as an error, never thrown into the attach call, and tried again at the next use",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "delayed-mono/docs/design.md, section 4"
+    },
+    {
+      "group": "Schema",
+      "feature": "The table or collection of the store is one step of the deploy command that makes every package's schema",
+      "leyyo": "exists",
+      "leyyoNote": "schema step `delayed` of `leyyo run core.schema`",
+      "nest": "unknown",
+      "nestNote": "Redis needs none; the PostgreSQL backend ships a `migrator`, not read",
+      "source": "delayed-mono/workspaces/base/README.md, The schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "The deploy command can print the plan without changing anything",
+      "leyyo": "exists",
+      "leyyoNote": "`--dry-run`; `store.planSchema()`, `delayedJobs.planSchema()`",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, The schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "In development and tests the schema is made at the start; elsewhere it is not, unless a key says so",
+      "leyyo": "exists",
+      "leyyoNote": "`DELAYED_SCHEMA_ON_START`, else `SCHEMA_ON_START`",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, The schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "In staging and production a service started before the schema step stops at the start, not at its first claim",
+      "leyyo": "exists",
+      "leyyoNote": "developer error `leyyo.record.missing-collection` at `open()`",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/records/README.md, Schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "A store can be told to make its schema whenever it opens, in any environment",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldCreateCollections`",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/records/README.md, Options"
+    },
+    {
+      "group": "Schema",
+      "feature": "Pods that start together and create the schema at once all start",
+      "leyyo": "exists",
+      "leyyoNote": "a failed `ensure` runs again, three times in all",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/records/README.md, Schema"
+    },
+    {
+      "group": "Schema",
+      "feature": "Making the schema twice is harmless",
+      "leyyo": "exists",
+      "leyyoNote": "two steps (`delayed`, `records.delayed.{store}`) may both run",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/records/README.md, Schema"
+    },
+    {
+      "group": "The runner",
+      "feature": "The runner starts when the application is ready and stops when it drains, with no wiring",
+      "leyyo": "exists",
+      "leyyoNote": "`DelayedHost`",
+      "nest": "exists",
+      "nestNote": "workers start at bootstrap (`autorun`) and close at shutdown (@nestjs/bullmq 12 bull.explorer)",
+      "source": "delayed-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "The runner",
+      "feature": "Every pod runs a runner; a due job is run by one pod at a time",
+      "leyyo": "exists",
+      "leyyoNote": "a claim per job, held for `leaseMs`",
+      "nest": "exists",
+      "nestNote": "a lock per active job (`lockDuration`)",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "Two pods that claim at the same moment never get the same job",
+      "leyyo": "exists",
+      "leyyoNote": "`claimDue` of the record layer: `FOR UPDATE SKIP LOCKED`, `READPAST`, else a loop by revision",
+      "nest": "exists",
+      "nestNote": "atomic scripts of the backend move a job to active",
+      "source": "delayed-mono/workspaces/records/README.md, How it works"
+    },
+    {
+      "group": "The runner",
+      "feature": "A pod claims only as many jobs as it has free workers, so a claimed job starts at once and its claim never runs out while it waits",
+      "leyyo": "exists",
+      "leyyoNote": "`concurrency`; the round claims again as workers free up, up to `batchSize`",
+      "nest": "exists",
+      "nestNote": "each concurrency slot of a worker fetches its own job (bullmq 6.7 WorkerOptions, `concurrency`)",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "Every claim has a token of its own; only that token can hold the claim longer or write how the try ended",
+      "leyyo": "exists",
+      "leyyoNote": "`{pod}/{uuid}` in `claimedBy`; `extend`, `retry`, `park`, `remove` by token",
+      "nest": "exists",
+      "nestNote": "the lock token: `process(job, token)`, `job.extendLock(token)`, `moveToCompleted(value, token)`",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "Right before a job runs its claim is held once more; a job whose claim was taken meanwhile is left to its new holder, not run",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "The claim of a running job is renewed while it runs",
+      "leyyo": "exists",
+      "leyyoNote": "every third of `leaseMs`, one renewal in flight at most",
+      "nest": "exists",
+      "nestNote": "`lockRenewTime`, half of `lockDuration` by default",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "A pod whose claim was taken writes nothing about the job",
+      "leyyo": "exists",
+      "leyyoNote": "every end is written under the token only",
+      "nest": "exists",
+      "nestNote": "a move with a stale token is refused",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "Delivery is at least once: the jobs of a pod that died are run by another pod after their claims end",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "the stalled check (`stalledInterval`, 30 s)",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "A job that kills its process uses up its tries too, and is parked instead of running again without end",
+      "leyyo": "exists",
+      "leyyoNote": "`attempt` is counted in the claim's write; `DelayedJobLostError` as the last error",
+      "nest": "exists",
+      "nestNote": "`maxStalledCount` (1 by default), `maxStartedAttempts` (bullmq 6.7 WorkerOptions)",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "A failed job is tried again without any option set",
+      "leyyo": "exists",
+      "leyyoNote": "`maxAttempts` 10 by default",
+      "nest": "partial",
+      "nestNote": "`attempts` is 1 by default; retries are an option of every job or queue (bullmq 6.7 JobsOptions)",
+      "source": "delayed-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "The runner",
+      "feature": "The wait before the next try doubles, with jitter, up to a ceiling of five minutes",
+      "leyyo": "exists",
+      "leyyoNote": "from `retryMs` (1 s), 20 % jitter",
+      "nest": "partial",
+      "nestNote": "`backoff: { type: 'exponential', delay, jitter }`; no ceiling option, a custom `backoffStrategy` can add one",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "After the last try a job is parked: kept with its last error for a developer, logged as an error, never claimed again",
+      "leyyo": "exists",
+      "leyyoNote": "`parkedAt`, `lastError`; outcome `parked`",
+      "nest": "partial",
+      "nestNote": "the failed set with `failedReason` and `stacktrace`; the log line is the team's (`@OnWorkerEvent('failed')`)",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "A try that fails with the caller's own error (a 4xx but 408, 409, 429) parks the job at once, since no later try mends it",
+      "leyyo": "exists",
+      "leyyoNote": "by the error's status",
+      "nest": "partial",
+      "nestNote": "the team throws `UnrecoverableError` by hand",
+      "source": "delayed-mono/docs/design.md, section 7"
+    },
+    {
+      "group": "The runner",
+      "feature": "A job of a class this process does not know is parked at once with a developer error, not claimed again and again",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.delayed.unknown-job`; it says whether the class is missing or only unseen by the container",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "A job class that is listed in a unit is loaded when its first job is due; a failed load counts as a failed try",
+      "leyyo": "exists",
+      "leyyoNote": "`defineUnit(..., { entries })` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "processors are found at bootstrap among the loaded modules",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "The runner knows the job classes of the application's own container, not every class loaded in the process",
+      "leyyo": "exists",
+      "leyyoNote": "`containerOf` of `DelayedHost`; `delayedJobs.start({ container })`",
+      "nest": "exists",
+      "nestNote": "the explorer reads the providers of the application's modules",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "All pods agree on what is due and when a claim ends, even when their clocks differ",
+      "leyyo": "exists",
+      "leyyoNote": "the store's clock: `DelayedStore.now` (the database's), also for `delayMs`",
+      "nest": "absent",
+      "nestNote": "\"for accurate delays, worker and producers should have their clocks synchronized\" (bullmq 6.7 JobsOptions, `delay`)",
+      "source": "delayed-mono/workspaces/base/README.md, Running"
+    },
+    {
+      "group": "The runner",
+      "feature": "How long the offset to the database clock is used can be set",
+      "leyyo": "exists",
+      "leyyoNote": "`clockRefreshMs` (10 s; `0` reads it every time)",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/records/README.md, Options"
+    },
+    {
+      "group": "The runner",
+      "feature": "A job that takes long does not stop the others: the next rounds go on while it keeps its place",
+      "leyyo": "exists",
+      "leyyoNote": "a round waits `intervalMs` for its jobs",
+      "nest": "exists",
+      "nestNote": "no rounds; every slot works on its own",
+      "source": "delayed-mono/workspaces/base/README.md, A job that never ends"
+    },
+    {
+      "group": "The runner",
+      "feature": "At a stop the running jobs' signals are aborted and they are waited for within the drain budget, so the shutdown hook ends in time",
+      "leyyo": "exists",
+      "leyyoNote": "5 s less a tenth (at most 1 s); `stop()` with no limit",
+      "nest": "partial",
+      "nestNote": "`worker.close()` waits for active jobs with no time limit; `close(true)` does not wait",
+      "source": "delayed-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "The runner",
+      "feature": "A claim that comes back while the pod drains is given back unstarted, with its try not counted",
+      "leyyo": "exists",
+      "leyyoNote": "`releaseUnstarted` of the store (memory and records)",
+      "nest": "unknown",
+      "source": "delayed-mono/docs/design.md, section 4"
+    },
+    {
+      "group": "The runner",
+      "feature": "The stop of the application waits for a round's last writes before the store is closed",
+      "leyyo": "exists",
+      "leyyoNote": "rounds are deferred work of `backgroundWork`",
+      "nest": "exists",
+      "nestNote": "workers are closed before the queues (@nestjs/bullmq 12 bull.explorer)",
+      "source": "delayed-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "The runner",
+      "feature": "A claim that fails while a round refills stops new claims, waits for the active jobs, then reports the failure",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "delayed-mono/docs/design.md, section 4"
+    },
+    {
+      "group": "The runner",
+      "feature": "A job that ran, was skipped or was cancelled is removed from the store",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "kept in the completed set by default; `removeOnComplete: true` removes it",
+      "source": "delayed-mono/docs/design.md, section 4"
+    },
+    {
+      "group": "The runner",
+      "feature": "How many jobs a pod runs at once can be set",
+      "leyyo": "exists",
+      "leyyoNote": "`concurrency` (10)",
+      "nest": "exists",
+      "nestNote": "`concurrency` (1 by default)",
+      "source": "delayed-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "The runner",
+      "feature": "How many jobs one round takes and how long it waits between rounds can be set",
+      "leyyo": "exists",
+      "leyyoNote": "`batchSize` (100), `intervalMs` (1000)",
+      "nest": "exists",
+      "nestNote": "not needed: workers block on the backend (`drainDelay`)",
+      "source": "delayed-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "The runner",
+      "feature": "How long a claim holds can be set",
+      "leyyo": "exists",
+      "leyyoNote": "`leaseMs` (60 s)",
+      "nest": "exists",
+      "nestNote": "`lockDuration` (30 s)",
+      "source": "delayed-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "The runner",
+      "feature": "The settings of the runner can be changed while it runs",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.delayed.DelayedSettings`",
+      "nest": "partial",
+      "nestNote": "only `worker.concurrency` has a setter; the rest is fixed when the worker is made",
+      "source": "delayed-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Time limits and a store that does not answer",
+      "feature": "A try of a job has a time limit by default, its skip check included",
+      "leyyo": "exists",
+      "leyyoNote": "`jobTimeoutMs` (15 minutes; `0` for none)",
+      "nest": "absent",
+      "nestNote": "no timeout among the job or worker options of bullmq 6.7; a hung `process` holds its slot and renews its lock",
+      "source": "delayed-mono/workspaces/base/README.md, A job that never ends"
+    },
+    {
+      "group": "Time limits and a store that does not answer",
+      "feature": "One job can have a longer or shorter time limit than the default",
+      "leyyo": "exists",
+      "leyyoNote": "`@Timeout(ms)` on `run` or on the class",
+      "nest": "absent",
+      "nestNote": "`@Timeout` of `@nestjs/schedule` is a different thing (a `setTimeout`)",
+      "source": "delayed-mono/workspaces/base/README.md, A job that never ends"
+    },
+    {
+      "group": "Time limits and a store that does not answer",
+      "feature": "Past the limit the job's signal and its outgoing calls are aborted, and the try fails and is tried again like any failure",
+      "leyyo": "exists",
+      "leyyoNote": "`HandlerTimeoutError`; `callSignal`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, A job that never ends"
+    },
+    {
+      "group": "Time limits and a store that does not answer",
+      "feature": "A job that ignores its abort signal is given up after a short grace and its place is freed",
+      "leyyo": "exists",
+      "leyyoNote": "5 % of the limit, at least a second",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, A job that never ends"
+    },
+    {
+      "group": "Time limits and a store that does not answer",
+      "feature": "The outgoing calls of a job end when its claim is lost, but not because the runner stops, so a deploy cuts no request in flight",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, A job that never ends"
+    },
+    {
+      "group": "Time limits and a store that does not answer",
+      "feature": "Every call of the store has a time limit, so a connection that broke without a word costs a round, not the runner",
+      "leyyo": "exists",
+      "leyyoNote": "`storeTimeoutMs` (15 s); `DelayedStoreTimeoutError` (503), also for `schedule`, `cancel`, `find`",
+      "nest": "unknown",
+      "nestNote": "the client's own timeouts (ioredis, pg) were not read",
+      "source": "delayed-mono/workspaces/base/README.md, When the store does not answer"
+    },
+    {
+      "group": "Time limits and a store that does not answer",
+      "feature": "Jobs of a claim that still arrives after its time limit are given back",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, When the store does not answer"
+    },
+    {
+      "group": "Time limits and a store that does not answer",
+      "feature": "While rounds fail, the wait between them doubles up to 30 seconds, with jitter",
+      "leyyo": "exists",
+      "leyyoNote": "from `intervalMs`",
+      "nest": "partial",
+      "nestNote": "a fixed `runRetryDelay` (15 s, \"internal option\") (bullmq 6.7 WorkerOptions)",
+      "source": "delayed-mono/workspaces/base/README.md, When the store does not answer"
+    },
+    {
+      "group": "Time limits and a store that does not answer",
+      "feature": "A failing store is logged once as a warning, then quietly, and its recovery once",
+      "leyyo": "exists",
+      "leyyoNote": "warning, then `debug`, then `info`",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, When the store does not answer"
+    },
+    {
+      "group": "Time limits and a store that does not answer",
+      "feature": "A health check shows that the runner's rounds fail",
+      "leyyo": "exists",
+      "leyyoNote": "check `delayed` (not critical): `DOWN` with `failedRounds`, `lastRoundAt`",
+      "nest": "absent",
+      "nestNote": "`@nestjs/terminus` has no queue indicator (database, disk, http, memory, microservice)",
+      "source": "delayed-mono/workspaces/base/README.md, When the store does not answer"
+    },
+    {
+      "group": "Time limits and a store that does not answer",
+      "feature": "The end of a job that ran is written again when the store fails, so one blip does not run a finished job twice",
+      "leyyo": "exists",
+      "leyyoNote": "up to 4 times over about 8 s while the claim is held; once when stopping",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, When the store does not answer"
+    },
+    {
+      "group": "The tenant of a job",
+      "feature": "A job keeps the tenant of the call that scheduled it and runs in it, whichever pod or call runs the round",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.useIsolation(isolation)`; `DelayedIsolation`: `capture()`, `runIn(values, work)`",
+      "nest": "absent",
+      "nestNote": "the team puts the tenant into the job data and restores it in `process` by hand; guards and interceptors do not run on `@nestjs/bullmq` processors (nvl-1070 note, row 20)",
+      "source": "delayed-mono/workspaces/base/README.md, The tenant of a job"
+    },
+    {
+      "group": "The tenant of a job",
+      "feature": "Only the tenant is kept, never the caller's identity: a job that runs later does not act as a user whose rights may be gone",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "what goes into the job data is the team's choice",
+      "source": "delayed-mono/docs/design.md, section 10"
+    },
+    {
+      "group": "The tenant of a job",
+      "feature": "The work and the readers of a job see its tenant",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.isolation`; `isolation` of `find` and `listParked`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, The tenant of a job"
+    },
+    {
+      "group": "The tenant of a job",
+      "feature": "A key is one per tenant: a tenant never keeps, replaces or cancels another tenant's job by its key",
+      "leyyo": "exists",
+      "leyyoNote": "the job id hashes the isolation with the key",
+      "nest": "absent",
+      "nestNote": "the team prefixes the `jobId` by hand",
+      "source": "delayed-mono/workspaces/base/README.md, The tenant of a job"
+    },
+    {
+      "group": "The tenant of a job",
+      "feature": "A call without a tenant cannot reach or fake a tenant's job by a crafted key or crafted data",
+      "leyyo": "exists",
+      "leyyoNote": "such keys get a `#`; data shaped like the wrapper is wrapped again",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, The tenant of a job"
+    },
+    {
+      "group": "The tenant of a job",
+      "feature": "A job of a tenant claimed by a pod that was not set up for tenants is parked and logged, never run as no tenant",
+      "leyyo": "exists",
+      "leyyoNote": "`DeveloperError`; `reschedule` lets it wait again",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, The tenant of a job"
+    },
+    {
+      "group": "The tenant of a job",
+      "feature": "The tenant rides in the data every store keeps, so no store needs a schema change for it",
+      "leyyo": "exists",
+      "leyyoNote": "`{ leyyoIsolated: { isolation, data } }`, wrapped and unwrapped by `delayedJobs` only",
+      "nest": "absent",
+      "source": "delayed-mono/docs/design.md, section 10"
+    },
+    {
+      "group": "Without a long-running process",
+      "feature": "On a function or an edge isolate the runner keeps no timer; the platform's cron runs the jobs",
+      "leyyo": "exists",
+      "leyyoNote": "`DelayedSettings.isTimed: false`",
+      "nest": "absent",
+      "nestNote": "a worker needs a process that stays; a `scheduled` handler calls each package by hand (common-mono use-cases, \"A Workers scheduled handler\")",
+      "source": "delayed-mono/workspaces/base/README.md, Without a long-running process"
+    },
+    {
+      "group": "Without a long-running process",
+      "feature": "One entry point runs the due work of every package; the delayed jobs add themselves to it",
+      "leyyo": "exists",
+      "leyyoNote": "round `leyyo.delayed` of `scheduledRounds.run(...)`, added by `DelayedHost`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, A platform cron"
+    },
+    {
+      "group": "Without a long-running process",
+      "feature": "A tick runs rounds until one finds less than a batch or its deadline passes, and answers what it did",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.tick({ at, deadline })`: `DueRound`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, A platform cron"
+    },
+    {
+      "group": "Without a long-running process",
+      "feature": "Past the deadline no new job is claimed or started; work already started may finish and is counted",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "delayed-mono/docs/design.md, section 4"
+    },
+    {
+      "group": "Without a long-running process",
+      "feature": "A pod with a timer and a platform tick never both run rounds",
+      "leyyo": "exists",
+      "leyyoNote": "with `isTimed: true` the cron round does nothing",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, A platform cron"
+    },
+    {
+      "group": "Without a long-running process",
+      "feature": "A tick claims by the time it really runs, so a job that came due since the planned time runs now",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, A platform cron"
+    },
+    {
+      "group": "Without a long-running process",
+      "feature": "The claim of a running job keeps being renewed inside a cron invocation on an isolate",
+      "leyyo": "exists",
+      "leyyoNote": "a plain timer for the renewal",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Hooks, metrics and errors",
+      "feature": "Code can hear every try of every job: ran, skipped, failed, parked, cancelled",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.hook({ finished })`: `DelayedJobFinished`",
+      "nest": "exists",
+      "nestNote": "`@OnWorkerEvent('completed' | 'failed' | ...)`",
+      "source": "delayed-mono/workspaces/base/README.md, Hooks and metrics"
+    },
+    {
+      "group": "Hooks, metrics and errors",
+      "feature": "The events of jobs can be heard in another process than the one that ran them",
+      "leyyo": "partial",
+      "leyyoNote": "the hook is in the process; a `HookTransport` can be given to `hook`",
+      "nest": "exists",
+      "nestNote": "`@QueueEventsListener` with `@OnQueueEvent` (`QueueEventsHost`)",
+      "source": "delayed-mono/workspaces/base/README.md, Hooks and metrics"
+    },
+    {
+      "group": "Hooks, metrics and errors",
+      "feature": "A counter of jobs by job and outcome",
+      "leyyo": "exists",
+      "leyyoNote": "`delayed_jobs_total` (`job`, `outcome`)",
+      "nest": "partial",
+      "nestNote": "`metrics` of the worker and `queue.exportPrometheusMetrics()`; serving them is the team's",
+      "source": "delayed-mono/workspaces/base/README.md, Hooks and metrics"
+    },
+    {
+      "group": "Hooks, metrics and errors",
+      "feature": "A measure of how late jobs start",
+      "leyyo": "exists",
+      "leyyoNote": "`delayed_jobs_lag_seconds` (`job`): now minus `runAt` at the start",
+      "nest": "unknown",
+      "nestNote": "what `exportPrometheusMetrics` holds was not read",
+      "source": "delayed-mono/workspaces/base/README.md, Hooks and metrics"
+    },
+    {
+      "group": "Hooks, metrics and errors",
+      "feature": "Every failure a caller can meet has its own error class with an HTTP status",
+      "leyyo": "exists",
+      "leyyoNote": "`DelayedJobNotFoundError` 404, `DelayedJobRunningError` 409, `DelayedStoreTimeoutError` 503, `InvalidRunAtError` 400, `DelayedJobLostError` 500",
+      "nest": "partial",
+      "nestNote": "bullmq has `UnrecoverableError`, `DelayedError`, `RateLimitError`, `WaitingChildrenError`, `WaitingError`; none maps to HTTP",
+      "source": "delayed-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Hooks, metrics and errors",
+      "feature": "A store call that timed out says that it is not known whether the work was done, and a key makes the call safe to repeat",
+      "leyyo": "exists",
+      "leyyoNote": "`DelayedStoreTimeoutError`; `key` of `schedule`",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/base/README.md, When the store does not answer"
+    },
+    {
+      "group": "Hooks, metrics and errors",
+      "feature": "A delayed job can hand its work to a queue's workers without adding the queue job twice",
+      "leyyo": "exists",
+      "leyyoNote": "the job adds a queue job in `run`, with `ctx.jobId` as the queue job's `key`",
+      "nest": "exists",
+      "nestNote": "a delayed job is a queue job already",
+      "source": "delayed-mono/workspaces/base/README.md, Handing a job to a queue"
+    },
+    {
+      "group": "The store on the record layer (@leyyo/delayed-records)",
+      "feature": "The store refuses a database that cannot claim safely, at the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.no-capability` when the record store lacks the clock or `claimDue` (ClickHouse)",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/records/README.md, "
+    },
+    {
+      "group": "The store on the record layer (@leyyo/delayed-records)",
+      "feature": "A parked job cannot be claimed: it has no due time while it is parked",
+      "leyyo": "exists",
+      "leyyoNote": "`dueAt` only while `state` is `waiting`",
+      "nest": "exists",
+      "nestNote": "failed jobs are in a set of their own",
+      "source": "delayed-mono/workspaces/records/README.md, What it keeps"
+    },
+    {
+      "group": "The store on the record layer (@leyyo/delayed-records)",
+      "feature": "The due jobs and the parked jobs are read through indexes, not by scanning",
+      "leyyo": "exists",
+      "leyyoNote": "indexes `due` (dueAt) and `parked` (state, parkedMs, id)",
+      "nest": "exists",
+      "nestNote": "sorted sets in Redis",
+      "source": "delayed-mono/workspaces/records/README.md, What it keeps"
+    },
+    {
+      "group": "The store on the record layer (@leyyo/delayed-records)",
+      "feature": "The names of the collections take the prefix of the record layer",
+      "leyyo": "exists",
+      "leyyoNote": "`RECORD_TABLE_PREFIX` (`leyyo_`): `leyyo_delayed_jobs`, `leyyo_delayed_job_refs`",
+      "nest": "exists",
+      "nestNote": "`prefix` of the queue options (Redis backend)",
+      "source": "delayed-mono/workspaces/records/README.md, What it keeps"
+    },
+    {
+      "group": "The store on the record layer (@leyyo/delayed-records)",
+      "feature": "Every change of a job is a write at the revision read; a change that lost a race reads again",
+      "leyyo": "exists",
+      "leyyoNote": "five times",
+      "nest": "exists",
+      "nestNote": "atomic scripts of the backend",
+      "source": "delayed-mono/workspaces/records/README.md, How it works"
+    },
+    {
+      "group": "The store on the record layer (@leyyo/delayed-records)",
+      "feature": "The references of a job to its records are kept in a collection of their own, so the jobs of a record are found on every database",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo_delayed_job_refs`; `findByRef` pages 500 at a time",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/records/README.md, How it works"
+    },
+    {
+      "group": "The store on the record layer (@leyyo/delayed-records)",
+      "feature": "A reference left behind by a pod that died does no harm",
+      "leyyo": "exists",
+      "leyyoNote": "its cancel finds nothing; a missing one leaves the job to the check before it runs",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/records/README.md, How it works"
+    },
+    {
+      "group": "The store on the record layer (@leyyo/delayed-records)",
+      "feature": "A conflict of the database between two inserts of one key is retried",
+      "leyyo": "exists",
+      "leyyoNote": "`insertIfAbsent` of the record layer (MySQL deadlock)",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/records/README.md, How it works"
+    },
+    {
+      "group": "The store on the record layer (@leyyo/delayed-records)",
+      "feature": "The store names the record store it lives in by name, and keeps no connection of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`configure({ store })`",
+      "nest": "partial",
+      "nestNote": "a connection (or pool) per queue, worker and events listener",
+      "source": "delayed-mono/workspaces/records/README.md, Options"
+    },
+    {
+      "group": "The store on the record layer (@leyyo/delayed-records)",
+      "feature": "The old tables of the earlier stores are never read, renamed or dropped by the package",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/records/README.md, Moving from 0.x"
+    },
+    {
+      "group": "The store on the record layer (@leyyo/delayed-records)",
+      "feature": "Jobs are copied from an older store with their ids kept, so the copy can run twice and adds nothing twice",
+      "leyyo": "exists",
+      "leyyoNote": "`store.add(record, 'keep', now)`; steps and a script in the README",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/records/README.md, Moving from 0.x"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "A job names the records it is about, and is skipped for good when they are not as expected at its time",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityDelayedJob`; `records: [recordTies.of(Entity, id, options)]` in the data",
+      "nest": "absent",
+      "nestNote": "a queue job knows no record; the team checks in `process` (bullmq 6.7 JobsOptions has no such option)",
+      "source": "delayed-mono/workspaces/entity/README.md, A job tied to records"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "The records are read from their store right before the job runs, past the cache",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, "
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "A job of a record removed for good is skipped",
+      "leyyo": "exists",
+      "leyyoNote": "reason `record-removed`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, When a job is skipped"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "A job of a record in the trash is skipped",
+      "leyyo": "exists",
+      "leyyoNote": "reason `record-trashed`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, When a job is skipped"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "A job can expect the record unchanged: any write since it was scheduled skips it",
+      "leyyo": "exists",
+      "leyyoNote": "`revision` of the tie; reason `record-changed`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, When a job is skipped"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "A job can expect a field of the record to have one of some values, so a timed step is a no-op once the record moved on",
+      "leyyo": "exists",
+      "leyyoNote": "`field` (a dotted path) and `values`; reason `record-moved-on`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, When a job is skipped"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "A job of several records is skipped when any of them is not as expected, or only when none is",
+      "leyyo": "exists",
+      "leyyoNote": "`skipWhen: 'any' | 'all'`; reason `records-gone`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, When a job is skipped"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "A tie reads its record in the record's own tenant",
+      "leyyo": "exists",
+      "leyyoNote": "`isolation` of the tie; that of the call without it",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, A job tied to records"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "A tie to a tenant's entity made without a tenant is a developer error, instead of a job that finds no record and is deleted",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.delayed.entity.invalid-tie`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, A job tied to records"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "A job can be tied to a record another service keeps",
+      "leyyo": "exists",
+      "leyyoNote": "through the entity's remote (`lookupSources.remote`); removed or trashed is `record-removed`; no `revision`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, When a job is skipped"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "When the other service cannot be reached the try fails and is tried again; the job is not skipped",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, When a job is skipped"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "A tie to an entity this service can neither keep nor read is a developer error when it is made",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.delayed.entity.no-source`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, When a job is skipped"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "A job adds checks of its own on top of the record checks",
+      "leyyo": "exists",
+      "leyyoNote": "override `findSkipReason`, call `super.findSkipReason(ctx)` first",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, When a job is skipped"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "The record checks can be run on any data, outside a job",
+      "leyyo": "exists",
+      "leyyoNote": "`recordTies.check(data)`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/src/record-ties.ts"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "The jobs of a record are cancelled as soon as the record is removed for good, to free their room",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordRemovedCanceller`, a handler of the entity outbox or a broker",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, Cancelling at once"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "The canceller makes the repositories write the remove events it needs, also of a repository made later; nothing is set by hand",
+      "leyyo": "exists",
+      "leyyoNote": "from `start()` to `stop()`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, Cancelling at once"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "The canceller says which topics it handles, so the outbox holds other events instead of parking them when another handler is down",
+      "leyyo": "exists",
+      "leyyoNote": "`handles(topic)`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, Cancelling at once"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "The jobs of a trashed record are cancelled when the purge removes it; one due before that is skipped",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, Cancelling at once"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "The reference of a record is built safely from its entity, tenant and id",
+      "leyyo": "exists",
+      "leyyoNote": "`recordTies.refOf`, `refsOf`: `{entity}|{isolation}|{id}`, with `%`, `|`, `,`, `=` escaped",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, Cancelling at once"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "The tenant of jobs comes from the entity layer in one line",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.useIsolation(entityJobIsolation)`: the isolation names of the repositories, `entityContext.runIn`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, The tenant of a job"
+    },
+    {
+      "group": "Jobs tied to records (@leyyo/delayed-entity)",
+      "feature": "Tied jobs need no store of their own, no reverse index and no worker: they work with every store of delayed jobs",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/entity/README.md, Why the jobs are not entities"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test runs the due jobs at a given time, without waiting and without a server",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.runDue(at)`: the counts of `ran`, `skipped`, `failed`, `parked`, `cancelled`",
+      "nest": "absent",
+      "nestNote": "no call that runs due jobs at a given time, and a backend must run; `@nestjs/bullmq` exports no test helper",
+      "source": "delayed-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "A memory store for tests that loads no test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`memoryDelayedStore` of `@leyyo/delayed/testing`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "A shared test suite that every store of delayed jobs passes, for a team that writes its own",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedStoreSuite(name, factory)` of `@leyyo/delayed-testing` (Vitest)",
+      "nest": "absent",
+      "nestNote": "no suite for an own `IQueueBackend` in the installed package",
+      "source": "delayed-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test suite is a package of its own, so production installs carry neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/delayed-testing`, a dev dependency",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Tests clear the registered stores, hooks and job state between cases",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.$testReset()`",
+      "nest": "absent",
+      "source": "delayed-mono/workspaces/base/src/delayed-jobs.ts"
+    },
+    {
+      "group": "Testing",
+      "feature": "The records store is tested on real servers when their keys are set, each run in a place of its own that it removes",
+      "leyyo": "exists",
+      "leyyoNote": "PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, Couchbase",
+      "nest": "unknown",
+      "source": "delayed-mono/workspaces/records/README.md, Testing"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "Jobs with a priority run before others",
+      "leyyo": "absent",
+      "leyyoNote": "due jobs run by their time",
+      "nest": "exists",
+      "nestNote": "`priority` (bullmq 6.7 JobsOptions), `job.changePriority`",
+      "source": "bullmq 6.7 JobsOptions"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "The newest job can be taken first",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`lifo`",
+      "source": "bullmq 6.7 JobsOptions"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "A rate limit on how many jobs run per time, across all pods",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`limiter` of the worker, `queue.setGlobalRateLimit`",
+      "source": "bullmq 6.7 WorkerOptions"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "A limit on how many jobs run at once across all pods",
+      "leyyo": "absent",
+      "leyyoNote": "`concurrency` is per pod",
+      "nest": "exists",
+      "nestNote": "`queue.setGlobalConcurrency`",
+      "source": "bullmq 6.7 Queue"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "The whole set of jobs can be paused and resumed while the service runs",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`queue.pause()`, `queue.resume()`, `worker.pause()`",
+      "source": "bullmq 6.7 Queue"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "A job with child jobs: the parent runs when its children ended",
+      "leyyo": "absent",
+      "leyyoNote": "flows are `@leyyo/flow`, another repository",
+      "nest": "exists",
+      "nestNote": "`FlowProducer`, `@InjectFlowProducer`, `BullModule.registerFlowProducer`",
+      "source": "@nestjs/bullmq 12 decorators"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "A running job reports its progress and writes log lines that are kept with it",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`job.updateProgress`, `job.log`, `queue.getJobLogs`",
+      "source": "bullmq 6.7 Job"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "The result of a job is kept and a caller can wait for it",
+      "leyyo": "absent",
+      "leyyoNote": "`run` returns nothing; a finished job is removed",
+      "nest": "exists",
+      "nestNote": "`job.returnvalue`, `job.waitUntilFinished(queueEvents)`",
+      "source": "bullmq 6.7 Job"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "Finished jobs are kept as a history, by count or by age",
+      "leyyo": "absent",
+      "leyyoNote": "the hook can write them elsewhere",
+      "nest": "exists",
+      "nestNote": "kept by default; `removeOnComplete: { count, age }`",
+      "source": "bullmq 6.7 JobsOptions"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "Failed jobs are cleaned up by count or by age",
+      "leyyo": "absent",
+      "leyyoNote": "a parked job stays until a developer acts",
+      "nest": "exists",
+      "nestNote": "`removeOnFail: { count, age }`, `queue.clean`",
+      "source": "bullmq 6.7 JobsOptions"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "The waiting jobs can be listed and counted by state",
+      "leyyo": "partial",
+      "leyyoNote": "`find(id)` and `listParked` only; waiting jobs are not listed",
+      "nest": "exists",
+      "nestNote": "`getDelayed`, `getWaiting`, `getActive`, `getJobCounts`",
+      "source": "bullmq 6.7 QueueGetters"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "All failed jobs are retried, or all waiting jobs removed, in one call",
+      "leyyo": "absent",
+      "leyyoNote": "`reschedule` and `cancel` work one id at a time",
+      "nest": "exists",
+      "nestNote": "`queue.retryJobs`, `queue.drain`, `queue.clean`, `queue.obliterate`",
+      "source": "bullmq 6.7 Queue"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "Many jobs are added in one call",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`queue.addBulk`",
+      "source": "bullmq 6.7 Queue"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "A waiting job is run now by one call",
+      "leyyo": "partial",
+      "leyyoNote": "`reschedule(id, { delayMs: 0 })`; no call of its own",
+      "nest": "exists",
+      "nestNote": "`job.promote()`, `queue.promoteJobs()`",
+      "source": "bullmq 6.7 Job"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "The data of a waiting job is changed without changing its time",
+      "leyyo": "partial",
+      "leyyoNote": "`schedule` with the key and `onExists: 'replace'` sets time and data together",
+      "nest": "exists",
+      "nestNote": "`job.updateData`",
+      "source": "bullmq 6.7 Job"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "A running job is stopped from outside",
+      "leyyo": "absent",
+      "leyyoNote": "by design a started job finishes",
+      "nest": "exists",
+      "nestNote": "`worker.cancelJob(jobId)` aborts the job's signal, in the worker's own process",
+      "source": "bullmq 6.7 Worker"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "The work of a job runs in a child process or a worker thread, so heavy work does not block the pod",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "a processor file with `useWorkerThreads` (`processors` of `registerQueue`)",
+      "source": "@nestjs/bullmq 12 bull-processor.interfaces.d.ts"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "The wait between tries can be fixed or computed by a function of the team",
+      "leyyo": "absent",
+      "leyyoNote": "doubling only; `retryMs` sets its start",
+      "nest": "exists",
+      "nestNote": "`backoff: { type: 'fixed' }`, `settings.backoffStrategy`",
+      "source": "bullmq 6.7 BackoffOptions"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "Repeated requests within a time window collapse into one job (a debounce)",
+      "leyyo": "absent",
+      "leyyoNote": "a key holds while the job waits; a debounce is `@leyyo/queue`'s",
+      "nest": "exists",
+      "nestNote": "`deduplication: { id, ttl, extend }`",
+      "source": "bullmq 6.7 DeduplicationOptions"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "The size of a job's data is limited",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`sizeLimit`",
+      "source": "bullmq 6.7 JobsOptions"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "A one-off timer in the process is declared on a method: it runs once, some milliseconds after the start",
+      "leyyo": "absent",
+      "leyyoNote": "short waits are `@leyyo/queue`'s",
+      "nest": "exists",
+      "nestNote": "`@Timeout(ms)` of `@nestjs/schedule` (a `setTimeout`, lost on restart, on every pod)",
+      "source": "@nestjs/schedule 12 timeout.decorator.d.ts"
+    },
+    {
+      "group": "What NestJS with BullMQ gives and Leyyo does not",
+      "feature": "In-process timers are added, listed and deleted by name while the service runs, and cleared at shutdown",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`SchedulerRegistry.addTimeout`, `getTimeouts`, `deleteTimeout`, `doesExist`",
+      "source": "@nestjs/schedule 12 scheduler.registry.d.ts"
+    }
+  ]
+}

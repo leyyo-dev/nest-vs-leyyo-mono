@@ -1,0 +1,39 @@
+{
+  "webhook-signed-bytes": {
+    "kind": "same",
+    "why": "Both check the HMAC over the bytes as they came, before the handler: `@VerifyWebhook` of `@leyyo/webhook-receiver` and `@VerifyWebhook` of `@nestjs/webhooks`.",
+    "verdict": "equal",
+    "source": "workspaces/webhook/README.md, nvl-t1074"
+  },
+  "webhook-raw-body-forgotten": {
+    "kind": "design",
+    "why": "Leyyo's HTTP request always keeps its bytes (`HttpRequest.rawBody`), so there is no option to set. NestJS keeps them only with `rawBody: true` of `NestFactory.create`; without it `@nestjs/webhooks` answers 500 and logs an ERROR that names the option, so the mistake is found on the first push.",
+    "verdict": "leyyo",
+    "source": "workspaces/webhook/README.md, nvl-t1074, nvl-t1001"
+  },
+  "webhook-refusal-cause": {
+    "kind": "design",
+    "why": "Leyyo answers a 401 with an error class per cause (`WebhookSignatureInvalidError`, `WebhookHeaderAbsentError`, `WebhookTimestampStaleError`). `@nestjs/webhooks` answers one message for every case and gives the reason to its verification-failed event only, with no line in the log. One text for every cause tells a forger less; a named cause tells the sender's developer what to fix.",
+    "verdict": "leyyo",
+    "source": "workspaces/webhook/README.md, nvl-t1075; webhook-mono/workspaces/signature/README.md, Receiving"
+  },
+  "webhook-redelivery": {
+    "kind": "same",
+    "why": "Both keep the id of a handled delivery and answer a repeat without running the handler: Leyyo in a store of `webhookReceivers`, NestJS in the inbox of `@nestjs/outbox`.",
+    "verdict": "equal",
+    "source": "workspaces/webhook/README.md, nvl-t1118"
+  },
+  "webhook-replay-new-header": {
+    "kind": "default",
+    "why": "GitHub signs the body only. Leyyo's key of a delivery is the SHA-256 of the verified signature, so a changed `X-GitHub-Delivery` header is the same message. The default receiver of `@nestjs/webhooks` takes its id from that unsigned header, so the replay runs again; its `id` option read from the signed body, which the chapter advises for GitHub, makes it run once.",
+    "verdict": "leyyo",
+    "source": "workspaces/webhook/README.md, nvl-t1118; @nestjs/webhooks 1.0.1, interfaces/webhook-receiver-options.interface.d.ts"
+  },
+  "webhook-memory-production": {
+    "kind": "same",
+    "why": "Both refuse a memory store of delivery ids outside development and test unless the developer states the exception: Leyyo with `memory: { reason }` or `WEBHOOK_RECEIVER_MEMORY_REASON` (without it the start stops with `leyyo.webhook.receiver.memory-refused`), NestJS with `allowInMemoryStorage: true`. The row ran Leyyo with its reason given and NestJS without its flag. Leyyo then also logs a warning with the reason.",
+    "verdict": "equal",
+    "verdictWhy": "The row set Leyyo's exception and not NestJS's; with neither set both refuse the start, with both set both start.",
+    "source": "workspaces/webhook/README.md, nvl-t1119; workspaces/webhook/leyyo/src/main.ts; webhook-mono/workspaces/receiver/README.md, Stores of ids (webhook-t169, webhook-t170)"
+  }
+}

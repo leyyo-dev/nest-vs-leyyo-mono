@@ -1,0 +1,10 @@
+{
+  "cron-two-replicas": {
+    "kind": "design",
+    "why": "Leyyo's scheduler keeps its ticks in a shared store (here PostgreSQL), and one replica claims each tick; the store and the lock store are shipped packages, two lines in `main.ts`. `@nestjs/schedule` alone has no store, so every replica runs every tick. The row leaves out the official `@nestjs/locks` (`@OnOneInstance()`), which also gives one run per tick, but ships only a memory store: the team writes the PostgreSQL store.",
+    "sameWork": "once across the pods on `@nestjs/locks`: +50 lines and a migration (`postgres-lock.store.ts` 45, the package has no store but the one in memory) vs nothing more",
+    "sameWorkAhead": "leyyo",
+    "verdict": "leyyo",
+    "source": "workspaces/cron/README.md, samples-t18; workspaces/nightly-job/README.md, On `@nestjs/locks`, nvl-t1113; node_modules/@nestjs/locks/dist/stores"
+  }
+}

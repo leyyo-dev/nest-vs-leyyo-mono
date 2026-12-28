@@ -1,5 +1,5 @@
 import { Dto, Field, Fqn } from '@leyyo/core';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 
 /** A bike of the shop, as the API answers it. */
 @Fqn(FQN)

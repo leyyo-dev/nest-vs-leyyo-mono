@@ -1,0 +1,102 @@
+[
+  {
+    "feature": "Every record has a revision that each write moves on",
+    "leyyo": "exists",
+    "leyyoNote": "`_revision` of `@leyyo/entity`",
+    "nest": "exists",
+    "nestNote": "`@VersionColumn()` of TypeORM; a counter only",
+    "source": "workspaces/lost-update/README.md, What Leyyo has for this; nvl-t703"
+  },
+  {
+    "feature": "A write is refused when the record changed since it was read, checked in the write itself",
+    "leyyo": "exists",
+    "leyyoNote": "`{ revision }` on `update`, `replace`, `trash`, `remove`",
+    "nest": "partial",
+    "nestNote": "TypeORM's optimistic lock compares at the read: 500 for the caller, and writers at once pass; the safe form is a `WHERE` written by hand",
+    "source": "workspaces/lost-update/README.md, nvl-t705, nvl-t716, nvl-t718"
+  },
+  {
+    "feature": "CRUD routes that answer `ETag` and honour `If-Match` (412) and `If-None-Match` (304), with no code",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/entity-http`",
+    "nest": "partial",
+    "nestNote": "Express adds a weak hash `ETag` for caches; nothing compares it on a write",
+    "source": "workspaces/lost-update/README.md, nvl-t702, nvl-t707"
+  },
+  {
+    "feature": "A write that names no revision is refused (428), by one setting",
+    "leyyo": "exists",
+    "leyyoNote": "`requireRevision`, on the routes; not on the repository's own methods",
+    "nest": "absent",
+    "source": "workspaces/lost-update/README.md, nvl-t706"
+  },
+  {
+    "feature": "A stale `DELETE` is refused",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "written by hand",
+    "source": "workspaces/lost-update/README.md, nvl-t710, nvl-t711"
+  },
+  {
+    "feature": "The refusal names the current revision",
+    "leyyo": "exists",
+    "leyyoNote": "since `@leyyo/entity-http` 2.0.74; not for a conflict of the repository's own retries",
+    "nest": "absent",
+    "nestNote": "only in the log; by hand in the body",
+    "source": "workspaces/lost-update/README.md, Findings against Leyyo, 3"
+  },
+  {
+    "feature": "A change worked out from the stored record and tried again on a conflict",
+    "leyyo": "exists",
+    "leyyoNote": "`repo.change(id, (current) => changes)`",
+    "nest": "absent",
+    "nestNote": "`decrement` or a statement covers a counter",
+    "source": "workspaces/lost-update/README.md, nvl-t716"
+  },
+  {
+    "feature": "Any number of writers that name no revision are all accepted, the last one wins",
+    "leyyo": "partial",
+    "leyyoNote": "its own statements: yes; the entity routes: up to 6 at once always, more may get 409",
+    "nest": "exists",
+    "source": "workspaces/lost-update/README.md, nvl-t719"
+  },
+  {
+    "feature": "A `PATCH` sends only the changed column to the database",
+    "leyyo": "partial",
+    "leyyoNote": "`@leyyo/sql` statements, built by hand; the entity writes its whole record",
+    "nest": "exists",
+    "nestNote": "`repository.update` of TypeORM",
+    "source": "workspaces/lost-update/README.md, nvl-t709, nvl-t1140"
+  },
+  {
+    "feature": "A row lock and a transaction as a decorator",
+    "leyyo": "exists",
+    "leyyoNote": "`@Transactional()` of `@leyyo/sql`, with isolation levels and retries",
+    "nest": "partial",
+    "nestNote": "`dataSource.transaction` and the lock option of TypeORM; no decorator",
+    "source": "workspaces/lost-update/README.md, nvl-t715; What Leyyo has for this"
+  },
+  {
+    "feature": "A `PUT` of a deleted record is answered 404, not stored again",
+    "leyyo": "exists",
+    "leyyoNote": "the entity routes",
+    "nest": "absent",
+    "nestNote": "`repository.save` inserts it under a new id",
+    "source": "workspaces/lost-update/README.md, nvl-t712"
+  },
+  {
+    "feature": "A statement timeout answered as 504 with a named error, the class kept for the log",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "500 `Internal server error`",
+    "source": "workspaces/lost-update/README.md, nvl-t721"
+  },
+  {
+    "feature": "A statement timeout set by default",
+    "leyyo": "exists",
+    "leyyoNote": "5 minutes, one environment key",
+    "nest": "absent",
+    "nestNote": "none set; `extra: { statement_timeout }`",
+    "source": "workspaces/lost-update/README.md, The row is locked by another transaction (read, not run)"
+  }
+]

@@ -1,7 +1,7 @@
 // Part C on Leyyo: the hub's config area changes values of a section on every process.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { until } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until } from '@leyyo/vs-nest-shared/testing';
 import { TextServer } from './text-server.ts';
 import { HookServer, type HookReport } from './hook-server.ts';
 import { recordsOf } from './log-lines.ts';

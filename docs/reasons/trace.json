@@ -1,0 +1,78 @@
+{
+  "trace-cause-chain": {
+    "kind": "same",
+    "why": "Both loggers walk the `cause` of an error and print every level with its stack: NestJS as nested `cause` objects or one text record, Leyyo as `causes` and one stack with a `Caused by` section per level.",
+    "verdict": "equal",
+    "source": "workspaces/trace/README.md, What the rows show, nvl-t485, nvl-t493"
+  },
+  "trace-root-error-fields": {
+    "kind": "more-work",
+    "why": "Both lines have the five fields of the `node:net` error. NestJS prints every own property of an error as it is; Leyyo writes a fixed list (these five and `hostname`) and keeps the other own properties out of the line.",
+    "buys": "The fields that find the failure, without whatever else a driver hangs on its error.",
+    "protects": "An error of a driver may carry a `path`, a query or its parameters as own properties; printed as they are, they put data of a customer or a connection string into the log.",
+    "verdict": "equal",
+    "source": "workspaces/trace/README.md, Where NestJS is ahead or equal (The fields of the root error), nvl-t485"
+  },
+  "trace-503-message": {
+    "kind": "default",
+    "why": "Both hand the caller the application's message of a 503. On NestJS every `HttpException` shows its message; on Leyyo a 5xx answers by its status only unless its class says `isShown: true`, which the sample's error does.",
+    "protects": "A message written for the log (an address, the name of a store) never reaches a caller by mistake; showing it is one visible option on the error class.",
+    "verdict": "equal",
+    "source": "workspaces/trace/README.md, Where NestJS is ahead or equal (A 503 meant for the caller), nvl-t492"
+  },
+  "trace-500-body": {
+    "kind": "more-work",
+    "why": "Neither body of a 500 says anything of the failure. NestJS's has the status and `Internal server error`; Leyyo's also carries the correlation id and the time, and the id is a header of the answer too.",
+    "buys": "A caller can quote the id of the failed call, and the one log line is found by it.",
+    "verdict": "equal",
+    "source": "workspaces/trace/README.md, What the caller gets, nvl-t483, nvl-t488"
+  },
+  "trace-forgotten-cause": {
+    "kind": "same",
+    "why": "Passing the caught error on (`{ cause }`, `.from(e)`) is the developer's line on both sides; without it both log the outer error only, and nothing warns.",
+    "verdict": "equal",
+    "source": "workspaces/trace/README.md, What is checked, nvl-t491"
+  },
+  "trace-lines": {
+    "kind": "chosen",
+    "why": "Leyyo's 24 lines more are the answer as a DTO with `@Output` on each handler, the place of each field (`@Path`, `@Query`), `@Pii()` on the two addresses, the package guard and the FQNs, and an error class per kind. The NestJS 161 lines are the application whose log line has no id, no handler, no route and both emails in clear.",
+    "buys": "An answer checked against its type, personal data masked where it is declared, one class per kind of error; and the id, the handler and the route in the line with no code.",
+    "protects": "In this request the input is checked and placed by its DTO, the answer is cast to its DTO, and the two emails are masked in the log by their `@Pii()` mark. Without them an undeclared field leaves the service and the addresses stand in clear in every line of the failure.",
+    "decision": "workspaces/trace/README.md, Left as it is, on purpose (The lines of the application)",
+    "sameWork": "the id, the handler, the method and the route in the line and the id in the answer: 77 lines more on NestJS (nestjs-cls, an interceptor and a filter), 0 on Leyyo",
+    "sameWorkAhead": "leyyo",
+    "verdict": "none",
+    "verdictWhy": "The two applications do not do the same work: the shorter one logs a 500 that cannot be tied to its request; brought there by hand it takes 77 lines more.",
+    "source": "workspaces/trace/README.md, Code, What the rows show (The built row), Left as it is, on purpose"
+  },
+  "trace-request-identity": {
+    "kind": "design",
+    "why": "Every Leyyo call runs in a context that holds its correlation id, handler and route, and the logger writes them into every line of the call. NestJS's logger knows nothing of the request: the line of the 500 has no method, path, route or id, and since 12.7 the stack names no handler either. A team builds it with nestjs-cls, an interceptor and a filter.",
+    "verdict": "leyyo",
+    "source": "workspaces/trace/README.md, What the rows show, nvl-t487, nvl-t488, nvl-t490, nvl-t494"
+  },
+  "trace-http-exception-logged": {
+    "kind": "design",
+    "why": "Leyyo logs every 5xx at `error` with its chain, whatever class the error has. NestJS's default filter logs only errors that are not an `HttpException`: a failure wrapped as `InternalServerErrorException` or `ServiceUnavailableException` with a cause, as the docs wrap it, is answered and not logged, and the caller gets the message the service wrote.",
+    "verdict": "leyyo",
+    "source": "workspaces/trace/README.md, What the rows show, nvl-t492, nvl-t494"
+  },
+  "trace-json-params": {
+    "kind": "design",
+    "why": "Leyyo's errors keep their params as data of the error, and the line writes them at every level of the chain. NestJS's JSON logger keeps `name`, `message`, `stack` and the primitive own fields of an error; params kept as an object are dropped, and no option of the logger changes it.",
+    "verdict": "leyyo",
+    "source": "workspaces/trace/README.md, What the rows show, nvl-t493, nvl-t1130"
+  },
+  "trace-email": {
+    "kind": "design",
+    "why": "The two fields are marked `@Pii()` on the DTO, and Leyyo's logger masks them wherever they appear, in the params of an error too. NestJS's default logger prints the params of the error as they are; masking is the set-up of another logger, a path per place.",
+    "verdict": "leyyo",
+    "source": "workspaces/trace/README.md, What the log has, nvl-t486"
+  },
+  "trace-id-sanitized": {
+    "kind": "design",
+    "why": "Leyyo checks the `Correlation-Id` it is given and replaces one that is not well-formed by a new UUID. NestJS has no id of a request; the row's NestJS side is the id function of nestjs-pino or nestjs-cls, written as their READMEs write it, which puts whatever the caller sent into the log and the answer. A check there is the team's own lines. Leyyo writes no line that says the id was replaced (its finding 4).",
+    "verdict": "leyyo",
+    "source": "workspaces/trace/README.md, What the rows show (Leyyo checks the id it is given), Findings 4, nvl-t500, nvl-t501"
+  }
+}

@@ -49,14 +49,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-soak-leyyo
+# @leyyo/vs-nest-soak-leyyo
 
 A soak test: the Leyyo application of the topic: a small shop API on the `node:http` server, the
 bikes kept in memory on a shelf that cannot grow (200 seeded bikes and the last 300 added ones).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-soak-leyyo
-npm start -w @leyyo/nest-vs-leyyo-soak-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-soak-leyyo
+npm start -w @leyyo/vs-nest-soak-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Entry point     | What it is                                                                                          |

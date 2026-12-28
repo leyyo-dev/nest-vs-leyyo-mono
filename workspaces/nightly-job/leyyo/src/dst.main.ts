@@ -1,6 +1,6 @@
 // A script, no server: prints when `0 2 * * *` in Europe/Berlin is due around the two clock changes
 // of 2027, as the timing provider of the scheduler answers (`nextDue` of croner).
-import './guard.ts';
+import './leyyo/guard.ts';
 import { CronerProvider } from '@leyyo/scheduler-croner';
 
 const provider = CronerProvider.create().attach();

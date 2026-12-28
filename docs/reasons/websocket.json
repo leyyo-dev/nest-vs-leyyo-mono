@@ -1,0 +1,12 @@
+{
+  "websocket-no-token": {
+    "kind": "chosen",
+    "why": "The two rows authenticate at different moments. The NestJS row reads the `Authorization` header of the upgrade request in `verifyClient` and answers 401; a browser cannot set that header on a WebSocket. Leyyo authenticates by the first message after the upgrade, so a client without a token connects, is sent nothing, and is closed with 1008 at the deadline (1 s in the sample, 10 s by default).",
+    "buys": "No token in a URL (proxy logs, browser history) and no cookie needed for a browser client; an unauthenticated connection gets no broadcast and no room message. The cost is a socket held open until the deadline.",
+    "decision": "websocket-mono/docs/use-cases.md, Authentication after the upgrade, never in the URL",
+    "verdict": "none",
+    "verdictWhy": "A header on the upgrade and a first message are different work: for a client that can set headers Leyyo also refuses the upgrade with 401 (`@Authenticate()` on `@OnConnect`, websocket-167), which this sample does not run; for a browser the NestJS row needs the token in the URL or a cookie.",
+    "source": "workspaces/websocket/README.md, nvl-t1096, samples-t14; websocket-mono/workspaces/base/README.md, Authentication; Credentials on the upgrade",
+    "protects": "Until a connection has authenticated it is sent no broadcast and no room message, every message but `auth` is answered 401, and it is closed at the deadline; the token never stands in a URL. Without it a client without a token stays connected and receives the news, as the guarded NestJS gateway of samples-t14 does."
+  }
+}

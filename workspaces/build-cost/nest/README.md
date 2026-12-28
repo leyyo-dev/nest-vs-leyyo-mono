@@ -48,7 +48,7 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-build-cost-nest
+# @leyyo/vs-nest-build-cost-nest
 
 The cost of building: the NestJS application of the topic, NestJS 12 on Express, an ES module
 project as `nest new` writes one (relative imports end in `.js`).
@@ -70,8 +70,8 @@ project as `nest new` writes one (relative imports end in `.js`).
   such thing.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-build-cost-nest
-PORT=7262 npm start -w @leyyo/nest-vs-leyyo-build-cost-nest
+npm run build -w @leyyo/vs-nest-build-cost-nest
+PORT=7262 npm start -w @leyyo/vs-nest-build-cost-nest
 ```
 
 The method and the results are in `../README.md`.

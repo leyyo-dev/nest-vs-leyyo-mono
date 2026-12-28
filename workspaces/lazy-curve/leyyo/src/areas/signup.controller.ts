@@ -2,7 +2,7 @@ import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 import type { SignupService } from './signup.service.ts';
 
 /** The service of the signup unit, imported by the first call that asks for it. */

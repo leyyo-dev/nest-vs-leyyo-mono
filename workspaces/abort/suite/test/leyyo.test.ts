@@ -1,7 +1,7 @@
 // Leyyo: the client leaves after 100 ms, or the call runs past its time; what stops.
 import { strict as assert } from 'node:assert';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { runName, type ShopApp, type ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName, type ShopApp, type ShopReply } from '@leyyo/vs-nest-shared/testing';
 import {
   ALL_STEPS,
   leave,

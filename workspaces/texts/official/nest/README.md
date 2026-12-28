@@ -46,7 +46,7 @@
 <!-- banner:end -->
 <!-- prettier-ignore-end -->
 
-# @leyyo/nest-vs-leyyo-texts-official-nest
+# @leyyo/vs-nest-texts-official-nest
 
 🟩 leyyo
 🟩 velo
@@ -59,14 +59,14 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-texts-official-nest
+# @leyyo/vs-nest-texts-official-nest
 
 Texts in the caller's language: the NestJS application on `@nestjs/i18n`, the official package:
 NestJS 12 on Express, the same routes as the other rows of the topic.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-texts-official-nest
-npm start -w @leyyo/nest-vs-leyyo-texts-official-nest   # dist/main.js; PORT, 7263 by default
+npm run build -w @leyyo/vs-nest-texts-official-nest
+npm start -w @leyyo/vs-nest-texts-official-nest   # dist/main.js; PORT, 7263 by default
 ```
 
 It has `I18nModule.forRoot` with `JsonI18nLoader` and `defaultLocale: 'en'`, `I18nValidationPipe`

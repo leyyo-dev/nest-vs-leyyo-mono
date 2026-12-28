@@ -1,0 +1,83 @@
+[
+  {
+    "feature": "A provider nobody registered stops the start and names the class, the dependency and a fix",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "also names the module to look in",
+    "source": "workspaces/mistakes/README.md, nvl-t106"
+  },
+  {
+    "feature": "A route decorator on the wrong target refused by the compiler, with file and line",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/mistakes/README.md, nvl-t107"
+  },
+  {
+    "feature": "Two sources on one input (path and body) refused at the start",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/mistakes/README.md, nvl-t108"
+  },
+  {
+    "feature": "`@Get` and `@Post` on one handler serve both routes",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/mistakes/README.md, nvl-t109"
+  },
+  {
+    "feature": "An input field that is not declared is dropped before the handler",
+    "leyyo": "exists",
+    "leyyoNote": "the default (strip mode)",
+    "nest": "exists",
+    "nestNote": "`whitelist: true` of the `ValidationPipe`",
+    "source": "workspaces/mistakes/README.md, nvl-t110"
+  },
+  {
+    "feature": "A warning that names the dropped input fields",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/mistakes/README.md, nvl-t110"
+  },
+  {
+    "feature": "A route declared twice warned about at the start, one handler mounted",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/mistakes/README.md, nvl-t112"
+  },
+  {
+    "feature": "A field named `password` masked in a log call with nothing configured",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "once the name is in `redact` of `ConsoleLogger`",
+    "source": "workspaces/mistakes/README.md, nvl-t115, nvl-t116; workspaces/secrets/README.md"
+  },
+  {
+    "feature": "A field the answer type does not declare left out of the answer, with a warning",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "left out only when every field has `@Expose()` and `excludeExtraneousValues: true` is set; no warning",
+    "source": "workspaces/mistakes/README.md, nvl-t117"
+  },
+  {
+    "feature": "A circular answer logged with the path of the circle",
+    "leyyo": "exists",
+    "leyyoNote": "with the handler, a fix and a key",
+    "nest": "partial",
+    "nestNote": "the `TypeError` of `JSON.stringify` shows the path; under the `ClassSerializerInterceptor` a `RangeError` with no path",
+    "source": "workspaces/mistakes/README.md, nvl-t118, nvl-t119"
+  },
+  {
+    "feature": "A stable key and a page address for each kind of error",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "one page for the common errors; no key per error",
+    "source": "workspaces/mistakes/README.md, How to read the tables; nvl-t106"
+  },
+  {
+    "feature": "Problems only a developer can fix written to a file in the project on a developer machine",
+    "leyyo": "exists",
+    "leyyoNote": "`.TODO.md`; five of the ten mistakes reach it",
+    "nest": "absent",
+    "source": "workspaces/mistakes/README.md, On a developer machine; nvl-t122"
+  }
+]

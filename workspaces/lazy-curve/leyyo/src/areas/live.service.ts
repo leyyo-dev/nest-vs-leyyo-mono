@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import { WebSocketServer } from 'ws';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The live map of the bikes, over WebSocket with ws; the server is made without a port. */
 @Fqn(FQN)

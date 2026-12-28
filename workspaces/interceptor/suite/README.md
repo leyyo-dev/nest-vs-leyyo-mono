@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-interceptor
+# @leyyo/vs-nest-interceptor
 
 Interceptors and guards, NestJS next to Leyyo: A15: a global interceptor and the errors of the guards.
 
@@ -51,7 +51,7 @@ The scenarios of the topic: they build `../leyyo` and `../nest` (and the shared 
 each from its build in a process of its own on a free port, and send both the same requests.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-interceptor
+npm test -w @leyyo/vs-nest-interceptor
 ```
 
 It needs no container.

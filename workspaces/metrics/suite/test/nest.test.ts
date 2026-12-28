@@ -4,7 +4,7 @@
 // gets the same request mix as the Leyyo application and is scraped at `/metrics`.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { runName, until, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName, until, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import {
   isRuntime,

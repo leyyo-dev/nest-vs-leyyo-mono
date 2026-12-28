@@ -2,7 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { createConnection, createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { ShopApp } from '@leyyo/vs-nest-shared/testing';
 
 /** The packages of a side of the topic: the SDK the inventory publishes, the inventory, the orders. */
 export type Package = 'inventory-sdk' | 'inventory' | 'orders';

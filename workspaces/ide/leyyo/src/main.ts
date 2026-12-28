@@ -1,6 +1,6 @@
 // The entry point: one controller, one service asked for by its class and one price list asked
 // for by a token.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './bikes.controller.ts';
 import { container, lifecycle } from '@leyyo/core';

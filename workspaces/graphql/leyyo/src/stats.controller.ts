@@ -2,7 +2,7 @@ import { Inject, NoInput, Output } from '@leyyo/core';
 import { Delete, Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import type { BookStats } from '@leyyo/nest-vs-leyyo-shared';
+import type { BookStats } from '@leyyo/vs-nest-shared';
 import { OrderStore } from './order-store.ts';
 
 /** The counters of the store, for the scenario suite. */

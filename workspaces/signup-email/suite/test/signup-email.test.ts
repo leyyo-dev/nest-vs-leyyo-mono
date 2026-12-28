@@ -17,7 +17,7 @@ import {
   type Framework,
   type ShopApp,
   type ShopReply,
-} from '@leyyo/nest-vs-leyyo-shared/testing';
+} from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import {
   FakeSmtp,
@@ -284,7 +284,7 @@ const warningsNaming = (output: string, words: readonly string[]): unknown[] =>
 
 /** The warning of the template for a text of the welcome mail that `language` lacks. */
 const textMissing = (key: string, language: string, shownIn?: string): unknown[] => [
-  'leyyo.common-i18n.Texts',
+  'leyyo.common-i18n.I18n',
   'warn',
   TEXT_MISSING,
   {
@@ -1134,7 +1134,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         const task = await new Promise<{ code: number; stdout: string }>((resolve) => {
           execFile(
             'npx',
-            ['leyyo', 'run', 'core.schema', '-w', '@leyyo/nest-vs-leyyo-signup-email-leyyo'],
+            ['leyyo', 'run', 'core.schema', '-w', '@leyyo/vs-nest-signup-email-leyyo'],
             {
               cwd: apps.folderOf('leyyo'),
               env: { ...process.env, ...envOf(row, stage.schema, stage.fake.port), ...PRODUCTION },

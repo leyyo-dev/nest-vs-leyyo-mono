@@ -1,0 +1,97 @@
+{
+  "testing-token": {
+    "kind": "design",
+    "why": "`jwtTesting.token({ roles })` reads the issuer, the audience, the type and the lifetime from the security provider the application attached, so a test gives only the roles. On NestJS the test takes the application's `JwtService` and signs the payload itself, three lines.",
+    "verdict": "leyyo",
+    "source": "workspaces/testing/README.md, The e2e test, nvl-t470"
+  },
+  "testing-role-without-token": {
+    "kind": "same",
+    "why": "Each has a documented way to give a test caller a role without a token: `overrideGuard` with a guard that sets the user on NestJS, a stand-in `TestSecurityProvider` on Leyyo.",
+    "verdict": "equal",
+    "source": "workspaces/testing/README.md, nvl-t473, velo-t38, velo-t42"
+  },
+  "testing-runner-config": {
+    "kind": "design",
+    "why": "Leyyo runs on the standard decorators, which need no type metadata, so its Vitest config is one call of a helper. NestJS's injection needs the decorator metadata that Vitest's transformer does not write, so its config on Vitest follows the SWC recipe: 7 lines and two packages. The row is on Vitest by the comparison's choice: the NestJS documentation and `nest new` use Jest with ts-jest, which was not measured.",
+    "verdict": "none",
+    "verdictWhy": "NestJS was moved off the runner its generator sets up; its config on Jest, the documented default, was not measured, so the 7 lines are the price of Vitest, not of NestJS as a team gets it.",
+    "source": "workspaces/testing/README.md, How each side is written (The runner), Not measured, nvl-t462"
+  },
+  "testing-renamed-method": {
+    "kind": "same",
+    "why": "Both documented mocks are made from the class and typed by it (`vitestKit.mockOf`, `useMocker` with jest-mock), so a renamed method is the same compile error and, without the type check, the same two failing tests. NestJS's other documented form, a plain `useValue` object, compiles and lets one test pass that no longer tests what it says; it is not the form scored.",
+    "verdict": "equal",
+    "source": "workspaces/testing/README.md, A method renamed, nvl-t465, nvl-t466"
+  },
+  "testing-unmocked-dependency": {
+    "kind": "default",
+    "why": "A Leyyo test application sees every class the test loaded, as in production, so a dependency the test forgot runs as the real class unless the test says `classes` and `strict: true`; then the start fails and names the class, as NestJS's testing module does by default. The setting on Leyyo is `strict: true` of `useTestApp`, the form its README shows; on NestJS the strict form is `providers` alone, and `useMocker` turns it off (a forgotten dependency becomes a mock that answers `undefined`).",
+    "decision": "workspaces/testing/README.md, Findings against Leyyo 1 (opt-in on purpose, decided 2026-12-24)",
+    "buys": "Tests that rely on the real classes keep running without listing them.",
+    "sameWork": "with `strict: true`, the README form: both fail before a test runs and name the class",
+    "sameWorkAhead": "equal",
+    "verdict": "nest",
+    "source": "workspaces/testing/README.md, A dependency that is not mocked, Where NestJS is ahead or equal, nvl-t464, nvl-t467"
+  },
+  "testing-e2e-validation": {
+    "kind": "design",
+    "why": "The Leyyo e2e test imports the same module the entry point imports, and validation is part of every route, so the test cannot run with less validation than the application. NestJS's `createNestApplication()` does not run `main.ts`, where the documentation registers the global `ValidationPipe`; a test that does not repeat that line gets 201 for a body the built application refuses, and nothing reports it. A pipe registered as `APP_PIPE` in the module would come with the module.",
+    "verdict": "leyyo",
+    "source": "workspaces/testing/README.md, What the e2e test sets up by hand, nvl-t473, velo-t35"
+  },
+  "testing-handler-without-http": {
+    "kind": "design",
+    "why": "`app().call(Controller, 'method', input)` runs the handler through the same pipeline as a request: the token, the role and the validation. On NestJS a test without HTTP calls the controller's method as a plain method, and guards and pipes do not run.",
+    "verdict": "leyyo",
+    "source": "workspaces/testing/README.md, The e2e test, nvl-t472, velo-t32"
+  },
+  "testing-mock-lines": {
+    "kind": "same",
+    "why": "On both a mocked dependency is the line that makes the mock and the line that hands it to the container.",
+    "verdict": "equal",
+    "source": "workspaces/testing/README.md, The unit test, nvl-t462"
+  },
+  "testing-mock-answers": {
+    "kind": "same",
+    "why": "The mocks are Vitest's on both sides, and neither config resets them: the calls are gone in the next test, the answer set stays. The runner sets this, not the frameworks.",
+    "verdict": "equal",
+    "source": "workspaces/testing/README.md, State between tests, nvl-t469"
+  },
+  "testing-401-403": {
+    "kind": "same",
+    "why": "Both refuse a call without a token with 401 and a caller of another role with 403, in the e2e test as in the built application.",
+    "verdict": "equal",
+    "source": "workspaces/testing/README.md, The e2e test, nvl-t471"
+  },
+  "testing-wrong-key-expired": {
+    "kind": "same",
+    "why": "Both check the signature and the lifetime of the token in the e2e test and answer 401.",
+    "verdict": "equal",
+    "source": "workspaces/testing/README.md, The e2e test, nvl-t472"
+  },
+  "testing-app-state": {
+    "kind": "same",
+    "why": "An application made once per file keeps its instances between the tests on both sides, and both have a form for one per test (`beforeEach`, `per: 'test'`).",
+    "verdict": "equal",
+    "source": "workspaces/testing/README.md, State between tests, nvl-t475"
+  },
+  "testing-e2e-unchanged": {
+    "kind": "same",
+    "why": "Both e2e tests go through the route, not through the classes that changed, so a renamed method and a new dependency inside the application do not touch them.",
+    "verdict": "equal",
+    "source": "workspaces/testing/README.md, nvl-t476"
+  },
+  "testing-provider-replaced": {
+    "kind": "same",
+    "why": "One provider is replaced by one line on both: `overrideProvider(...).useValue(...)`, `overrides: [{ key, provider }]`.",
+    "verdict": "equal",
+    "source": "workspaces/testing/README.md, nvl-t477"
+  },
+  "testing-port": {
+    "kind": "default",
+    "why": "`app().inject()` hands the request to Leyyo's in-memory HTTP server, so no socket is opened. The documented NestJS e2e test uses supertest on Express, which listens on port 0 for each request. On the Fastify adapter NestJS has `inject()` too, which opens none; the row does not measure it.",
+    "verdict": "leyyo",
+    "source": "workspaces/testing/README.md, The e2e test, velo-t30; notes/nvl-1070, item 40"
+  }
+}

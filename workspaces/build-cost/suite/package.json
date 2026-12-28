@@ -1,8 +1,8 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-build-cost",
-  "version": "1.0.6",
+  "name": "@leyyo/vs-nest-build-cost",
+  "version": "1.0.7",
   "private": true,
-  "description": "The cost of building, NestJS next to Leyyo: leyyo gen and tsc against nest build on tsc and on SWC, what each build writes, checks and lets through",
+  "description": "The cost of building, NestJS next to Leyyo: leyyo extract and tsc against nest build on tsc and on SWC, what each build writes, checks and lets through",
   "keywords": [
     "leyyo",
     "velo",
@@ -13,13 +13,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/build-cost/suite"
   },
   "license": "ISC",
@@ -36,6 +36,6 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*"
+    "@leyyo/vs-nest-shared": "*"
   }
 }

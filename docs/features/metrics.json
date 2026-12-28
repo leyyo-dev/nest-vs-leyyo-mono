@@ -1,0 +1,105 @@
+[
+  {
+    "feature": "A Prometheus endpoint",
+    "leyyo": "exists",
+    "leyyoNote": "`import '@leyyo/app-infra'`, `/infra/metrics`",
+    "nest": "package",
+    "nestNote": "`@willsoto/nestjs-prometheus`; it serves the endpoint and the process metrics, nothing of the application",
+    "source": "workspaces/metrics/README.md, The headline"
+  },
+  {
+    "feature": "Process metrics (CPU, memory, event loop, garbage collection)",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "the same module, the same Prometheus client",
+    "source": "workspaces/metrics/README.md, nvl-t765, nvl-t771"
+  },
+  {
+    "feature": "HTTP request counts and durations by route template, with no metric code",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "four providers and an interceptor on the community module, written by hand",
+    "source": "workspaces/metrics/README.md, Part by part"
+  },
+  {
+    "feature": "Broker metrics: published, consumed, duration, consumer lag",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/metrics/README.md, Part by part"
+  },
+  {
+    "feature": "Queue metrics: added, processed, duration, waiting",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/metrics/README.md, Part by part"
+  },
+  {
+    "feature": "SQL query counts and durations",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/metrics/README.md, Part by part"
+  },
+  {
+    "feature": "Cache hits, misses and durations",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/metrics/README.md, Part by part"
+  },
+  {
+    "feature": "Scheduled runs: count, duration, errors",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/metrics/README.md, Part by part"
+  },
+  {
+    "feature": "`service` and `env` labels on every series",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "`defaultLabels` of the community module, set by hand",
+    "source": "workspaces/metrics/README.md, Labels; nvl-t764"
+  },
+  {
+    "feature": "The endpoint behind a token, closed in production without one",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "a guard and a controller of the application",
+    "source": "workspaces/metrics/README.md, nvl-t768, nvl-t771"
+  },
+  {
+    "feature": "Requests no route took are counted, in a bounded number of series",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/metrics/README.md, nvl-t766"
+  },
+  {
+    "feature": "A metric of the business (a counter, a gauge, a histogram)",
+    "leyyo": "exists",
+    "leyyoNote": "`metrics.createCounter` of `@leyyo/app-infra`",
+    "nest": "package",
+    "nestNote": "`makeCounterProvider` and `@InjectMetric` of the community module",
+    "source": "workspaces/metrics/README.md, What the developer writes for the rest"
+  },
+  {
+    "feature": "Own names for the built-in families",
+    "leyyo": "absent",
+    "leyyoNote": "fixed on purpose, so one query covers every service",
+    "nest": "exists",
+    "nestNote": "every name is the team's, since the team writes every metric",
+    "source": "workspaces/metrics/README.md, \"The name of the label set is the team's\""
+  },
+  {
+    "feature": "Requests, jobs and their spans sent to a hosted APM with no metric code",
+    "leyyo": "absent",
+    "leyyoNote": "`@leyyo/app-otel` sends traces to any OpenTelemetry backend; not measured here",
+    "nest": "exists",
+    "nestNote": "`@nestjs/observe`, 11 lines; it needs an account of the hosted service and serves nothing to scrape",
+    "source": "workspaces/metrics/README.md, nvl-t776"
+  },
+  {
+    "feature": "Health checks and readiness",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/terminus`",
+    "source": "app-mono/workspaces/infra/README.md, Health checks; @nestjs/terminus"
+  }
+]

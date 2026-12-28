@@ -6,7 +6,7 @@ import {
   SkuRetiredException,
   type Reservation,
   type Stock,
-} from '@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk/new-error';
+} from '@leyyo/vs-nest-sdk-nest-inventory-sdk/new-error';
 import { StockService } from '../../stock/stock.service.ts';
 
 /** The inventory service of the bike shop, after reservations gained `SkuRetiredException`. */

@@ -1,5 +1,5 @@
 import { defineAslRules } from '@leyyo/core';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** What a call of the shops knows beside the framework's own fields. */
 interface ShopCtx {

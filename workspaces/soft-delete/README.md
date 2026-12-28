@@ -9,7 +9,7 @@ process answered and what PostgreSQL holds afterwards.
 
 ```sh
 SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... \
-  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/nest-vs-leyyo-soft-delete
+  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/vs-nest-soft-delete
 ```
 
 It needs the container `ly-postgres` of the leyyo catalog; without `SQL_POSTGRES_HOST` every test
@@ -109,7 +109,7 @@ from the id (nvl-t622, nvl-t628, nvl-t629):
 ```
 
 The body also has `time` and `correlation`. Since `@leyyo/core` 2.0.165 it has no `services` for
-a plain HTTP caller (with 2.0.163: `"services": ["nest-vs-leyyo-soft-delete-leyyo"]`); the 422 and
+a plain HTTP caller (with 2.0.163: `"services": ["vs-nest-soft-delete-leyyo"]`); the 422 and
 the 409 of this page lost the field the same way (nvl-t626, nvl-t631, nvl-t632).
 
 ## A unique value of a deleted bike
@@ -249,7 +249,7 @@ point with the security provider is its own line.
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | The bikes: entity, DTOs, routes            | 4 files, 41 lines (entity 17, repository 9, API 7, controller 8)                                        | 6 files, 150 lines (entity 14, DTOs 11 and 3, service 52, controller 59, module 11) | 7 files, 69 lines (the same entity and DTOs 28, controller 15, service 11, module 12, entry 3) |
 | The rentals                                | 4 files, 36 lines                                                                                       | 5 files, 67 lines                                                                   | not built                                                                                      |
-| The start: database, server, the caller    | 8 files, 54 lines                                                                                       | 3 files, 25 lines                                                                   | `database.ts`, 12 lines                                                                        |
+| The start: database, server, the caller    | 8 files, 55 lines                                                                                       | 3 files, 25 lines                                                                   | `database.ts`, 12 lines                                                                        |
 | The routes added later                     | 3 files, 63 lines                                                                                       | 3 files, 102 lines                                                                  | –                                                                                              |
 | **All**                                    | **20 files, 207 lines**                                                                                 | **17 files, 344 lines**                                                             | **8 files, 81 lines**, bikes only                                                              |
 | The entry point that serves the trash list | 2 files, 27 lines: the security provider 16, `staff.main.ts` 11 (the lines of `main.ts` and one import) | –                                                                                   | –                                                                                              |
@@ -269,7 +269,7 @@ The lines that are there for the soft delete, read from the sources:
 | Delete for good              | 7: the route                                                                                                                                                                              | 7: `purge` of the service 3, the route 4                       | not there                                        |
 | A SKU free again on delete   | 0                                                                                                                                                                                         | the migration: 2 statements, or 1 line of `@Index` (nvl-t638)  | the same                                         |
 
-On the same work the start is about even, 31 lines against 30: the Leyyo start keeps the caller's
+On the same work the start is about even, 32 lines against 30: the Leyyo start keeps the caller's
 user for `createdBy`, `updatedBy` and the trash (23 lines: its context field 8, its enricher 9 and
 6 in `store.ts`), which the NestJS row does not keep, and the NestJS entry point calls the shared
 bootstrap, whose 5 more lines (`NestFactory.create`, the `ValidationPipe`, the shutdown hooks,
@@ -282,7 +282,7 @@ bootstrap); in those lines `@dataui/crud` also serves the restore and the list w
 ones, which Leyyo leaves to a product. The 194 lines of Leyyo in the table above are the whole
 row: the rentals and the routes added later too.
 
-As written, the start of the Leyyo row is the larger one, 54 lines against 25: the server setup every Leyyo
+As written, the start of the Leyyo row is the larger one, 55 lines against 25: the server setup every Leyyo
 sample has (9 since `@leyyo/server` 2.0.112 reads the port itself; 22 with the config class it
 needed before) and the stand-in for the caller's user (17 with its context field) are the larger
 parts. It was 84 lines before `@leyyo/entity-http` 2.0.44: 17 were a
@@ -305,7 +305,7 @@ security provider and its import, which the row no longer needs to start (nvl-t6
 - **Ahead: typed columns.** The NestJS rows keep a bike in a table with a column per field and a
   real foreign key; the Leyyo entity store keeps a JSON document per record, so SQL by hand on it
   reads `value->>'sku'`.
-- **Equal on the same work: the start.** 31 lines against 30; as written 54 against 25, with the
+- **Equal on the same work: the start.** 32 lines against 30; as written 55 against 25, with the
   caller's user only on the Leyyo side and the shared bootstrap on the NestJS side (nvl-t639).
 - **Equal: no security provider for routes without security.** Since `@leyyo/entity-http` 2.0.44
   the Leyyo row starts without one, like the NestJS rows (nvl-t640); before, it needed one.

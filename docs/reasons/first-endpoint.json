@@ -1,0 +1,71 @@
+{
+  "first-endpoint-generated": {
+    "kind": "chosen",
+    "why": "NestJS's generator writes handlers that answer a placeholder text with 200 (`This action returns all bikes`) over empty DTO and entity classes. Leyyo's generator writes a typed contract (a DTO with fields, the paging query, five routes with their inputs and outputs) and handlers that reject with a developer error naming the method, so the route is a 500 until its body is written: 2 lines and one more restart.",
+    "buys": "A generated handler nobody wrote cannot look done and ship.",
+    "protects": "An unwritten handler fails loudly, with its name in the log and, in development, in the answer; a placeholder 200 passes every status check and reaches clients as a text they cannot use.",
+    "decision": "workspaces/first-endpoint/README.md, Left as it is, on purpose",
+    "verdict": "none",
+    "verdictWhy": "The two 200s are not the same thing: NestJS is sooner at a placeholder answer, Leyyo makes the developer write the body first; which is better depends on whether a first 200 or a guard against shipped stubs is wanted.",
+    "source": "workspaces/first-endpoint/README.md, The steps to the first 200; The generators; nvl-t510, nvl-t511, nvl-t512"
+  },
+  "first-endpoint-route-access": {
+    "kind": "chosen",
+    "why": "On Leyyo a built route that has neither a security rule nor `@Public()` is closed: it answers 500 and the start warns with the route's name; the generator says so in its output and in a TODO line above the class. `@Public()` and its import open it. NestJS serves the five generated routes to everyone, `POST /bikes` and `DELETE /bikes/1` included, and logs nothing; guards are added by hand.",
+    "buys": "A route somebody forgot to protect is not public in production.",
+    "protects": "Every route says who may call it before it answers; without the check a forgotten create or delete route answers everyone and nothing reports it.",
+    "decision": "workspaces/first-endpoint/README.md, Left as it is, on purpose",
+    "sameWork": "a route open to everyone: 2 lines (`@Public()` and its import) vs 0 lines",
+    "sameWorkAhead": "nest",
+    "verdict": "none",
+    "verdictWhy": "Two defaults, each chosen: closed until two lines open it on Leyyo, open until guards are written on NestJS. The closed default keeps a generated `POST` and `DELETE` from answering everyone; the open one costs nothing to write. The lines alone put NestJS ahead and the risk alone Leyyo, so no side is scored.",
+    "source": "workspaces/first-endpoint/README.md, What is checked, and what breaks quietly; nvl-t513, nvl-t514; nvl-1070 note, item 4"
+  },
+  "first-endpoint-first-check": {
+    "kind": "same",
+    "why": "Each scaffolder writes a project whose own scripts pass straight after the install; on Leyyo the `prepare` script has run `leyyo extract` by then. Leyyo's one `check` runs types, lint, format and tests; NestJS has `test`, `lint` and `build` apart.",
+    "verdict": "equal",
+    "source": "workspaces/first-endpoint/README.md, nvl-t507, nvl-t515"
+  },
+  "first-endpoint-steps": {
+    "kind": "same",
+    "why": "Both scaffolders create the project, run `git init` and install the packages in one command. NestJS asks one prompt and needs its CLI installed or `npx`.",
+    "verdict": "equal",
+    "source": "workspaces/first-endpoint/README.md, nvl-t503, nvl-t504"
+  },
+  "first-endpoint-registration": {
+    "kind": "same",
+    "why": "Both generators add the new resource to the application themselves: an import in `src/main.ts` on Leyyo, the module in `app.module.ts` on NestJS.",
+    "verdict": "equal",
+    "source": "workspaces/first-endpoint/README.md, nvl-t509, nvl-t510"
+  },
+  "first-endpoint-disk": {
+    "kind": "unknown",
+    "why": "The size is the npm packages each scaffold names, and moves with every release of a dependency; the suite asserts only that both are between 50 and 500 MB. The sources do not show which packages weigh what. Leyyo installs fewer packages (315 against 387).",
+    "dominatedBy": "disk",
+    "verdict": "equal",
+    "pending": "The row's figure is of 2026-12-04. On 2026-12-26 the README gives 205 MB for Leyyo against 170 MB (178 MB in its other sentence) for NestJS, after `@leyyo/app-web` joined the new project; at that size NestJS is the smaller one and the row should be read again.",
+    "source": "workspaces/first-endpoint/README.md, The packages; nvl-t506"
+  },
+  "first-endpoint-app-lines": {
+    "kind": "design",
+    "why": "Both counts are what the scaffolder writes. The Leyyo project has no module class and no config class (the server reads `PORT` itself); the NestJS project has its module, with `@nestjs/observe` wired in. NestJS writes three times the test code (an e2e test over HTTP), which is not in these lines.",
+    "sameWork": "the scaffolded application code: 36 vs 45 lines",
+    "sameWorkAhead": "leyyo",
+    "verdict": "leyyo",
+    "source": "workspaces/first-endpoint/README.md, What each scaffolder writes; nvl-t505"
+  },
+  "first-endpoint-machine-time": {
+    "kind": "same",
+    "why": "Three runs on a busy machine with a warm npm cache, never asserted: the time is npm installing packages and Node.js starting processes. Leyyo's sum (9.0 to 12.4 s) holds the `leyyo extract` of `prepare` and one more restart for the hand-written body; NestJS's (6.5 to 10.1 s) is lower in each run. The README says they show that neither side makes a developer wait, not which is faster.",
+    "dominatedBy": "disk",
+    "verdict": "equal",
+    "source": "workspaces/first-endpoint/README.md, The wall clock (indicative); nvl-t519"
+  },
+  "first-endpoint-port-abc": {
+    "kind": "design",
+    "why": "Leyyo's server reads `PORT` through the typed config, so a value that is no integer stops the start with the key named. NestJS hands the string to `listen`, and Node.js takes a string for the path of a socket file: the application reports a successful start and listens on no port.",
+    "verdict": "leyyo",
+    "source": "workspaces/first-endpoint/README.md, nvl-t516, nvl-t517"
+  }
+}

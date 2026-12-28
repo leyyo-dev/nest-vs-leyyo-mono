@@ -50,13 +50,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-rules-leyyo
+# @leyyo/vs-nest-rules-leyyo
 
 Rules (parametric bases): the Leyyo application of the topic: Leyyo on the `node:http` server, three entities on one rule (`src/crud/crud.rule.ts`), one entry point per variant.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-rules-leyyo
-npm start -w @leyyo/nest-vs-leyyo-rules-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-rules-leyyo
+npm start -w @leyyo/vs-nest-rules-leyyo   # dist/main.js; PORT, 8040 by default
 node dist/kept.main.js                          # in this folder: any other variant
 ```
 

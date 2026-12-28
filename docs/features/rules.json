@@ -1,0 +1,112 @@
+[
+  {
+    "feature": "A base class with parameters whose routes every controller inherits",
+    "leyyo": "exists",
+    "leyyoNote": "`defineRule`",
+    "nest": "exists",
+    "nestNote": "a factory with `mixin()`",
+    "source": "workspaces/rules/README.md, The rows"
+  },
+  {
+    "feature": "Several bases stacked on one controller",
+    "leyyo": "exists",
+    "leyyoNote": "`rules(A(...), B(...))`",
+    "nest": "exists",
+    "nestNote": "nested factories",
+    "source": "workspaces/rules/README.md, nvl-t138"
+  },
+  {
+    "feature": "The body of a base's route checked against the class given as a parameter",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "only with `expectedType` on a pipe per body; a type parameter alone checks nothing and says nothing (nvl-t129)",
+    "source": "workspaces/rules/README.md, The base as first written"
+  },
+  {
+    "feature": "A handler without an output type stops the start",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/rules/README.md, The base as first written (`leyyo.core.handler.untyped-output`)"
+  },
+  {
+    "feature": "An override that changes only the body keeps its route and its checks",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the route is gone (404) until the decorators are repeated; nothing says so",
+    "source": "workspaces/rules/README.md, nvl-t131"
+  },
+  {
+    "feature": "One inherited route dropped on purpose",
+    "leyyo": "exists",
+    "leyyoNote": "`@IgnoreRules()`; answers 405 with `Allow`",
+    "nest": "exists",
+    "nestNote": "an override without decorators; answers 404",
+    "source": "workspaces/rules/README.md, nvl-t130"
+  },
+  {
+    "feature": "A partial body: `Partial` of a DTO, only the sent fields reach the handler",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`PartialType` of `@nestjs/mapped-types`",
+    "source": "workspaces/rules/README.md, nvl-t136"
+  },
+  {
+    "feature": "The API document of a base's routes with nothing written: bodies, answers, 404 and 422 per entity",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the routes and path parameters; bodies and answers need `@ApiBody` and `@ApiOkResponse` per handler",
+    "source": "workspaces/rules/README.md, nvl-t134, nvl-t137"
+  },
+  {
+    "feature": "The errors a route can answer declared once (`@Throws`) for the contract and the document",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@ApiNotFoundResponse()` per route, for the document only",
+    "source": "workspaces/rules/README.md, Code"
+  },
+  {
+    "feature": "Stored fields no DTO declares leave on no route, and a log line names them",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "with `ClassSerializerInterceptor`, `@Exclude()` on the class and `@Expose()` per field; no log line",
+    "source": "workspaces/rules/README.md, nvl-t127"
+  },
+  {
+    "feature": "Several decorators as one",
+    "leyyo": "exists",
+    "leyyoNote": "`Preset`",
+    "nest": "exists",
+    "nestNote": "`applyDecorators`",
+    "source": "common-mono/docs/use-cases.md, Parametric base classes and decorator presets"
+  },
+  {
+    "feature": "Asking a class which bases it is built on",
+    "leyyo": "exists",
+    "leyyoNote": "`rulesOf(cls)`",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, Parametric base classes and decorator presets"
+  },
+  {
+    "feature": "A line per route at the start in every environment",
+    "leyyo": "partial",
+    "leyyoNote": "in development; the count elsewhere, the routes by `leyyo list route`",
+    "nest": "exists",
+    "source": "workspaces/rules/README.md, nvl-t135, nvl-t1138"
+  },
+  {
+    "feature": "The routes of a base in the build manifest",
+    "leyyo": "partial",
+    "leyyoNote": "listed with the base's own type expressions, not the DTOs of the entity",
+    "nest": "absent",
+    "nestNote": "no manifest",
+    "source": "workspaces/rules/README.md, The routes as each side lists them"
+  },
+  {
+    "feature": "A ready CRUD base with filters, sorting and paging by the query",
+    "leyyo": "absent",
+    "leyyoNote": "the base is the application's own",
+    "nest": "package",
+    "nestNote": "`@dataui/crud` (last release April 2024); `@nestjsx/crud` answers 500 on its `:id` routes on NestJS 12",
+    "source": "workspaces/rules/README.md, nvl-t132, nvl-t133"
+  }
+]

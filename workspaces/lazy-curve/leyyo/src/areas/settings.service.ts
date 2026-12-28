@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import { parse, stringify } from 'smol-toml';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The shop's settings, read and written as TOML with smol-toml. */
 @Fqn(FQN)

@@ -1,5 +1,5 @@
 import { Field, Fqn } from '@leyyo/core';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** `POST /orders`: an order for the feed. */
 @Fqn(FQN.of('OrderInput'))

@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { spawn } from 'node:child_process';
 import pg from 'pg';
-import { until, type Framework, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until, type Framework, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import { KEY_ENV, tokens, USERS } from './tokens.ts';
 

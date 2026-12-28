@@ -3,7 +3,7 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { EventsService } from '../areas/events.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** `GET /events`: the events area (kafkajs). Lazy: mounted from its record; this file, the service and the package load on the first call. */
 @Controller({ path: '/events' })

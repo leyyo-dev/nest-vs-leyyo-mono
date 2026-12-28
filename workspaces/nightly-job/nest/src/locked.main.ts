@@ -2,7 +2,7 @@
 // written by hand around the `@Cron` method.
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { DatabaseModule } from './database.module.ts';
 import { LockedReportJob } from './locked-report.job.ts';
 import { NightClaimService } from './night-claim.service.ts';

@@ -1,6 +1,6 @@
 import { Controller, Get, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { PriceService, PricesModule } from '@leyyo/nest-vs-leyyo-options-prices-nest';
+import { PriceService, PricesModule } from '@leyyo/vs-nest-options-prices-nest';
 import { PriceController, pricesAsync } from './prices.ts';
 
 /** `GET /orders/quote`: a feature of the shop on the price list. */

@@ -1,0 +1,1529 @@
+{
+  "area": "Cache",
+  "summary": "Named cache connections on Redis, Upstash and Memcached with one API, time limits and error classes, and cache-aside with \"not found\" entries, single flight and invalidation that an old read cannot undo, also as decorators on service methods.",
+  "features": [
+    {
+      "group": "Setup of a connection",
+      "feature": "A cache connection has a name and is found by that name anywhere in the process, so several caches live side by side",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheRedis.named('sessions')`, `create(name)`, `cache.get(name)`; `main` without a name",
+      "nest": "partial",
+      "nestNote": "one `CACHE_MANAGER` per `CacheModule.register`; a second cache needs a provider and a token written by hand",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "The same methods and the same error classes on Redis (two clients), Upstash, Memcached and the memory cache",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheBase`",
+      "nest": "partial",
+      "nestNote": "cache-manager gives one API over Keyv stores; the errors are each store's own",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "The options of a connection come from a typed config read from environment keys at start, or from code",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(CACHE_REDIS_CONFIG)` or `.configure({ url, prefix })`",
+      "nest": "partial",
+      "nestNote": "`CacheModule.registerAsync({ useFactory, inject })`; the keys and their types are the team's",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A connection named other than `main` reads environment keys of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`CACHE_{DRIVER}_{NAME}_*`, e.g. `CACHE_REDIS_SESSIONS_URL`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A missing or wrong config key of a cache stops the start, also for a connection that opens later",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheHost` reads and checks every attached config at bootstrap",
+      "nest": "partial",
+      "nestNote": "only the keys the team lists in `validate` / `validationSchema` of @nestjs/config; nothing knows the keys of the cache",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A driver config sets no keys for an application that gives its options in code",
+      "leyyo": "exists",
+      "leyyoNote": "on-demand config section",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "The options of the client library pass through as they are",
+      "leyyo": "exists",
+      "leyyoNote": "`.native(options)`",
+      "nest": "exists",
+      "nestNote": "the team builds the store or the client itself and passes it in `stores`",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "The client of the library is reachable for what the cache has no method for",
+      "leyyo": "exists",
+      "leyyoNote": "`connection.native`",
+      "nest": "exists",
+      "nestNote": "the client the team created; `Cache.stores`",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "Reading the client before the connection opened is a named developer error, not an undefined value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.not-open`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "Two connections of one name are refused when the second is attached",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.duplicate-name`",
+      "nest": "absent",
+      "nestNote": "a second provider of one token replaces the first without an error",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A connection name that is not kebab-case is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.invalid-name`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A setup attached without its options is refused with the fix in the message",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.missing-options`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "Asking for a connection nobody set up fails with an error that names the connection and the fix",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.not-found`; `cache.find(name)` answers `undefined` instead",
+      "nest": "exists",
+      "nestNote": "Nest's injector fails the start for a token nobody provides; `@Optional()` for the other case",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A config reference the driver cannot read, or one of another driver, is refused with both config classes named",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "A cache the application can run without is marked so where it is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "package",
+      "nestNote": "@keyv/redis 5.1.6: `throwOnConnectError: false`, or `createKeyvNonBlocking`; set per store by the team",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Setup of a connection",
+      "feature": "Only one package installs each client library, and applications import it from that package, so one copy runs",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/cache-redis/sdk`, `@leyyo/cache-ioredis/sdk`, `@leyyo/cache-memcached/sdk`, `@leyyo/cache-upstash/sdk`",
+      "nest": "absent",
+      "nestNote": "the application installs `redis` or `ioredis` beside @keyv/redis itself",
+      "source": "cache-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "Keys and values",
+      "feature": "Every key starts with the name of the service by default, so services that share a server never read each other's keys",
+      "leyyo": "exists",
+      "leyyoNote": "keys are `<service>:<key>`",
+      "nest": "partial",
+      "nestNote": "`namespace` of `CacheModule.register`; its default is `keyv` for every service, so the team sets it",
+      "source": "cache-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Keys and values",
+      "feature": "The prefix of the keys is set per connection, by an option or an environment key",
+      "leyyo": "exists",
+      "leyyoNote": "`prefix`, `CACHE_{DRIVER}_PREFIX`",
+      "nest": "exists",
+      "nestNote": "`namespace`",
+      "source": "cache-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Keys and values",
+      "feature": "An empty prefix, or one that ends with a colon, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.invalid-prefix`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Keys and values",
+      "feature": "An empty key is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.invalid-key`",
+      "nest": "unknown",
+      "nestNote": "not checked in the installed packages",
+      "source": "cache-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Keys and values",
+      "feature": "Every write must carry a time to live, so no key stays forever by mistake",
+      "leyyo": "exists",
+      "leyyoNote": "`set(key, value, ttlSeconds)`; `leyyo.cache.invalid-ttl` for anything but a positive integer",
+      "nest": "partial",
+      "nestNote": "a `ttl` per call or of the module; a write with neither is kept without an end (cache-manager passes `ttl ?? options.ttl`)",
+      "source": "cache-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Keys and values",
+      "feature": "The time to live is written in the same command as the value, so a process that dies in between leaves no key without an end",
+      "leyyo": "exists",
+      "leyyoNote": "`SET ... EX`, one command",
+      "nest": "package",
+      "nestNote": "@keyv/redis 5.1.6 writes `SET` with `PX`",
+      "source": "cache-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Keys and values",
+      "feature": "A value that starts with the mark the cache keeps for itself is refused, so a value is never read as a revision",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.reserved-value` (`\\x01`)",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Keys and values",
+      "feature": "The full key with its prefix can be asked for, for what stores a key elsewhere",
+      "leyyo": "exists",
+      "leyyoNote": "`fullKey(key)`",
+      "nest": "package",
+      "nestNote": "`createKeyPrefix` of @keyv/redis",
+      "source": "cache-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "Reading one key, or many keys in one command with the order kept",
+      "leyyo": "exists",
+      "leyyoNote": "`get`, `getMany`",
+      "nest": "exists",
+      "nestNote": "`get`, `mget` of `Cache` injected by `CACHE_MANAGER` (@nestjs/cache-manager 12.0.6; the methods are those of cache-manager 7.2.9)",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "Writing one value, or many in one command, each with its time to live",
+      "leyyo": "exists",
+      "leyyoNote": "`set`, `setMany`",
+      "nest": "exists",
+      "nestNote": "`set`, `mset`",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "Removing several keys in one call",
+      "leyyo": "exists",
+      "leyyoNote": "`delete(keys)`",
+      "nest": "exists",
+      "nestNote": "`del`, `mdel`",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "Writing a key only when it is missing, in one atomic step, so one of many callers wins",
+      "leyyo": "exists",
+      "leyyoNote": "`setIfAbsent` (`SET NX EX`, Memcached `add`)",
+      "nest": "package",
+      "nestNote": "only on the Redis client itself (`SET NX`); cache-manager and Keyv have no conditional write",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "Removing a key only while it still holds a given value, in one step, so a caller frees its own claim and never another's",
+      "leyyo": "exists",
+      "leyyoNote": "`deleteIfEqual` (a script on Redis, `cas` on Memcached)",
+      "nest": "package",
+      "nestNote": "a Lua script on the Redis client, written by the team",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "A write guarded by a revision: refused when a higher revision is cached or remembered, so an old record never replaces a newer one",
+      "leyyo": "exists",
+      "leyyoNote": "`setIfNewer(key, value, revision, ttl)`",
+      "nest": "absent",
+      "nestNote": "cache-manager has no conditional write (cache-mono use-cases, cache-u9)",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "Removing a value and remembering its revision, so a write of an older one is refused for a while",
+      "leyyo": "exists",
+      "leyyoNote": "`retire(key, revision, ttl)`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "A value and its revision live in one key, so the guarded writes are one command on a cluster and behind a proxy too",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "A revision that is not a non-negative integer is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.invalid-revision`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "Sets of strings with a time to live, for example every key that belongs to a record",
+      "leyyo": "exists",
+      "leyyoNote": "`addToSet`, `members`",
+      "nest": "package",
+      "nestNote": "`SADD` / `SMEMBERS` on the Redis client",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "A reference set that lists the keys of a record as full keys",
+      "leyyo": "exists",
+      "leyyoNote": "`addRefs(ref, keys, ttl)`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "A value, the links that lead to it and its reference set are written in one atomic step, so a reader never sees a link without its value",
+      "leyyo": "exists",
+      "leyyoNote": "`setLinked({ target, links, ref, value? }, ttl)`, one script on Redis",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "Reading through a link to its value; a link whose value is gone is dropped, from its reference set too",
+      "leyyo": "exists",
+      "leyyoNote": "`follow(link)`, one script on Redis",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "Removing reference sets together with the keys they list, in one atomic step",
+      "leyyo": "exists",
+      "leyyoNote": "`purge(refs, keys)`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "Removing every key under a prefix, for a clear asked by hand",
+      "leyyo": "exists",
+      "leyyoNote": "`deleteByPrefix(prefix)` with `SCAN`",
+      "nest": "exists",
+      "nestNote": "`clear()` clears the namespace; @keyv/redis deletes in batches (`clearBatchSize`, `useUnlink`)",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "A clear by prefix is refused where the keys cannot be listed (behind a proxy, on Memcached), instead of clearing a part in silence",
+      "leyyo": "exists",
+      "leyyoNote": "`canScan`, `leyyo.cache.scan-unsupported`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "A ping of the server, for health checks",
+      "leyyo": "exists",
+      "leyyoNote": "`ping()`",
+      "nest": "package",
+      "nestNote": "`ping` of the Redis client; cache-manager has none",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "A command of the client library runs under the time limit, the error classes and the state reporting of the cache",
+      "leyyo": "exists",
+      "leyyoNote": "`runRaw(op, work)`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "Reads and writes",
+      "feature": "An answer of such a command that came after its time limit is handed to a callback, to undo it",
+      "leyyo": "exists",
+      "leyyoNote": "`onLate` of `runRaw`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, methods"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection opens on its first command, and its client library is loaded only then, so a start loads and connects only what it uses",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "the client is loaded when the module is imported; `lazyConnect` of ioredis delays the socket only (cache-mono use-cases, cache-u159)",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "First commands that arrive together share one open",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "left to the client library; not checked",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Whether a cache opens at start is chosen per connection, in code or by an environment key",
+      "leyyo": "exists",
+      "leyyoNote": "`eager`, `CACHE_{DRIVER}_EAGER`; `connection.$leyyo.isEager()` tells",
+      "nest": "absent",
+      "nestNote": "decided per provider by hand",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "One environment key makes every cache open at start, or none, without a code change",
+      "leyyo": "exists",
+      "leyyoNote": "`CACHE_EAGER` (`CacheConfig`), wins over each connection",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A required connection that opens at start and cannot reach its server stops the start",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "@keyv/redis has `throwOnConnectError`; when the first connect runs in a Nest start was not checked",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection that has not opened yet reports healthy (idle), so readiness does not wait for it",
+      "leyyo": "exists",
+      "leyyoNote": "`UP` (idle)",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "After a failed open the next command tries again; after shutdown no command opens the connection again",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "node-redis reconnects by its `reconnectStrategy`; nothing stops a command after shutdown",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection attached after the start (inside a hook, or while the application runs) is taken in: config checked, health check given, closed at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheHost` watches the pool",
+      "nest": "absent",
+      "nestNote": "providers are fixed once the application is built",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Such a late connection that fails during the start stops the start; later its failure is logged and the command fails, and the next one tries again",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheHost.connectLate`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "How long a client lives is an option (the process, or one request for runtimes that forbid reusing a socket), and a scope the driver cannot run is refused, never ignored",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope`, `leyyo.cache.unsupported-scope`, `leyyo.cache.eager-request`; every driver runs `process` only today, no driver runs `request` yet",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "An open can be aborted through a signal and ends with the reason the caller gave",
+      "leyyo": "exists",
+      "leyyoNote": "`connect(signal)`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "An open asked for while another runs shares it, and a close waits for it, so a shutdown during an open leaves no client behind",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The memory cache opens at start by default and can be left for its first command like the others",
+      "leyyo": "exists",
+      "leyyoNote": "`static defaultEager`, `eager: false`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Every command has a time limit (2 seconds by default) and fails with a timeout error after it",
+      "leyyo": "exists",
+      "leyyoNote": "`commandTimeoutMs`, `CACHE_{DRIVER}_COMMAND_TIMEOUT_MS`; `0` for none; `CacheTimeoutError` (504)",
+      "nest": "package",
+      "nestNote": "ioredis `commandTimeout` / `socketTimeout`, set by the team; @keyv/redis has only `connectionTimeout`; no limit by default",
+      "source": "cache-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A time limit that is not a whole number of milliseconds is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.invalid-command-timeout`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A command that ran out of time leaves the connection up: slow is not down",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Opening a connection is bounded: the connect timeout of the library plus the command limit",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "`connectionTimeout` of @keyv/redis, `connectTimeout` of the clients",
+      "source": "cache-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Closing a connection is bounded too; then the client is destroyed",
+      "leyyo": "exists",
+      "leyyoNote": "`close(timeoutMs?)`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "cache-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "A lost connection is one error class (503) on every driver, so callers never match on a library's error",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheUnavailableError`",
+      "nest": "absent",
+      "nestNote": "the store's own errors pass through, or are swallowed by @keyv/redis (`throwOnErrors: false`)",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "A command without an answer in time is its own class (504)",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheTimeoutError`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "A limit of the server (out of memory, busy, loading, a value too large, a plan limit) is its own class (429)",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheQuotaError`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "A write that keeps losing to other writers is its own class (409)",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheConflictError`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "Any other error reply of the server (wrong type, read only) is a class that does not mark the connection down",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheServerError`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "Only a lost connection marks a connection down; an error reply of the server never does",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "A failing `connect()` or `close()` gives the same classes as a command, with the library's error kept as the cause",
+      "leyyo": "exists",
+      "leyyoNote": "`_errorOf` of `CacheBase`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "Every cache error carries the connection and the operation",
+      "leyyo": "exists",
+      "leyyoNote": "params `connection`, `op`, `timeoutMs`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "While an optional connection is down its operations fail at once instead of waiting, and it is probed in the background until it answers",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`, `ping`",
+      "nest": "package",
+      "nestNote": "`createKeyvNonBlocking` of @keyv/redis turns the offline queue off, and reconnecting with it",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "A lost connection is logged once and its return once, never per failed try or per command",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "The health output says that a connection is optional and which classes use it",
+      "leyyo": "exists",
+      "leyyoNote": "`required: false`, `usedBy`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "Connections close when the application shuts down",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheHost`",
+      "nest": "exists",
+      "nestNote": "the stores are disconnected in `onApplicationShutdown` (@nestjs/cache-manager 12.0.6, cache.providers)",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Failures as error classes",
+      "feature": "A connection that fails to close at shutdown is logged with its name, and the others still close",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "the stores are disconnected together; nothing names the one that failed",
+      "source": "cache-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every cache connection gets a health check of its own without code",
+      "leyyo": "exists",
+      "leyyoNote": "`cache-<name>` (`ping`), non-critical",
+      "nest": "partial",
+      "nestNote": "@nestjs/terminus 12.2.1 has no cache or Redis indicator; `MicroserviceHealthIndicator.pingCheck` with the Redis transport, or an indicator written by hand",
+      "source": "cache-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Requests are counted by connection, operation and result (hit, miss, ok, error)",
+      "leyyo": "exists",
+      "leyyoNote": "`cache_requests_total` (`cacheMetrics`)",
+      "nest": "partial",
+      "nestNote": "nothing counts; the `get` / `set` events of cache-manager and `stats` of cacheable give the numbers to a team that wires them",
+      "source": "cache-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The time of each operation is measured by connection and operation",
+      "leyyo": "exists",
+      "leyyoNote": "`cache_operation_duration_seconds`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A listener is told when a cache connection opens and closes: driver, name, how it was configured, where each key came from, how long it was open",
+      "leyyo": "exists",
+      "leyyoNote": "`cache.hook({ opened, closed })`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Hooks attach at three levels (every data source, the cache area, one connection) with a stated precedence",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `cache.hook`, `.hook(h)` of a setup; `override: true`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A secret of the config (a URL with a password) goes out to hooks as an HMAC digest, and is left out without a key",
+      "leyyo": "exists",
+      "leyyoNote": "`digestKey`, `@Secret()`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A transport sends the open and close events elsewhere",
+      "leyyo": "exists",
+      "leyyoNote": "`cache.hook(transport, ...)`: `cache.opened`, `cache.closed`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Hooks never delay or fail a connection, and nothing is built while none is attached",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Off loopback a cache connection without TLS is refused when it is attached or its config is read: a `redis://` address, a plain Memcached server, an `http://` Upstash address",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused` (the transport policy of `@leyyo/core`)",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/redis/README.md, Behaviour change 2026-12-02"
+    },
+    {
+      "group": "Transport security",
+      "feature": "TLS with the certificate check turned off is refused off loopback",
+      "leyyo": "exists",
+      "leyyoNote": "`rejectUnauthorized: false` is refused",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/redis/README.md, Behaviour change 2026-12-02"
+    },
+    {
+      "group": "Transport security",
+      "feature": "A connection may state a reason for an unprotected path (a mesh doing mTLS, a closed network), by an option or an environment key; the reason is required in staging and production",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }`, `CACHE_{DRIVER}_INSECURE_REASON`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/redis/README.md, Behaviour change 2026-12-02"
+    },
+    {
+      "group": "Transport security",
+      "feature": "The network of a deployment can be trusted once for all connections",
+      "leyyo": "exists",
+      "leyyoNote": "`TRANSPORT_TRUSTED_HOSTS`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/redis/README.md, Behaviour change 2026-12-02"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Every such exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/redis/README.md, Behaviour change 2026-12-02"
+    },
+    {
+      "group": "Transport security",
+      "feature": "TLS with a private certificate authority",
+      "leyyo": "exists",
+      "leyyoNote": "`.native({ tls: { ca } })`, `.native({ socket: { tls: true, ca } })`",
+      "nest": "package",
+      "nestNote": "the `tls` / `socket` options of ioredis and node-redis",
+      "source": "cache-mono/workspaces/redis/README.md, Behaviour change 2026-12-02"
+    },
+    {
+      "group": "Redis topology",
+      "feature": "A Redis Cluster is said once in the setup, and the driver adapts: commands of several keys go key by key, scripts of several keys take steps",
+      "leyyo": "exists",
+      "leyyoNote": "`.cluster()`",
+      "nest": "package",
+      "nestNote": "@keyv/redis 5.1.6 takes a `createCluster` client and clears per node; there are no multi-key scripts to adapt",
+      "source": "cache-mono/workspaces/redis/README.md, Topology"
+    },
+    {
+      "group": "Redis topology",
+      "feature": "Servers behind a proxy that shares the keys (Twemproxy) are said once in the setup: no `HELLO`, `CLIENT SETINFO`, `INFO` or `QUIT`, a pipeline instead of `MULTI`",
+      "leyyo": "exists",
+      "leyyoNote": "`.proxy()`",
+      "nest": "absent",
+      "nestNote": "@keyv/redis 5.1.6 names clusters and sentinels only",
+      "source": "cache-mono/workspaces/redis/README.md, Topology"
+    },
+    {
+      "group": "Redis topology",
+      "feature": "A connection set up as one server asks its server what it is before it opens; a cluster node, a proxy or a sentinel is a developer error then, instead of `MOVED` errors or a hanging open later",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.redis.wrong-topology`, `leyyo.cache.ioredis.wrong-topology`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/redis/README.md, Topology"
+    },
+    {
+      "group": "Redis topology",
+      "feature": "Saying the topology twice in one setup is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.topology-repeated`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/redis/README.md, Topology"
+    },
+    {
+      "group": "Redis topology",
+      "feature": "A value and its reference set carry one hash tag, so they sit in one slot of a cluster",
+      "leyyo": "exists",
+      "leyyoNote": "`{<id>}` in the key",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/redis/README.md, Topology"
+    },
+    {
+      "group": "Redis topology",
+      "feature": "A driver that needs a single server (search, vector, time series, pub/sub on Redis) refuses a cluster or a proxy, named after the driver",
+      "leyyo": "exists",
+      "leyyoNote": "`.singleServer({ area, name })`, `redisSingleServer.assertShareable`, `verify`, `kindOf`; `leyyo.cache.redis.not-single-server`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/redis/README.md, Topology"
+    },
+    {
+      "group": "Driver: Redis through node-redis",
+      "feature": "Provider: Redis through node-redis",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/cache-redis` (`CacheRedis`)",
+      "nest": "package",
+      "nestNote": "@keyv/redis 5.1.6 (node-redis), passed in `stores`",
+      "source": "cache-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Driver: Redis through node-redis",
+      "feature": "After a command timeout the client of a single server is replaced (the new one connects first, then the old one closes), so a socket lost without a reset costs 2 seconds, not the 15 minutes of the system",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Driver: Redis through node-redis",
+      "feature": "When the new client cannot connect either, the old one is dropped: commands fail at once, and the connect is tried again every 0.5 to 5 seconds until the server is back",
+      "leyyo": "exists",
+      "nest": "package",
+      "nestNote": "node-redis reconnects by `defaultReconnectStrategy` of @keyv/redis (100 ms doubling to 2 s, with jitter); commands of the outage wait or fail by the offline queue setting",
+      "source": "cache-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Driver: Redis through node-redis",
+      "feature": "Commands sent while the connection is down fail at once instead of piling up in a queue",
+      "leyyo": "exists",
+      "leyyoNote": "`disableOfflineQueue` set by Leyyo",
+      "nest": "package",
+      "nestNote": "only `createKeyvNonBlocking` of @keyv/redis turns the queue off; by default node-redis queues",
+      "source": "cache-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Driver: Redis through node-redis",
+      "feature": "Redis Sentinel on the node-redis client",
+      "leyyo": "absent",
+      "leyyoNote": "refused when the connection opens (`leyyo.cache.redis.wrong-topology`); Sentinel is the job of `@leyyo/cache-ioredis`",
+      "nest": "package",
+      "nestNote": "@keyv/redis 5.1.6 takes a `createSentinel` client (`RedisSentinelType`)",
+      "source": "cache-mono/workspaces/redis/README.md"
+    },
+    {
+      "group": "Driver: Redis through ioredis",
+      "feature": "Provider: Redis through ioredis, for applications that already use it",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/cache-ioredis` (`CacheIoredis`)",
+      "nest": "unknown",
+      "nestNote": "ioredis 6.2.0 is installed, a Keyv adapter for it is not",
+      "source": "cache-mono/workspaces/ioredis/README.md"
+    },
+    {
+      "group": "Driver: Redis through ioredis",
+      "feature": "The command limit is also given to the client as its socket timeout, so a socket that holds commands and gets no data is destroyed and the client connects again",
+      "leyyo": "exists",
+      "leyyoNote": "`commandTimeout` and `socketTimeout` of ioredis set from `commandTimeoutMs`",
+      "nest": "package",
+      "nestNote": "the same two options of ioredis, set by the team",
+      "source": "cache-mono/workspaces/ioredis/README.md"
+    },
+    {
+      "group": "Driver: Redis through ioredis",
+      "feature": "Options of the client that would break the cache (its own key prefix, its offline queue, its lazy connect) are set by the driver, and given ones are ignored with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`lazyConnect`, `enableOfflineQueue: false`, `keyPrefix`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/ioredis/README.md"
+    },
+    {
+      "group": "Driver: Redis through ioredis",
+      "feature": "Redis Sentinel: a primary with replicas, found through the sentinels, with a failover followed",
+      "leyyo": "exists",
+      "leyyoNote": "`.native({ sentinels, name })`",
+      "nest": "package",
+      "nestNote": "`sentinels` of ioredis, or `createSentinel` with @keyv/redis",
+      "source": "cache-mono/workspaces/ioredis/README.md"
+    },
+    {
+      "group": "Driver: Redis through ioredis",
+      "feature": "A Sentinel setup without sentinels or without the name of the primary is refused at attach",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.ioredis.sentinel-options`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/ioredis/README.md"
+    },
+    {
+      "group": "Driver: Redis through ioredis",
+      "feature": "The connection listens to the sentinels and leaves the old primary when they tell the switch, by default",
+      "leyyo": "exists",
+      "leyyoNote": "`failoverDetector: true` set by Leyyo",
+      "nest": "package",
+      "nestNote": "the option of ioredis, off unless the team sets it",
+      "source": "cache-mono/workspaces/ioredis/README.md"
+    },
+    {
+      "group": "Driver: Redis through ioredis",
+      "feature": "A sentinel that takes the connection and never answers is left for the next one",
+      "leyyo": "exists",
+      "leyyoNote": "`sentinelCommandTimeout` set to the command limit",
+      "nest": "package",
+      "nestNote": "the option of ioredis, no limit unless the team sets it",
+      "source": "cache-mono/workspaces/ioredis/README.md"
+    },
+    {
+      "group": "Driver: Redis through ioredis",
+      "feature": "TLS asked for the connection also reaches the servers the sentinels name",
+      "leyyo": "exists",
+      "leyyoNote": "`enableTLSForSentinelMode` on with `rediss://` or `tls`",
+      "nest": "package",
+      "nestNote": "the option of ioredis, off unless the team sets it",
+      "source": "cache-mono/workspaces/ioredis/README.md"
+    },
+    {
+      "group": "Driver: Redis through ioredis",
+      "feature": "The transport policy checks both legs of a Sentinel setup, and the address a sentinel names is checked again before the client connects to it, so the password never goes elsewhere in plain text",
+      "leyyo": "exists",
+      "leyyoNote": "checked through `natMap`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/ioredis/README.md"
+    },
+    {
+      "group": "Driver: Redis through ioredis",
+      "feature": "Without verified TLS on both legs only the sentinels of the setup are used, not those they tell of",
+      "leyyo": "exists",
+      "leyyoNote": "`updateSentinels: false`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/ioredis/README.md"
+    },
+    {
+      "group": "Driver: Redis through ioredis",
+      "feature": "A closed Sentinel connection is cut after `QUIT`, so the connections of the failover detector never keep a process alive",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/ioredis/README.md"
+    },
+    {
+      "group": "Driver: Memcached",
+      "feature": "Provider: Memcached through memcache-client",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/cache-memcached` (`CacheMemcached`)",
+      "nest": "unknown",
+      "nestNote": "no Memcached store is installed in vs-nest-mono",
+      "source": "cache-mono/workspaces/memcached/README.md"
+    },
+    {
+      "group": "Driver: Memcached",
+      "feature": "On a server without scripts the guarded writes and the sets read, check and write with CAS, and give up after 16 lost rounds with a stated outcome",
+      "leyyo": "exists",
+      "leyyoNote": "`setIfNewer` answers `false`, `retire` and `addToSet` throw `CacheConflictError`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/memcached/README.md"
+    },
+    {
+      "group": "Driver: Memcached",
+      "feature": "A Memcached key that is too long or holds whitespace or control characters is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.memcached.invalid-key` (250 bytes with the prefix)",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/memcached/README.md"
+    },
+    {
+      "group": "Driver: Memcached",
+      "feature": "A time to live above 30 days is sent as a Unix time, as Memcached expects",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "cache-mono/workspaces/memcached/README.md"
+    },
+    {
+      "group": "Driver: Memcached",
+      "feature": "A timed out Memcached command drops its socket, so the next command connects again",
+      "leyyo": "exists",
+      "leyyoNote": "`cmdTimeout` set from `commandTimeoutMs`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "cache-mono/workspaces/memcached/README.md"
+    },
+    {
+      "group": "Driver: Memcached",
+      "feature": "Text that another client wrote under the same keys reads as missing, never as a wrong value",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/memcached/README.md"
+    },
+    {
+      "group": "Driver: Upstash",
+      "feature": "Provider: Upstash Redis over its REST API, for serverless functions and edge runtimes where no socket stays open",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/cache-upstash` (`CacheUpstash`)",
+      "nest": "unknown",
+      "nestNote": "no Upstash store is installed in vs-nest-mono",
+      "source": "cache-mono/workspaces/upstash/README.md"
+    },
+    {
+      "group": "Driver: Upstash",
+      "feature": "Over REST everything works as on Redis: the same scripts, several writes as one transaction, a clear by prefix",
+      "leyyo": "exists",
+      "leyyoNote": "`EVAL`, `MULTI` and `SCAN` over REST",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/upstash/README.md"
+    },
+    {
+      "group": "Driver: Upstash",
+      "feature": "The retries and the telemetry of the Upstash client are off unless asked for, so a failed request fails the command and the caller's own retry decides",
+      "leyyo": "exists",
+      "leyyoNote": "`retry: false`, `enableTelemetry: false`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/upstash/README.md"
+    },
+    {
+      "group": "Driver: Upstash",
+      "feature": "The cause of an Upstash error does not quote the command with its keys and values, so they stay out of the logs",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/upstash/README.md"
+    },
+    {
+      "group": "Driver: Upstash",
+      "feature": "A secret of the driver config (the Redis address with its password, the Upstash token) is marked secret and has no alias key",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret()` on `CACHE_REDIS_URL`, `CACHE_IOREDIS_URL`, `CACHE_UPSTASH_TOKEN`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/upstash/README.md"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "One object per kind of value holds its loaders and its times to live; the code then reads and forgets by id only",
+      "leyyo": "exists",
+      "leyyoNote": "`new CacheAside({ name, load, loadMany, idOf, links })`: `read`, `readMany`, `readBy`, `forget`",
+      "nest": "partial",
+      "nestNote": "`wrap(key, fn, ttl)` per call site; the key and the time to live are repeated by the caller",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A read takes the cache first, then its entry of \"not found\", then the loader, and keeps what the loader answered",
+      "leyyo": "exists",
+      "leyyoNote": "`read(id)`",
+      "nest": "partial",
+      "nestNote": "`wrap`: the cache, then the loader; no entry of \"not found\" of its own",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "\"Not found\" is cached too, for a shorter time (5 minutes against 10 for a value), so a missing id never reaches the database again and again",
+      "leyyo": "exists",
+      "leyyoNote": "`missingTtlSeconds` (300), `ttlSeconds` (600)",
+      "nest": "partial",
+      "nestNote": "`wrap` keeps a `null` answer, and its `ttl` may be a function of the value; an `undefined` answer runs the loader on every call (tried on cache-manager 7.2.9); no defaults",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Reads of one key at the same time in a process call the loader once and share its answer and its error",
+      "leyyo": "exists",
+      "leyyoNote": "single flight",
+      "nest": "exists",
+      "nestNote": "`wrap` (cache-manager 7.2.9 joins the calls of one key: `coalesceAsync`)",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A read of many ids asks the cache once and calls the loader once for those it missed",
+      "leyyo": "exists",
+      "leyyoNote": "`readMany` with `loadMany`",
+      "nest": "partial",
+      "nestNote": "`mget`; there is no `wrap` for many keys",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A failing loader keeps nothing, so the next read tries the source again instead of answering \"not found\" for minutes",
+      "leyyo": "exists",
+      "leyyoNote": "also a loader that throws before it returns a promise",
+      "nest": "exists",
+      "nestNote": "`wrap` keeps nothing when the loader throws (tried on cache-manager 7.2.9)",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Any failure of the cache (down, timed out, busy, refused, a lost write race) only costs a load: the read still answers, and nothing is logged per call",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "`wrap` reads a failing store as a miss, but a failing write rejects the call; `CacheInterceptor` falls through to the handler; @keyv/redis answers failures as empty by default",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "One call by id is the invalidation of every kind of write (update, delete, insert, upsert): a value and its \"not found\" share the key",
+      "leyyo": "exists",
+      "leyyoNote": "`forget(ids)`",
+      "nest": "partial",
+      "nestNote": "`del(key)` / `mdel`; which keys a write touches is the caller's",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A load that began before a write can never put the old value back for the whole time to live",
+      "leyyo": "exists",
+      "leyyoNote": "`forget` retires the key with its time, every load writes with the time it started (`retire`, `setIfNewer`)",
+      "nest": "absent",
+      "nestNote": "the race is accepted or solved with locks by hand (cache-mono use-cases, cache-u9)",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A read after an invalidation starts a load of its own instead of joining one that began before it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "`wrap` joins whatever load of the key runs",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "The invalidation allows for pods whose clocks differ, by a stated bound",
+      "leyyo": "exists",
+      "leyyoNote": "`clockSkewMs` (1000); `leyyo.cache.aside.invalid-clock-skew`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "An invalidation that the cache could not take is not lost: its ids (10,000 at most) are retired in the background, every 1 to 30 seconds, until the cache answers or their entries have ended",
+      "leyyo": "exists",
+      "leyyoNote": "kept in the memory of the pod; a warning is logged",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "The shared cache is invalidated first, then the local copies and the other pods, so a read in between cannot copy the old value back",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A value can also be read by another unique key (a code, an email) and is still kept once, under its id",
+      "leyyo": "exists",
+      "leyyoNote": "`links`, `readBy(link, key)`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Invalidating by id also drops the secondary keys of the value, so a code that changed leads nowhere at once",
+      "leyyo": "exists",
+      "leyyoNote": "the reference set of the id",
+      "nest": "absent",
+      "nestNote": "key sets per record written by hand, cleared in several commands (cache-mono use-cases, cache-u10)",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A secondary key that is \"not found\" is cached too",
+      "leyyo": "exists",
+      "leyyoNote": "`<name>:!<link>:<key>`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A record inserted a moment ago, on another pod too, is found by its secondary key at once although \"not found\" was cached for it",
+      "leyyo": "exists",
+      "leyyoNote": "the mark of the last `forget` (`<name>:!`)",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A link whose value lost its reference while the cache was down is dropped at the next read and loaded again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Values are kept as tagged JSON, so a `Date` and a `bigint` come back as they went in",
+      "leyyo": "exists",
+      "leyyoNote": "`cacheAsideCodec`",
+      "nest": "package",
+      "nestNote": "Keyv serializes with @keyv/serialize 1.1.1 (JSON, with `Buffer`); a `Date` and a `bigint` were not checked",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "The serializer can be replaced, and a text that would read as \"not found\" is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`serialize` / `deserialize`; `leyyo.cache.aside.reserved-value`",
+      "nest": "package",
+      "nestNote": "`serialize` / `deserialize` of Keyv",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Loads can be shared only among the reads of one request, for runtimes where a promise of another request may not be awaited",
+      "leyyo": "exists",
+      "leyyoNote": "`flightScope: 'request'`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "The options of a cache-aside are checked when it is made: names in kebab-case, times to live as whole seconds",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.aside.invalid-name`, `invalid-ttl`, `invalid-local`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Combinations that cannot work are refused when the cache-aside is made: no cache and no local layer, links without a cache or without the id of a value, a broadcast without a local layer",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.aside.no-store`, `links-need-cache`, `no-id-of`, `broadcast-without-local`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Reading by a secondary key that was never declared is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.aside.unknown-link`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, Use"
+    },
+    {
+      "group": "Cache-aside: in the process and on every pod",
+      "feature": "A bounded layer in the process sits in front of the shared cache, for values and \"not found\" alike; the least recently read entry leaves first",
+      "leyyo": "exists",
+      "leyyoNote": "`local: { maxEntries }`",
+      "nest": "exists",
+      "nestNote": "several `stores`, a memory one first; `max` bounds the default store (oldest out), `KeyvCacheableMemory` of cacheable has an LRU",
+      "source": "cache-mono/workspaces/aside/README.md, In the process, and on every pod"
+    },
+    {
+      "group": "Cache-aside: in the process and on every pod",
+      "feature": "A cache-aside can run without a cache server, in the process only",
+      "leyyo": "exists",
+      "leyyoNote": "`cache: false` with `local`",
+      "nest": "exists",
+      "nestNote": "the default in-memory store",
+      "source": "cache-mono/workspaces/aside/README.md, In the process, and on every pod"
+    },
+    {
+      "group": "Cache-aside: in the process and on every pod",
+      "feature": "An invalidation on one pod reaches the local copies of every other pod",
+      "leyyo": "exists",
+      "leyyoNote": "`broadcast: { topic, publish }`, heard through the hub of `@leyyo/core`",
+      "nest": "package",
+      "nestNote": "cacheable 2.5.0 has `CacheableSync`; @nestjs/cache-manager does not set it up, and it was not tried",
+      "source": "cache-mono/workspaces/aside/README.md, In the process, and on every pod"
+    },
+    {
+      "group": "Cache-aside: in the process and on every pod",
+      "feature": "A load that an invalidation overtakes is answered but never kept in the local layer",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, In the process, and on every pod"
+    },
+    {
+      "group": "Cache-aside: in the process and on every pod",
+      "feature": "A cache-aside made for a while stops listening and empties its local layer",
+      "leyyo": "exists",
+      "leyyoNote": "`close()`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, In the process, and on every pod"
+    },
+    {
+      "group": "Caching a service method",
+      "feature": "A decorator caches any async method of a service with the whole cache-aside: \"not found\" kept, one call per key at a time, a cache that is down costs a call",
+      "leyyo": "exists",
+      "leyyoNote": "`@Cacheable({ name, ttlSeconds })`",
+      "nest": "absent",
+      "nestNote": "`CacheInterceptor` caches handler answers only; a service method calls `get` / `set` or `wrap` by hand (cache-mono use-cases, cache-u13)",
+      "source": "cache-mono/workspaces/aside/README.md, On service methods"
+    },
+    {
+      "group": "Caching a service method",
+      "feature": "A decorator drops the cached answer once the write succeeded",
+      "leyyo": "exists",
+      "leyyoNote": "`@CacheEvict({ name })`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, On service methods"
+    },
+    {
+      "group": "Caching a service method",
+      "feature": "The key of a cached method is its one string or number argument, or a function of its arguments; any other method without one is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`key`; `leyyo.cache.aside.no-key`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, On service methods"
+    },
+    {
+      "group": "Caching a service method",
+      "feature": "Fields of the call's context (the tenant, the language, the user) are part of the key, so callers of another tenant never get each other's values",
+      "leyyo": "exists",
+      "leyyoNote": "`context: [tenant.tokens.id]`",
+      "nest": "absent",
+      "nestNote": "the key is the developer's to get right; on a handler a `@CacheKey` factory can read the request",
+      "source": "cache-mono/workspaces/aside/README.md, On service methods"
+    },
+    {
+      "group": "Caching a service method",
+      "feature": "Personal data in a cache key goes in as a hash, never in clear text",
+      "leyyo": "exists",
+      "leyyoNote": "a field marked `pii` is hashed (SHA-256)",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, On service methods"
+    },
+    {
+      "group": "Caching a service method",
+      "feature": "A multi-tenant application names its tenant field once, and every cached method is keyed by it, so a method that forgets it never serves one tenant's answer to another",
+      "leyyo": "exists",
+      "leyyoNote": "`cacheableDefaults.context([...])`; `context: []` shares on purpose; `leyyo.cache.aside.defaults-late` when set too late",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, On service methods"
+    },
+    {
+      "group": "Caching a service method",
+      "feature": "Methods that share a cache name share their values, and two that differ in time to live, connection or context are refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.aside.cacheable-conflict`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, On service methods"
+    },
+    {
+      "group": "Caching a service method",
+      "feature": "An eviction reaches the shared cache on every pod, also on one that never read the name",
+      "leyyo": "exists",
+      "leyyoNote": "the key is built from the options of the `@Cacheable` of the name",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, On service methods"
+    },
+    {
+      "group": "Caching a service method",
+      "feature": "An eviction that names no cached method is a developer error, so a typo never evicts nothing in silence",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.aside.evict-unknown`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, On service methods"
+    },
+    {
+      "group": "Caching a service method",
+      "feature": "A cached or evicting method that returns no promise is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cache.aside.not-async`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/aside/README.md, On service methods"
+    },
+    {
+      "group": "Testing",
+      "feature": "A memory cache implements the whole API, so unit tests of code that caches run without a server",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheMemory` of `@leyyo/cache/testing` (revisions and links included)",
+      "nest": "exists",
+      "nestNote": "the default in-memory store of cache-manager",
+      "source": "cache-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite pins the behaviour every driver must have, and a driver written by a team runs it too",
+      "leyyo": "exists",
+      "leyyoNote": "`cacheSuite` of `@leyyo/cache-testing`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A second suite pins what every driver does when its server cannot be reached, and needs no server",
+      "leyyo": "exists",
+      "leyyoNote": "`cacheDownSuite`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Suites of several processes on one shared server keep their own keys",
+      "leyyo": "exists",
+      "leyyoNote": "prefix `suite-<pid>-<time>-<count>`",
+      "nest": "absent",
+      "source": "cache-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The pool of connections is reset between tests",
+      "leyyo": "exists",
+      "leyyoNote": "`cache.$testReset()`",
+      "nest": "exists",
+      "nestNote": "a new `Test.createTestingModule` per test",
+      "source": "cache-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Whole answers of HTTP `GET` routes are cached by their address with one interceptor",
+      "leyyo": "absent",
+      "leyyoNote": "not built (cache-7 of the common-mono todo); `@Cacheable` covers the service method behind a route",
+      "nest": "exists",
+      "nestNote": "`CacheInterceptor`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "A response header tells whether the answer came from the cache",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`X-Cache: HIT` / `MISS` set by `CacheInterceptor`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "The key and the time to live of a cached handler are set by decorators, each also as a function of the execution context",
+      "leyyo": "partial",
+      "leyyoNote": "`key` and `ttlSeconds` of `@Cacheable` on service methods; nothing on handlers",
+      "nest": "exists",
+      "nestNote": "`@CacheKey`, `@CacheTTL`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Handlers of WebSocket gateways and microservices are cached by the same interceptor",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`CacheInterceptor` with `@CacheKey`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "The interceptor never caches a stream, a server-sent events route or a file answer",
+      "leyyo": "absent",
+      "leyyoNote": "no response cache",
+      "nest": "exists",
+      "nestNote": "`StreamableFile`, SSE and streaming bodies are skipped (cache.interceptor.js)",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Which requests are cached, and under which key, is changed by subclassing the interceptor",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`trackBy`, `isRequestCacheable`, `allowedMethods`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Any number of stores work as tiers: read in order, and a hit is copied into the faster ones",
+      "leyyo": "partial",
+      "leyyoNote": "two fixed tiers in `CacheAside`: `local` and the shared cache",
+      "nest": "exists",
+      "nestNote": "`stores: [...]` of `CacheModule.register`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "A value near its end is loaded again in the background while the old one is still served",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`refreshThreshold` of `CacheModule.register` and of `wrap`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "With several stores a call need not wait for the slower ones",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`nonBlocking`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Any Keyv store adapter plugs in as the store of the cache",
+      "leyyo": "partial",
+      "leyyoNote": "four drivers; another server needs a driver class on `CacheBase`",
+      "nest": "exists",
+      "nestNote": "`stores` takes `Keyv`, `KeyvStoreAdapter` or `Cacheable`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Without any setup the cache is an in-memory store bounded to 5000 entries",
+      "leyyo": "partial",
+      "leyyoNote": "`CacheMemory` is under `@leyyo/cache/testing`; in the process, `CacheAside` with `cache: false` and `local`",
+      "nest": "exists",
+      "nestNote": "`CacheModule.register()`; `max`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "The remaining lifetime of a key can be read",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`ttl(key)`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "The whole cache is cleared with one call on every store",
+      "leyyo": "partial",
+      "leyyoNote": "`deleteByPrefix` where the server can scan; elsewhere entries end with their time to live",
+      "nest": "exists",
+      "nestNote": "`clear()`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Values of any JSON type are stored without serializing them by hand",
+      "leyyo": "partial",
+      "leyyoNote": "the connection takes strings; `CacheAside` and `@Cacheable` serialize",
+      "nest": "exists",
+      "nestNote": "Keyv serializes on `set`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "The time to live of a cached answer can depend on the answer",
+      "leyyo": "absent",
+      "leyyoNote": "two fixed times per cache-aside: a value and \"not found\"",
+      "nest": "exists",
+      "nestNote": "`ttl` of `wrap` as a function of the value",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "The cache emits an event for every read, write, delete, clear and refresh, with the error when one failed",
+      "leyyo": "partial",
+      "leyyoNote": "counters and durations per operation, and open and close hooks; no event per call",
+      "nest": "exists",
+      "nestNote": "`on` / `off` of the injected `Cache`",
+      "source": "cache-mono/docs/design.md, Scope"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Entries are invalidated by tags",
+      "leyyo": "partial",
+      "leyyoNote": "reference sets by hand (`addRefs`, `purge`); `CacheAside` invalidates by id with its links",
+      "nest": "package",
+      "nestNote": "`CacheTags` of cacheable 2.5.0; @nestjs/cache-manager does not wrap it",
+      "source": "cache-mono/docs/design.md, Scope"
+    }
+  ]
+}

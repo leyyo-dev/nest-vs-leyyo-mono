@@ -1,0 +1,370 @@
+{
+  "area": "Texts in the core",
+  "summary": "`@leyyo/common-i18n` reads the text files every package and the application ship, in layers up to a text server and changes while running, and makes error classes speak the caller's language.",
+  "features": [
+    {
+      "group": "Text files in layers",
+      "feature": "Every package ships its own texts, read without any setup by the application",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/i18n/{language}.json`; `packageGuard.register(name, import.meta.url)`",
+      "nest": "absent",
+      "nestNote": "texts of the packages are the team's own work (use-cases.md, Texts in layers); a `MultiSourceI18nLoader` is listed by hand",
+      "source": "common-mono/workspaces/i18n/README.md, intro"
+    },
+    {
+      "group": "Text files in layers",
+      "feature": "Texts are read in layers and a later one wins: packages, the application, text servers, changes while running",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "@nestjs/i18n 1.0 `MultiSourceI18nLoader`: later loaders override earlier ones; the layers are the team's list",
+      "source": "common-mono/workspaces/i18n/README.md, intro"
+    },
+    {
+      "group": "Text files in layers",
+      "feature": "The application overrides a text of a package by writing the same key in its own file",
+      "leyyo": "exists",
+      "leyyoNote": "`assets/i18n`",
+      "nest": "partial",
+      "nestNote": "through the loader order",
+      "source": "common-mono/workspaces/i18n/README.md, intro"
+    },
+    {
+      "group": "Text files in layers",
+      "feature": "Texts are grouped under a root per type, error set or entity, with nested groups as dotted keys",
+      "leyyo": "exists",
+      "leyyoNote": "`{ \"<root>\": { \"meta\": { \"title\": ... } } }` → `meta.title`",
+      "nest": "exists",
+      "nestNote": "nested catalogs with dotted keys, a namespace per file",
+      "source": "common-mono/workspaces/i18n/README.md, intro"
+    },
+    {
+      "group": "Text files in layers",
+      "feature": "A broken text file stops the start, not the first call that needs a text",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.i18n.invalid-file`; read at bootstrap",
+      "nest": "exists",
+      "nestNote": "`I18nService.onModuleInit` loads and checks the catalogs",
+      "source": "common-mono/workspaces/i18n/README.md, intro"
+    },
+    {
+      "group": "Text files in layers",
+      "feature": "The languages that have texts can be listed",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.languages`",
+      "nest": "exists",
+      "nestNote": "`supportedLocales`",
+      "source": "common-mono/workspaces/i18n/README.md, intro"
+    },
+    {
+      "group": "Text files in layers",
+      "feature": "Text files are read again when one changes (a ConfigMap update); a file that fails is logged and the texts stay",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.watch()`",
+      "nest": "partial",
+      "nestNote": "`watch` of `JsonI18nLoader`, documented for development only; keeps the last good catalogs",
+      "source": "common-mono/workspaces/i18n/README.md, intro"
+    },
+    {
+      "group": "Text files in layers",
+      "feature": "A text server is a source; its texts win over the files",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.useRemote(source)`, `i18n.loadRemote()`; `RemoteI18nSource`",
+      "nest": "partial",
+      "nestNote": "a custom `I18nLoader` with async `load()`; no ready-made remote loader",
+      "source": "common-mono/workspaces/i18n/README.md, intro"
+    },
+    {
+      "group": "Text files in layers",
+      "feature": "A text server that reports changes is loaded again while running",
+      "leyyo": "exists",
+      "leyyoNote": "`watch?(changed)` of the source",
+      "nest": "exists",
+      "nestNote": "`I18nLoader.watch(onChange)`",
+      "source": "common-mono/workspaces/i18n/README.md, intro"
+    },
+    {
+      "group": "Text files in layers",
+      "feature": "Texts are changed while running, with who changed them and why",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.ota.apply(language, entries, { actor, reason })`",
+      "nest": "absent",
+      "nestNote": "no API to change single texts; a loader swaps whole catalogs",
+      "source": "common-mono/workspaces/i18n/README.md, intro"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "A text is read in the language of the running call, on any transport",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.find(root, key)`; `callLanguage.locale`",
+      "nest": "exists",
+      "nestNote": "`I18nService.t(key)`; `I18nContext` on AsyncLocalStorage, an interceptor for microservices and WebSocket",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "A text is read in an explicit language",
+      "leyyo": "exists",
+      "leyyoNote": "`{ language }`",
+      "nest": "exists",
+      "nestNote": "`{ locale }`",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "Placeholders are filled from params",
+      "leyyo": "exists",
+      "leyyoNote": "`{{name}}`; `{ params }`",
+      "nest": "exists",
+      "nestNote": "`{name}`; `args`",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "A placeholder without a value is left out and warned about once, so a person never sees `{{orderNo}}`",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "A text can be read unfilled, for a later step to fill",
+      "leyyo": "exists",
+      "leyyoNote": "`find` without params",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "A key may have variations (a hint, a short form); a missing variation is missing, never the plain text",
+      "leyyo": "exists",
+      "leyyoNote": "`key#hint`",
+      "nest": "absent",
+      "nestNote": "a naming convention of the team",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "A regional language falls back to its base language",
+      "leyyo": "exists",
+      "leyyoNote": "`tr-TR` → `tr`",
+      "nest": "exists",
+      "nestNote": "prefix fallback (`zh-Hant-TW` → `zh-Hant` → `zh`)",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "A custom fallback chain per language",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.useFallback((language) => [...])`; set by `@leyyo/i18n-locale`",
+      "nest": "exists",
+      "nestNote": "`fallbacks` option",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "Region files hold only what differs from the base language",
+      "leyyo": "exists",
+      "leyyoNote": "`assets/i18n/pt-BR.json`",
+      "nest": "exists",
+      "nestNote": "through the fallback chain",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "Every text of a root is listed, each from the best language of the chain",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.entries(root)`",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "Code can tell which language a text really came from, to spot a missing translation",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.languageOf(root, key)`",
+      "nest": "partial",
+      "nestNote": "`exists(key, locale)` says whether it resolves; not from which locale",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "A text meant for a person falls back to the default language, then to the key, and warns once per text and language",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.show(root, key)`",
+      "nest": "exists",
+      "nestNote": "`missingKey: \"fallback\"`, `logMissingKeys: \"once\"`",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "A lookup that may miss stays quiet",
+      "leyyo": "exists",
+      "leyyoNote": "`find` returns `undefined`",
+      "nest": "exists",
+      "nestNote": "`exists()`",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "The missing-key policy is configurable: return the key, an empty text, throw, or a function",
+      "leyyo": "partial",
+      "leyyoNote": "fixed: `find` gives `undefined`, `show` the default language then the key",
+      "nest": "exists",
+      "nestNote": "`missingKey`: `fallback`, `key`, `empty`, `throw` or a function (@nestjs/i18n 1.0)",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "Keys are type-checked at compile time",
+      "leyyo": "partial",
+      "leyyoNote": "editor completion of roots and keys through the TypeScript plugin; no compile error for an unknown key",
+      "nest": "exists",
+      "nestNote": "`I18nTypes` registration checks `t()` keys, and requires `count` for plural keys",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "Numbers and dates are formatted for the call's locale by the text service",
+      "leyyo": "absent",
+      "leyyoNote": "not in this package; formats come from `callLanguage` of the core and `@leyyo/i18n-locale`",
+      "nest": "exists",
+      "nestNote": "`formatNumber`, `formatDate`",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Reading a text",
+      "feature": "Another message syntax (ICU MessageFormat) can be plugged in",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`formatter` option",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Plurals",
+      "feature": "A count picks the plural form by the language's own rules",
+      "leyyo": "exists",
+      "leyyoNote": "`params.count`; `key#one`, `key#few`, `key#many`, `key#other` by `Intl.PluralRules`",
+      "nest": "exists",
+      "nestNote": "plural forms object, picked by `count`",
+      "source": "common-mono/workspaces/i18n/README.md, Plurals"
+    },
+    {
+      "group": "Plurals",
+      "feature": "A language without its own forms falls back as any text does",
+      "leyyo": "exists",
+      "nest": "exists",
+      "source": "common-mono/workspaces/i18n/README.md, Plurals"
+    },
+    {
+      "group": "Plurals",
+      "feature": "Plural forms are flat keys, so files stay a plain map of strings",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "nested objects per message",
+      "source": "common-mono/workspaces/i18n/README.md, Plurals"
+    },
+    {
+      "group": "Error texts",
+      "feature": "Importing the package makes error classes speak the call's language, found by the class name",
+      "leyyo": "exists",
+      "leyyoNote": "`errorI18n`; root `<package>.error`, key the class name",
+      "nest": "partial",
+      "nestNote": "translated validation messages (class-validator and Standard Schema pipes) and `t()` inside an exception; no mapping from an exception class to a text (use-cases.md)",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Error texts",
+      "feature": "An error told in another language than the call's is warned about once per text and language",
+      "leyyo": "exists",
+      "leyyoNote": "`shownIn`",
+      "nest": "partial",
+      "nestNote": "the same once-warning as any fallback",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Error texts",
+      "feature": "An error with no text in any file uses the message of its class, without a warning",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "Error texts",
+      "feature": "Validation messages of class-validator and of Standard Schema libraries are translated out of the box",
+      "leyyo": "partial",
+      "leyyoNote": "validation errors are error classes with texts; no adapter for third-party validators",
+      "nest": "exists",
+      "nestNote": "`I18nValidationPipe`, `I18nStandardSchemaValidationPipe`",
+      "source": "common-mono/workspaces/i18n/README.md, Reading"
+    },
+    {
+      "group": "The languages a caller gets",
+      "feature": "A caller asking for a language the application has no texts in gets the default language, with its formats and `Content-Language`",
+      "leyyo": "exists",
+      "leyyoNote": "`languagePolicy.limitDefault`",
+      "nest": "exists",
+      "nestNote": "unsupported locale → `defaultLocale`; `Content-Language` and `Vary` set",
+      "source": "common-mono/workspaces/i18n/README.md, The languages a caller gets"
+    },
+    {
+      "group": "The languages a caller gets",
+      "feature": "The served languages follow the application's own files, remote texts and runtime changes, with no list to maintain",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`supportedLocales` defaults to the loader's locales",
+      "source": "common-mono/workspaces/i18n/README.md, The languages a caller gets"
+    },
+    {
+      "group": "The languages a caller gets",
+      "feature": "A language set by code or config is not limited by the files",
+      "leyyo": "exists",
+      "leyyoNote": "`callLanguage.set`, `setDefault`",
+      "nest": "partial",
+      "nestNote": "`setLocale` and `run` match against supported locales only",
+      "source": "common-mono/workspaces/i18n/README.md, The languages a caller gets"
+    },
+    {
+      "group": "The languages a caller gets",
+      "feature": "The language is resolved from a cookie, a query parameter or a custom header by ready-made resolvers",
+      "leyyo": "absent",
+      "leyyoNote": "in this package the language comes from `Accept-Language` through the core; other sources are code of the application or `@leyyo/i18n-locale`",
+      "nest": "exists",
+      "nestNote": "`CookieLocaleResolver`, `QueryLocaleResolver`, `HeaderLocaleResolver`",
+      "source": "common-mono/workspaces/i18n/README.md, The languages a caller gets"
+    },
+    {
+      "group": "Editor and tests",
+      "feature": "The editor completes roots and keys of texts, also those of the dependencies",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.find(\"…\", \"…\")`, `i18n.entries(\"…\")`",
+      "nest": "partial",
+      "nestNote": "typed keys give completion for the application's own catalog",
+      "source": "common-mono/workspaces/i18n/README.md, Editor features (`@leyyo/common-i18n/editor`)"
+    },
+    {
+      "group": "Editor and tests",
+      "feature": "The editor flags an exported error class that has no text, with a fix that writes it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.i18n.error-text`",
+      "nest": "absent",
+      "nestNote": "nothing ties an exception class to a translation (use-cases.md, Context fields, config keys and error texts checked while typing)",
+      "source": "common-mono/workspaces/i18n/README.md, Editor features (`@leyyo/common-i18n/editor`)"
+    },
+    {
+      "group": "Editor and tests",
+      "feature": "The fix writes the class's message in key order and creates a missing root or file",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "common-mono/workspaces/i18n/README.md, Editor features (`@leyyo/common-i18n/editor`)"
+    },
+    {
+      "group": "Editor and tests",
+      "feature": "Tests put the texts back to the start with the core's one reset",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.$testReset()`, registered in `testResets`",
+      "nest": "exists",
+      "nestNote": "`overrideProvider(I18nLoader).useValue(new InMemoryI18nLoader(...))`",
+      "source": "common-mono/workspaces/i18n/README.md, src/i18n.ts"
+    }
+  ]
+}

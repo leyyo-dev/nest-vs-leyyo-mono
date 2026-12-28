@@ -1,0 +1,132 @@
+[
+  {
+    "feature": "A generator that writes an endpoint with five routes",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo g resource`: contract, DTOs with fields, validation, client; routes closed and handlers unwritten",
+    "nest": "exists",
+    "nestNote": "`nest g resource`: module, controller, service, empty DTOs; routes answer a text",
+    "source": "workspaces/crud/README.md, The generators, nvl-t342"
+  },
+  {
+    "feature": "The generator writes the fields and their validation from the command line",
+    "leyyo": "exists",
+    "leyyoNote": "`--fields model:text,price:integer`",
+    "nest": "absent",
+    "source": "workspaces/crud/README.md, The generators"
+  },
+  {
+    "feature": "The generated endpoint answers right after the command",
+    "leyyo": "absent",
+    "leyyoNote": "500 until the bodies are written and the routes are opened or secured",
+    "nest": "exists",
+    "source": "workspaces/crud/README.md, The generators"
+  },
+  {
+    "feature": "CRUD routes of an entity with no handler code (paging, `ETag`, revisions)",
+    "leyyo": "exists",
+    "leyyoNote": "`EntityController` of `@leyyo/entity-http`",
+    "nest": "package",
+    "nestNote": "`@dataui/crud` (37 lines per entity over a 63-line base); `@nestjsx/crud` fails on its `:id` routes on NestJS 12",
+    "source": "workspaces/crud/README.md, The rows; workspaces/lost-update/README.md, The table and the rows"
+  },
+  {
+    "feature": "A request body checked against its DTO, with an error item per field",
+    "leyyo": "exists",
+    "leyyoNote": "422, each item with its path",
+    "nest": "exists",
+    "nestNote": "`ValidationPipe` with class-validator, 400 with a list of texts",
+    "source": "workspaces/crud/README.md, nvl-t344"
+  },
+  {
+    "feature": "The answer checked against its declared type on every call",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "serializer interceptors shape the answer; nothing fails a wrong one",
+    "source": "workspaces/crud/README.md, What the endpoint does; nvl-t351"
+  },
+  {
+    "feature": "Undeclared fields are dropped, and the log names the DTO and the field",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`whitelist: true` drops them without a word (`forbidNonWhitelisted` refuses instead)",
+    "source": "workspaces/crud/README.md, nvl-t344, nvl-t361"
+  },
+  {
+    "feature": "A list answered as `{ items, pagination }` by contract",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "an array; paging is written by hand",
+    "source": "workspaces/crud/README.md, nvl-t343; common-mono/docs/use-cases.md, Lists with paging and filters by contract"
+  },
+  {
+    "feature": "The update body derived from the create body (`PartialType`)",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/mapped-types`",
+    "source": "workspaces/crud/README.md, Part B, The places"
+  },
+  {
+    "feature": "One class as the answer and the stored record",
+    "leyyo": "absent",
+    "leyyoNote": "an answer DTO and a record, two declarations",
+    "nest": "exists",
+    "nestNote": "the entity",
+    "source": "workspaces/crud/README.md, nvl-t348"
+  },
+  {
+    "feature": "A field missing from what is stored does not compile",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/crud/README.md, nvl-t349, nvl-t352"
+  },
+  {
+    "feature": "The OpenAPI document from the same declarations, with nothing per field",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/doc-openapi`; 404 and 422 included",
+    "nest": "exists",
+    "nestNote": "with the CLI plugin of `@nestjs/swagger`; without it `@ApiProperty()` per field",
+    "source": "workspaces/crud/README.md, nvl-t346, nvl-t352"
+  },
+  {
+    "feature": "A typed client of the endpoint with nothing written per route",
+    "leyyo": "exists",
+    "leyyoNote": "8 lines, extends the contract",
+    "nest": "partial",
+    "nestNote": "`HttpService` and the types by hand (54 lines); the DTO classes can be shared as a library for the types",
+    "source": "workspaces/crud/README.md, What is written; nvl-t1132"
+  },
+  {
+    "feature": "An unchanged client stops compiling when a field is added or renamed",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "only when the DTO classes are shared as a library",
+    "source": "workspaces/crud/README.md, nvl-t353, nvl-t357, nvl-t1132"
+  },
+  {
+    "feature": "A stale client fails the call instead of handing on a wrong value",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/crud/README.md, nvl-t358, nvl-t360"
+  },
+  {
+    "feature": "A stale client keeps answering the reads that do not need the changed field",
+    "leyyo": "absent",
+    "leyyoNote": "the whole answer is checked: 502",
+    "nest": "exists",
+    "source": "workspaces/crud/README.md, nvl-t358"
+  },
+  {
+    "feature": "A body field without its decorator is reported at the build",
+    "leyyo": "exists",
+    "leyyoNote": "a warning of `leyyo extract`",
+    "nest": "absent",
+    "source": "workspaces/crud/README.md, nvl-t351"
+  },
+  {
+    "feature": "An error of the service keeps its status through a second service (a 404 stays a 404)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "500 at the calling service",
+    "source": "workspaces/crud/README.md, nvl-t345"
+  }
+]

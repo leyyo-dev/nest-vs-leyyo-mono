@@ -1,6 +1,6 @@
 // The entry point: `npm start` (`node dist/main.js`). The shop's routes for the validation
 // scenarios, on the HTTP server of the shared setup.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './bikes.controller.ts';
 import './customers.controller.ts';

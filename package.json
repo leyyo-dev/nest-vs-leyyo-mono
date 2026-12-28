@@ -1,5 +1,5 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-mono",
+  "name": "@leyyo/vs-nest-mono",
   "description": "NestJS next to Leyyo: the same requests to a NestJS and a Leyyo application of the Velo web shop, one workspace per topic, and what each framework answers",
   "private": true,
   "keywords": [
@@ -11,13 +11,13 @@
     "typescript",
     "x-monorepo"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git"
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git"
   },
   "license": "ISC",
   "author": {
@@ -222,25 +222,26 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
-    "lint": "node commands/lint.cjs",
-    "lint:fix": "node commands/lint.cjs --fix",
+    "lint": "leyyo-build lint",
+    "lint:fix": "leyyo-build lint --fix",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "check": "npm run x:type && npm run lint && npm run format && npm run knip && npm run scoreboard && npm run test",
-    "fix": "npm run format:fix && npm run lint:fix",
+    "check": "npm run x:type && npm run lint && npm run format && npm run knip && npm run scoreboard && npm run fairness && npm run test",
+    "fix": "npm run lint:fix && npm run format:fix",
     "clean": "npm run clean --workspaces --if-present",
     "knip": "knip",
     "scoreboard": "node commands/scoreboard.cjs",
+    "fairness": "node commands/fairness.cjs",
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "x:type": "tsc -p tsconfig.json && npm run x:type --workspaces"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@leyyo/build": "^2.0.77",
-    "@leyyo/cli-eslint": "^2.0.53",
-    "@leyyo/test": "^2.0.36",
+    "@leyyo/build": "^2.0.88",
+    "@leyyo/cli-eslint": "^2.0.69",
+    "@leyyo/test": "^2.0.52",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.0.5",
     "@vitest/eslint-plugin": "^1.6.28",

@@ -1,8 +1,8 @@
 import { Field, Fqn, Inject, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Controller } from '@leyyo/server';
-import { PriceService } from '@leyyo/nest-vs-leyyo-options-prices-leyyo';
-import { FQN } from './namespace.ts';
+import { PriceService } from '@leyyo/vs-nest-options-prices-leyyo';
+import { FQN } from './leyyo/namespace.ts';
 
 /** The price of the bike of an order. */
 export interface Quote {

@@ -1,0 +1,1140 @@
+{
+  "area": "Columnar databases",
+  "summary": "One thin layer over eight analytical databases: statements, bulk inserts, integers that lose no digit, timeouts that cancel the work on the server, lost sessions that come back, atomic records, one set of errors, with the lifecycle, health, metrics, migrations and a shared driver test suite.",
+  "features": [
+    {
+      "group": "Setup and injection",
+      "feature": "Several named columnar connections live in one process, each attached under its own name",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarClickhouse.create(name)` / `.named(name)`; `main` without a name",
+      "nest": "partial",
+      "nestNote": "a provider per client, written by the team; no official module (use-cases)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A columnar connection is injected into a class by its name",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectColumnar(name)` on an accessor",
+      "nest": "partial",
+      "nestNote": "a custom provider and `@Inject(token)` per connection, written by the team (@nestjs/common); no decorator for this area",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A columnar connection can be injected typed by its driver class, so the library client is typed",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectColumnar(Class, name)`, `columnars.get(Class, name)`",
+      "nest": "partial",
+      "nestNote": "the type of a custom provider is whatever the team declares for its token",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Every columnar connection driver is set up with the same chain: options or a config, the library's own options, attach",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(...)`, `.native(...)`, `.attach()`",
+      "nest": "absent",
+      "nestNote": "each client library is wrapped in its own provider, set up its own way (columnar-mono/docs/use-cases.md)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The options of a columnar connection can come from a typed config class read from the environment, one per driver",
+      "leyyo": "exists",
+      "leyyoNote": "`COLUMNAR_{DRIVER}_*`; `.configure(CONFIG_TOKEN)`",
+      "nest": "partial",
+      "nestNote": "`ConfigModule` / `registerAs` of @nestjs/config read the environment; the keys and the mapping to the client are written by the team",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A columnar connection with another name reads its own environment keys with no extra code",
+      "leyyo": "exists",
+      "leyyoNote": "`COLUMNAR_{DRIVER}_{NAME}_*`",
+      "nest": "absent",
+      "nestNote": "a second set of keys is declared and read by hand",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The config of every attached columnar connection is read and checked at start, opened or not; a missing or wrong key stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarHost` at bootstrap",
+      "nest": "partial",
+      "nestNote": "`validate` / `validationSchema` of `ConfigModuleOptions` (@nestjs/config 4) checks the environment at start once the team writes the schema",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The client library of a columnar connection stays at hand for what the base does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`native`",
+      "nest": "exists",
+      "nestNote": "the team's own provider holds the client itself; teams use the client libraries directly (use-cases columnar-u13)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "An application imports a columnar connection library from the driver's own entry and never installs or pins it itself",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/columnar-{driver}/sdk`",
+      "nest": "absent",
+      "nestNote": "the application installs each client library and keeps its version itself",
+      "source": "columnar-mono/workspaces/clickhouse/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Importing a columnar connection driver loads no client library; the library is loaded when the connection opens",
+      "leyyo": "exists",
+      "leyyoNote": "`await import(...)` inside the driver",
+      "nest": "absent",
+      "nestNote": "a library is loaded when its module is imported (columnar-mono/docs/use-cases.md)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Every columnar connection is closed at shutdown by the lifecycle",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarHost`",
+      "nest": "partial",
+      "nestNote": "`onApplicationShutdown` exists (@nestjs/common, with `enableShutdownHooks()`); the close is written per provider",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A call on a columnar connection that runs past its time limit fails with a timeout error on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`queryTimeoutMs`: 5 minutes by default where the database has no bound of its own, `0` turns it off; `ColumnarTimeoutError`",
+      "nest": "absent",
+      "nestNote": "the client's own timeout, if it has one (columnar-mono/docs/use-cases.md)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A time limit of a columnar connection that is negative, a fraction or not a number is refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.invalid-options`",
+      "nest": "absent",
+      "nestNote": "each client checks, or does not check, its own options",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "An error of the library's own columnar client can be turned into the shared error classes",
+      "leyyo": "exists",
+      "leyyoNote": "`mapError(e, op?)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The original error of the columnar library is kept as the cause",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Closing a columnar connection waits for an open still in flight and closes its client; a failed close is logged as a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`close`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Shutdown never hangs on a columnar connection: one that has not closed within 8 seconds is named in a warning and goes on closing in the background",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A columnar setting with a wrong value is refused with what it must be",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.invalid-options`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Statements",
+      "feature": "One call runs a statement with parameters as the database writes them and gives the rows, on eight analytical databases",
+      "leyyo": "exists",
+      "leyyoNote": "`execute(sql, params?)` returns `{ rows }`",
+      "nest": "absent",
+      "nestNote": "no official module; `@clickhouse/client`, `@google-cloud/bigquery` or `snowflake-sdk` used directly (use-cases columnar-u13)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Statements",
+      "feature": "The number of affected rows is given only where the database really tells it",
+      "leyyo": "exists",
+      "leyyoNote": "`affected`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Statements",
+      "feature": "64-bit and wider integers come back as strings in every driver, so no digit is lost and a result is plain JSON",
+      "leyyo": "exists",
+      "leyyoNote": "each driver sets or parses it its own way",
+      "nest": "absent",
+      "nestNote": "each team finds the setting of its client, if the client has one (use-cases columnar-u16)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Statements",
+      "feature": "A database that takes no parameters refuses them with a clear key instead of sending a broken statement",
+      "leyyo": "exists",
+      "leyyoNote": "`hasParams`; `leyyo.columnar.no-params` (Pinot)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Statements",
+      "feature": "A base of its own for analytical engines: no transactions, constraints or row counts are promised that these engines lack",
+      "leyyo": "exists",
+      "leyyoNote": "the shape of `@leyyo/sql` with its own methods and errors",
+      "nest": "partial",
+      "nestNote": "TypeORM and Sequelize reach some analytical engines through dialects of uneven quality (use-cases columnar-u14)",
+      "source": "columnar-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Statements",
+      "feature": "A conflict of the database answers 409 with its own class",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarConflictError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Bulk insert",
+      "feature": "Rows keyed by column name are loaded through each engine's bulk path, so the fast path is the default path",
+      "leyyo": "exists",
+      "leyyoNote": "`insert(table, rows)`",
+      "nest": "absent",
+      "nestNote": "each team finds the bulk path of its client and writes it (use-cases columnar-u15)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Bulk insert",
+      "feature": "The table name of an insert is checked (one to three plain dotted parts) and quoted by the driver, so it cannot inject SQL",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.invalid-table`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Bulk insert",
+      "feature": "The driver quotes a table name folded the way the database folds an unquoted one, so it names the same table",
+      "leyyo": "exists",
+      "leyyoNote": "lowercase on Redshift, uppercase on Snowflake",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Bulk insert",
+      "feature": "A database that loads rows only through its own ingestion refuses an insert at once with a clear key",
+      "leyyo": "exists",
+      "leyyoNote": "`hasInsert`; `leyyo.columnar.no-insert` (Druid, Pinot)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits and lost sessions",
+      "feature": "A statement that the client gave up on is also cancelled on the server, so a timeout frees the warehouse and not only the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`cancelTimeoutMs` (5 s): `KILL QUERY` on ClickHouse, by id on Druid, `CancelStatement` on the Redshift Data API",
+      "nest": "absent",
+      "nestNote": "most clients stop waiting but leave the statement running (use-cases columnar-u17)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits and lost sessions",
+      "feature": "The time limit is sent to the server where the server can take it",
+      "leyyo": "exists",
+      "leyyoNote": "Snowflake, Databricks, BigQuery `jobTimeoutMs`, Redshift `statement_timeout`",
+      "nest": "absent",
+      "nestNote": "each team finds the setting or the path of its client and writes it (use-cases)",
+      "source": "columnar-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Limits and lost sessions",
+      "feature": "The caller never waits for the cancel, and a cancel that fails is logged as a warning",
+      "leyyo": "exists",
+      "leyyoNote": "columnar-t68, columnar-t180",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits and lost sessions",
+      "feature": "On ClickHouse a select cut while its rows come is a timeout and is killed, never a dropped connection",
+      "leyyo": "exists",
+      "leyyoNote": "504, not 503",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Limits and lost sessions",
+      "feature": "The answer of a driver over HTTP is read only up to a size limit",
+      "leyyo": "exists",
+      "leyyoNote": "`maxResponseBytes` (64 MiB)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits and lost sessions",
+      "feature": "The shared limits have safe defaults, and zero turns each off",
+      "leyyo": "exists",
+      "leyyoNote": "`COLUMNAR_LIMIT_DEFAULTS`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits and lost sessions",
+      "feature": "A lost session is replaced by a new one, and a statement that only reads is run again on it",
+      "leyyo": "exists",
+      "leyyoNote": "`isSessionLost`; `SELECT`, `SHOW`, `DESCRIBE`, `EXPLAIN` (Snowflake, Databricks)",
+      "nest": "absent",
+      "nestNote": "a team writes reconnect logic around its client (use-cases columnar-u18)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits and lost sessions",
+      "feature": "A write or an insert on a lost session fails instead of being run twice behind the caller",
+      "leyyo": "exists",
+      "leyyoNote": "the next call uses the new session",
+      "nest": "absent",
+      "nestNote": "hand-written retries often repeat writes that must not run twice (use-cases columnar-u18)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Limits and lost sessions",
+      "feature": "Snowflake keeps its session alive with a heartbeat",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Records",
+      "feature": "A small keyed text is kept in a table of its own and written only while it holds an expected value, for leases and locks across processes",
+      "leyyo": "exists",
+      "leyyoNote": "`getRecord`, `setRecordIf(key, expected, next)`; `leyyo_columnar_records`",
+      "nest": "absent",
+      "nestNote": "a lock beside the database, by hand",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "Each columnar database writes a record atomically in its own way: one statement, insert deduplication, a counted merge",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "A database with no way to write conditionally refuses records",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.no-compare-and-set` (Druid, Pinot)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "Record keys of a columnar database are checked: letters, digits and a few signs, at most 200 characters",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.invalid-record-key`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "A columnar connection opens on its first call, not at start, so a pod that never uses it never connects",
+      "leyyo": "exists",
+      "leyyoNote": "the default of every driver; `ColumnarHost`",
+      "nest": "absent",
+      "nestNote": "each client is made in a provider factory, which runs when the module starts; whether it connects then depends on the client (use-cases, 2026-11-27)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "Concurrent first calls on a columnar connection share one open",
+      "leyyo": "exists",
+      "leyyoNote": "in the base",
+      "nest": "absent",
+      "nestNote": "a hand-written lazy getter needs its own locking (columnar-mono/docs/use-cases.md)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "One columnar connection can be made to open at start",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ eager: true })`, `COLUMNAR_{DRIVER}_EAGER`",
+      "nest": "partial",
+      "nestNote": "a provider factory or `onModuleInit` that connects runs at start; this is the only mode without extra code",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "One environment key decides for every columnar connection of the process whether it opens at start, in both directions",
+      "leyyo": "exists",
+      "leyyoNote": "`COLUMNAR_EAGER` (`ColumnarConfig`); wins over each connection",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "An eager required columnar connection that cannot open stops the start, so a wrong secret is found before traffic",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarHost`",
+      "nest": "partial",
+      "nestNote": "a provider factory that throws stops the bootstrap; whether the client connects there depends on the client",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "A required columnar connection whose first open fails gives that call the mapped error and tries to open again on the next call",
+      "leyyo": "exists",
+      "leyyoNote": "not marked down",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "Reading the client of a columnar connection before it opened is a developer error that says how to open it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.not-open`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "The in-memory columnar connection opens at start by default, since it reads no server and no secret",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarDuckdb` with `file: ':memory:'`; `eager: false` leaves it for its first call",
+      "nest": "absent",
+      "nestNote": "no in-memory implementation",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "A config reference a columnar connection driver cannot read is a developer error that names the area and the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "A columnar connection attached late, inside a start hook or while the application runs, joins the lifecycle with nothing to declare: health check, first-call open, close at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarHost` takes it in as it is attached",
+      "nest": "absent",
+      "nestNote": "providers are fixed when the module graph is built; a late client is managed by hand",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "A columnar connection attached during the start still has its config checked, and an eager one opened, before the application counts as running",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarHost.connectLate` (the `ready` or `verify` hook)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "A hanging open of a columnar connection is given up at a deadline; the next call opens again and a client that arrives late is closed",
+      "leyyo": "exists",
+      "leyyoNote": "`CONNECTIONS_OPEN_TIMEOUT_MS` of `@leyyo/core`, `connect(signal)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a columnar connection opens",
+      "feature": "After shutdown a call on a columnar connection fails as unavailable and opens nothing again",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarUnavailableError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A columnar connection can ask for one client per request, for runtimes that forbid reusing a socket across requests",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope: 'request'` is in the options; every driver runs `process` only today, so it is refused",
+      "nest": "partial",
+      "nestNote": "a provider can be `Scope.REQUEST` (@nestjs/common); the client per request is written by hand",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A connection scope a columnar connection driver cannot run is refused at attach or at start, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.unsupported-scope`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "Opening at start together with a client per request is refused for a columnar connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.eager-request`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "The connection scope of a columnar connection is given in code only, since it follows the runtime and not the deployment",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ connectionScope })`; no config key",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A columnar connection can be marked optional: when it cannot open, the application starts and runs without it",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "a failing provider factory stops the bootstrap; tolerating it is written by hand",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional columnar connection that is down is opened again in the background until it is back",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Calls on an optional columnar connection that is down fail at once as unavailable instead of waiting on a dead server",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarUnavailableError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional columnar connection going down and coming back is logged once each, not once per call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Only an unavailable error marks an optional columnar connection down; refused credentials and a timeout fail that call only",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarAuthenticationError`, `ColumnarTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "The health check of an optional columnar connection says it is not required and lists the classes that inject it",
+      "leyyo": "exists",
+      "leyyoNote": "`required: false`, `usedBy`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "An application can be told when a columnar connection opens and closes, through a callback or a transport",
+      "leyyo": "exists",
+      "leyyoNote": "`columnars.hook(...)`; channels `columnar.opened`, `columnar.closed`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The open event of a columnar connection tells the driver, the name, the resolved options and where each config key came from, never a secret value",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceOpened` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Secret fields of a columnar connection config go out in the open event only as HMAC-SHA256 digests, or are left out without a key",
+      "leyyo": "exists",
+      "leyyoNote": "`digestKey`; `omitted`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The close event of a columnar connection tells how long the connection was open",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceClosed`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook is attached at three levels: every data source, every columnar connection, or one connection",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `columnars.hook`, `.hook(h)` of a setup",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A default hook can take over the events of a columnar connection that has hooks of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`{ override: true }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook of a columnar connection runs after the work and is never awaited; a failing hook is logged and dropped",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Nothing is built for columnar connection hooks while no hook is attached",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Only the application may attach columnar connection hooks, not a library",
+      "leyyo": "exists",
+      "leyyoNote": "`attachGuard`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every columnar connection gets a non-critical health check of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`columnar-<name>` through `healthChecks` of `@leyyo/core`; `ping()`",
+      "nest": "partial",
+      "nestNote": "`HealthIndicatorService` of @nestjs/terminus 11 for a custom indicator; the built-in ones are TypeORM, Mongoose, Sequelize, MikroORM, Prisma, HTTP, disk, memory and microservice",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "An optional columnar connection that has not opened yet reads healthy and idle, and the check does not open it, so readiness never waits for an unused connection",
+      "leyyo": "exists",
+      "leyyoNote": "`UP` with `{ connection: 'idle' }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "A required columnar connection is opened by its health check, so a server that is down reads down before the first call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every operation on a columnar connection is counted and timed in the base, so every driver is measured with no code of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`columnar_operations_total`, `columnar_operation_duration_seconds`; `columnarMetrics`",
+      "nest": "package",
+      "nestNote": "`nestjs-prometheus` gives the registry and metric providers; each client call is wrapped by hand",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Metric labels of a columnar connection never hold the statement, its values or a table",
+      "leyyo": "exists",
+      "leyyoNote": "labels: `connection`, `op`, `result`",
+      "nest": "absent",
+      "nestNote": "label hygiene is the team's",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The columnar connection base depends on no health or metrics server; both plug in when the application imports the infra package",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/app-infra`; `testTool.infra()` in tests",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every columnar connection driver maps its library's errors to one set of error classes, so one catch works on all of them",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarUnavailableError`, `ColumnarTimeoutError`, `ColumnarQuotaError`, `ColumnarAuthenticationError`, `ColumnarQueryError`, ...",
+      "nest": "absent",
+      "nestNote": "library errors pass through; an exception filter per library is written by hand (columnar-mono/docs/use-cases.md)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A columnar connection that cannot be reached answers 503",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarUnavailableError`",
+      "nest": "absent",
+      "nestNote": "500 unless a filter maps it",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A throttled or over-quota call on a columnar connection answers 429",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarQuotaError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A call on a columnar connection that ran out of time answers 504",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Refused credentials of a columnar connection are a setup error (500), never a 401 shown to the end user",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Error messages of a columnar connection name the connection and the operation",
+      "leyyo": "exists",
+      "leyyoNote": "`{{connection}}`, `{{op}}` params",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Attaching two columnar connections under one name is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.duplicate-name`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "A columnar connection name that is not kebab-case is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.invalid-name`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Attaching a columnar connection without options or a config is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.missing-options`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Asking for a columnar connection name that was never attached is a developer error, not an undefined value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.not-found`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Asking for a columnar connection by a class it is not is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.wrong-class`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite states the behaviour every columnar connection driver must have, and each driver runs it against its own server",
+      "leyyo": "exists",
+      "leyyoNote": "`columnarSuite` of `@leyyo/columnar-testing`",
+      "nest": "absent",
+      "nestNote": "no contract between client modules; tests mock the client or start a server (columnar-mono/docs/use-cases.md)",
+      "source": "columnar-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The shared columnar connection suite cleans up after itself: it works on objects of its own, drops them and closes the connection",
+      "leyyo": "exists",
+      "leyyoNote": "columnarSuite",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Code that uses a columnar connection is tested with no server and no container",
+      "leyyo": "exists",
+      "leyyoNote": "DuckDB in memory, `@leyyo/columnar-duckdb` with `file: ':memory:'`: an embedded engine with real SQL, `execute` and `insert`",
+      "nest": "absent",
+      "nestNote": "teams mock the client or skip the tests (use-cases)",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The columnar connection test package is a dev dependency only, so a production install carries neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`npm ci --omit=dev`; fakes that need no runner stay in `/testing` of the base",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The shared columnar suite runs its statements in each database's own dialect, on a table of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`ColumnarSuiteDialect`; `records: false` for a driver without records",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test in the SQL dialect of the production database with no server",
+      "leyyo": "partial",
+      "leyyoNote": "the memory database speaks DuckDB's SQL; a dialect test runs against that system",
+      "nest": "absent",
+      "nestNote": "the client is mocked",
+      "source": "columnar-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Versioned migrations of a columnar connection: forward only, each step once",
+      "leyyo": "exists",
+      "leyyoNote": "`columnarMigrations.define({ connection, version, name, up })` of `@leyyo/columnar-migrate`",
+      "nest": "package",
+      "nestNote": "no NestJS tool; a tool per database with its own lock and history table (golang-migrate for ClickHouse, dbt for models) or hand-written scripts in CI (use-cases)",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The history of the columnar connection migrations is recorded in the store itself, written atomically",
+      "leyyo": "exists",
+      "leyyoNote": "a record `leyyo-migrate:history` with a field per step",
+      "nest": "absent",
+      "nestNote": "no history of what ran where (columnar-mono/docs/use-cases.md)",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Only one pod runs the columnar connection migrations at a time, under a lock judged by the clock of the lock store",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateLock` of `@leyyo/migrate` on `@leyyo/lock-records` or `@leyyo/lock-cache`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Another pod waits for the columnar connection migration lock up to five minutes, then fails; the lock of a dead pod is taken when its lease ends",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLockTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A columnar connection migration run without a lock store stops with a developer error that names what to attach",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A columnar connection migration history that another runner wrote in the meantime stops the run instead of going on unguarded",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLeaseLostError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of columnar connections run from a command of a deploy job",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run columnar.migrate`, `leyyo migrate columnar`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "One columnar connection can be picked for a migration run by its driver and name",
+      "leyyo": "exists",
+      "leyyoNote": "`--<tech> [name]`, repeatable",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of columnar connections can run at start",
+      "leyyo": "exists",
+      "leyyoNote": "`COLUMNAR_MIGRATE_ON_START`, `leyyo start --migrate`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Starting data of a columnar connection is loaded per deploy environment and recorded, so a second start skips it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run columnar.seed`, `COLUMNAR_SEED_ON_START`, `DEPLOY_ENV`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A pod that does not run the columnar connection migrations reads the history at start and warns when it holds a step the code lacks (an older image on a newer schema)",
+      "leyyo": "exists",
+      "leyyoNote": "`COLUMNAR_MIGRATE_SHOULD_CHECK`, on by default",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations and seeds of columnar connections can be run from code",
+      "leyyo": "exists",
+      "leyyoNote": "`columnarMigrate.migrate()`, `.seed(...)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A columnar connection attached late in the start is migrated, then seeded, before the application counts as running; a failing step stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A columnar connection attached while the application runs is not migrated silently: a developer warning names it and the call that migrates it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.migrate.late.source`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of columnar connections are tested with no server",
+      "leyyo": "exists",
+      "leyyoNote": "DuckDB in memory; `locks.attachMemory()`, `locks.$testReset()`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A columnar connection migration file changed after it ran stops the run",
+      "leyyo": "exists",
+      "leyyoNote": "a SHA-256 checksum per file",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "An optional columnar connection that is down at start is skipped with a warning and migrated, then seeded, when it is back",
+      "leyyo": "exists",
+      "leyyoNote": "`Connection.onRestore` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "At start the migrations open only the columnar connections they have steps for; the others stay closed until their first call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Columnar migrations and seeds can be SQL files in the database's own dialect, one folder per driver, connection and environment",
+      "leyyo": "exists",
+      "leyyoNote": "`migrations/clickhouse/main/V001__daily-sales.sql`, `seeds/clickhouse/main/test/S001__demo-day.sql`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "An SQL file is cut into statements at the right semicolons, outside quotes, comments and dollar-quoted bodies, with each dialect's escapes",
+      "leyyo": "exists",
+      "leyyoNote": "`sqlSplitter` of `@leyyo/migrate`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A database that holds no records fails its migrations with a clear key; its tables come from its own ingestion specs",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.columnar.no-compare-and-set` (Druid, Pinot)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "columnar-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: ClickHouse",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/columnar-clickhouse` on `@clickhouse/client` over HTTP: statements killed by `query_id`, records by insert deduplication; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly, with lifecycle, health check and error mapping written for each (use-cases columnar-u13)",
+      "source": "columnar-mono/workspaces/clickhouse/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: BigQuery",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/columnar-bigquery` on `@google-cloud/bigquery`: `jobTimeoutMs`, project ids with dashes, records by a counted `MERGE`; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly, with lifecycle, health check and error mapping written for each (use-cases columnar-u13)",
+      "source": "columnar-mono/workspaces/bigquery/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Snowflake",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/columnar-snowflake` on `snowflake-sdk`: lost sessions reopened, a heartbeat, names folded to uppercase; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly, with lifecycle, health check and error mapping written for each (use-cases columnar-u13)",
+      "source": "columnar-mono/workspaces/snowflake/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Databricks SQL",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/columnar-databricks` on `@databricks/sql`: lost sessions reopened; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly, with lifecycle, health check and error mapping written for each (use-cases columnar-u13)",
+      "source": "columnar-mono/workspaces/databricks/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Amazon Redshift",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/columnar-redshift` in two modes in one package: the PostgreSQL protocol on the `pg` of `@leyyo/sql-postgres`, or the Data API, which polls the statement and cancels it; experimental",
+      "nest": "absent",
+      "nestNote": "two clients (`pg` and `@aws-sdk/client-redshift-data`), two code paths (use-cases)",
+      "source": "columnar-mono/workspaces/redshift/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Apache Druid",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/columnar-druid` over its SQL API through `@leyyo/http`: no insert, no records, statements cancelled by `sqlQueryId`; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly, with lifecycle, health check and error mapping written for each (use-cases columnar-u13)",
+      "source": "columnar-mono/workspaces/druid/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Apache Pinot",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/columnar-pinot` over the broker's SQL API through `@leyyo/http`: no parameters, no insert, no records; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly, with lifecycle, health check and error mapping written for each (use-cases columnar-u13)",
+      "source": "columnar-mono/workspaces/pinot/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: DuckDB (in the process)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/columnar-duckdb` on `@duckdb/node-api`, in a file or in memory; also the memory implementation of the area; experimental",
+      "nest": "absent",
+      "nestNote": "the client library used directly, with lifecycle, health check and error mapping written for each (use-cases columnar-u13)",
+      "source": "columnar-mono/workspaces/duckdb/README.md"
+    },
+    {
+      "group": "Where NestJS gives more",
+      "feature": "Entities, repositories and a query builder over an analytical database",
+      "leyyo": "absent",
+      "leyyoNote": "none: statements are written in the database's SQL",
+      "nest": "partial",
+      "nestNote": "`@nestjs/typeorm` with a TypeORM dialect, for the few engines that have one, of uneven quality and with transactions and constraints these engines lack (use-cases columnar-u14)",
+      "source": "columnar-mono/docs/use-cases.md"
+    }
+  ]
+}

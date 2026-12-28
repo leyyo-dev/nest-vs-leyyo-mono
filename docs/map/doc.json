@@ -1,0 +1,2390 @@
+{
+  "area": "API documents",
+  "summary": "The API documents of an application: the JSON Schema of its types and DTOs, the OpenAPI 3.1 document of its HTTP routes and the AsyncAPI 3.0 document of its events and WebSocket messages, their viewers, generated samples, and a UI descriptor that front ends build forms and lists from. All are made from the decorators the code already has.",
+  "features": [
+    {
+      "group": "Doc decorators",
+      "feature": "A short summary on an endpoint",
+      "leyyo": "exists",
+      "leyyoNote": "`@Summary`",
+      "nest": "exists",
+      "nestNote": "`@ApiOperation({ summary })`",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Doc decorators",
+      "feature": "A longer description on a class, an endpoint or a field",
+      "leyyo": "exists",
+      "leyyoNote": "`@Description`",
+      "nest": "exists",
+      "nestNote": "`@ApiOperation({ description })`, `@ApiProperty({ description })`, `@ApiSchema({ description })`",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Doc decorators",
+      "feature": "An example value written by the developer on a field or a DTO class",
+      "leyyo": "exists",
+      "leyyoNote": "`@Example`",
+      "nest": "exists",
+      "nestNote": "`example` / `examples` of `@ApiProperty` and `@ApiSchema`",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Doc decorators",
+      "feature": "Several examples on an array field are taken as its items",
+      "leyyo": "exists",
+      "leyyoNote": "`@Example('a') @Example('b')` gives `['a', 'b']`",
+      "nest": "absent",
+      "nestNote": "an example is written as the whole value",
+      "source": "doc-mono/docs/design.md, Samples"
+    },
+    {
+      "group": "Doc decorators",
+      "feature": "Tags on a controller or an endpoint, to group operations",
+      "leyyo": "exists",
+      "leyyoNote": "`@Tag`",
+      "nest": "exists",
+      "nestNote": "`@ApiTags`",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Doc decorators",
+      "feature": "Doc decorators only describe; none of them changes what runs",
+      "leyyo": "exists",
+      "leyyoNote": "doc-t169",
+      "nest": "exists",
+      "nestNote": "the `@Api*` decorators write metadata only",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Doc decorators",
+      "feature": "What a type, a validator or a personal-data mark already says reaches the schema without a doc decorator",
+      "leyyo": "exists",
+      "leyyoNote": "types, validators, pipes, `@Pii`, `@Secret` describe themselves",
+      "nest": "partial",
+      "nestNote": "the CLI plugin reads TypeScript types and a set of class-validator decorators (`classValidatorShim`); without the plugin every field needs `@ApiProperty` (@nestjs/swagger 12.2.0, PluginOptions)",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Doc decorators",
+      "feature": "The doc of a class or a member can be read in code",
+      "leyyo": "exists",
+      "leyyoNote": "`docOf(cls, member?)`",
+      "nest": "partial",
+      "nestNote": "metadata keys under `DECORATORS` of the constants; no typed reader",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Doc decorators",
+      "feature": "A class, an endpoint or a field marked deprecated is `deprecated: true` in the documents",
+      "leyyo": "exists",
+      "leyyoNote": "`@Deprecated` of the core",
+      "nest": "exists",
+      "nestNote": "`deprecated` of `@ApiOperation`, `@ApiProperty`, `@ApiSchema`",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Doc decorators",
+      "feature": "One deprecation mark does three things: the document flag, a warning on use and the response headers of the route",
+      "leyyo": "exists",
+      "leyyoNote": "`@Deprecated({ since, removeIn, use, deprecatedAt, sunset })`",
+      "nest": "absent",
+      "nestNote": "`deprecated` is a flag of the document only; warnings and headers are written by the team",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Doc decorators",
+      "feature": "A subclass of a deprecated DTO is not deprecated by that, and a deprecated DTO does not mark its fields",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "how `@ApiSchema({ deprecated })` is inherited was not checked",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "The JSON Schema of a class, a type expression or a type node in one call, outside any document",
+      "leyyo": "exists",
+      "leyyoNote": "`schemaOf(type)`, JSON Schema 2020-12 with `$defs`",
+      "nest": "absent",
+      "nestNote": "schemas are made only inside `SwaggerModule.createDocument`; `generateSchema` of the utils converts a Standard Schema, not a class (@nestjs/swagger 12.2.0, utils)",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A schema of the request side or of the answer side of the same class",
+      "leyyo": "exists",
+      "leyyoNote": "`direction: 'input' | 'output'`",
+      "nest": "absent",
+      "nestNote": "one schema per class; `@ApiResponseProperty` and `readOnly` / `writeOnly` mark fields by hand",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A schema with the fields of both sides, marked `readOnly` and `writeOnly`",
+      "leyyo": "exists",
+      "leyyoNote": "`keepOtherSide: true`",
+      "nest": "partial",
+      "nestNote": "`readOnly` / `writeOnly` given by hand on `@ApiProperty`",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A builder collects the definitions of one document and lists the fields of a DTO",
+      "leyyo": "exists",
+      "leyyoNote": "`SchemaBuilder`, `refPrefix`, `fields()`",
+      "nest": "absent",
+      "nestNote": "the schema factory is internal to the package",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A class is written once and referred to by `$ref`",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`components.schemas` with `$ref`",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A generic class gets one definition per set of type arguments, named after them",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpList<OrderDto>` is `leyyo.http.HttpList_OrderDto`",
+      "nest": "partial",
+      "nestNote": "generics are erased; `@ApiExtraModels`, `getSchemaPath` and `allOf` by hand for every use (use-cases.md, Generic DTOs)",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "The name of a generic definition spells out arrays, unions, intersections and tuples, so two types never share one definition",
+      "leyyo": "exists",
+      "leyyoNote": "`Result_OrderDto_Array`, `Pair_A_or_B`, `Pair_A_and_B`, `Tuple_A_B`",
+      "nest": "absent",
+      "nestNote": "no generic definitions are made",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A schema is named by the full name of its class, so two classes called `Address` in two folders are two schemas",
+      "leyyo": "exists",
+      "leyyoNote": "the FQN through `contractNames` of the core",
+      "nest": "partial",
+      "nestNote": "the class name is the schema name; `@ApiSchema({ name })` on each class is the fix (vs-nest-mono/workspaces/api-docs)",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Two different types that meet on one schema name stop the document with an error that names both places",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.contract.name-clash`, with the field or the route of each",
+      "nest": "partial",
+      "nestNote": "one `WARN` line \"Duplicate DTO detected\"; the last class wins and the document is served (api-docs topic, nvl-t263 to nvl-t265)",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A class without a full name is still documented by its class name, with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.fqn.missing`",
+      "nest": "exists",
+      "nestNote": "the class name is always the name",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "The request and answer builders of one document share one name scope",
+      "leyyo": "exists",
+      "leyyoNote": "`names` of `SchemaBuilderOptions`",
+      "nest": "exists",
+      "nestNote": "one schema map per document",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A name clash found outside a field can say where the type was met",
+      "leyyo": "exists",
+      "leyyoNote": "`builder.at(place, build)`; OpenAPI gives `at POST /invoices (InvoiceController.create)`",
+      "nest": "absent",
+      "nestNote": "the warning names the schema only",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A field whose type allows `undefined` is optional; every other field is required",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "with the CLI plugin from the `?` of the property; without it `required` of `@ApiProperty` or `@ApiPropertyOptional`",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A field with a default is optional in the request and always present in the answer",
+      "leyyo": "exists",
+      "leyyoNote": "`@Default` of the rule pipes",
+      "nest": "absent",
+      "nestNote": "one schema for both sides",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Validators add their JSON Schema keywords to the field",
+      "leyyo": "exists",
+      "leyyoNote": "the named property `json-schema` of a rule; `@Port()` adds `minimum: 1, maximum: 65535`",
+      "nest": "partial",
+      "nestNote": "the CLI plugin maps a fixed set of class-validator decorators; a custom validator adds nothing",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A custom validator or type says its own schema keywords, without a change in the document package",
+      "leyyo": "exists",
+      "leyyoNote": "named property `json-schema`",
+      "nest": "absent",
+      "nestNote": "the keywords are repeated in `@ApiProperty`",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A `Set` is an array with unique items",
+      "leyyo": "exists",
+      "leyyoNote": "`uniqueItems: true`",
+      "nest": "partial",
+      "nestNote": "`isArray` and `uniqueItems` by hand",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "The same keyword from two rules is kept as both, never one overwriting the other",
+      "leyyo": "exists",
+      "leyyoNote": "two `pattern`s go into `allOf`",
+      "nest": "absent",
+      "nestNote": "one value per keyword",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A validator that JSON Schema has no keyword for is still listed in the schema with its options",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.rules: [{ rule, options }]`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "What the server does to a value (trim, lower case) is listed in the schema, on its own side only",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.pipes: [{ pipe, mode, options }]`; log pipes never",
+      "nest": "absent",
+      "nestNote": "class-transformer `@Transform` is not in the document",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Rules across fields of a DTO (\"e-mail or phone is required\") are in the schema",
+      "leyyo": "exists",
+      "leyyoNote": "class rules go into `allOf`; `classRules(cls)` for an object written in place",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A cross-field rule never replaces the required fields of the class",
+      "leyyo": "exists",
+      "leyyoNote": "each class rule is a schema of its own in `allOf` (doc-t226)",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Rules on the items, the keys or the values of a collection go to that part of the schema",
+      "leyyo": "exists",
+      "leyyoNote": "`.items(...)` into `items`, `.keys(...)` into `propertyNames`, `.values(...)` into `additionalProperties`",
+      "nest": "partial",
+      "nestNote": "`each: true` of class-validator is read by the plugin for arrays; keys and values of maps by hand",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A `Record` or `Map` says which keys and which values it allows",
+      "leyyo": "exists",
+      "leyyoNote": "`propertyNames` and `additionalProperties`",
+      "nest": "partial",
+      "nestNote": "`additionalProperties` by hand on `@ApiProperty`; no `propertyNames` from the type",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Fields that hold personal data are marked in the schema",
+      "leyyo": "exists",
+      "leyyoNote": "`@Pii`, `@Secret` add `x-leyyo.pii`",
+      "nest": "absent",
+      "nestNote": "`@ApiExtension` on the property by hand",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A secret field is write-only and shown as a password",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret`: `writeOnly`, `format: 'password'`",
+      "nest": "partial",
+      "nestNote": "`writeOnly` and `format` by hand; `@ApiHideProperty` hides a field from both sides",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A field the server never sends back is left out of the answer schema, its `required` list and its examples",
+      "leyyo": "exists",
+      "leyyoNote": "`@Exclude`, `@Secret`; doc-t89",
+      "nest": "partial",
+      "nestNote": "class-transformer `@Exclude` removes it at run time; the plugin option `classTransformerShim` hides it from the document, on both sides",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A field the server sets is left out of the request schema",
+      "leyyo": "exists",
+      "leyyoNote": "a validator that says `readOnly`",
+      "nest": "partial",
+      "nestNote": "`readOnly: true` marks it in the one schema; `OmitType` makes a second class by hand",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A field marked both read-only and write-only is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.read-write-conflict`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/src/schema.ts"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A union of classes told apart by a field is `oneOf` with a `discriminator` and its mapping",
+      "leyyo": "exists",
+      "leyyoNote": "`variants` of the core",
+      "nest": "partial",
+      "nestNote": "`oneOf` with `getSchemaPath` and `discriminator` written by hand on `@ApiProperty`",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A union told apart by a boolean or a number is written as `oneOf` with a `const` per member, since `discriminator` takes strings only",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A union told apart by which keys are present is `oneOf` with each member's `required`",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "The `discriminator` can be left out for formats whose `discriminator` means something else",
+      "leyyo": "exists",
+      "leyyoNote": "`hasDiscriminator: false`, used by AsyncAPI",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "`Partial`, `Required`, `Pick`, `Omit` and intersections of a class are documented with their fields",
+      "leyyo": "exists",
+      "leyyoNote": "written as the class they make (`velo.orders.PartialItem`, doc-t257)",
+      "nest": "exists",
+      "nestNote": "`PartialType`, `PickType`, `OmitType`, `IntersectionType`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A deep partial of a class",
+      "leyyo": "absent",
+      "leyyoNote": "not named in the READMEs of doc-mono",
+      "nest": "exists",
+      "nestNote": "`DeepPartialType` (@nestjs/swagger 12.2.0, type-helpers)",
+      "source": "@nestjs/swagger 12.2.0, type-helpers"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A merge-patch body (a field may be `null` to delete it) is documented as its own class",
+      "leyyo": "exists",
+      "leyyoNote": "`MergePatch`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A literal or an enum is an `enum` of its wire values; numbers stay numbers",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`enum` of `@ApiProperty`; `enumName` makes it a named schema",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Display names for the values of an enum in the schema",
+      "leyyo": "absent",
+      "leyyoNote": "the texts of a literal are text keys, not in the schema",
+      "nest": "exists",
+      "nestNote": "`x-enumNames` of `@ApiProperty`",
+      "source": "@nestjs/swagger 12.2.0, ApiPropertyOptions"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "One value of an enum can be deprecated: it stays valid, is listed as deprecated, and the description says so",
+      "leyyo": "exists",
+      "leyyoNote": "`defineLiteral(..., { deprecated })`; `x-leyyo.deprecatedValues` with `since`, `removeIn`, `use`",
+      "nest": "absent",
+      "nestNote": "`deprecated` marks a whole schema only",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "The line about deprecated values comes below the field's own description, so viewers that ignore extensions still show it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "doc-mono/docs/design.md, Deprecated values"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A field that holds the state of a state machine lists its states and names the machine",
+      "leyyo": "exists",
+      "leyyoNote": "`@IsState` of the flow package: `enum` and `x-leyyo.stateMachine`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "The state machine itself (states, moves, guards and actions by name, events) is written once per document",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.stateMachines` under `components`, or at the root of `schemaOf`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Two different state machines of one name stop the document",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.contract.name-clash`, scope `machineNames`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Every custom fact goes into one extension keyword, an open object that several packages add to",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo` (`LEYYO_KEYWORD`), `leyyoKeyword.add`, `leyyoKeyword.of`",
+      "nest": "partial",
+      "nestNote": "`@ApiExtension(key, value)` adds any `x-` key; no merge of several writers",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Any extension key on an operation, a class or a property",
+      "leyyo": "partial",
+      "leyyoNote": "only `x-leyyo`: `leyyoKeyword.add` in code, `leyyo` of `@RouteDoc` on a route; no decorator for another key",
+      "nest": "exists",
+      "nestNote": "`@ApiExtension`, `DocumentBuilder.addExtension`",
+      "source": "@nestjs/swagger 12.2.0, api-extension.decorator"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Definitions of one document can be named apart by a suffix",
+      "leyyo": "exists",
+      "leyyoNote": "`nameSuffix` (`.Response`)",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, JSON Schema"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "A schema from a validation library other than the framework's own (Zod, Valibot, ArkType) through Standard Schema",
+      "leyyo": "absent",
+      "leyyoNote": "doc-mono reads the framework's own types and rules",
+      "nest": "exists",
+      "nestNote": "`standardSchema` of `@ApiResponse`, `standardSchemaConverter` of the document options",
+      "source": "@nestjs/swagger 12.2.0, SwaggerDocumentOptions"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Classes no route uses can be added to the document",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`@ApiExtraModels`, `extraModels` of the document options",
+      "source": "@nestjs/swagger 12.2.0, SwaggerDocumentOptions"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "JSDoc comments of the source become descriptions and examples",
+      "leyyo": "absent",
+      "leyyoNote": "descriptions come from `@Description`",
+      "nest": "exists",
+      "nestNote": "CLI plugin, `introspectComments` (@nestjs/swagger 12.2.0, PluginOptions)",
+      "source": "@nestjs/swagger 12.2.0, PluginOptions"
+    },
+    {
+      "group": "JSON Schema of types and DTOs",
+      "feature": "Field types are read from the TypeScript source, so a plain property needs no decorator to be documented",
+      "leyyo": "partial",
+      "leyyoNote": "a DTO field carries `@Field`; inferred classes and handler signatures are read by the extract step of the CLI, outside doc-mono",
+      "nest": "exists",
+      "nestNote": "CLI plugin of `@nestjs/swagger` (needs the Nest CLI or a compiler plugin setup)",
+      "source": "@nestjs/swagger 12.2.0, plugin"
+    },
+    {
+      "group": "Samples",
+      "feature": "Every parameter, request body and JSON answer of the document has an example without the developer writing one",
+      "leyyo": "exists",
+      "leyyoNote": "`SampleBuilder`; on by default",
+      "nest": "absent",
+      "nestNote": "examples are written by hand (`example` of `@ApiProperty`, `@example` JSDoc with the plugin)",
+      "source": "doc-mono/workspaces/base/README.md, Samples"
+    },
+    {
+      "group": "Samples",
+      "feature": "Generated examples are the same in every build, so the document changes only when the schema does",
+      "leyyo": "exists",
+      "leyyoNote": "seeded with the place of the value",
+      "nest": "absent",
+      "source": "doc-mono/docs/design.md, Seeded, not random"
+    },
+    {
+      "group": "Samples",
+      "feature": "Two fields, two items of an array and two branches of a union get different sample values",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "doc-mono/docs/design.md, Seeded, not random"
+    },
+    {
+      "group": "Samples",
+      "feature": "A DTO shows the same sample wherever it is used",
+      "leyyo": "exists",
+      "leyyoNote": "seeded by its definition name",
+      "nest": "absent",
+      "source": "doc-mono/docs/design.md, Seeded, not random"
+    },
+    {
+      "group": "Samples",
+      "feature": "Another seed gives other values; a random seed gives new values each time, for mock servers",
+      "leyyo": "exists",
+      "leyyoNote": "`seed`, `seed: 'random'`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, Samples"
+    },
+    {
+      "group": "Samples",
+      "feature": "A sample object of a DTO in one call, typed as the class, for tests and mocks",
+      "leyyo": "exists",
+      "leyyoNote": "`sampleOf(CreateOrderDto)`; by FQN it is `unknown`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, Samples"
+    },
+    {
+      "group": "Samples",
+      "feature": "The developer's example wins; the fields it leaves out are still filled",
+      "leyyo": "exists",
+      "leyyoNote": "`@Example` on the class is laid over a generated object",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, Samples"
+    },
+    {
+      "group": "Samples",
+      "feature": "A validator or a type gives its own sample values (a valid IBAN for an IBAN rule)",
+      "leyyo": "exists",
+      "leyyoNote": "named property `sample`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, Samples"
+    },
+    {
+      "group": "Samples",
+      "feature": "Standard formats get fitting samples (`uuid`, `email`, `date-time`, `date`, `time`, `duration`, `hostname`, `ipv4`, `ipv6`, `uri`, `regex`)",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "doc-mono/docs/design.md, Where a value comes from"
+    },
+    {
+      "group": "Samples",
+      "feature": "Generated samples are visibly fake: reserved domains, test card numbers, test IBANs",
+      "leyyo": "exists",
+      "leyyoNote": "`example.com` (RFC 2606)",
+      "nest": "absent",
+      "source": "doc-mono/docs/design.md, Personal data and secrets"
+    },
+    {
+      "group": "Samples",
+      "feature": "Sample numbers stay inside the minimum, maximum and step of the field",
+      "leyyo": "exists",
+      "leyyoNote": "`minimum`, `maximum`, exclusive ones, `multipleOf`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, Samples"
+    },
+    {
+      "group": "Samples",
+      "feature": "Sample texts stay inside the length limits; a format sample that does not fit is replaced by a text of the right length",
+      "leyyo": "exists",
+      "leyyoNote": "`minLength`, `maxLength`",
+      "nest": "absent",
+      "source": "doc-mono/docs/design.md, Types and limits"
+    },
+    {
+      "group": "Samples",
+      "feature": "Sample arrays have one or two items inside the item limits, unique where the field says so; tuples item by item",
+      "leyyo": "exists",
+      "leyyoNote": "`minItems`, `maxItems`, `uniqueItems`, `prefixItems`",
+      "nest": "absent",
+      "source": "doc-mono/docs/design.md, Types and limits"
+    },
+    {
+      "group": "Samples",
+      "feature": "Sample maps get one or two keys, from the allowed keys when they are a list",
+      "leyyo": "exists",
+      "leyyoNote": "`propertyNames`, `minProperties`, `maxProperties`",
+      "nest": "absent",
+      "source": "doc-mono/docs/design.md, Types and limits"
+    },
+    {
+      "group": "Samples",
+      "feature": "A sample of a union picks one branch; `null` only when there is no other",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "doc-mono/docs/design.md, Types and limits"
+    },
+    {
+      "group": "Samples",
+      "feature": "A class that contains itself does not loop the sample: the field is left out",
+      "leyyo": "exists",
+      "nest": "partial",
+      "nestNote": "no samples; `exampleMaxDepth` cuts a hand-written example at a depth",
+      "source": "doc-mono/workspaces/base/README.md, Samples"
+    },
+    {
+      "group": "Samples",
+      "feature": "A sample never picks a deprecated enum value, unless only such values are left",
+      "leyyo": "exists",
+      "leyyoNote": "doc-t155",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, Samples"
+    },
+    {
+      "group": "Samples",
+      "feature": "The sample of a secret field is stars, never a value",
+      "leyyo": "exists",
+      "leyyoNote": "`****`, or `minLength` of them",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, Samples"
+    },
+    {
+      "group": "Samples",
+      "feature": "Samples can be turned off per document",
+      "leyyo": "exists",
+      "leyyoNote": "`samples: false`",
+      "nest": "absent",
+      "nestNote": "there is nothing to turn off",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "Samples",
+      "feature": "The example of a list filter request is one the route takes (a condition on a real field with an operator of its type)",
+      "leyyo": "exists",
+      "leyyoNote": "`httpListFilter.exampleOf` (doc-t261)",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "Samples",
+      "feature": "Default values that change on every run (a new date, a random id) can be kept out of the document",
+      "leyyo": "absent",
+      "leyyoNote": "a default made per record is left out of the UI descriptor; no option for the document",
+      "nest": "exists",
+      "nestNote": "`excludeDynamicDefaults` (@nestjs/swagger 12.2.0, SwaggerDocumentOptions)",
+      "source": "@nestjs/swagger 12.2.0, SwaggerDocumentOptions"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "An OpenAPI document made from the controllers",
+      "leyyo": "exists",
+      "leyyoNote": "`OpenApiProvider.create().attach()`",
+      "nest": "exists",
+      "nestNote": "`SwaggerModule.createDocument`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "The document is OpenAPI 3.1 with JSON Schema 2020-12 by default",
+      "leyyo": "exists",
+      "leyyoNote": "`OPENAPI_VERSION`",
+      "nest": "partial",
+      "nestNote": "3.0.0 by default; `DocumentBuilder.setOpenAPIVersion` for 3.1 or 3.2 (swagger-module.js)",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "The OpenAPI version of the document can be chosen",
+      "leyyo": "absent",
+      "leyyoNote": "3.1 only",
+      "nest": "exists",
+      "nestNote": "`setOpenAPIVersion`",
+      "source": "@nestjs/swagger 12.2.0, DocumentBuilder"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Title, version and description have defaults from the package and the config, so the document needs no setup",
+      "leyyo": "exists",
+      "leyyoNote": "package name, package version, `TITLE` or the package description",
+      "nest": "partial",
+      "nestNote": "`setTitle`, `setVersion`, `setDescription` by hand; empty without them",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Contact, licence, terms of service and summary of the API",
+      "leyyo": "exists",
+      "leyyoNote": "`info` of `.openapi(...)`",
+      "nest": "exists",
+      "nestNote": "`setContact`, `setLicense`, `setTermsOfService`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Servers of the API, with variables",
+      "leyyo": "exists",
+      "leyyoNote": "`servers` of `.openapi(...)`, as Server Objects",
+      "nest": "exists",
+      "nestNote": "`addServer(url, description, variables)`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Descriptions of tags and external docs of the document",
+      "leyyo": "exists",
+      "leyyoNote": "`tags`, `externalDocs` of `.openapi(...)`",
+      "nest": "exists",
+      "nestNote": "`addTag`, `setExternalDoc`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Operations are tagged with the controller's name when no tag is given",
+      "leyyo": "absent",
+      "leyyoNote": "only `@Tag`",
+      "nest": "exists",
+      "nestNote": "`autoTagControllers` (on by default)",
+      "source": "@nestjs/swagger 12.2.0, SwaggerDocumentOptions"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Paths carry the prefix the server really serves under",
+      "leyyo": "exists",
+      "leyyoNote": "the context path of the HTTP server",
+      "nest": "exists",
+      "nestNote": "the global prefix; `ignoreGlobalPrefix` leaves it out",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Path, query and header parameters and the body are documented as the server reads them, from the one input class",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input` and the places of its fields",
+      "nest": "partial",
+      "nestNote": "`@Body`, `@Query`, `@Param` with DTO classes are read; a header or a single query value needs `@ApiHeader`, `@ApiQuery`, `@ApiParam`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "A cookie parameter of an operation",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`@ApiCookieAuth`, `addCookieAuth`; a cookie parameter through `addGlobalParameters`",
+      "source": "@nestjs/swagger 12.2.0, decorators"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "A file upload field makes the body a multipart form",
+      "leyyo": "exists",
+      "leyyoNote": "`@Upload`",
+      "nest": "partial",
+      "nestNote": "`@ApiConsumes('multipart/form-data')` and `@ApiBody` with a binary schema by hand",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "A body that is the whole input class refers to its component; a body made of part of a class is written in place with its class rules",
+      "leyyo": "exists",
+      "leyyoNote": "doc-t227",
+      "nest": "partial",
+      "nestNote": "a body is always the `$ref` of its class",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "An input typed by a type expression (an intersection, a partial of a class) is documented as the server reads it: path parameters, body, or one query object",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(intersectionType(...))`, doc-t228",
+      "nest": "partial",
+      "nestNote": "mapped types make a class for the body; path parameters by `@ApiParam`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "The answer status in the document follows what the server sends: 201 for a create, 204 without an output, else 200",
+      "leyyo": "exists",
+      "leyyoNote": "`@Status`, `@Output`",
+      "nest": "partial",
+      "nestNote": "201 for `POST` and `@HttpCode` are read; an empty answer is still 200 unless `@HttpCode(204)` (plugin option `skipAutoHttpCode`)",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "The answer type of a route is documented from one declaration that the server also checks",
+      "leyyo": "exists",
+      "leyyoNote": "`@Output`",
+      "nest": "partial",
+      "nestNote": "the plugin reads the return type; otherwise `@ApiOkResponse({ type })`; nothing checks the answer against it",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "List answers have one documented shape with paging inside the body",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpList<T>`: `{ items, pagination }`",
+      "nest": "absent",
+      "nestNote": "each team writes its own list DTO and its generic schema",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Routes made by another package describe themselves without depending on the doc package",
+      "leyyo": "exists",
+      "leyyoNote": "`@RouteDoc` of the HTTP contract: `summary`, `description`, `params`, `leyyo`",
+      "nest": "absent",
+      "nestNote": "a package that adds routes depends on `@nestjs/swagger` for its decorators",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "A server-sent event route is documented as `text/event-stream` with the schema of one event, the id field and the event name",
+      "leyyo": "exists",
+      "leyyoNote": "`@EventStream`",
+      "nest": "unknown",
+      "nestNote": "no handling of `@Sse` was found in the package; not checked further",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "A class whose answer differs from its request gets two definitions; one that is the same on both sides gets one",
+      "leyyo": "exists",
+      "leyyoNote": "`OrderDto` and `OrderDto.Response` (`RESPONSE_SUFFIX`)",
+      "nest": "absent",
+      "nestNote": "one schema per class",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Errors a route can answer are documented from one declaration, grouped by status",
+      "leyyo": "exists",
+      "leyyoNote": "`@Throws`",
+      "nest": "partial",
+      "nestNote": "one `@Api...Response` decorator per status, written by hand next to the code that throws",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "A decorator per HTTP status for answers",
+      "leyyo": "partial",
+      "leyyoNote": "`@Status` for the success, `@Throws` for errors; no decorator per status",
+      "nest": "exists",
+      "nestNote": "`@ApiOkResponse` to `@ApiHttpVersionNotSupportedResponse`, `@ApiDefaultResponse`",
+      "source": "@nestjs/swagger 12.2.0, api-response.decorator"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Every error class has a schema of its own with its name fixed, on one shared error body",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.Error` (`ERROR_SCHEMA`), `name: { const }`",
+      "nest": "absent",
+      "nestNote": "an error DTO per team, given as `type` of the response decorator",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "A status that several errors give is `oneOf` their schemas with a discriminator on the name",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "by hand with `getSchemaPath`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "The validation error (422) is added to every route with an input, without writing it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.ValidationError`",
+      "nest": "partial",
+      "nestNote": "`addGlobalResponse` adds one answer to every operation; nothing knows which routes validate",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "An answer or a parameter added to every operation of the document",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`addGlobalResponse`, `addGlobalParameters`",
+      "source": "@nestjs/swagger 12.2.0, DocumentBuilder"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Operation ids are stable and readable",
+      "leyyo": "exists",
+      "leyyoNote": "`OrderController.list`",
+      "nest": "exists",
+      "nestNote": "`OrderController_list`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "The form of the operation ids can be changed",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`operationIdFactory`",
+      "source": "@nestjs/swagger 12.2.0, SwaggerDocumentOptions"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "An endpoint or a controller can be hidden from the document",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`@ApiExcludeEndpoint`, `@ApiExcludeController`, `@ApiIncludeEndpoint`, `onlyIncludeDecoratedEndpoints`",
+      "source": "@nestjs/swagger 12.2.0, decorators"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "A document of only some modules, so one application serves several documents",
+      "leyyo": "partial",
+      "leyyoNote": "a document describes the controllers of its container; `document()` takes a list of classes",
+      "nest": "exists",
+      "nestNote": "`include` and `deepScanRoutes` of the document options",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Callbacks, webhooks and links between operations",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`@ApiCallbacks`, `@ApiWebhook`, `@ApiLink`, `@ApiDefaultGetter`",
+      "source": "@nestjs/swagger 12.2.0, decorators"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "Media types of an operation can be set by hand",
+      "leyyo": "partial",
+      "leyyoNote": "they follow the route (JSON, multipart, event stream, versions); no decorator",
+      "nest": "exists",
+      "nestNote": "`@ApiConsumes`, `@ApiProduces`",
+      "source": "@nestjs/swagger 12.2.0, decorators"
+    },
+    {
+      "group": "OpenAPI document: content",
+      "feature": "`native` of the provider says plainly that there is no underlying library",
+      "leyyo": "exists",
+      "leyyoNote": "`native` is `undefined`",
+      "nest": "exists",
+      "nestNote": "not applicable: the module is the library",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: security",
+      "feature": "Security schemes and the requirement of each operation are taken from the security the application really runs",
+      "leyyo": "exists",
+      "leyyoNote": "`securityDocs` of the core: `jwt`, `basic`, `api-key`; the schemes of each `@Authenticate`",
+      "nest": "absent",
+      "nestNote": "`addBearerAuth` and `@ApiBearerAuth` are written by hand, apart from the guards",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: security",
+      "feature": "Security schemes and requirements can be given by hand, and win",
+      "leyyo": "exists",
+      "leyyoNote": "`securitySchemes`, `security` of `.openapi(...)`",
+      "nest": "exists",
+      "nestNote": "`addSecurity`, `addBearerAuth`, `addBasicAuth`, `addApiKey`, `addOAuth2`, `addCookieAuth`, `addSecurityRequirements`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: security",
+      "feature": "A security requirement on one controller or endpoint by a decorator of the doc package",
+      "leyyo": "partial",
+      "leyyoNote": "it follows `@Authenticate` and `@Public` of the security package; no doc decorator",
+      "nest": "exists",
+      "nestNote": "`@ApiSecurity`, `@ApiBearerAuth`, `@ApiBasicAuth`, `@ApiOAuth2`, `@ApiCookieAuth`",
+      "source": "@nestjs/swagger 12.2.0, decorators"
+    },
+    {
+      "group": "OpenAPI document: security",
+      "feature": "A scheme the route accepts but that has no description is left out, never written half",
+      "leyyo": "exists",
+      "leyyoNote": "doc-t231",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: security",
+      "feature": "Security is written on each operation, so a public route shows that it needs nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`security: []` for `@Public` (doc-t133)",
+      "nest": "partial",
+      "nestNote": "a document-wide requirement covers public routes too; each needs its own decorator",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: security",
+      "feature": "A public route that still reads an optional caller is documented as \"credentials optional\"",
+      "leyyo": "exists",
+      "leyyoNote": "`[{}, ...security]` with `@ReadCaller`",
+      "nest": "absent",
+      "nestNote": "by hand with `@ApiSecurity({})`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: security",
+      "feature": "Whether a route is open is decided by the same rule as the server uses, without the doc package depending on the security package",
+      "leyyo": "exists",
+      "leyyoNote": "decorator tags `opens-security`, `security`, `reads-caller`",
+      "nest": "absent",
+      "nestNote": "guards and the document are not linked",
+      "source": "doc-mono/docs/design.md, Security and errors per operation"
+    },
+    {
+      "group": "OpenAPI document: versions and deprecation",
+      "feature": "Several versions of one method and path are one operation, told apart by media type",
+      "leyyo": "exists",
+      "leyyoNote": "`@Version(n)`; `application/json; version=2`",
+      "nest": "unknown",
+      "nestNote": "URI versions give one path per version; how media-type versions are written was not checked",
+      "source": "doc-mono/docs/design.md, Versions"
+    },
+    {
+      "group": "OpenAPI document: versions and deprecation",
+      "feature": "The merged operation lists each version with its own operation id",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.versions`",
+      "nest": "unknown",
+      "source": "doc-mono/docs/design.md, Versions"
+    },
+    {
+      "group": "OpenAPI document: versions and deprecation",
+      "feature": "A versioned route documents the \"version not acceptable\" (406) and \"version not supported\" (415) answers by itself",
+      "leyyo": "exists",
+      "leyyoNote": "`UnacceptableVersionError`, `UnsupportedVersionError`",
+      "nest": "absent",
+      "nestNote": "no such answer is added",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: versions and deprecation",
+      "feature": "A route of version 1 alone is documented as if there were no versioning",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "doc-mono/docs/design.md, Versions"
+    },
+    {
+      "group": "OpenAPI document: versions and deprecation",
+      "feature": "A deprecated route documents the `Deprecation`, `Sunset` and `Link` headers it sends, with their real values as examples",
+      "leyyo": "exists",
+      "leyyoNote": "RFC 9745, RFC 8594, RFC 8288; `deprecatedAt`, `sunset`",
+      "nest": "absent",
+      "nestNote": "response headers by hand in `@ApiResponse({ headers })`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: versions and deprecation",
+      "feature": "Only the deprecation headers the route really sends are documented",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: versions and deprecation",
+      "feature": "An operation of several versions is marked deprecated only when every version is; otherwise the description names the deprecated versions",
+      "leyyo": "exists",
+      "leyyoNote": "`Deprecated: version 1.` and `x-leyyo.versions[].deprecated` (doc-t156)",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: versions and deprecation",
+      "feature": "A deprecation header only some versions send says which versions, with one example per version",
+      "leyyo": "exists",
+      "leyyoNote": "`; sent by version 1 only`, `examples`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: versions and deprecation",
+      "feature": "The method's deprecation wins over the class's; a controller does not inherit the deprecation of the contract it extends",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "`deprecated` is per operation only",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "The document is served as JSON next to the probes and metrics, so one rule that closes the infra path closes it too",
+      "leyyo": "exists",
+      "leyyoNote": "`OpenApiHost`, `/infra/openapi.json` (`OPENAPI_DEFAULT_PATH`)",
+      "nest": "partial",
+      "nestNote": "`SwaggerModule.setup(path, ...)` serves `<path>-json`; no shared infra path",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "The document can be served at another path, or only built and never served",
+      "leyyo": "exists",
+      "leyyoNote": "`.doc({ path })`, `.doc({ path: false })`",
+      "nest": "exists",
+      "nestNote": "`jsonDocumentUrl`, `raw: false`, or `createDocument` without `setup`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "The document is also served as YAML",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`<path>-yaml`, `yamlDocumentUrl`, `raw: ['json', 'yaml']`",
+      "source": "@nestjs/swagger 12.2.0, SwaggerCustomOptions"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "The served document can be changed per request (by the caller, the host)",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`patchDocumentOnRequest`",
+      "source": "@nestjs/swagger 12.2.0, SwaggerCustomOptions"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "The document is built at the first request, not at the start",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`setup` takes a factory `() => OpenAPIObject`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "The document can be built in code at any time, for a list of classes or a container",
+      "leyyo": "exists",
+      "leyyoNote": "`document()`, `document([OrderController])`, `document(container)`",
+      "nest": "exists",
+      "nestNote": "`SwaggerModule.createDocument(app, config, options)`; it needs the application object",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "Every answer of the API links to its description, so a client finds the document from any answer",
+      "leyyo": "exists",
+      "leyyoNote": "`Link: <...>; rel=\"service-desc\"` (RFC 8631); only when the document is served",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "Controllers that load lazily are loaded before the served document is built, so the document is complete",
+      "leyyo": "exists",
+      "leyyoNote": "`prepare()`, `httpServer.loadLazy()` (doc-t144)",
+      "nest": "absent",
+      "nestNote": "lazy modules are not scanned by `createDocument`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "A lazy controller that fails to load is left out and logged; the request is still answered and the next one builds again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "A document attached too late to be served is refused with an error at the line that attaches it, never silently missing",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.late-document`",
+      "nest": "absent",
+      "nestNote": "`setup` after `listen` behaves as the HTTP adapter allows",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "A document that is only built can be attached at any time",
+      "leyyo": "exists",
+      "leyyoNote": "`path: false`",
+      "nest": "exists",
+      "nestNote": "`createDocument` at any time",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "A document that holds a value JSON cannot write is a developer error that names the document",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.invalid-document`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/src/serving.ts"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "An application started with its own classes documents only its own controllers",
+      "leyyo": "exists",
+      "leyyoNote": "the host reads its container",
+      "nest": "exists",
+      "nestNote": "the document reads the modules of the application",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "The OpenAPI document is written to a file without starting the application",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo openapi [--out <file>] [--context-path <path>]`",
+      "nest": "absent",
+      "nestNote": "no command; a script creates the application and calls `createDocument`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "Title, version and description can be replaced on the command line",
+      "leyyo": "exists",
+      "leyyoNote": "`--title`, `--version`, `--description`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "The document command says what to do when the project is not built or lacks the package",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.cli.not-built`; told to add the package",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "OpenAPI document: serving and building",
+      "feature": "The document written by the command is made by the same code as the served one",
+      "leyyo": "exists",
+      "leyyoNote": "the CLI runs the package's entry in the project",
+      "nest": "exists",
+      "nestNote": "a script calls the same `createDocument`",
+      "source": "doc-mono/workspaces/openapi/README.md"
+    },
+    {
+      "group": "Serving rules of documents and viewers",
+      "feature": "Documents and viewers are not served in production unless turned on",
+      "leyyo": "exists",
+      "leyyoNote": "`API_DOC_IS_SERVED`; by default only on a developer machine or in `development`",
+      "nest": "absent",
+      "nestNote": "`setup` serves in every environment; the team writes the `if`",
+      "source": "doc-mono/workspaces/base/README.md, Serving"
+    },
+    {
+      "group": "Serving rules of documents and viewers",
+      "feature": "Every request of a document or a viewer runs the application's HTTP middleware (authentication, caller checks) like a controller's route",
+      "leyyo": "exists",
+      "leyyoNote": "`pipeline.use(...)`; a refusal is answered with its error",
+      "nest": "partial",
+      "nestNote": "the routes are added to the HTTP adapter directly: guards and interceptors do not run; a middleware set with `app.use` before `setup` does (swagger-module.js)",
+      "source": "doc-mono/workspaces/base/README.md, Serving"
+    },
+    {
+      "group": "Serving rules of documents and viewers",
+      "feature": "When serving is off, a host adds nothing and needs neither a server nor a document",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Serving rules of documents and viewers",
+      "feature": "When serving is off the document is still built for the CLI, the hub and code",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`createDocument` without `setup`",
+      "source": "doc-mono/workspaces/base/README.md, Serving"
+    },
+    {
+      "group": "Serving rules of documents and viewers",
+      "feature": "A host without an HTTP server is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.no-server`",
+      "nest": "exists",
+      "nestNote": "`setup` needs the application object",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Serving rules of documents and viewers",
+      "feature": "A serving path that is not a path is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.invalid-path`",
+      "nest": "partial",
+      "nestNote": "the path is normalised (`validatePath`), not refused",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Serving rules of documents and viewers",
+      "feature": "A route of a document that gives no answer is a developer error, not a hanging request",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.no-answer`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/src/serving.ts"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "Swagger UI for the OpenAPI document",
+      "leyyo": "exists",
+      "leyyoNote": "`SwaggerUiHost` of `@leyyo/doc-swagger-ui`",
+      "nest": "exists",
+      "nestNote": "`SwaggerModule.setup`",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "The UI files come from the npm package, never from a CDN",
+      "leyyo": "exists",
+      "leyyoNote": "`swagger-ui-dist`",
+      "nest": "exists",
+      "nestNote": "`swagger-ui-dist` served from `node_modules`; `customSwaggerUiPath` for another copy",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "The page path can be moved",
+      "leyyo": "exists",
+      "leyyoNote": "`swaggerUi.configure({ path })`; `/infra/openapi` by default",
+      "nest": "exists",
+      "nestNote": "the `path` of `setup`, `swaggerUrl`",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "One page shows several documents with a picker",
+      "leyyo": "exists",
+      "leyyoNote": "every served OpenAPI document, by title",
+      "nest": "exists",
+      "nestNote": "`explorer: true` with `urls` of the options, listed by hand",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "A document that is only built is not shown",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "only documents given to `setup` are shown",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "The page runs under a Content-Security-Policy of `'self'`: no inline script or style",
+      "leyyo": "exists",
+      "leyyoNote": "settings in a file of their own (`init.js`)",
+      "nest": "partial",
+      "nestNote": "the settings are a file (`swagger-ui-init.js`); the page has inline `<style>` blocks (swagger-ui/constants.js)",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "The UI can be turned off while the JSON document stays served",
+      "leyyo": "exists",
+      "leyyoNote": "leave `SwaggerUiHost` out of the container",
+      "nest": "exists",
+      "nestNote": "`ui: false`",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "Custom CSS, scripts, favicon and page title of the UI",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`customCss`, `customCssUrl`, `customJs`, `customJsStr`, `customfavIcon`, `customSiteTitle`",
+      "source": "@nestjs/swagger 12.2.0, SwaggerCustomOptions"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "Swagger UI's own options (keep the authorization, OAuth client setup, validator URL)",
+      "leyyo": "absent",
+      "leyyoNote": "only the path is an option",
+      "nest": "exists",
+      "nestNote": "`swaggerOptions`, `initOAuth`, `persistAuthorization`, `validatorUrl`",
+      "source": "@nestjs/swagger 12.2.0, SwaggerUiOptions"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "The UI files are part of the bundle on a runtime without a file system",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bundleFiles` of the package; `leyyo-build assets`",
+      "nest": "unknown",
+      "nestNote": "serverless bundling of the UI files was not checked",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "The UI page is listed in the service's API catalog and its `llms.txt`",
+      "leyyo": "exists",
+      "leyyoNote": "`pages` of the document, read by the web package",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "A UI host without a served document is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.swagger-ui.no-document`",
+      "nest": "absent",
+      "nestNote": "`setup` takes the document as an argument, so there is no such state",
+      "source": "doc-mono/workspaces/swagger-ui/README.md"
+    },
+    {
+      "group": "Swagger UI",
+      "feature": "A viewer whose npm package or file is missing is a developer error that names it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.viewer.not-installed`, `leyyo.doc.viewer.missing-file`",
+      "nest": "unknown",
+      "source": "doc-mono/workspaces/base/src/serving.ts"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "An AsyncAPI document of the events the service sends and reads",
+      "leyyo": "exists",
+      "leyyoNote": "`AsyncApiProvider` of `@leyyo/doc-asyncapi`, AsyncAPI 3.0",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1: decorators written by hand per channel; it does not install next to `@nestjs/swagger` 12 (api-docs topic, tested 2026-12-12)",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Senders and readers are read from the messaging decorators the code already has; nothing is written twice",
+      "leyyo": "exists",
+      "leyyoNote": "broker, queue, pub/sub, MQTT and WebSocket decorators, read from the registry",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package; `@EventPattern` handlers are in no document",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The document package depends on none of the messaging packages",
+      "leyyo": "exists",
+      "leyyoNote": "decorators are read by their FQNs",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Message broker: producers are `send` operations, listeners `receive` operations, the topic is the channel",
+      "leyyo": "exists",
+      "leyyoNote": "`@Producer` / `@Publish`, `@Listener` / `@OnEvent`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Job queues: dispatchers and workers are documented with a channel per job",
+      "leyyo": "exists",
+      "leyyoNote": "`@Dispatcher` / `@Enqueue`, `@Worker` / `@OnJob`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Pub/sub channels: publishers and subscribers are documented",
+      "leyyo": "exists",
+      "leyyoNote": "`@Publisher` / `@Emit`, `@Subscriber` / `@OnChannel`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "MQTT topics: publishers and subscribers are documented, topic parameters as channel parameters, wildcards as a filter",
+      "leyyo": "exists",
+      "leyyoNote": "`@MqttPublisher` / `@PublishTopic`, `@MqttSubscriber` / `@OnTopic`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The consumer group of a reader is in the document",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.group`; `.<instance>` for a broadcast group; an MQTT shared subscription",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "One message per target and payload version, so a breaking change of a payload is visible",
+      "leyyo": "exists",
+      "leyyoNote": "`orders.order-created.v2`, `x-leyyo.dataVersion`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The headers the framework writes on every message are documented",
+      "leyyo": "exists",
+      "leyyoNote": "`correlation-id`, `data-version`, `content-type`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The payload of a message is the JSON Schema of its input DTO, with the fields of both sides",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input`, `keepOtherSide`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The WebSocket server is documented: one channel at its path, a `receive` per message type, a `reply` where the handler answers",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnMessage`, `@Input`, `@Output`; `x-leyyo.messageType`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package; `@SubscribeMessage` handlers are in no document",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Socket.IO events are documented the same way as plain WebSocket messages",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.library`: `ws` or `socket.io`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Messages the WebSocket server sends unasked are documented from the message contract",
+      "leyyo": "exists",
+      "leyyoNote": "`sends` of `@WsApi`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The WebSocket authentication message is documented only when a handler takes it",
+      "leyyo": "exists",
+      "leyyoNote": "`ws.auth` with `@OnAuthenticate`; `x-leyyo.handlers`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Plugs of the WebSocket server (live calls, topics clients subscribe to) are documented from their catalog, with permission and isolation of a topic",
+      "leyyo": "exists",
+      "leyyoNote": "`catalog` of a plug; `x-leyyo.plug`, `x-leyyo.topic`, `x-leyyo.permission`, `x-leyyo.isolation`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Protocol bindings per area: the Kafka group of a reader, QoS and retain of an MQTT topic, the WebSocket binding",
+      "leyyo": "exists",
+      "leyyoNote": "`protocols: { broker: 'kafka', mqtt: 'mqtt' }`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Messages are described as CloudEvents 1.0, binary or structured, with the header prefix of the protocol",
+      "leyyo": "exists",
+      "leyyoNote": "`cloudEvents`: `ce_` on Kafka, `cloudEvents:` on AMQP",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "State machines of payload fields are in the AsyncAPI document as in the OpenAPI one, and the document stays valid AsyncAPI",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.stateMachines` under `components`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Unions in payloads are written in the form AsyncAPI's schema allows",
+      "leyyo": "exists",
+      "leyyoNote": "`oneOf` with `const`, no OpenAPI `discriminator`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "A deprecated sending or reading method is a deprecated operation; a deprecated class does not mark its methods",
+      "leyyo": "exists",
+      "leyyoNote": "`@Deprecated` of the core",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Summary and description of an event operation",
+      "leyyo": "exists",
+      "leyyoNote": "`@Summary`, `@Description`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Dead letter targets and the framework's own internal targets are left out of the document",
+      "leyyo": "exists",
+      "leyyoNote": "`<target>.dlq`, `leyyo.*`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Servers, default content type and more of the info of the AsyncAPI document",
+      "leyyo": "exists",
+      "leyyoNote": "`.asyncapi({ info, servers, defaultContentType })`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The start of the consumer group names can be set",
+      "leyyo": "exists",
+      "leyyoNote": "`service` of `.asyncapi(...)`; the service name by default",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Every message has an example: its headers and a sample payload, the same in every build",
+      "leyyo": "exists",
+      "leyyoNote": "`examples` of the Message Object; `samples: false`, `{ seed }`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The AsyncAPI document is served as JSON under the infra path, under the same serving rules as OpenAPI",
+      "leyyo": "exists",
+      "leyyoNote": "`AsyncApiHost`, `/infra/asyncapi.json` (`ASYNCAPI_DEFAULT_PATH`)",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The AsyncAPI document can be served elsewhere, only built, or built in code for a list of classes or a container",
+      "leyyo": "exists",
+      "leyyoNote": "`.doc({ path })`, `document()`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The served AsyncAPI document describes the classes of its application only, never every class the process imported",
+      "leyyo": "exists",
+      "leyyoNote": "doc-t163",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "Lazy listeners, workers and subscribers are loaded before the served AsyncAPI document is built",
+      "leyyo": "exists",
+      "leyyoNote": "`prepare()` (doc-t230)",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "A late AsyncAPI document is refused like a late OpenAPI one",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.late-document`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The AsyncAPI document is written to a file without starting the application",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo asyncapi [--out <file>]`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The document is checked by the official AsyncAPI parser in the package's tests",
+      "leyyo": "exists",
+      "leyyoNote": "`@asyncapi/parser`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/README.md"
+    },
+    {
+      "group": "AsyncAPI document",
+      "feature": "The areas of the AsyncAPI document are a list code can read",
+      "leyyo": "exists",
+      "leyyoNote": "`AsyncApiAreaItems`, `AsyncApiArea`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi/src/index.ts"
+    },
+    {
+      "group": "AsyncAPI viewer",
+      "feature": "A viewer page for the AsyncAPI document",
+      "leyyo": "exists",
+      "leyyoNote": "`AsyncApiUiHost` of `@leyyo/doc-asyncapi-ui`, at `/infra/asyncapi`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package; the community package serves a page of its own when it installs",
+      "source": "doc-mono/workspaces/asyncapi-ui/README.md"
+    },
+    {
+      "group": "AsyncAPI viewer",
+      "feature": "The viewer needs no React in the application and no CDN",
+      "leyyo": "exists",
+      "leyyoNote": "the standalone bundle of `@asyncapi/react-component`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi-ui/README.md"
+    },
+    {
+      "group": "AsyncAPI viewer",
+      "feature": "The viewer path can be moved",
+      "leyyo": "exists",
+      "leyyoNote": "`asyncApiUi.configure({ path })`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi-ui/README.md"
+    },
+    {
+      "group": "AsyncAPI viewer",
+      "feature": "The viewer shows several AsyncAPI documents with a picker",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi-ui/README.md"
+    },
+    {
+      "group": "AsyncAPI viewer",
+      "feature": "The viewer page has no inline script",
+      "leyyo": "exists",
+      "leyyoNote": "`init.js`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi-ui/README.md"
+    },
+    {
+      "group": "AsyncAPI viewer",
+      "feature": "The viewer follows the same serving rules: off in production by default, behind the application's middleware",
+      "leyyo": "exists",
+      "leyyoNote": "`API_DOC_IS_SERVED`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi-ui/README.md"
+    },
+    {
+      "group": "AsyncAPI viewer",
+      "feature": "A viewer host without a served AsyncAPI document is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.asyncapi-ui.no-document`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi-ui/README.md"
+    },
+    {
+      "group": "AsyncAPI viewer",
+      "feature": "The viewer files are part of the bundle on a runtime without a file system",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bundleFiles`",
+      "nest": "absent",
+      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "source": "doc-mono/workspaces/asyncapi-ui/README.md"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "A DTO field says which widget edits it",
+      "leyyo": "exists",
+      "leyyoNote": "`@Widget({ type })`; 57 widget types (`WidgetTypeItems`)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "Widgets for common business values: money, phone, country, currency, language, time zone, cron, duration, bytes, colour, icon",
+      "leyyo": "exists",
+      "leyyoNote": "`WidgetType`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "Widgets for structures: a nested group, a list, a table, key-value pairs, a tree, tags, a condition editor, a field path",
+      "leyyo": "exists",
+      "leyyoNote": "`WidgetType`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "Widgets for content: code, YAML, Markdown, a template, a file or several files, a secret reference",
+      "leyyo": "exists",
+      "leyyoNote": "`WidgetType`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "Options of a widget are typed per widget and checked",
+      "leyyo": "exists",
+      "leyyoNote": "`WidgetOptionsMap`, `WidgetOptionsOf<'textarea'>`, `WIDGET_OPTION_KEYS`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "A field says its section of the form",
+      "leyyo": "exists",
+      "leyyoNote": "`section` of `@Widget`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "A field says it has a hint, a longer info text, a placeholder or a description; the texts live in the translations, never in code",
+      "leyyo": "exists",
+      "leyyoNote": "`hint`, `info`, `placeholder`, `description`: `true`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "A field says what each mode of a form does with it: editable, read-only or hidden in create, edit, view and clone",
+      "leyyo": "exists",
+      "leyyoNote": "`modes` (`UiMode`, `UiAccess`)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "A field says its place on the card of a list",
+      "leyyo": "exists",
+      "leyyoNote": "`card` (`CardSlot`: `title`, `subtitle`, `body`, `badge`, `media`)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "A DTO says how its form is laid out: plain, tabs, accordion, stepper or anchors, with the order of the sections and sections inside sections",
+      "leyyo": "exists",
+      "leyyoNote": "`@Widget({ form: { sections, sectionList, groups } })` (`FormLayout`)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "A field is kept in the form without being shown and sent back with the record",
+      "leyyo": "exists",
+      "leyyoNote": "`isKept`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "A field is shown only while another field has a value",
+      "leyyo": "exists",
+      "leyyoNote": "`showIf: { field, values }`; a field that does not exist is `leyyo.doc.ui-show-if`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "A field the backend computes is shown but never edited or sent",
+      "leyyo": "exists",
+      "leyyoNote": "`isDerived`; with `isKept` or on a secret it is a developer error",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "A wrong widget declaration is a developer error at the start: an unknown key, widget, layout, mode or card place, a text where `true` is expected, a section inside itself",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.invalid-widget`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "Form hints never change what runs; they travel in the schema",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.widget`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, Doc decorators"
+    },
+    {
+      "group": "Form hints on DTOs",
+      "feature": "The types of the form hints are in a package without Node.js or the core, so a front end uses the same types",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/doc-types`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "A ready description of the UI of a DTO, with every default resolved, so a front end builds a form, a list or a filter without reading JSON Schema",
+      "leyyo": "exists",
+      "leyyoNote": "`uiOf(cls)`: `UiDescriptor`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The widget of a field is chosen from its type when none is given: a combo for values, a date picker for a date, a table for a list of DTOs, a reference picker for a relation",
+      "leyyo": "exists",
+      "leyyoNote": "`widget` of `UiProperty`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "Titles, hints and section titles are text keys below the DTO's name, never texts",
+      "leyyo": "exists",
+      "leyyoNote": "`{ root, key: 'property.<field>' }`, `#hint`, `section.<group>`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "Required, read-only, write-only and nullable of each field",
+      "leyyo": "exists",
+      "leyyoNote": "`isRequired`, `isReadOnly`, `isWriteOnly`, `isNullable`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The limits of a field for client-side checks",
+      "leyyo": "exists",
+      "leyyoNote": "`rules`: `minLength`, `maximum`, `pattern`, `format`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The allowed values of a field and the literal whose texts name them",
+      "leyyo": "exists",
+      "leyyoNote": "`values`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "All four form modes of a field are resolved: a server-set field is hidden on create, a password is hidden on view",
+      "leyyo": "exists",
+      "leyyoNote": "`modes` (doc-t192)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "A field hidden in every mode is not in the form",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The value a new record starts with, as JSON; a value made per record (a new id, the current time) is left out",
+      "leyyo": "exists",
+      "leyyoNote": "`default` (doc-t210)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The allowed moves of a state field, so a front end offers only the moves the backend accepts",
+      "leyyo": "exists",
+      "leyyoNote": "`transitions`, from `@Transitions` of the core",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The JSON type of every field is always given",
+      "leyyo": "exists",
+      "leyyoNote": "`valueType`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "Deprecated values of a field, so a form keeps one a record holds and offers the replacement for a new choice",
+      "leyyo": "exists",
+      "leyyoNote": "`deprecatedValues`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The fields of the extra data of a wrapped file",
+      "leyyo": "exists",
+      "leyyoNote": "`fileFields`; an unknown DTO is `leyyo.doc.ui-file-fields`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "Validators and pipes without a JSON Schema keyword are listed in run order, so a client can run those it knows",
+      "leyyo": "exists",
+      "leyyoNote": "`validators`, `pipes` (doc-t214)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The options of a widget are checked against the widget the field's type gives",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.ui-widget-options`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "A relation field says its target entity, kind and role",
+      "leyyo": "exists",
+      "leyyoNote": "`relation`: `many-to-one`, `parent` / `peer`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "How a field is listed and filtered, with the operators its filter takes",
+      "leyyo": "exists",
+      "leyyoNote": "`list`, `filter` from `x-leyyo`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The card of a list falls back to the default columns when no field names a place",
+      "leyyo": "exists",
+      "leyyoNote": "`card` (doc-t193)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The groups of a form with their order, parent and layout",
+      "leyyo": "exists",
+      "leyyoNote": "`layout`, `groups`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "DTOs held by fields are described once each",
+      "leyyo": "exists",
+      "leyyoNote": "`defs`, by FQN",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "A content hash, so a front end knows when a descriptor changed",
+      "leyyo": "exists",
+      "leyyoNote": "`hash` (SHA-256), `formatVersion`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The widgets a field may be shown with, the default first",
+      "leyyo": "exists",
+      "leyyoNote": "`widgets`; `WIDGET_CHOICES` by the kind of the schema",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "A type or a validator names the widgets that fit it",
+      "leyyo": "exists",
+      "leyyoNote": "`typeWidgets.define(fqn, [...])`; `x-leyyo.widgets` of a rule",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "Known rules pick their widget: a phone rule a phone field, a country rule a country picker, a cron rule a cron editor",
+      "leyyo": "exists",
+      "leyyoNote": "doc-t259",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "A DTO without a full name, or a field of several types, is a developer error for the UI",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.ui-no-fqn`, `leyyo.doc.ui-union`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The UI descriptors are written to files a front end imports from the types package",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo ui`: `<fqn>.json` and `index.json`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "Descriptor files of DTOs that are gone are removed; a file the command did not write stays",
+      "leyyo": "exists",
+      "leyyoNote": "doc-t190, doc-t254",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "An index file of something else stops the command instead of being overwritten",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.ui.foreign-index`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "A check for CI fails when the committed descriptors are out of date",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo ui --check` (`leyyo.doc.ui.out-of-date`)",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI descriptor",
+      "feature": "The command warns when a published package does not export the descriptor files",
+      "leyyo": "exists",
+      "leyyoNote": "`\"./ui/*\"` of `exports`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI overlay",
+      "feature": "A designer changes the view of a DTO in a JSON file next to the code, committed and reviewed",
+      "leyyo": "exists",
+      "leyyoNote": "`UiOverlay`, `src/assets/leyyo/ui-overlay/<fqn>.json`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI overlay",
+      "feature": "An overlay may change the layout, the order of fields, the groups, and per field its widget, group, text keys, default column, card place and modes",
+      "leyyo": "exists",
+      "leyyoNote": "`uiOf(cls, { overlays })`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI overlay",
+      "feature": "An overlay can only narrow access (editable to read-only or hidden), never widen it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.ui-overlay`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI overlay",
+      "feature": "An overlay cannot touch what the backend decides: required, rules, values, sorting, filters",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.doc.ui-overlay`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI overlay",
+      "feature": "An overlay may only pick a widget the field allows",
+      "leyyo": "exists",
+      "leyyoNote": "one of `widgets`",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI overlay",
+      "feature": "Fields an overlay names that the DTO no longer has are left out with a warning, so an old overlay does not break the build",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "UI overlay",
+      "feature": "The descriptor's hash covers the overlay, and the file command reads the overlays of the packages it describes",
+      "leyyo": "exists",
+      "leyyoNote": "doc-t198",
+      "nest": "absent",
+      "nestNote": "nothing in @nestjs/swagger 12.2.0 describes a form or a list; the team writes it",
+      "source": "doc-mono/workspaces/base/README.md, UI descriptor"
+    },
+    {
+      "group": "Hub, schema registry and CLI entries",
+      "feature": "At the start every API document of a service goes to the central application, which shows the routes and events of all services in one place",
+      "leyyo": "exists",
+      "leyyoNote": "`apiDocHub.join()`: `api-doc.declared`",
+      "nest": "absent",
+      "nestNote": "the team collects the documents of its services itself",
+      "source": "doc-mono/workspaces/base/README.md, Hub"
+    },
+    {
+      "group": "Hub, schema registry and CLI entries",
+      "feature": "Who writes and who reads a topic across services can be seen from the declared documents",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, Hub"
+    },
+    {
+      "group": "Hub, schema registry and CLI entries",
+      "feature": "Nothing goes to the hub without a document; lazy classes are loaded before the declaration",
+      "leyyo": "exists",
+      "leyyoNote": "`prepare()`, `{ isPartial }`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, Hub"
+    },
+    {
+      "group": "Hub, schema registry and CLI entries",
+      "feature": "The JSON Schemas of all exported DTOs and entities are registered with a server, or written to a file, from the built code",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo sync schema`, `--out schemas.json`; `schemaDocument`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, leyyo sync schema"
+    },
+    {
+      "group": "Hub, schema registry and CLI entries",
+      "feature": "Each registered schema stands alone and is keyed by the full name of its class; a class without one is left out",
+      "leyyo": "exists",
+      "leyyoNote": "`{ kind: 'dto' | 'entity', schema }`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/README.md, leyyo sync schema"
+    },
+    {
+      "group": "Hub, schema registry and CLI entries",
+      "feature": "A documentation package brings its own commands to the framework CLI by declaring them in its package.json",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cli`; `apiDocCli`: `request()`, `load()`, `docOptions()`, `flag()`, `write()`",
+      "nest": "absent",
+      "nestNote": "the Nest CLI takes compiler plugins, not commands of packages",
+      "source": "doc-mono/workspaces/base/README.md, CLI entries"
+    },
+    {
+      "group": "Hub, schema registry and CLI entries",
+      "feature": "A provider for another document format can be written on the same base",
+      "leyyo": "exists",
+      "leyyoNote": "`ApiDocProvider`, `ApiDocSetup`, `.doc({ path, title, version, description })`",
+      "nest": "absent",
+      "nestNote": "each document package is its own module",
+      "source": "doc-mono/workspaces/base/README.md, Providers"
+    },
+    {
+      "group": "Hub, schema registry and CLI entries",
+      "feature": "A viewer for another format can be served under the same serving rules",
+      "leyyo": "exists",
+      "leyyoNote": "`apiDocServing`: `ApiDocRoute`, `ApiDocViewer`, `ApiDocViewerFile`",
+      "nest": "absent",
+      "source": "doc-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "Hub, schema registry and CLI entries",
+      "feature": "Several documents, one per format, live in one area of the application",
+      "leyyo": "exists",
+      "leyyoNote": "the `api-doc` area holds several providers",
+      "nest": "partial",
+      "nestNote": "`setup` can be called several times for OpenAPI documents",
+      "source": "doc-mono/workspaces/base/README.md, Providers"
+    },
+    {
+      "group": "Hub, schema registry and CLI entries",
+      "feature": "Test resets end the watch for late documents, so tests do not leak state into each other",
+      "leyyo": "exists",
+      "leyyoNote": "`testResets`, `apiDocAttachWatch`",
+      "nest": "absent",
+      "source": "doc-mono/docs/design.md, A document attached after its host added the routes"
+    },
+    {
+      "group": "Hub, schema registry and CLI entries",
+      "feature": "The CLI compiler plugin can write its metadata to a file for builders that run no TypeScript transformers (SWC)",
+      "leyyo": "absent",
+      "leyyoNote": "not needed: the decorators hold the types",
+      "nest": "exists",
+      "nestNote": "`SwaggerModule.loadPluginMetadata`, plugin option `readonly` / `pathToSource`",
+      "source": "@nestjs/swagger 12.2.0, SwaggerModule"
+    }
+  ]
+}

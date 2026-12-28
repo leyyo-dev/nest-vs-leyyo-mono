@@ -51,7 +51,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-lost-update
+# @leyyo/vs-nest-lost-update
 
 A lost update, NestJS next to Leyyo: two writers of one bike on a real PostgreSQL, and what TypeORM, @leyyo/sql and @leyyo/entity lose, refuse and answer.
 
@@ -62,7 +62,7 @@ and assert what each answered, stored and wrote. The schema is dropped when the 
 
 ```sh
 SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_USER=... \
-  SQL_POSTGRES_PASSWORD=... SQL_POSTGRES_DATABASE=... npm test -w @leyyo/nest-vs-leyyo-lost-update
+  SQL_POSTGRES_PASSWORD=... SQL_POSTGRES_DATABASE=... npm test -w @leyyo/vs-nest-lost-update
 ```
 
 It needs a PostgreSQL; without `SQL_POSTGRES_HOST` every test is skipped. Both applications read

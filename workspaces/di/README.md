@@ -7,7 +7,7 @@ Tested (2026-12-26, macOS, Apple M3 Max): Node.js 24.22.1, TypeScript 6.0.3; `@n
 ## Run it
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-di
+npm test -w @leyyo/vs-nest-di
 ```
 
 ## What each answers

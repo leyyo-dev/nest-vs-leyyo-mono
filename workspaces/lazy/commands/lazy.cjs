@@ -13,7 +13,7 @@
  * Five rows, each started from its build (`node dist/....js`, ES modules as `nest new` 12 makes
  * them) on the Node.js of `.nvmrc`, in a fresh process every time:
  *   - leyyo-eager  the controllers import their services and packages at start
- *   - leyyo        the controllers are marked `@Lazy()`, mounted from `leyyo.lazy.gen.ts` and
+ *   - leyyo        the controllers are marked `@Lazy()`, mounted from `src/leyyo/gen/lazy.ts` and
  *                  imported, with their services and packages, by their first request
  *   - leyyo-units  the services are catalog units (`defineUnit`), taken through `lazyEntry`
  *   - nest-eager   the areas are modules imported by the application module

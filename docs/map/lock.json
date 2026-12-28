@@ -1,0 +1,841 @@
+{
+  "area": "Locks",
+  "summary": "A lease on a key that many pods share: one holder at a time, a fence number that rises with every holder, renewal for long work, measured by the clock of the store, on any record store or on Redis.",
+  "features": [
+    {
+      "group": "Taking a lock",
+      "feature": "A lock on a key that many pods share: of many that ask at the same moment, one gets it",
+      "leyyo": "exists",
+      "leyyoNote": "`locks.acquire(key, { leaseMs, waitMs })`",
+      "nest": "exists",
+      "nestNote": "`Locks.acquire(key, { ttl, wait })` of @nestjs/locks 1.0.1",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "A lock is a lease that ends by itself, so a holder that died never keeps the key; 30 seconds by default",
+      "leyyo": "exists",
+      "leyyoNote": "`leaseMs`; `LockSettings.leaseMs` (30000)",
+      "nest": "exists",
+      "nestNote": "`ttl` (`'30s'`)",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "An acquire can wait for a held key up to a limit",
+      "leyyo": "exists",
+      "leyyoNote": "`waitMs` (0 by default), tried every `LockSettings.retryMs` (100 ms)",
+      "nest": "exists",
+      "nestNote": "`wait`",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "One try without waiting answers \"held\" as a value, not as an error",
+      "leyyo": "exists",
+      "leyyoNote": "`tryAcquire(key)` answers `undefined`",
+      "nest": "exists",
+      "nestNote": "`acquire()` resolves `null`",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "A key held for the whole wait is an error class of its own, with the key and the wait",
+      "leyyo": "exists",
+      "leyyoNote": "`LockHeldError` (423)",
+      "nest": "exists",
+      "nestNote": "`LockNotAcquiredError` from `withLock()`",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "Work runs under a lock in one call: take it, renew it while the work runs, free it whether the work resolves or throws, and keep the work's own error",
+      "leyyo": "exists",
+      "leyyoNote": "`locks.withLock(key, work, options)`",
+      "nest": "exists",
+      "nestNote": "`Locks.withLock(key, fn, options)`",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "A lock is renewed while long work runs, every third of its lease",
+      "leyyo": "exists",
+      "leyyoNote": "`keepAlive(lease)`; `withLock` does it",
+      "nest": "exists",
+      "nestNote": "every lock renews itself every `ttl / 3`",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "How often a lock is renewed can be set",
+      "leyyo": "exists",
+      "leyyoNote": "`everyMs` of `keepAlive`, `renewEveryMs` of `withLock`",
+      "nest": "absent",
+      "nestNote": "fixed at `ttl / 3`",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "A lease can be renewed by hand, for a chosen time counted from now",
+      "leyyo": "exists",
+      "leyyoNote": "`locks.renew(lease, leaseMs?)`",
+      "nest": "absent",
+      "nestNote": "renewals are internal to `Lock`",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "The holder can ask the store whether the lock is still its own",
+      "leyyo": "exists",
+      "leyyoNote": "`locks.check(lease)` throws `LockLostError` otherwise",
+      "nest": "partial",
+      "nestNote": "`lock.held` tells what this process knows, without asking the store",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "A release frees the key at once for the next holder",
+      "leyyo": "exists",
+      "leyyoNote": "`locks.release(lease)`",
+      "nest": "exists",
+      "nestNote": "`lock.release()`",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "Only the holder frees a lock: a stale holder never frees the lock of the one that took over",
+      "leyyo": "exists",
+      "leyyoNote": "the store frees only the given fence",
+      "nest": "exists",
+      "nestNote": "a compare-and-set on the owner id",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "Releasing a lock that was lost is an error, since work under it may have overlapped the next holder's",
+      "leyyo": "exists",
+      "leyyoNote": "`LockLostError` from `release`",
+      "nest": "partial",
+      "nestNote": "`release()` resolves `false`",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "A signal on the lock aborts when it is lost or released, so the work can stop",
+      "leyyo": "exists",
+      "leyyoNote": "`lease.signal`",
+      "nest": "exists",
+      "nestNote": "`lock.signal`",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "A lost lock is an error class of its own, with the key and the fence",
+      "leyyo": "exists",
+      "leyyoNote": "`LockLostError` (409)",
+      "nest": "exists",
+      "nestNote": "`LockLostError` (`key`, `fencingToken`)",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "Renewals of one lock never run side by side: a beat is skipped while one is pending",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "one renewal at a time",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "The local signal aborts and the renewal stops as soon as a release begins, and a renewal that fails because of it is not reported as a lost lock",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "not visible in the declarations",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "A lease object that `locks` did not make (a copy) is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.lock.foreign-lease`",
+      "nest": "exists",
+      "nestNote": "`Lock` is made by `Locks` only",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "A key too long for the key column of the stores is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.lock.invalid-key` (1 to 191 characters)",
+      "nest": "unknown",
+      "nestNote": "the contract says up to 500 characters; where it is checked was not found",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "Leases, waits and renewal times that are not whole milliseconds are refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.lock.invalid-time`",
+      "nest": "exists",
+      "nestNote": "`ttlMs`, `durationMs` name the option in the error",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "The defaults of the locks can be changed while the application runs",
+      "leyyo": "exists",
+      "leyyoNote": "`LockSettings`: `leaseMs`, `retryMs`, `acquireTimeoutMs`",
+      "nest": "absent",
+      "nestNote": "the options of `LocksModule.forRoot` are fixed at the start",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "Taking a lock",
+      "feature": "The lock errors carry HTTP statuses, so an uncaught one answers 423, 409 or 503",
+      "leyyo": "exists",
+      "leyyoNote": "`LockHeldError extends LockedError`, `LockLostError extends ConflictError`, `ServiceUnavailableError`",
+      "nest": "absent",
+      "nestNote": "on purpose: none of its errors carries a status (locks.error.d.ts)",
+      "source": "lock-mono/workspaces/base/README.md, Use"
+    },
+    {
+      "group": "The fence",
+      "feature": "Every acquire gives the key a new number above every number it had before, also after a release",
+      "leyyo": "exists",
+      "leyyoNote": "`lease.fence`",
+      "nest": "exists",
+      "nestNote": "`lock.fencingToken`",
+      "source": "lock-mono/workspaces/base/README.md, The fence"
+    },
+    {
+      "group": "The fence",
+      "feature": "The holder hands that number to what it writes, and the resource refuses a lower one, so a holder that paused past its lease cannot overwrite the next holder's work",
+      "leyyo": "exists",
+      "leyyoNote": "the check in the resource is the application's",
+      "nest": "exists",
+      "nestNote": "the same pattern",
+      "source": "lock-mono/workspaces/base/README.md, The fence"
+    },
+    {
+      "group": "The fence",
+      "feature": "Renew, release and check with an old fence fail",
+      "leyyo": "exists",
+      "leyyoNote": "`LockLostError`",
+      "nest": "exists",
+      "nestNote": "`renew` / `release` answer `false` for an owner that no longer holds the lock",
+      "source": "lock-mono/workspaces/base/README.md, The fence"
+    },
+    {
+      "group": "The fence",
+      "feature": "A released key keeps its last fence in the store, so the next one is higher",
+      "leyyo": "exists",
+      "leyyoNote": "the record stays with `heldUntil: 0`; the fence key on Redis lives a day and counts the server's time",
+      "nest": "partial",
+      "nestNote": "a rule of the `LockStore` contract; the in-memory store counts per process, a durable store is the team's",
+      "source": "lock-mono/workspaces/base/README.md, The fence"
+    },
+    {
+      "group": "The fence",
+      "feature": "On Redis a restart that loses every key still gives higher fences, since a fence is also above the time of the server",
+      "leyyo": "exists",
+      "leyyoNote": "`TIME` in microseconds",
+      "nest": "absent",
+      "nestNote": "the contract says a Redis store needs persistence for its counter",
+      "source": "lock-mono/workspaces/base/README.md, The fence"
+    },
+    {
+      "group": "Clocks",
+      "feature": "A lease is measured by the clock of the store, never by the pod's, so pods whose clocks differ agree on when it ended",
+      "leyyo": "exists",
+      "leyyoNote": "`now()` of the record store, `PX` of Redis",
+      "nest": "partial",
+      "nestNote": "a rule of the `LockStore` contract; the store that follows it is written by the team",
+      "source": "lock-mono/workspaces/base/README.md, Clocks"
+    },
+    {
+      "group": "Clocks",
+      "feature": "The process also counts each lease itself from the moment it sent the acquire or the renewal, so the holder gives up before the store does",
+      "leyyo": "exists",
+      "leyyoNote": "on the monotonic clock of the process",
+      "nest": "partial",
+      "nestNote": "counted from `sentAt`, on `Date.now()` of the system clock, not a monotonic one",
+      "source": "lock-mono/workspaces/base/README.md, Clocks"
+    },
+    {
+      "group": "Clocks",
+      "feature": "Once the lease passed here, renew and check are refused without asking the store",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "the deadline ends the lock: `held` is `false`, the signal aborts (`detectedBy: 'deadline'`)",
+      "source": "lock-mono/workspaces/base/README.md, Clocks"
+    },
+    {
+      "group": "Clocks",
+      "feature": "An answer that comes after the lease ended here is never handed out: the lock is freed at once",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`acquire()` resolves `null` and gives the lock back",
+      "source": "lock-mono/workspaces/base/README.md, Clocks"
+    },
+    {
+      "group": "Clocks",
+      "feature": "An answer that comes after a local release or expiry cannot revive the lease",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "not visible in the declarations",
+      "source": "lock-mono/workspaces/base/README.md, Clocks"
+    },
+    {
+      "group": "Clocks",
+      "feature": "The records store reads the clock of the database at most every 10 seconds and counts on from it, so a lock costs no extra round trip for the time",
+      "leyyo": "exists",
+      "leyyoNote": "`clockRefreshMs` (10000; `0` reads it every time)",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/base/README.md, Clocks"
+    },
+    {
+      "group": "Clocks",
+      "feature": "A step of the pod's wall clock changes no lease: the store's clock is read again when the wall clock and the monotonic one drift apart",
+      "leyyo": "exists",
+      "leyyoNote": "more than 500 ms",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/base/README.md, Clocks"
+    },
+    {
+      "group": "Clocks",
+      "feature": "A database without a clock to read is refused when the store opens",
+      "leyyo": "exists",
+      "leyyoNote": "`need('clock')`, `leyyo.record.store.no-capability` (ClickHouse); DynamoDB falls back to the pod's clock",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/base/README.md, Clocks"
+    },
+    {
+      "group": "When the store is slow or down",
+      "feature": "An acquire never waits without end for a store that does not answer: 10 seconds by default, the open of the store included",
+      "leyyo": "exists",
+      "leyyoNote": "`LockSettings.acquireTimeoutMs`, then `ServiceUnavailableError` (503)",
+      "nest": "exists",
+      "nestNote": "`storeTimeout` (`'10s'`), then `LockStoreTimeoutError`",
+      "source": "lock-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "When the store is slow or down",
+      "feature": "A store that does not answer is told apart from a key that is held",
+      "leyyo": "exists",
+      "leyyoNote": "`ServiceUnavailableError` against `LockHeldError`; once the store answered \"held\", running out of the wait is \"held\"",
+      "nest": "exists",
+      "nestNote": "`LockStoreTimeoutError` against `null` / `LockNotAcquiredError`",
+      "source": "lock-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "When the store is slow or down",
+      "feature": "A lock the store grants after the caller gave up is freed, never left held by nobody",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "a late grant goes back to the store",
+      "source": "lock-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "When the store is slow or down",
+      "feature": "A renewal must be confirmed before the lease ends here, or the lock counts as lost and its signal aborts",
+      "leyyo": "exists",
+      "nest": "exists",
+      "source": "lock-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "When the store is slow or down",
+      "feature": "Waiting for the confirmation of a release is bounded",
+      "leyyo": "exists",
+      "leyyoNote": "by the lease",
+      "nest": "exists",
+      "nestNote": "by `storeTimeout`",
+      "source": "lock-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Stores",
+      "feature": "Several lock stores live side by side under names, and a lease remembers the store that gave it",
+      "leyyo": "exists",
+      "leyyoNote": "`locks.get('audit')`, `create(name)`; `main` by default",
+      "nest": "absent",
+      "nestNote": "one registered `LockStore`; a second `registerSource` throws",
+      "source": "lock-mono/workspaces/base/README.md, Stores by name"
+    },
+    {
+      "group": "Stores",
+      "feature": "A lock store on the application's database ships with the framework, on PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, Couchbase, Cosmos DB, Firestore and DynamoDB",
+      "leyyo": "exists",
+      "leyyoNote": "`LockRecords` of `@leyyo/lock-records` (an experimental driver; not run on Cosmos DB, Firestore and DynamoDB)",
+      "nest": "absent",
+      "nestNote": "@nestjs/locks 1.0.1 ships the in-memory store only; the team writes a `LockStore` on its own client",
+      "source": "lock-mono/workspaces/base/README.md, Stores by name"
+    },
+    {
+      "group": "Stores",
+      "feature": "A lock store on Redis ships with the framework, on a single server or a cluster",
+      "leyyo": "exists",
+      "leyyoNote": "`LockCache` of `@leyyo/lock-cache` (an experimental driver; the cluster is mapped, not run)",
+      "nest": "absent",
+      "nestNote": "@nestjs/locks 1.0.1 ships the in-memory store only; the team writes a `LockStore` on its own client",
+      "source": "lock-mono/workspaces/base/README.md, Stores by name"
+    },
+    {
+      "group": "Stores",
+      "feature": "A team can write a store of its own against a small contract",
+      "leyyo": "exists",
+      "leyyoNote": "`LockStore`, `locks.attach(name, store)`",
+      "nest": "exists",
+      "nestNote": "`LockStore`, `LocksStorage.registerSource`",
+      "source": "lock-mono/workspaces/base/README.md, Stores by name"
+    },
+    {
+      "group": "Stores",
+      "feature": "Without a store, locks live in memory in development and in tests, with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`locks.attachMemory()`; the developer warning `leyyo.lock.memory`",
+      "nest": "exists",
+      "nestNote": "`InMemoryLockStore` by default",
+      "source": "lock-mono/workspaces/base/README.md, Stores by name"
+    },
+    {
+      "group": "Stores",
+      "feature": "A memory store is refused where several pods would each hold their own locks, unless the application says it accepts that",
+      "leyyo": "exists",
+      "leyyoNote": "refused outside `development` and `test` (`leyyo.lock.memory-refused`) without a written reason: `memory: { reason }`, `LOCK_MEMORY_REASON`",
+      "nest": "exists",
+      "nestNote": "refused with `NODE_ENV=production` unless `allowInMemoryStorage: true`",
+      "source": "lock-mono/workspaces/base/README.md, Stores by name"
+    },
+    {
+      "group": "Stores",
+      "feature": "That check also runs in a process that never starts its locks, at the first acquire",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "lock-mono/workspaces/base/README.md, Stores by name"
+    },
+    {
+      "group": "Stores",
+      "feature": "Mistakes of the setup are named developer errors: a name taken, a name never attached, a name not in kebab-case, a setup configured twice or not at all",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.lock.name-taken`, `unknown`, `invalid-name`, `{records|cache}.configured`, `.not-configured`",
+      "nest": "partial",
+      "nestNote": "`registerSource` throws for a second source, a source that lacks a method, or a registry already locked",
+      "source": "lock-mono/workspaces/base/README.md, Stores by name"
+    },
+    {
+      "group": "Stores",
+      "feature": "A store attached after the start is opened as it is attached; one that cannot open inside the start stops the start, later the failure is logged and the next lock opens it again",
+      "leyyo": "exists",
+      "leyyoNote": "`LockHost.startLate`",
+      "nest": "absent",
+      "nestNote": "the registry locks at `onModuleInit`; a later `registerSource` throws",
+      "source": "lock-mono/workspaces/base/README.md, Stores by name"
+    },
+    {
+      "group": "The records store",
+      "feature": "The store is named by the record store it lives in, and its collection can be named, for a second lock store in the same database",
+      "leyyo": "exists",
+      "leyyoNote": "`LockRecords.create(name).configure({ store, collection })`; `leyyo_lock_leases` by default, prefix `RECORD_TABLE_PREFIX`",
+      "nest": "absent",
+      "nestNote": "@nestjs/locks 1.0.1 ships the in-memory store only; the team writes a `LockStore` on its own client",
+      "source": "lock-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The records store",
+      "feature": "Every change is a write at the revision that was read, so of many pods only one writes; the others read again, three times at most",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "the team's store; the contract suite checks races",
+      "source": "lock-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The records store",
+      "feature": "The table or collection of the locks is made by the schema command of a deploy, with a plan printed first when asked",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run core.schema` (steps `lock`, `records.lock.{store}`), `--dry-run`, `--step`",
+      "nest": "absent",
+      "nestNote": "@nestjs/store-kit 0.1.3 has migrations and a command for first-party stores; no lock store uses it",
+      "source": "lock-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The records store",
+      "feature": "In development and in tests the table is made at the start",
+      "leyyo": "exists",
+      "leyyoNote": "`LOCK_SCHEMA_ON_START`, else `SCHEMA_ON_START`",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The records store",
+      "feature": "In staging and production a service started before the schema step stops at the start with a named error, instead of failing at the first acquire",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.missing-collection`",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The records store",
+      "feature": "A service that makes its own tables can say so for every environment",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldCreateCollections: true`",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The records store",
+      "feature": "The schema can be planned and applied from a script of the application",
+      "leyyo": "exists",
+      "leyyoNote": "`locks.planSchema()`, `locks.applySchema()`",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The records store",
+      "feature": "An acquire whose write was committed although its answer was lost does not leave the key held by nobody: it is freed by the token of that acquire, and a write not committed yet is kept from committing later",
+      "leyyo": "exists",
+      "leyyoNote": "`token` in the record; tried until the lease is over",
+      "nest": "partial",
+      "nestNote": "an answer that comes late gives the lock back (an owner id per attempt); an answer that never comes leaves the key held until its `ttl`",
+      "source": "lock-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The records store",
+      "feature": "A write that the driver sent twice, whose second one conflicts, still gives the acquire its lock",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "depends on the team's store",
+      "source": "lock-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The records store",
+      "feature": "The leases are written outside the caller's transaction, so other pods see a lease at once and a rollback frees no lock",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldJoinTransaction: false` of `@leyyo/record`",
+      "nest": "absent",
+      "nestNote": "depends on the team's store",
+      "source": "lock-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "Acquire, renew and release are each one script on Redis that checks the holder, and Redis ends the lease by its own clock",
+      "leyyo": "exists",
+      "leyyoNote": "`SET NX PX`, `PEXPIRE`, delete while the fence matches",
+      "nest": "absent",
+      "nestNote": "@nestjs/locks 1.0.1 ships the in-memory store only; the team writes a `LockStore` on its own client",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "The Redis connection of the locks is the cache connection the application already has, given by name, by token or as the object",
+      "leyyo": "exists",
+      "leyyoNote": "`LockCache.create().configure({ cache: 'main' })`",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "The keys of one lock share a hash tag, so they sit in one slot of a cluster; a key that would make an empty tag is encoded",
+      "leyyo": "exists",
+      "leyyoNote": "`lock:{<key>}`, `lock:encoded:{<key>}`",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "Each script has a time limit of its own (2 seconds)",
+      "leyyo": "exists",
+      "leyyoNote": "`commandTimeoutMs` of `configure`; `CacheTimeoutError` (504)",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "An acquire that was sent and got no answer is taken back by its token once Redis answers again, also after an outage longer than the lease",
+      "leyyo": "exists",
+      "leyyoNote": "`lock:{<key>}:token`",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "An acquire the client sends again after a broken connection finds its own lock, not \"held\"",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "The take-backs of an outage are bounded: 64 at once, one shared loop with 16 tries per wait of up to 2 seconds, 10,000 kept, the oldest left to their leases with one log line",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "An acquire that was taken back is marked for 10 minutes, so it takes nothing when the client sends it only afterwards, as a cluster client does after a failover",
+      "leyyo": "exists",
+      "leyyoNote": "`lock:{<key>}:taken-back:<token>`",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "The take-backs end when the connection closes, or after a lease once Redis answers with errors such as a missing permission, told in one line with their count",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "A Redis that is full and evicts nothing still frees the lock",
+      "leyyo": "exists",
+      "leyyoNote": "the script frees first and marks after",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "After a script timed out the connection is pinged through the cache, so its driver replaces a dead socket",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "A script that cannot be sent or fails is the unavailable error of the cache, with the client's error among its causes",
+      "leyyo": "exists",
+      "leyyoNote": "`CacheUnavailableError` (503)",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "The Redis store",
+      "feature": "A cache connection that cannot hold locks is refused: one not found, not a cache, not open, or a driver without scripts (memory, Memcached)",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.lock.cache.not-found`, `wrong-kind`, `not-open`, `unsupported-driver`",
+      "nest": "absent",
+      "source": "lock-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "The store opens when the application gets ready, and the renewals stop at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`LockHost`",
+      "nest": "exists",
+      "nestNote": "`LocksModule`",
+      "source": "lock-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "Locks still held at shutdown are released, so another instance takes them at once",
+      "leyyo": "partial",
+      "leyyoNote": "the renewals stop and the leases end by themselves after their time; nothing releases them",
+      "nest": "exists",
+      "nestNote": "`Locks.beforeApplicationShutdown()`",
+      "source": "lock-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "During shutdown no new lock is granted, and callers waiting for a key stop waiting",
+      "leyyo": "absent",
+      "leyyoNote": "not in `LockHost` or `locks.stop()`",
+      "nest": "exists",
+      "nestNote": "`acquire()` resolves `null`, `withLock()` rejects with reason `shutdown`",
+      "source": "lock-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "Lifecycle",
+      "feature": "The timers of renewals never keep a process alive on their own",
+      "leyyo": "exists",
+      "leyyoNote": "`unref()`",
+      "nest": "exists",
+      "nestNote": "the system clock unrefs its timers",
+      "source": "lock-mono/workspaces/base/README.md, Config and settings"
+    },
+    {
+      "group": "Testing",
+      "feature": "A fake clock ends leases in tests without waiting",
+      "leyyo": "exists",
+      "leyyoNote": "`fakeLockClock()` of `@leyyo/lock-testing`, given to `locks.attachMemory('main', { clock })`",
+      "nest": "exists",
+      "nestNote": "`ManualLockClock`",
+      "source": "lock-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A memory store for tests, whose holder of a key can be asked",
+      "leyyo": "exists",
+      "leyyoNote": "`memoryLockStore()`; `holder(key)`",
+      "nest": "exists",
+      "nestNote": "`InMemoryLockStore`; `peek(key)`",
+      "source": "lock-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite pins what every store must do: contention, expiry by the store's clock, renew, release, stale fences refused, many acquirers with one winner, rising fences",
+      "leyyo": "exists",
+      "leyyoNote": "`lockStoreSuite` of `@leyyo/lock-testing/suite`",
+      "nest": "exists",
+      "nestNote": "`lockStoreContract` of `@nestjs/locks/testing`",
+      "source": "lock-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Leader election: one instance of the application leads under a lease it renews, the others try to take it, and a provider is told when it starts and stops leading",
+      "leyyo": "absent",
+      "leyyoNote": "no election in lock-mono; the outbox relay claims messages instead (\"No leader is elected\", outbox-mono design)",
+      "nest": "exists",
+      "nestNote": "`@LeaderElection(key)`, `OnLeadershipAcquired`, `OnLeadershipLost`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "A leader whose start hook fails steps down, so another instance can lead",
+      "leyyo": "absent",
+      "nest": "exists",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "A decorator makes a scheduled method run on one instance of the application only",
+      "leyyo": "partial",
+      "leyyoNote": "not in lock-mono: `@leyyo/scheduler` claims each run in its store, so one pod runs a job",
+      "nest": "exists",
+      "nestNote": "`@OnOneInstance()`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "A decorator makes a call of any method skip while another run of it holds its lock, on any instance",
+      "leyyo": "partial",
+      "leyyoNote": "jobs of `@leyyo/scheduler` do not overlap unless `canOverlap: true` (on a lock store); another method uses `tryAcquire` by hand",
+      "nest": "exists",
+      "nestNote": "`@WithoutOverlapping()`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "The lock that the running code is under is reachable from every service it calls, without passing it along",
+      "leyyo": "absent",
+      "leyyoNote": "the lease is an argument of the work",
+      "nest": "exists",
+      "nestNote": "`LocksContext` (`fencingToken`, `signal`), on `AsyncLocalStorage`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "A lock taken by hand renews itself without another call",
+      "leyyo": "partial",
+      "leyyoNote": "`keepAlive(lease)` is a call of its own; `withLock` renews by itself",
+      "nest": "exists",
+      "nestNote": "every `Lock` from `acquire()`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "A lock is released at the end of a block by the language",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`await using lock = ...` (`Symbol.asyncDispose`)",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Waiting for a lock can be aborted through a signal of the caller",
+      "leyyo": "absent",
+      "leyyoNote": "`AcquireOptions` has `leaseMs` and `waitMs` only",
+      "nest": "exists",
+      "nestNote": "`signal` of `LockOptions`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "A waiting acquire tries again with backoff, and at once when a holder in the same process releases the key",
+      "leyyo": "partial",
+      "leyyoNote": "a fixed pause (`retryMs`, 100 ms)",
+      "nest": "exists",
+      "nestNote": "`wait`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Lock events (a lock lost, leadership taken or lost) come as a stream and on diagnostics channels of Node.js, for alerts",
+      "leyyo": "absent",
+      "leyyoNote": "no hooks or events yet (lock-mono design, section 7)",
+      "nest": "exists",
+      "nestNote": "`LocksEvents.events$`, `nestjs:locks:<type>`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Every skipped call of a guarded job is reported with its reason",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`LocksEvents.jobSkips$`, `nestjs:locks:job-skipped`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Metrics of the locks (acquired by result, hold time)",
+      "leyyo": "absent",
+      "leyyoNote": "none yet (lock-mono design, section 7)",
+      "nest": "partial",
+      "nestNote": "no metric; the events above are made for a team to count",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "The error of a lost lock says how the holder found out: the store refused a renewal, or the deadline passed without one",
+      "leyyo": "absent",
+      "leyyoNote": "`LockLostError` has `key` and `fence`",
+      "nest": "exists",
+      "nestNote": "`detectedBy: 'renewal' | 'deadline'`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Durations are written as numbers or as texts such as `30s` and `15m`",
+      "leyyo": "absent",
+      "leyyoNote": "milliseconds only",
+      "nest": "exists",
+      "nestNote": "`Duration`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "Lock keys of any text up to 500 characters",
+      "leyyo": "partial",
+      "leyyoNote": "191 characters, the key column of the smallest record store",
+      "nest": "exists",
+      "nestNote": "the `LockStore` contract",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "At the start the keys of jobs and elections are checked against each other, so two features on one key never exclude each other in silence",
+      "leyyo": "absent",
+      "leyyoNote": "no such features in lock-mono",
+      "nest": "exists",
+      "nestNote": "`LockKeys`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "The shared store tests run on any test runner, with a set number of callers racing for one key",
+      "leyyo": "partial",
+      "leyyoNote": "`lockStoreSuite` needs Vitest; many acquirers with one winner are in it",
+      "nest": "exists",
+      "nestNote": "`lockStoreContract(...)` returns cases; `concurrent: { callers }`",
+      "source": "lock-mono/docs/design.md, Not done"
+    },
+    {
+      "group": "What NestJS gives",
+      "feature": "The fake clock also fires the renewals and deadlines of the holders in order, so a test plays a paused instance",
+      "leyyo": "partial",
+      "leyyoNote": "`fakeLockClock` moves the memory store only; the process counts its leases on the real monotonic clock",
+      "nest": "exists",
+      "nestNote": "`ManualLockClock.advance()`",
+      "source": "lock-mono/docs/design.md, Not done"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 import './app-setup.service.ts';
 import './rounding.controller.ts';
 import { container, lifecycle } from '@leyyo/core';
-import { PRICE_ROUNDING } from '@leyyo/nest-vs-leyyo-options-prices-leyyo';
+import { PRICE_ROUNDING } from '@leyyo/vs-nest-options-prices-leyyo';
 
 container.provide(PRICE_ROUNDING, { useValue: Math.ceil });
 

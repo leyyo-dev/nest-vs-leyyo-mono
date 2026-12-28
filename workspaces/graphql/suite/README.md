@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-graphql
+# @leyyo/vs-nest-graphql
 
 GraphQL, NestJS next to Leyyo: A27: N+1 and DataLoader, guards per field, expected errors in the log.
 
@@ -51,7 +51,7 @@ The scenarios of the topic: they build `../leyyo` and `../nest` (and the shared 
 each from its build in a process of its own on a free port, and send both the same requests.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-graphql
+npm test -w @leyyo/vs-nest-graphql
 ```
 
 It needs no container.

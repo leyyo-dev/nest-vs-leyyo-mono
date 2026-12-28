@@ -1,0 +1,121 @@
+{
+  "idempotency-setup": {
+    "kind": "same",
+    "why": "Both are one decorator per route on a package of their own and keep the keys in memory in development; NestJS adds the module import and `forRoot()`, Leyyo logs two developer warnings that name the durable stores.",
+    "verdict": "equal",
+    "source": "workspaces/idempotency/README.md, Code; nvl-t574"
+  },
+  "idempotency-memory-exception": {
+    "kind": "more-work",
+    "why": "Leyyo has two memory stores behind `@Idempotent`, the keys and the locks of running calls, and each needs its own stated reason outside development and test; NestJS has one store and one switch, `allowInMemoryStorage: true`, which takes no reason. Leyyo's two lines come from the environment with no code and the one refused start prints both; NestJS's one line is code.",
+    "buys": "The reason is written down and logged as a warning at every start, so a production service on memory is a visible decision.",
+    "protects": "The lock store is checked apart from the keys: with locks in memory two pods take the same key at once and both charge. Without the check at the start that surfaced as a 500 on every call with a key (0.1.15).",
+    "verdict": "nest",
+    "source": "workspaces/idempotency/README.md, Where NestJS is ahead or equal, \"one store, one switch\"; nvl-t575"
+  },
+  "idempotency-after-side-effect": {
+    "kind": "same",
+    "why": "Both free the key on a 5xx by default, so a failure after the charge is charged again on a retry, and both have one option of the route that keeps the 5xx (`keepServerErrors`, `storeIf`).",
+    "verdict": "equal",
+    "source": "workspaces/idempotency/README.md, nvl-t566, nvl-t1136"
+  },
+  "idempotency-user-scope": {
+    "kind": "design",
+    "why": "Leyyo scopes a key by the caller of the call (`caller.userId` of the verified token) with nothing written. NestJS scopes only when the application gives `scope: (req) => req.user?.sub`; without it the second user gets the first user's receipt, and a warning says so.",
+    "protects": "One user never gets the stored answer of another when an option is forgotten.",
+    "verdict": "leyyo",
+    "source": "workspaces/idempotency/README.md, nvl-t576"
+  },
+  "idempotency-empty-key": {
+    "kind": "design",
+    "why": "Leyyo refuses an empty key with 400 and reads `X-Idempotency-Key` as the key (the core renames the header). NestJS takes an empty header as no key and reads one header name, so both requests run unprotected and charge.",
+    "protects": "A client that sends a broken or differently named key header is not charged twice in silence.",
+    "verdict": "leyyo",
+    "source": "workspaces/idempotency/README.md, The key; nvl-t570"
+  },
+  "idempotency-settings": {
+    "kind": "design",
+    "why": "The Leyyo package reads its own config section (`CALLER_IDEMPOTENCY_*`); the NestJS module reads no environment, so the application reads its variable and passes `ttl`.",
+    "verdict": "leyyo",
+    "source": "workspaces/idempotency/README.md, nvl-t572"
+  },
+  "idempotency-replay-marks": {
+    "kind": "more-work",
+    "why": "Both mark a replay with `Idempotent-Replayed: true`; Leyyo also echoes the key and adds `Cache-Status: leyyo-idempotency; hit` (RFC 9211).",
+    "buys": "A proxy or a client can tell a replay by a standard header and see which key it was.",
+    "verdict": "leyyo",
+    "source": "workspaces/idempotency/README.md, nvl-t562"
+  },
+  "idempotency-memory-staging": {
+    "kind": "design",
+    "why": "Leyyo refuses the memory store in every environment but `development` and `test`, also when none is set. NestJS refuses only the text `production` in `NODE_ENV`; in staging or with nothing set it runs on memory and one `LOG` line says so. Leyyo's default risks a failed start where the environment was not stated; NestJS's risks a service of several pods that charges twice.",
+    "protects": "A deployment whose environment variable is missing or says `staging` does not run idempotency on a store that no second pod sees.",
+    "verdict": "leyyo",
+    "source": "workspaces/idempotency/README.md, nvl-t575"
+  },
+  "idempotency-two-pods": {
+    "kind": "same",
+    "why": "On one PostgreSQL store both replay at the second pod, let one of two concurrent calls run and keep the key over a restart.",
+    "verdict": "equal",
+    "source": "workspaces/idempotency/README.md, Two pods on one store; nvl-t1133"
+  },
+  "idempotency-shared-store-code": {
+    "kind": "design",
+    "why": "Leyyo ships the durable stores of the keys and the locks as packages on its record stores; `@nestjs/idempotency` ships its in-memory store and a contract suite, and the application writes the durable one (an atomic take-over of an expired key, a compare-and-set, the database clock).",
+    "sameWork": "8 lines, 4 calls vs 114 lines (the store 102, the module 12)",
+    "sameWorkAhead": "leyyo",
+    "verdict": "leyyo",
+    "source": "workspaces/idempotency/README.md, Two pods on one store; nvl-t1133"
+  },
+  "idempotency-twice": {
+    "kind": "same",
+    "why": "Both keep the first answer under the key and answer it again; one charge.",
+    "verdict": "equal",
+    "source": "workspaces/idempotency/README.md, nvl-t562"
+  },
+  "idempotency-at-once": {
+    "kind": "same",
+    "why": "Both hold a running key and answer the other call 409 with `Retry-After: 1`.",
+    "verdict": "equal",
+    "source": "workspaces/idempotency/README.md, nvl-t563"
+  },
+  "idempotency-other-body": {
+    "kind": "same",
+    "why": "Both compare a hash of the request, field order ignored, and answer 422.",
+    "verdict": "equal",
+    "source": "workspaces/idempotency/README.md, nvl-t564"
+  },
+  "idempotency-500-frees": {
+    "kind": "same",
+    "why": "Both free the key on a 5xx.",
+    "verdict": "equal",
+    "source": "workspaces/idempotency/README.md, nvl-t565"
+  },
+  "idempotency-4xx-kept": {
+    "kind": "same",
+    "why": "Both keep a 4xx of the handler and answer it again.",
+    "verdict": "equal",
+    "source": "workspaces/idempotency/README.md, nvl-t567"
+  },
+  "idempotency-required": {
+    "kind": "same",
+    "why": "Both have `required: true` and answer 400 without a key.",
+    "verdict": "equal",
+    "source": "workspaces/idempotency/README.md, nvl-t569"
+  },
+  "idempotency-validation-kept": {
+    "kind": "design",
+    "why": "Leyyo validates the input before `@Idempotent` takes the key, so a refused body is not kept and the corrected one runs under the same key. In NestJS the pipes run inside the interceptor, so the 400 belongs to the key and the corrected body needs a new one.",
+    "verdict": "none",
+    "verdictWhy": "The README itself calls this different, not better or worse: neither answer loses or doubles a charge.",
+    "source": "workspaces/idempotency/README.md, \"Different, not better or worse\"; nvl-t568"
+  },
+  "idempotency-key-per-route": {
+    "kind": "design",
+    "why": "A Leyyo key belongs to the caller and the route, so the key of a charge sent to `POST /refunds` is a new key there and the refund is made. A NestJS key belongs to the caller and the URL is part of the request, so the same key on another route is 422.",
+    "nestProtects": "A client that reuses one key for two operations by mistake is told so (422) instead of running the second.",
+    "verdict": "none",
+    "verdictWhy": "Two definitions of whose key it is; the README calls it different, and NestJS's 422 also tells a client that reused a key by mistake.",
+    "source": "workspaces/idempotency/README.md, \"Different, not better or worse\"; nvl-t571"
+  }
+}

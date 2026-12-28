@@ -572,11 +572,11 @@
     },
     "workspaces/first-minute/leyyo": {
       "entry": ["commands/*.cjs"],
-      "ignoreDependencies": ["@leyyo/nest-vs-leyyo-lazy-curve-leyyo"]
+      "ignoreDependencies": ["@leyyo/vs-nest-lazy-curve-leyyo"]
     },
     "workspaces/first-minute/nest": {
       "entry": ["commands/*.cjs"],
-      "ignoreDependencies": ["@leyyo/nest-vs-leyyo-lazy-curve-nest"]
+      "ignoreDependencies": ["@leyyo/vs-nest-lazy-curve-nest"]
     },
     "workspaces/first-minute/suite": {
       "entry": ["test/**/*.test.ts"]
@@ -592,6 +592,12 @@
     },
     "workspaces/roles/official/nest": {
       "entry": ["src/*main.ts", "src/assets/unbuilt/*/*.ts"]
+    },
+    "workspaces/duplicate/stock-leyyo": {
+      "entry": ["src/leyyo/namespace.ts"]
+    },
+    "workspaces/options/prices-leyyo": {
+      "entry": ["src/leyyo/namespace.ts"]
     }
   }
 }

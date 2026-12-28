@@ -1,0 +1,114 @@
+[
+  {
+    "feature": "A service and its npm package loaded at the first request that needs them",
+    "leyyo": "exists",
+    "leyyoNote": "`lazyEntry` and units",
+    "nest": "exists",
+    "nestNote": "`LazyModuleLoader`",
+    "source": "workspaces/first-minute/README.md, nvl-t857"
+  },
+  {
+    "feature": "A controller (its route code) loaded at its first request",
+    "leyyo": "exists",
+    "leyyoNote": "`@Lazy()`, mounted from the record of `leyyo extract`",
+    "nest": "absent",
+    "nestNote": "controllers stay in the application module and load their area's module themselves",
+    "source": "workspaces/first-minute/README.md, The application and the rows"
+  },
+  {
+    "feature": "The same lazy form for jobs, listeners and other handlers",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the job or listener stays registered and loads its module by hand with `LazyModuleLoader`",
+    "source": "common-mono/docs/use-cases.md, One lazy form for jobs, listeners and the other handler areas; workspaces/lazy-curve/nest/src/jobs-lazy"
+  },
+  {
+    "feature": "A heavy route or job run in a worker thread, its memory freed when it ends",
+    "leyyo": "exists",
+    "leyyoNote": "`@Isolated()`",
+    "nest": "package",
+    "nestNote": "Piscina, or a hand-written worker: a task file, a pool and a runner per job; nothing of NestJS itself",
+    "source": "workspaces/lazy-curve/README.md, Does memory come back after a heavy call?; common-mono/docs/use-cases.md, A heavy report runs in a worker"
+  },
+  {
+    "feature": "A service is made at its first use, not at the start",
+    "leyyo": "exists",
+    "leyyoNote": "`@Injectable({ eager: true })` makes it at the start",
+    "nest": "partial",
+    "nestNote": "only inside a lazily loaded module; every other provider is made at bootstrap",
+    "source": "workspaces/first-minute/README.md, Where NestJS is ahead or equal; workspaces/lazy-curve/README.md, Left as it is, on purpose"
+  },
+  {
+    "feature": "Nothing is built inside the first request of a route",
+    "leyyo": "exists",
+    "leyyoNote": "the warm-up after `listen`; `/infra/ready` answers 503 until it ends",
+    "nest": "exists",
+    "nestNote": "every provider is made at bootstrap",
+    "source": "workspaces/first-minute/README.md, Warmed after listen; Again on the developer machine, core 2.0.319"
+  },
+  {
+    "feature": "The framework itself loads as a few files",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "a file per source file; fewer files by bundling the application",
+    "source": "common-mono/docs/use-cases.md, A core that loads as a few files"
+  },
+  {
+    "feature": "The application as a one-file bundle (esbuild)",
+    "leyyo": "partial",
+    "leyyoNote": "the file and a folder `assets/` beside it (records and texts); `leyyo-build assets --module` makes them one module for a runtime without files",
+    "nest": "exists",
+    "source": "workspaces/first-minute/README.md, What each side writes, nvl-t863, nvl-t1112"
+  },
+  {
+    "feature": "A bundle that works with the bundler's default names (no `keepNames`)",
+    "leyyo": "absent",
+    "leyyoNote": "needs `keepNames: true`; the build refuses a bundle without it",
+    "nest": "exists",
+    "source": "workspaces/first-minute/README.md, nvl-t865, nvl-t866"
+  },
+  {
+    "feature": "A bundle without a list of `external` packages",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the optional packages of `@nestjs/core`, `@nestjs/microservices` and `@nestjs/websockets` that are not installed must be listed",
+    "source": "workspaces/first-minute/README.md, nvl-t867"
+  },
+  {
+    "feature": "A split bundle (a chunk per area, loaded at its first import)",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "needs `inject` of `reflect-metadata`",
+    "source": "workspaces/first-minute/README.md, Split into chunks, nvl-t992"
+  },
+  {
+    "feature": "The build checks the bundle: a missing `require` banner or renamed classes fail it, with the fix",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo-build assets`",
+    "nest": "absent",
+    "nestNote": "a bundle without the banner stops at its start, naming a driver that is installed",
+    "source": "workspaces/first-minute/README.md, nvl-t865, nvl-t868"
+  },
+  {
+    "feature": "Cycles of injection and missing types found at the start, also from a bundle",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "a circular dependency is an error at bootstrap",
+    "source": "workspaces/first-minute/README.md, What each side writes; ~/.claude/orgs/leyyo/notes/nvl-1070-nestjs-none-2026-12-26.md, item 16"
+  },
+  {
+    "feature": "Entry points for function platforms (AWS Lambda, Azure Functions, Google Cloud, Cloudflare Workers, fetch runtimes)",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/server-aws`, `-azure`, `-gcp`, `-cloudflare`, `-fetch`",
+    "nest": "partial",
+    "nestNote": "a documented recipe with a community adapter (`@codegenie/serverless-express`)",
+    "source": "server-mono/workspaces; ~/.claude/orgs/leyyo/notes/nvl-1070-nestjs-none-2026-12-26.md, item 24"
+  },
+  {
+    "feature": "A quiet start in production: a few log lines, the routes read from the manifest",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a line per module and route (45 to 65 here); the log levels can be lowered",
+    "source": "workspaces/first-minute/README.md, nvl-t858"
+  }
+]

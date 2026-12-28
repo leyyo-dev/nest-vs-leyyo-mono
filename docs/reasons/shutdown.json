@@ -1,0 +1,11 @@
+{
+  "shutdown-drain": {
+    "kind": "more-work",
+    "why": "Both finish the running request and refuse new connections. While it drains, Leyyo answers with `Connection: close`, so the kept-alive connection ends with the answer and the process exits 0 right after it. NestJS (with `enableShutdownHooks()`) waits until Node.js's keep-alive timeout of 5 s closes the idle connection, then ends itself with the signal it got.",
+    "buys": "The pod is gone about 3 s sooner here, and the exit code is 0.",
+    "protects": "The client or the load balancer is told not to reuse the connection of a server that is stopping.",
+    "verdict": "equal",
+    "verdictWhy": "No request is lost on either side, and fewer seconds alone put nobody ahead (prd.10.13); the wait of NestJS protects nothing, it is an idle connection.",
+    "source": "workspaces/shutdown/README.md, What each answers; suite/test/shutdown.test.ts, samples-t19"
+  }
+}

@@ -1,5 +1,5 @@
 import { Field, Fqn } from '@leyyo/core';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** The fields of a GitHub `push` event the shop reads. */
 @Fqn(FQN.of('PushEvent'))

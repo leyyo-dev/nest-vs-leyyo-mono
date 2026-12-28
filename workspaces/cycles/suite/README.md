@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-cycles
+# @leyyo/vs-nest-cycles
 
 Circular dependencies, NestJS next to Leyyo: two services, a ring, an import cycle, modules, eager resolution and async factories.
 
@@ -52,7 +52,7 @@ each variant from its build in a process of its own on a free port, and assert h
 it printed and what it answered.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-cycles
+npm test -w @leyyo/vs-nest-cycles
 ```
 
 It needs no container.
@@ -67,9 +67,9 @@ It needs no container.
 | `test/factories.test.ts`    | 6    | nvl-t103, nvl-t104   |
 
 `test/single-app.ts` copies one Leyyo variant of case 5 into `../.run-*/leyyo` (ignored by git),
-runs `leyyo gen` and `npm run build` there and removes the copy after the scenario: `leyyo gen`
+runs `leyyo extract` and `npm run build` there and removes the copy after the scenario: `leyyo extract`
 reads a package as one application, and `../leyyo` holds every variant, whose services share
 their class names and so get no records (`@leyyo/cli-manifest` 2.0.82). nvl-t101 also copies two
-variants into one application and asserts the warning `leyyo gen` prints for each shared name.
+variants into one application and asserts the warning `leyyo extract` prints for each shared name.
 
 The results, the messages and what was not measured are in `../README.md`.

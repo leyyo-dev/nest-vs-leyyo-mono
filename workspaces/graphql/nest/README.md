@@ -50,13 +50,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-graphql-nest
+# @leyyo/vs-nest-graphql-nest
 
 GraphQL: the NestJS application of the topic: NestJS 12 on Express, in the setup its documentation gives.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-graphql-nest
-npm start -w @leyyo/nest-vs-leyyo-graphql-nest   # PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-graphql-nest
+npm start -w @leyyo/vs-nest-graphql-nest   # PORT, 7262 by default
 ```
 
 `npm start` is the documented default; `node dist/dataloader.main.js` adds the DataLoader recipe, `node dist/guards.main.js` turns on `fieldResolverEnhancers: ['guards']`.

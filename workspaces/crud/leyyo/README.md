@@ -49,20 +49,20 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-crud-leyyo
+# @leyyo/vs-nest-crud-leyyo
 
 A CRUD endpoint and its changes: the Leyyo application of the topic: Leyyo on the `node:http`
 server, the bike service in one folder per state and the sales desk that calls it.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-crud-leyyo
-npm start -w @leyyo/nest-vs-leyyo-crud-leyyo   # dist/server.v1.main.js; PORT
+npm run build -w @leyyo/vs-nest-crud-leyyo
+npm start -w @leyyo/vs-nest-crud-leyyo   # dist/server.v1.main.js; PORT
 DI_RECORDS_MISSING_REASON='...' node dist/server.color.main.js   # in this folder: any other state
 ```
 
-The build has no `leyyo gen`: the five states of the bike service live in one package and each
+The build has no `leyyo extract`: the five states of the bike service live in one package and each
 declares its types under the same FQNs (`velo.shop.BikeRecord` in each `server` folder),
-which is the scenario (one service at five points of its history, run side by side). `leyyo gen`
+which is the scenario (one service at five points of its history, run side by side). `leyyo extract`
 refuses that with `leyyo.cli.gen.open` (`velo.shop.BikeRecord is declared in src/cents/server/bike.record.ts
 too`), and one `types.json` could not hold five versions of one FQN anyway. Since `@leyyo/core`
 2.0.295 (not on 2.0.282) a deployed application without that file stops its start with

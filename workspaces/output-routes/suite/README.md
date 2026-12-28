@@ -52,7 +52,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-output-routes
+# @leyyo/vs-nest-output-routes
 
 Output and routes, NestJS next to Leyyo: A10, A11 and A14: answers as a whitelist, circular answers, a fixed segment after /:id.
 
@@ -60,7 +60,7 @@ The scenarios of the topic: they build `../leyyo` and `../nest` (and the shared 
 each from its build in a process of its own on a free port, and send both the same requests.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-output-routes
+npm test -w @leyyo/vs-nest-output-routes
 ```
 
 It needs no container.

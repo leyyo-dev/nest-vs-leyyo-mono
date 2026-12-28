@@ -1,5 +1,5 @@
 import { Controller, Get, ParseBoolPipe, Query } from '@nestjs/common';
-import type { BikeRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { BikeRecord } from '@leyyo/vs-nest-shared';
 import { ShopStore } from '../shop-store.ts';
 
 /**

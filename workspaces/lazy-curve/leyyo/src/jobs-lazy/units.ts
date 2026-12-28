@@ -1,6 +1,6 @@
 import { defineUnit } from '@leyyo/core';
 import { scheduler } from '@leyyo/scheduler';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 // The four jobs as lazy jobs: each job's file is the entry of a unit, imported (with its service and
 // package) on the pod that claims a run; `scheduler.lazy` is the declaration, read at start without

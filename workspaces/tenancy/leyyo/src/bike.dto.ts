@@ -1,6 +1,6 @@
 import { Field, Fqn } from '@leyyo/core';
 import { Path } from '@leyyo/common-http';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** `POST /bikes`: what a shop may say about a new bike; the shop itself is not in it. */
 @Fqn(FQN.of('NewBike'))

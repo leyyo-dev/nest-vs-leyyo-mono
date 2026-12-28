@@ -1,5 +1,5 @@
 import { Fqn, inject, Injectable } from '@leyyo/core';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 import { PAID_CENTS } from '../../shop/order-data.ts';
 import { OrdersService } from './orders.service.ts';
 

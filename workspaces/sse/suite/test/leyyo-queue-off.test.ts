@@ -3,7 +3,7 @@
 // ahead for a reader of the shared ticker either, so what it did not take piles up inside the
 // handler, where the server does not see it. What the queue of `leyyo.test.ts` is there for.
 import { strict as assert } from 'node:assert';
-import { runName, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import {
   BEHIND_WARNING,

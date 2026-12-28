@@ -1,0 +1,2616 @@
+{
+  "area": "Document stores",
+  "summary": "Named document stores with one API over MongoDB, Couchbase, CouchDB, Cosmos DB, DynamoDB and Firestore: reads and writes by key with version checks, one query form the base completes where a store cannot, indexes, transactions, time limits, health, metrics, migrations and a shared test suite. The NestJS column is @nestjs/typeorm 12.0.4 with typeorm 1.1.4 (its MongoDB driver) and @nestjs/terminus 12.2.1; @nestjs/mongoose and mongoose are not installed in vs-nest-mono, so what only they could answer is `unknown`.",
+  "features": [
+    {
+      "group": "One API for every document store",
+      "feature": "The same store and collection API runs on MongoDB, Couchbase, CouchDB, Cosmos DB, DynamoDB and Firestore, so code does not change with the database",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentBase`, `DocumentCollection` of `@leyyo/document`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "Several stores are attached side by side under kebab-case names and found by name",
+      "leyyo": "exists",
+      "leyyoNote": "`Document{Driver}.create(name)`, `documents.get(name)`; `main` without a name",
+      "nest": "exists",
+      "nestNote": "`name` of `TypeOrmModuleOptions`, `@InjectDataSource(name)` (@nestjs/typeorm 12.0.4)",
+      "source": "document-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "Two stores with the same name are refused when the second is attached",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.duplicate-name`",
+      "nest": "unknown",
+      "nestNote": "not checked for @nestjs/typeorm; @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "A store name that is not kebab-case is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-name`",
+      "nest": "absent",
+      "nestNote": "a name is any string (`TypeOrmModuleOptions.name`)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "Asking the pool for a store that is not attached is a developer error that names it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.not-found`",
+      "nest": "partial",
+      "nestNote": "an unknown data source token fails dependency resolution at start, with Nest's own message (nvl-1070 note, item 3)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "A setup that is attached without its settings is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.missing-options`",
+      "nest": "unknown",
+      "nestNote": "@nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "A store takes its settings from code or from a config section read from the environment",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(options)` or `.configure(DOCUMENT_{DRIVER}_CONFIG)`",
+      "nest": "exists",
+      "nestNote": "`TypeOrmModule.forRoot(options)`, `forRootAsync({ useFactory, inject })` with @nestjs/config",
+      "source": "document-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "A second store of one driver reads its own environment keys, named after the store",
+      "leyyo": "exists",
+      "leyyoNote": "`DOCUMENT_{DRIVER}_{NAME}_*`",
+      "nest": "absent",
+      "nestNote": "the team names and reads the keys of each data source in its own factory (`TypeOrmModuleAsyncOptions.useFactory`)",
+      "source": "document-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "The config keys of a driver are read only when a store uses that config, so an application that gives options sets none of them",
+      "leyyo": "exists",
+      "leyyoNote": "on-demand config section",
+      "nest": "absent",
+      "nestNote": "the team decides what its factory reads",
+      "source": "document-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "The options of the database library itself can be given next to the store settings",
+      "leyyo": "exists",
+      "leyyoNote": "`.native(options)`",
+      "nest": "exists",
+      "nestNote": "every `DataSourceOptions` key goes through `TypeOrmModuleOptions`",
+      "source": "document-mono/workspaces/base/README.md, Setup"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "The client of the database library is reachable for what the API does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`store.native`, `collection.native`",
+      "nest": "exists",
+      "nestNote": "`@InjectDataSource()`, `MongoRepository`, `@InjectEntityManager()`",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "Reading the native client before the store opened is a developer error that says what to do",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.not-open`",
+      "nest": "unknown",
+      "nestNote": "@nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "A caller can ask what a store does natively before relying on it: unique indexes, transactions, a date type, concurrent index builds",
+      "leyyo": "exists",
+      "leyyoNote": "`store.capabilities` (`DocumentCapabilities`)",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "Importing a driver loads no database library; it is loaded when a store opens",
+      "leyyo": "exists",
+      "leyyoNote": "`await import(...)` in the open; the SDK is re-exported only from `@leyyo/document-{driver}/sdk`",
+      "nest": "unknown",
+      "nestNote": "not measured for @nestjs/typeorm; @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/docs/design.md, section 7"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "Driver code that needs the database library before any store opened says so",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.{driver}.not-loaded`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/mongodb/README.md, Developer error codes"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "Two copies of the package in one process are refused at import",
+      "leyyo": "exists",
+      "leyyoNote": "`./leyyo/guard.ts` (`packageGuard` of `@leyyo/core`)",
+      "nest": "absent",
+      "nestNote": "nothing checks it (nvl-1070 note, item 2)",
+      "source": "document-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "One API for every document store",
+      "feature": "A config reference the driver cannot read is a developer error with the area and the store name",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "A document is read by its key, with its body and a version value",
+      "leyyo": "exists",
+      "leyyoNote": "`get(key)` gives `{ key, value, cas }` or `undefined`",
+      "nest": "package",
+      "nestNote": "`MongoRepository.findOneBy`; a version only with `@VersionColumn` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "Several documents are read by their keys in one call, in the order asked",
+      "leyyo": "exists",
+      "leyyoNote": "`getMany(keys)`",
+      "nest": "package",
+      "nestNote": "`MongoRepository.findByIds`; the order is not promised in its types (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "A caller asks whether a key exists without reading the body",
+      "leyyo": "exists",
+      "leyyoNote": "`exists(key)`",
+      "nest": "package",
+      "nestNote": "`MongoRepository.countBy` or `exists` of the repository (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "An insert of a key that is taken fails with a named 409 error",
+      "leyyo": "exists",
+      "leyyoNote": "`insert` throws `DocumentExistsError`",
+      "nest": "partial",
+      "nestNote": "the driver's duplicate key error comes out as it is; the team maps it to a 409",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "A replace or remove of a missing document fails with a named 404 error",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentMissingError`",
+      "nest": "partial",
+      "nestNote": "the driver reports a match count; the team checks it and throws",
+      "source": "document-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "A write creates or replaces a document in one call",
+      "leyyo": "exists",
+      "leyyoNote": "`upsert(key, value)`",
+      "nest": "package",
+      "nestNote": "`MongoRepository.updateOne(..., { upsert: true })`, `save` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "Single fields are written and removed without sending the whole document; missing ones are fine",
+      "leyyo": "exists",
+      "leyyoNote": "`patch(key, { set, unset })`, dotted paths",
+      "nest": "package",
+      "nestNote": "`MongoRepository.updateOne` with `$set` / `$unset` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "A patch on a store without field writes reads, changes and writes under the version, and tries again up to 5 times when another write got in between",
+      "leyyo": "exists",
+      "leyyoNote": "`rewritePatch` of `DocumentCollection`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/src/collection.ts"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "A counter is changed atomically on the server, with a first value, for numeric ids",
+      "leyyo": "exists",
+      "leyyoNote": "`increment(key, { delta, initial })`",
+      "nest": "package",
+      "nestNote": "`MongoRepository.findOneAndUpdate` with `$inc` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "Incrementing a key that holds another kind of document fails with a named error instead of overwriting it",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentNotCounterError` (409)",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "A counter step that is not a valid number is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-increment`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "An empty key or one longer than 250 bytes is refused before any call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-key`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "A value that is not a JSON object (null, a list, a plain value) is refused before any call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-value`",
+      "nest": "partial",
+      "nestNote": "an entity class fixes the shape at compile time; nothing checks a plain value at run time",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "A collection name the store cannot take is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-collection`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "A field path that is not valid is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-path`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "Keys with characters a store forbids are mapped to its ids and come back as they were",
+      "leyyo": "exists",
+      "leyyoNote": "percent escapes on Firestore and Cosmos DB, a hash for ids Cosmos DB refuses",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, D7"
+    },
+    {
+      "group": "Reads and writes by key",
+      "feature": "Reads of many keys on stores that read key by key run at most 32 at once",
+      "leyyo": "exists",
+      "leyyoNote": "`DOCUMENT_READ_CONCURRENCY`, `readEach`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, Time limits"
+    },
+    {
+      "group": "Optimistic concurrency",
+      "feature": "Every read gives a version value, and a write under it fails when the document changed since",
+      "leyyo": "exists",
+      "leyyoNote": "`replace(key, value, { cas })`, `remove(key, { cas })` throw `DocumentChangedError` (409)",
+      "nest": "unknown",
+      "nestNote": "`@VersionColumn` exists in typeorm; whether its MongoDB driver checks it on a write was not checked. @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optimistic concurrency",
+      "feature": "The version is the store's own mechanism in each driver: a field on MongoDB, CAS on Couchbase, `_rev` on CouchDB, the ETag on Cosmos DB, a version attribute on DynamoDB, the update time on Firestore",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, 1.2"
+    },
+    {
+      "group": "Optimistic concurrency",
+      "feature": "A read inside a transaction gives the same version value as a read outside it, so a caller can compare it with one it holds",
+      "leyyo": "exists",
+      "leyyoNote": "`tx.get`, in every driver with transactions",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, D9"
+    },
+    {
+      "group": "Optimistic concurrency",
+      "feature": "A lost version check and a write stopped by another write are two different errors",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentChangedError` and `DocumentConflictError`, both 409",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Queries",
+      "feature": "One query form runs on every store: conditions, order, a window and selected paths",
+      "leyyo": "exists",
+      "leyyoNote": "`find(query)` with `where`, `orderBy`, `limit`, `offset`, `select`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "Filters have 32 operators: comparison, ranges, text start, end and contain, wildcard match, list membership, presence, each with its opposite",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentOp` (`DocumentOpItems`)",
+      "nest": "package",
+      "nestNote": "`MongoRepository.find` takes MongoDB's own filter operators, for MongoDB only (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md, Literals"
+    },
+    {
+      "group": "Queries",
+      "feature": "The filters of a list endpoint, chosen by an end user, can be passed on as they are",
+      "leyyo": "exists",
+      "leyyoNote": "the AST is data: paths, operators and values, never store syntax",
+      "nest": "absent",
+      "nestNote": "a client filter must be translated and checked by the team before it reaches the driver",
+      "source": "document-mono/docs/design.md, 1.1"
+    },
+    {
+      "group": "Queries",
+      "feature": "A filter object from a client cannot smuggle store operators into a query",
+      "leyyo": "exists",
+      "leyyoNote": "values are values: every condition is `{ path, op, values }`, checked by `queryCheck`, and drivers build the store query",
+      "nest": "unknown",
+      "nestNote": "typeorm hands a `where` object to the driver as written; mongoose's own guard not checked. @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/base/src/query.ts"
+    },
+    {
+      "group": "Queries",
+      "feature": "A condition can ask that one element of a list matches several conditions at once, and nests",
+      "leyyo": "exists",
+      "leyyoNote": "`{ any, where }`",
+      "nest": "package",
+      "nestNote": "MongoDB `$elemMatch` in a native filter (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "Branches of conditions are joined with OR, each branch an AND list, and nest",
+      "leyyo": "exists",
+      "leyyoNote": "`{ or: [[...], [...]] }`",
+      "nest": "package",
+      "nestNote": "MongoDB `$or` in a native filter (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "An OR with fewer than two branches or an empty branch is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-condition`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Queries",
+      "feature": "Every operator answers the same in every store for a missing or null field, also the negated ones",
+      "leyyo": "exists",
+      "leyyoNote": "fixed by the shared suite; drivers add type checks where the store differs",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "A comparison matches only fields of the value's own type, in every store",
+      "leyyo": "exists",
+      "leyyoNote": "exact `$expr` on MongoDB, type checks in Cosmos DB SQL, DynamoDB filters and Mango",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "A list field is never matched element by element by a plain comparison",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "MongoDB's own filters match list elements; the team writes `$expr` to avoid it",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "Only some paths of the documents are returned",
+      "leyyo": "exists",
+      "leyyoNote": "`select` of `find`",
+      "nest": "package",
+      "nestNote": "`select` / projection of `MongoFindManyOptions` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "A read can ask to see the writes made just before it",
+      "leyyo": "exists",
+      "leyyoNote": "`isConsistent: true`",
+      "nest": "package",
+      "nestNote": "read concern and read preference of the MongoDB driver (`readConcern`, `readPreference` of `MongoDataSourceOptions`)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "Documents that match a filter are counted",
+      "leyyo": "exists",
+      "leyyoNote": "`count(where)`",
+      "nest": "package",
+      "nestNote": "`MongoRepository.countDocuments` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "A negative or fractional limit or offset is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-window`",
+      "nest": "unknown",
+      "nestNote": "@nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Stable pages",
+      "feature": "The key ends every order, so pages of one order never overlap or skip a document",
+      "leyyo": "exists",
+      "leyyoNote": "added by every driver and by the base's sort",
+      "nest": "absent",
+      "nestNote": "the team adds a unique last sort field itself",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Stable pages",
+      "feature": "The key runs in the direction of the last order field, so a descending page is the ascending one reversed and one index serves both directions",
+      "leyyo": "exists",
+      "leyyoNote": "`documentMatcher.keyDirection`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, section 13"
+    },
+    {
+      "group": "Stable pages",
+      "feature": "A page can start after the last document read instead of at an offset, so removals and inserts before it move nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`after: { values, key }` of `find`",
+      "nest": "partial",
+      "nestNote": "a native filter of range conditions written by hand (typeorm 1.1.4, MongoDB driver only); no helper",
+      "source": "document-mono/workspaces/base/README.md, Keyset pages"
+    },
+    {
+      "group": "Stable pages",
+      "feature": "The place of a document for the next page is made from the document itself",
+      "leyyo": "exists",
+      "leyyoNote": "`documentMatcher.position(record, orderBy)`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Keyset pages"
+    },
+    {
+      "group": "Stable pages",
+      "feature": "A keyset page works on every store, also where the store cannot seek: the base reads past the place",
+      "leyyo": "exists",
+      "leyyoNote": "`canSeek`, the scan path, `_readAfter`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, section 12"
+    },
+    {
+      "group": "Stable pages",
+      "feature": "A keyset place that does not fit the order (no order, with an offset, a wrong number of values) is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-after`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Stable pages",
+      "feature": "A keyset page on MongoDB starts its index scan at the place instead of at the start of the index",
+      "leyyo": "exists",
+      "leyyoNote": "a range of the first order field before the `$or` ladder; 127 keys read instead of 1300 for a page at the 1200th document",
+      "nest": "absent",
+      "nestNote": "the team writes and tunes the filter",
+      "source": "document-mono/docs/design.md, section 12"
+    },
+    {
+      "group": "Stable pages",
+      "feature": "A missing field and null keep their own places in an order, written per store as the store sorts them",
+      "leyyo": "exists",
+      "leyyoNote": "`IS MISSING` / `IS NULL` on Couchbase, `{ path: null }` on MongoDB, typed comparisons on Cosmos DB",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, section 12"
+    },
+    {
+      "group": "Groups and aggregates",
+      "feature": "Documents are grouped with count, sum, average, minimum and maximum, filtered after grouping, ordered and paged",
+      "leyyo": "exists",
+      "leyyoNote": "`aggregate({ where, groupBy, values, having, orderBy, limit, offset })`",
+      "nest": "package",
+      "nestNote": "`MongoRepository.aggregate(pipeline)`, MongoDB's own pipeline (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Groups and aggregates",
+      "feature": "An aggregate also says how many groups match",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentGroupResult`",
+      "nest": "partial",
+      "nestNote": "a second pipeline stage written by hand (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Groups and aggregates",
+      "feature": "Pages of groups never overlap or skip a group: the group keys end the order",
+      "leyyo": "exists",
+      "leyyoNote": "`documentMatcher.hasGroupOrder`; appended in MongoDB's `$sort` and Couchbase's `ORDER BY`",
+      "nest": "absent",
+      "nestNote": "MongoDB's `$sort` is not stable among equal values; the team adds the keys",
+      "source": "document-mono/docs/design.md, section 11"
+    },
+    {
+      "group": "Groups and aggregates",
+      "feature": "A group query that is not well formed (an unknown function, a bad value name) is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-group`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Groups and aggregates",
+      "feature": "Stores that cannot group still answer an aggregate: the base groups a scan",
+      "leyyo": "exists",
+      "leyyoNote": "`canGroup`, `documentMatcher.group`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, D4"
+    },
+    {
+      "group": "What a store cannot run, the base runs",
+      "feature": "A driver hands over the conditions its store cannot answer, and the base checks them over a scan with the same evaluator the memory store uses",
+      "leyyo": "exists",
+      "leyyoNote": "`splitWhere`, `scan`, `documentMatcher`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, D1, D2"
+    },
+    {
+      "group": "What a store cannot run, the base runs",
+      "feature": "A sort the store cannot do is done by the base over the matching documents",
+      "leyyo": "exists",
+      "leyyoNote": "`canOrder`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, D2"
+    },
+    {
+      "group": "What a store cannot run, the base runs",
+      "feature": "One call reads at most 10 000 documents on the scan path, so a wide query cannot fill the memory of the process",
+      "leyyo": "exists",
+      "leyyoNote": "`scanLimit` of the options, `DOCUMENT_{DRIVER}_SCAN_LIMIT`; `DocumentScanLimitError` (422)",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, D3"
+    },
+    {
+      "group": "What a store cannot run, the base runs",
+      "feature": "A store whose callers must never scan refuses every scan",
+      "leyyo": "exists",
+      "leyyoNote": "`scanLimit: 0`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, D3"
+    },
+    {
+      "group": "What a store cannot run, the base runs",
+      "feature": "A scan limit that is not a whole number of 0 or more is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-scan-limit`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "What a store cannot run, the base runs",
+      "feature": "The first scan of each query shape is logged once, with the conditions that were not native, so a developer sees which filters need an index",
+      "leyyo": "exists",
+      "leyyoNote": "logged at `info`, once per process",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, D3"
+    },
+    {
+      "group": "What a store cannot run, the base runs",
+      "feature": "A driver that leaves a query to the base but cannot scan is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.no-scan`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "What a store cannot run, the base runs",
+      "feature": "The evaluator of the query form is exported, for code that filters, sorts, projects or groups documents in memory",
+      "leyyo": "exists",
+      "leyyoNote": "`documentMatcher` (`matches`, `compare`, `project`, `group`, `comparePlace`)",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/src/matcher.ts"
+    },
+    {
+      "group": "What a store cannot run, the base runs",
+      "feature": "The patch logic is exported, for code that applies set and unset to a document in memory",
+      "leyyo": "exists",
+      "leyyoNote": "`documentPatcher.apply`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/src/patcher.ts"
+    },
+    {
+      "group": "What a store cannot run, the base runs",
+      "feature": "The query checks are exported, so a layer above validates a query the same way before it sends it",
+      "leyyo": "exists",
+      "leyyoNote": "`queryCheck` (`query`, `pattern`, `hasRegex`)",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "Patterns and regular expressions",
+      "feature": "A wildcard pattern (`*`, `?`) is matched in linear time in the process and sent to the stores as an escaped, anchored expression",
+      "leyyo": "exists",
+      "leyyoNote": "`matches` operator, `DocumentPattern`",
+      "nest": "absent",
+      "nestNote": "a client pattern goes into `$regex` as the team writes it",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Patterns and regular expressions",
+      "feature": "A pattern longer than 100 characters is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`DOCUMENT_PATTERN_MAX_LENGTH`, `DocumentPatternLengthError` (422)",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Patterns and regular expressions",
+      "feature": "On backtracking engines (MongoDB, Cosmos DB) a wildcard pattern is written with atomic groups, so a hostile pattern ends at once instead of hitting the match limit",
+      "leyyo": "exists",
+      "leyyoNote": "`atomicSource`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Patterns and regular expressions",
+      "feature": "A wildcard never matches a line break, the same in every store",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Patterns and regular expressions",
+      "feature": "A regular expression in a filter is refused unless the code allows one for that field",
+      "leyyo": "exists",
+      "leyyoNote": "`isRegexAllowed: true`; `DocumentRegexRefusedError` (422)",
+      "nest": "absent",
+      "nestNote": "a `$regex` in a filter reaches the server unless the team removes it",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Patterns and regular expressions",
+      "feature": "An allowed regular expression must stay in a subset that every engine runs in bounded steps; anything else is refused with the reason",
+      "leyyo": "exists",
+      "leyyoNote": "`linearPattern`, `DocumentRegexUnsafeError` (422) with `reason`",
+      "nest": "absent",
+      "nestNote": "nothing bounds a client's expression; the team adds a checker",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Patterns and regular expressions",
+      "feature": "An allowed expression that does not compile is a client error, not a server error",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentRegexInvalidError` (422)",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Patterns and regular expressions",
+      "feature": "In the process an accepted expression runs on a state machine, never on `RegExp`, so the event loop is not blocked",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentPattern.test`: 200 000 characters against the worst accepted expressions in under a second",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Patterns and regular expressions",
+      "feature": "An expression means the same in V8, PCRE and RE2: `.` and `$` are rewritten for the engines that read them differently",
+      "leyyo": "exists",
+      "leyyoNote": "`atomicSource` for MongoDB and Cosmos DB, `source` for Couchbase",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md"
+    },
+    {
+      "group": "Patterns and regular expressions",
+      "feature": "A query with a regular expression on MongoDB is stopped by the server when the call's deadline passes",
+      "leyyo": "exists",
+      "leyyoNote": "`maxTimeMS` is the smaller of the query limit and `callDeadline.remainingMs`",
+      "nest": "absent",
+      "nestNote": "no call deadline reaches the database; `maxTimeMS` is set per query by hand",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Patterns and regular expressions",
+      "feature": "The match limit of MongoDB's regex engine is a client error instead of a 500",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentRegexLimitError` (422), from server code 51156",
+      "nest": "absent",
+      "nestNote": "the driver's error comes out as a 500 unless the team maps it",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "An index is declared once and made the right way in each store",
+      "leyyo": "exists",
+      "leyyoNote": "`ensureIndex({ name, fields, where, unique, isList, isDescending })`",
+      "nest": "partial",
+      "nestNote": "`@Index` on an entity with `synchronize`, or `MongoRepository.createCollectionIndex` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "Several indexes are made in one call; one that fails stops no other",
+      "leyyo": "exists",
+      "leyyoNote": "`ensureIndexes([...])`: at once where `hasConcurrentIndexes`, else in turn",
+      "nest": "package",
+      "nestNote": "`MongoRepository.createCollectionIndexes` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "A collection is created where the store needs that, with its indexes where the store builds them faster together",
+      "leyyo": "exists",
+      "leyyoNote": "`ensureCollection(indexes?)`",
+      "nest": "partial",
+      "nestNote": "MongoDB creates collections by itself; nothing for other stores",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "Indexes and collections are made by a command or a migration, never when the application connects",
+      "leyyo": "exists",
+      "leyyoNote": "by design; `leyyo run entity.schema` or a task of the application",
+      "nest": "partial",
+      "nestNote": "`synchronize` builds indexes at every start unless turned off; migrations are the other way (`synchronize`, `migrationsRun` of typeorm)",
+      "source": "document-mono/docs/design.md, section 4"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "A unique index makes a duplicate write fail with a named 409 error that carries the index and its fields, never the values",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentExistsError` with `index` and `fields`; MongoDB and the memory store",
+      "nest": "partial",
+      "nestNote": "`@Index({ unique: true })`; the driver's E11000 error comes out as it is (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "A unique index on a store that cannot enforce one is refused instead of silently made weaker",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.no-unique-indexes`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "A unique index leaves out the documents that lack one of its fields",
+      "leyyo": "exists",
+      "leyyoNote": "a partial unique index on MongoDB",
+      "nest": "partial",
+      "nestNote": "`sparse` of `@Index` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "A partial index covers only the documents that match conditions written in the query form",
+      "leyyo": "exists",
+      "leyyoNote": "`where` of `ensureIndex`",
+      "nest": "partial",
+      "nestNote": "a partial filter through the native `createCollectionIndex` options (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "An index over the elements of a list field serves list membership queries",
+      "leyyo": "exists",
+      "leyyoNote": "`isList: true`: an array index on Couchbase, multikey on MongoDB",
+      "nest": "partial",
+      "nestNote": "MongoDB makes a multikey index by itself; nothing for other stores",
+      "source": "document-mono/docs/design.md, section 5"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "A list index with several fields, a condition or a unique flag is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-list-index`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "An index definition that is not valid is refused before any driver sees it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.invalid-index`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "An ordinary index ends with the key, so a page ordered by its fields is read from the index without a sort",
+      "leyyo": "exists",
+      "leyyoNote": "`_id` on MongoDB, `META().id` on Couchbase; 60 keys read instead of 400 for the measured page",
+      "nest": "absent",
+      "nestNote": "the team adds `_id` to its index by hand",
+      "source": "document-mono/docs/design.md, section 13"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "An older index without the key is kept and in use, and named once in a developer warning with the fix",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.keyless.index`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Indexes and the key"
+    },
+    {
+      "group": "Indexes and collections",
+      "feature": "An index for lists from the newest first is declared with one flag",
+      "leyyo": "exists",
+      "leyyoNote": "`isDescending: true`; every key `DESC` on Couchbase, the same index elsewhere",
+      "nest": "partial",
+      "nestNote": "index directions are written per field in the native spec (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Several writes, also across collections, are applied all or none",
+      "leyyo": "exists",
+      "leyyoNote": "`store.transaction(async (tx) => ...)`",
+      "nest": "unknown",
+      "nestNote": "typeorm 1.1.4 says its MongoDB driver has no transactions (`MongoQueryRunner`: \"transactions are not supported by mongodb driver\"). @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Transactions",
+      "feature": "An error thrown by the work rolls the transaction back and comes out as it was thrown",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "@nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Errors of the store inside a transaction are mapped like those of every other call",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Transactions",
+      "feature": "Stores without interactive transactions get the same shape: reads at once, writes kept and committed atomically under the versions read",
+      "leyyo": "exists",
+      "leyyoNote": "`BufferedTransaction` (Firestore, DynamoDB, Cosmos DB)",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, D5"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A buffered transaction reads its own writes",
+      "leyyo": "exists",
+      "leyyoNote": "a key the transaction wrote reads as written, `undefined` after a remove",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, D5"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A transaction that replaces or removes a document it did not read is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.not-read`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A transaction on a store that has none is a developer error, and the capability says so beforehand",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.no-transactions`, `capabilities.hasTransactions`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, D6"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A commit that timed out or lost its connection says that the write may have happened",
+      "leyyo": "exists",
+      "leyyoNote": "`isAmbiguous: true` in the error params (MongoDB, Couchbase)",
+      "nest": "absent",
+      "nestNote": "the driver's error comes out as it is",
+      "source": "document-mono/docs/design.md, Time limits"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A unique index is enforced inside a transaction too",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentExistsError`",
+      "nest": "unknown",
+      "nestNote": "@nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every failure of a store is one of 16 error classes with an HTTP status, the same in every driver",
+      "leyyo": "exists",
+      "leyyoNote": "each driver has `mapError(e, op)`",
+      "nest": "absent",
+      "nestNote": "each driver throws its own errors; an exception filter written by the team maps them",
+      "source": "document-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every store error names the store, the driver and the call",
+      "leyyo": "exists",
+      "leyyoNote": "`connection`, `driver`, `op` params",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A store that cannot be reached, a busy store and a slow call are three different errors, and only the first takes the store down",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentUnavailableError` (503), `DocumentQuotaError` (429), `DocumentTimeoutError` (504)",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, section 6"
+    },
+    {
+      "group": "Errors",
+      "feature": "Refused credentials are their own error, so nobody retries a wrong password",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "`toRetry` of `TypeOrmModuleOptions` lets the team tell errors apart at start; nothing does it by itself",
+      "source": "document-mono/docs/design.md, section 6"
+    },
+    {
+      "group": "Errors",
+      "feature": "Throttling, rate limits and quotas of every store become one 429 error",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentQuotaError`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, section 6"
+    },
+    {
+      "group": "Errors",
+      "feature": "A write that ran out of time says that it may still have happened",
+      "leyyo": "exists",
+      "leyyoNote": "`isAmbiguous: true` on `DocumentTimeoutError`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, Time limits"
+    },
+    {
+      "group": "Errors",
+      "feature": "Anything a driver does not recognise is one 500 error of the store, never the library's raw error",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentStoreError`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A mistake in code or setup is a developer error with a key, a hint and a fix, apart from runtime failures",
+      "leyyo": "exists",
+      "leyyoNote": "24 `leyyo.document.*` codes in the base, more per driver",
+      "nest": "partial",
+      "nestNote": "Nest's dependency errors carry a hint; database setup mistakes come from the driver (nvl-1070 note, item 3)",
+      "source": "document-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Errors",
+      "feature": "The mapping of a driver's errors can be tested without a server",
+      "leyyo": "exists",
+      "leyyoNote": "`mapError`, `documentFailureSuite`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, section 6"
+    },
+    {
+      "group": "Errors",
+      "feature": "A failed DNS lookup of a MongoDB SRV address counts as unavailable, so an optional store does not stop the start",
+      "leyyo": "exists",
+      "leyyoNote": "network codes of `networkErrors` of `@leyyo/core`, also in `cause`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, section 6"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "A store opens on its first call, so a service starts without waiting for databases it may not use",
+      "leyyo": "exists",
+      "leyyoNote": "the default of every driver; concurrent first calls share one open",
+      "nest": "partial",
+      "nestNote": "`manualInitialization: true` leaves the open and its retries to the team (`TypeOrmModuleOptions`)",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "The settings of every store are read and checked at start even when it opens later, so a missing key stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentHost` at bootstrap",
+      "nest": "partial",
+      "nestNote": "with @nestjs/config validation the keys are checked at start; the data source options themselves when it connects",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "A store can be told to open at start, and a required one that cannot open stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`eager: true`, `DOCUMENT_{DRIVER}_EAGER`",
+      "nest": "exists",
+      "nestNote": "the default of `TypeOrmModule.forRoot`",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "Operations can make every document store open at start, or none, with one environment key and no code change",
+      "leyyo": "exists",
+      "leyyoNote": "`DOCUMENT_EAGER` (`DocumentConfig`)",
+      "nest": "absent",
+      "nestNote": "no such switch in `TypeOrmModuleOptions`",
+      "source": "document-mono/workspaces/base/README.md, Environment variables"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "Code can ask what was decided for a store",
+      "leyyo": "exists",
+      "leyyoNote": "`store.$leyyo.isEager()`",
+      "nest": "absent",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "A store is opened by hand before its first call",
+      "leyyo": "exists",
+      "leyyoNote": "`store.connect(signal?)`",
+      "nest": "exists",
+      "nestNote": "`DataSource.initialize()` with `manualInitialization`",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "A database that is down at start is tried again before the start fails",
+      "leyyo": "partial",
+      "leyyoNote": "the tries are those of `connections` of `@leyyo/core`; this repository sets no count or delay of its own",
+      "nest": "exists",
+      "nestNote": "`retryAttempts` (10), `retryDelay` (3000 ms), `toRetry`, `verboseRetryLog` of `TypeOrmModuleOptions`",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm/dist/interfaces/typeorm-options.interface.d.ts"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "An open that is given up (a signal, the open time limit, a shutdown) ends at once, also when the database library takes no signal",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentUnavailableError` with `reason: aborted`; `CONNECTIONS_OPEN_TIMEOUT_MS`",
+      "nest": "absent",
+      "nestNote": "no time limit of the whole open in `TypeOrmModuleOptions`; the driver's own timeouts decide",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "A client that finishes opening after its open was given up is closed, and never replaces the client of a newer open",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentOpened` (`keep()`, `close()`)",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "A connect during a close waits for the close and then opens, with a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`reason: closing` after `CONNECTIONS_OPEN_TIMEOUT_MS`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "A caller that joins an open in flight gives up at its own signal while the open goes on",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "A store can be attached later: inside a start hook or while the application runs, with its health check and its close at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentHost` watches the pool; `DocumentHost.connectLate`",
+      "nest": "absent",
+      "nestNote": "modules are fixed when the application is built; a data source made later is the team's own object",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "A store attached during the start still stops the start when its config is wrong or it cannot open",
+      "leyyo": "exists",
+      "leyyoNote": "the `ready` and `verify` hooks of `DocumentHost`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, section 7"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "After shutdown no call opens a store again",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "@nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "A document store takes outbound calls only; mounting something inbound on it is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.connections.inbound-on-outbound`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "The shape of a client per request, for runtimes that forbid sharing a socket, is reserved in the options, and a driver that cannot run it refuses it",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope`; every driver runs `process` only today, `request` is `leyyo.document.unsupported-scope`",
+      "nest": "absent",
+      "source": "document-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "When a store opens",
+      "feature": "A per-request store that is told to open at start is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.eager-request`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Optional stores and reconnects",
+      "feature": "A store the application can run without does not stop the start when it is down",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "`retryAttempts` holds the start, then fails it (nvl-1070 note, item 19)",
+      "source": "document-mono/workspaces/base/README.md, Optional stores"
+    },
+    {
+      "group": "Optional stores and reconnects",
+      "feature": "A store that is down is opened again in the background, with waits that double from 1 s to 30 s and jitter",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "nvl-1070 note, item 19; the driver reconnects sockets on its own, nothing reopens a failed data source",
+      "source": "common-mono/docs/use-cases.md, Optional connections and health without a hard dependency"
+    },
+    {
+      "group": "Optional stores and reconnects",
+      "feature": "While a store is down its calls fail at once with a 503 instead of waiting for timeouts",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentUnavailableError`",
+      "nest": "absent",
+      "nestNote": "terminus reports health but does not change how calls behave (use-cases.md, In NestJS)",
+      "source": "document-mono/workspaces/base/README.md, Optional stores"
+    },
+    {
+      "group": "Optional stores and reconnects",
+      "feature": "Going down and coming back are each logged once, not per call",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Optional stores"
+    },
+    {
+      "group": "Optional stores and reconnects",
+      "feature": "A call that fails as unavailable marks an optional store down; a busy or slow moment never does",
+      "leyyo": "exists",
+      "leyyoNote": "only `DocumentUnavailableError` counts",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Optional stores"
+    },
+    {
+      "group": "Optional stores and reconnects",
+      "feature": "An error thrown by the work of a transaction, even a 503 of another service, never marks the store down",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Optional stores"
+    },
+    {
+      "group": "Optional stores and reconnects",
+      "feature": "A Couchbase cluster that went away is noticed although the SDK reports it only as timeouts",
+      "leyyo": "exists",
+      "leyyoNote": "after a timeout the store pings in the background, at most every 10 s; down only when no node of any service answers",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Every driver has a default ceiling on its calls, so no call waits forever",
+      "leyyo": "exists",
+      "leyyoNote": "per driver below; a tuning key of each config",
+      "nest": "partial",
+      "nestNote": "typeorm passes `connectTimeoutMS` and `socketTimeoutMS` to the MongoDB driver; no default set by @nestjs/typeorm",
+      "source": "document-mono/docs/design.md, Time limits"
+    },
+    {
+      "group": "Time limits",
+      "feature": "MongoDB: connecting a socket has a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`connectTimeoutMs`, 10 s",
+      "nest": "package",
+      "nestNote": "`connectTimeoutMS` of `MongoDataSourceOptions` (typeorm 1.1.4)",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "MongoDB: finding a usable server has a time limit shorter than the open, so the error says why the open failed",
+      "leyyo": "exists",
+      "leyyoNote": "`serverSelectionTimeoutMs`, 20 s",
+      "nest": "unknown",
+      "nestNote": "not among `MongoDataSourceOptions` of typeorm 1.1.4 (the URL may carry it). @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "MongoDB: a socket that never answers has a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`socketTimeoutMs`, 5 min",
+      "nest": "package",
+      "nestNote": "`socketTimeoutMS` of `MongoDataSourceOptions` (typeorm 1.1.4)",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "MongoDB: waiting for a free connection of the pool has a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`acquireTimeoutMs`, 10 s; `DocumentTimeoutError`",
+      "nest": "unknown",
+      "nestNote": "not among `MongoDataSourceOptions` of typeorm 1.1.4. @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "MongoDB: the pool size is set through the driver's own options",
+      "leyyo": "exists",
+      "leyyoNote": "`.native({ maxPoolSize })`",
+      "nest": "package",
+      "nestNote": "`minPoolSize` of `MongoDataSourceOptions`; the maximum through the URL (typeorm 1.1.4)",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "MongoDB: a write ends at a time limit that includes the driver's second try",
+      "leyyo": "exists",
+      "leyyoNote": "`writeTimeoutMs`, 30 s; also sent as `maxTimeMS`",
+      "nest": "absent",
+      "nestNote": "no limit of a whole write in `MongoDataSourceOptions`",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "MongoDB: every query carries a server-side time limit, so the server stops it when the caller gave up",
+      "leyyo": "exists",
+      "leyyoNote": "`queryTimeoutMs`, else the socket limit less 500 ms; `maxTimeMS` on get, find, count, group",
+      "nest": "partial",
+      "nestNote": "`maxTimeMS` per query by hand in the native options; no default",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Couchbase: key-value calls and queries have ceilings above the SDK's own defaults, so a busy moment does not cut work short",
+      "leyyo": "exists",
+      "leyyoNote": "`kvTimeoutMs` 10 s, `queryTimeoutMs` 5 min",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Couchbase: the query service stops a statement itself when its caller gave up",
+      "leyyo": "exists",
+      "leyyoNote": "the SDK's `timeout` of the request",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Cosmos DB: one time limit covers a whole call with the SDK's retries and waits after a 429",
+      "leyyo": "exists",
+      "leyyoNote": "`requestTimeoutMs`, 60 s; `CallLimit` hands an abort signal to every request of the SDK",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "DynamoDB: connecting and each request have time limits",
+      "leyyo": "exists",
+      "leyyoNote": "`connectTimeoutMs` 5 s, `requestTimeoutMs` 30 s",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "DynamoDB: a whole call with all its tries, and all pages of a query, have time limits",
+      "leyyo": "exists",
+      "leyyoNote": "`callTimeoutMs` 60 s, `queryTimeoutMs` 5 min",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Firestore: every call of a collection has a time limit although the client has none",
+      "leyyo": "exists",
+      "leyyoNote": "`requestTimeoutMs`, 60 s: the call is raced against a timer",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/firestore/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Firestore: the open and the ping have a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`pingTimeoutMs`, 10 s",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/firestore/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "CouchDB: each request has a time limit and is aborted through its signal",
+      "leyyo": "exists",
+      "leyyoNote": "`requestTimeoutMs`, 60 s",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchdb/README.md"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A time limit is taken from the store options, then the library options, then the URL, then the default, so a default never beats a value somebody set",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, Time limits"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A time setting must be a whole number of milliseconds that Node.js can time, and a size a whole number; anything else is refused at attach or when the config loads",
+      "leyyo": "exists",
+      "leyyoNote": "`documentLimits`, `DOCUMENT_MAX_TIMER_MS`; `leyyo.document.invalid-options`",
+      "nest": "absent",
+      "nestNote": "a `NaN` retry setting falls back to its default (`handleRetry`); other values are not range checked",
+      "source": "document-mono/docs/design.md, Range checks of the settings"
+    },
+    {
+      "group": "Time limits",
+      "feature": "`0` turns a time limit off where the library allows it",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "@nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/docs/design.md, Time limits"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A call the client gave up on does not go on working on the server",
+      "leyyo": "exists",
+      "leyyoNote": "`maxTimeMS` on MongoDB, the query timeout on Couchbase, page limits on Cosmos DB and DynamoDB",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/docs/design.md, Time limits"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Off loopback a store must use TLS with a verified certificate; a plain-text address is refused at attach or at start",
+      "leyyo": "exists",
+      "leyyoNote": "`transportPolicy` of `@leyyo/core`; `leyyo.core.transport.refused`",
+      "nest": "absent",
+      "nestNote": "typeorm passes `tls`, `tlsCAFile` on; nothing refuses a plain-text URL (`MongoDataSourceOptions`; @nestjs/mongoose not checked)",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Options that turn certificate checks off are refused off loopback",
+      "leyyo": "exists",
+      "leyyoNote": "`tlsAllowInvalidCertificates`, `tlsAllowInvalidHostnames`, `tlsInsecure` on MongoDB; `tls_verify=none` on Couchbase; `rejectUnauthorized: false` on Cosmos DB",
+      "nest": "absent",
+      "nestNote": "`tlsAllowInvalidCertificates` is an ordinary option of `MongoDataSourceOptions`",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "On loopback nothing changes, so local databases and emulators work without TLS",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "nothing is enforced anywhere",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "A path protected by something else gets an exception that must carry its reason in staging and production",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }`, `DOCUMENT_{DRIVER}_INSECURE_REASON`",
+      "nest": "absent",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "The networks of a deployment can be trusted as a whole",
+      "leyyo": "exists",
+      "leyyoNote": "`TRANSPORT_TRUSTED_HOSTS`",
+      "nest": "absent",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Every transport exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "A database emulator on a host off loopback is refused",
+      "leyyo": "exists",
+      "leyyoNote": "Firestore `emulatorHost`, DynamoDB and Cosmos DB `http://` endpoints",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/firestore/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Credentials inside a CouchDB URL are refused, because the URL goes into errors, logs and health output",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.couchdb.credentials-in-url`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchdb/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Secrets of a store config are marked, so they never appear in hooks or lists as plain text",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret()` fields: URL, password, keys",
+      "nest": "absent",
+      "nestNote": "nothing marks a config value as secret (@nestjs/config)",
+      "source": "document-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "Every attached store gets a health check by itself, named after the store",
+      "leyyo": "exists",
+      "leyyoNote": "`document-<name>` in `healthChecks` of `@leyyo/core`, by `DocumentHost`",
+      "nest": "partial",
+      "nestNote": "`TypeOrmHealthIndicator.pingCheck` and `MongooseHealthIndicator.pingCheck` exist; the team writes the health controller and one line per connection (@nestjs/terminus 12.2.1)",
+      "source": "document-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "The health ping has a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "the driver's ping limits",
+      "nest": "exists",
+      "nestNote": "`timeout` of `pingCheck` (@nestjs/terminus 12.2.1)",
+      "source": "document-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "A store that has not opened yet is healthy and idle, so readiness does not wait for it and the check never opens it",
+      "leyyo": "exists",
+      "leyyoNote": "`UP` with `connection: idle`",
+      "nest": "absent",
+      "nestNote": "a data source is open or the start failed",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "The health output says whether a store is required",
+      "leyyo": "exists",
+      "leyyoNote": "`required: false` for an optional one",
+      "nest": "absent",
+      "source": "document-mono/workspaces/base/README.md, Optional stores"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "Every operation is counted and timed by store, operation and result",
+      "leyyo": "exists",
+      "leyyoNote": "`document_operations_total`, `document_operation_duration_seconds` (`documentMetrics`)",
+      "nest": "unknown",
+      "nestNote": "metrics come from a community package (nvl-1070 note, item 37); whether one measures MongoDB calls was not checked",
+      "source": "document-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "A read that found nothing and a version conflict are results of their own in the metrics, not errors",
+      "leyyo": "exists",
+      "leyyoNote": "`result`: `ok`, `not-found`, `conflict`, `error`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "Keys and queries never become metric labels, and the ping is not measured",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "Health and metrics need no monitoring package: without one nothing is checked or measured, with it they plug in",
+      "leyyo": "exists",
+      "leyyoNote": "contracts of `@leyyo/core`; `@leyyo/app-infra` plugs in",
+      "nest": "absent",
+      "nestNote": "a library that wants health checks depends on terminus (use-cases.md, In NestJS)",
+      "source": "common-mono/docs/use-cases.md, Optional connections and health without a hard dependency"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "Every store is closed at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "the shutdown hook of `DocumentHost`, late stores included",
+      "nest": "exists",
+      "nestNote": "`TypeOrmCoreModule.onApplicationShutdown` destroys the data source",
+      "source": "document-mono/docs/design.md"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "A store that fails to close is logged with its name and the others still close",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "@nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/docs/design.md, Time limits"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "A store that has not closed within 8 s is named in a warning and goes on closing in the background, so the shutdown is not held",
+      "leyyo": "exists",
+      "leyyoNote": "`DOCUMENT_CLOSE_TIMEOUT_MS`",
+      "nest": "absent",
+      "nestNote": "no time limit of the close in `TypeOrmModuleOptions`",
+      "source": "document-mono/docs/design.md, Time limits"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "A second close waits for the first, and a failed close never keeps the next from closing",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md, When a store opens"
+    },
+    {
+      "group": "Health, metrics and shutdown",
+      "feature": "Firestore: a client whose first read failed is terminated in the background, and the stop of the application waits for it",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/firestore/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Code is told when a store opens and closes, with the driver, the name, how it was configured and how long it was open",
+      "leyyo": "exists",
+      "leyyoNote": "`documents.hook({ opened, closed })` (`SourceOpened`, `SourceClosed`)",
+      "nest": "absent",
+      "nestNote": "typeorm subscribers are about entities, not connections",
+      "source": "document-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook is attached for every source, for the document area, or for one store, with a rule of precedence",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `documents.hook`, `.hook(h)` of a setup; `override: true`",
+      "nest": "absent",
+      "source": "document-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Hook events can be sent out through a transport, on `document.opened` and `document.closed`",
+      "leyyo": "exists",
+      "leyyoNote": "a `HookTransport`",
+      "nest": "absent",
+      "source": "document-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Secrets in a hook event go out as an HMAC digest, and are left out without a key",
+      "leyyo": "exists",
+      "leyyoNote": "`digestKey` of the hook; `SecretDigest`",
+      "nest": "absent",
+      "source": "document-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook never delays or fails a store, and nothing is built while none is attached",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "document-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Testing",
+      "feature": "A memory store with the whole API stands in for a database in tests, with no server",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentMemory` of `@leyyo/document/testing`",
+      "nest": "partial",
+      "nestNote": "`getRepositoryToken` with `overrideProvider` and a mock written by the team; no memory store shipped (@nestjs/typeorm, @nestjs/testing)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory store can be made to answer nothing itself, so tests run the scan path and buffered transactions",
+      "leyyo": "exists",
+      "leyyoNote": "`isNarrow: true`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory store enforces unique indexes",
+      "leyyo": "exists",
+      "leyyoNote": "`hasUniqueIndexes`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite fixes the behaviour of every driver, and a new driver or a layer on top runs it against its own connection",
+      "leyyo": "exists",
+      "leyyoNote": "`documentSuite` of `@leyyo/document-testing`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A shared suite checks unique indexes: enforced where the store has them, refused where not",
+      "leyyo": "exists",
+      "leyyoNote": "`documentUniqueSuite`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A shared suite makes the library fail on every call, without a server, and checks that every error is filled and names the store, the driver and the call",
+      "leyyo": "exists",
+      "leyyoNote": "`documentFailureSuite`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test package and Vitest never reach a production install",
+      "leyyo": "exists",
+      "leyyoNote": "a dev dependency; the fakes that need no Vitest stay in `@leyyo/document/testing`",
+      "nest": "exists",
+      "nestNote": "@nestjs/testing is a dev dependency too",
+      "source": "document-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Metrics and health of a store are checked in a test with a recorder",
+      "leyyo": "exists",
+      "leyyoNote": "`testTool.infra()` of `@leyyo/core/testing`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "document-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Schema changes of a document store are versioned steps in TypeScript, each run once and recorded in the store",
+      "leyyo": "exists",
+      "leyyoNote": "`documentMigrations.define({ connection, version, name, up })`; history in `leyyo_migrations`",
+      "nest": "package",
+      "nestNote": "typeorm migrations (`MigrationInterface`, `migrations`), which its executor also runs on MongoDB (typeorm 1.1.4, `MigrationExecutor`)",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Starting data is versioned too, per environment",
+      "leyyo": "exists",
+      "leyyoNote": "`documentSeeds.define({ environments, ... })`, by `DEPLOY_ENV`",
+      "nest": "package",
+      "nestNote": "no seeds in typeorm; its README points to `typeorm-extension`",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Only one pod runs the migrations: a lock judged by the lock store's clock, renewed every 20 s, taken over when a pod died",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateLock` of `@leyyo/migrate`, lock `migrate:<tech>/<name>`",
+      "nest": "absent",
+      "nestNote": "TypeORM migrations take no lock across pods (nvl-1070 note, item 34)",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A pod that waits for the migration lock gives up after 5 minutes with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLockTimeoutError`",
+      "nest": "absent",
+      "nestNote": "nvl-1070 note, item 34",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A run that lost its lock stops before the next step",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLeaseLostError`",
+      "nest": "absent",
+      "nestNote": "nvl-1070 note, item 34",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A migration run without a lock store stops with a developer error that names what to attach",
+      "leyyo": "exists",
+      "nest": "absent",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations run from the command line, for all stores or one",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run document.migrate`, `--<tech> [name]`",
+      "nest": "package",
+      "nestNote": "`typeorm migration:run` (`MigrationRunCommand`)",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Seeds run from the command line",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run document.seed`",
+      "nest": "absent",
+      "nestNote": "no seed command among typeorm's commands",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations can run at start, before servers listen; off by default",
+      "leyyo": "exists",
+      "leyyoNote": "`DOCUMENT_MIGRATE_ON_START`, `leyyo start --migrate`",
+      "nest": "package",
+      "nestNote": "`migrationsRun: true` (typeorm)",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Seeds can run at start, after the migrations and before servers listen",
+      "leyyo": "exists",
+      "leyyoNote": "`DOCUMENT_SEED_ON_START`, `leyyo start --seed`",
+      "nest": "absent",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations and seeds run from code, with the same arguments as the task",
+      "leyyo": "exists",
+      "leyyoNote": "`documentMigrate.migrate([...])`, `.seed(...)`",
+      "nest": "package",
+      "nestNote": "`DataSource.runMigrations()` (typeorm)",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A pod of an older image warns at start that the database has steps its code lacks",
+      "leyyo": "exists",
+      "leyyoNote": "`DOCUMENT_MIGRATE_SHOULD_CHECK` (on), `documentMigrate.check()`",
+      "nest": "absent",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A step in the history that no longer exists in the code is a warning",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations at start open only the stores that have steps",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A store attached during the start gets its migrations and then its seeds in the same start, and a failing step stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`createStartRuns` of `@leyyo/migrate`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A store attached while the application runs is named in a developer warning with the call that migrates it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.migrate.late.source`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "An optional store that is down at start stops no migration of the others, and gets its own run when it is back",
+      "leyyo": "exists",
+      "leyyoNote": "`Connection.onRestore`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The migration lock runs on a memory store in tests",
+      "leyyo": "exists",
+      "leyyoNote": "`locks.attachMemory()`, `locks.$testReset()`",
+      "nest": "absent",
+      "source": "document-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A migration can be reverted",
+      "leyyo": "absent",
+      "leyyoNote": "forward only by design",
+      "nest": "package",
+      "nestNote": "`down` of `MigrationInterface`, `typeorm migration:revert`",
+      "source": "vs-nest-mono/node_modules/typeorm/migration/MigrationInterface.d.ts"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A migration file is generated or created by a command",
+      "leyyo": "absent",
+      "leyyoNote": "in this repository; a step is written by hand",
+      "nest": "package",
+      "nestNote": "`typeorm migration:create`, `migration:generate` (generate compares SQL schemas)",
+      "source": "vs-nest-mono/node_modules/typeorm/commands"
+    },
+    {
+      "group": "Driver: MongoDB",
+      "feature": "MongoDB driver: keys with version checks, filters, aggregations and transactions; also for servers that speak the MongoDB protocol (DocumentDB, Cosmos DB MongoDB API, FerretDB)",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentMongodb` of `@leyyo/document-mongodb`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/mongoose` is the official module (nvl-1070 note, item 32), not installed here; `@nestjs/typeorm` with typeorm's `mongodb` driver is",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Driver: MongoDB",
+      "feature": "MongoDB: a body or a patch that writes the reserved id or version field is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.mongodb.reserved-field`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Driver: MongoDB",
+      "feature": "MongoDB: a document written by another program without a version is read, and gets one on its next write",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Driver: MongoDB",
+      "feature": "MongoDB: conditions an index can answer also get a looser query before the exact one, so indexes are used",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Driver: MongoDB",
+      "feature": "MongoDB: a unique index with a condition the server cannot take in a partial index is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.mongodb.unique-condition`",
+      "nest": "absent",
+      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Driver: MongoDB",
+      "feature": "MongoDB: a write conflict that outlives the driver's retries is a named 409 error",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentConflictError`, server code 112",
+      "nest": "absent",
+      "nestNote": "the driver's error comes out as it is",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Driver: MongoDB",
+      "feature": "MongoDB: a database name the server would refuse is a developer error before anything connects",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.mongodb.bad-settings`",
+      "nest": "unknown",
+      "nestNote": "@nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "Driver: MongoDB",
+      "feature": "MongoDB: an existing index of other keys under a name, or the same keys under another name, is kept and warned about instead of failing the start",
+      "leyyo": "exists",
+      "leyyoNote": "server codes 85 and 86 handled in `ensureIndex`",
+      "nest": "absent",
+      "nestNote": "the team handles the conflict",
+      "source": "document-mono/docs/design.md, section 13"
+    },
+    {
+      "group": "Driver: Couchbase",
+      "feature": "Couchbase driver: key-value operations, SQL++ queries and transactions",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentCouchbase` of `@leyyo/document-couchbase`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Driver: Couchbase",
+      "feature": "Couchbase: list membership conditions are written in the form the array index serves",
+      "leyyo": "exists",
+      "leyyoNote": "`ANY v IN x SATISFIES v IN $values END`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Driver: Couchbase",
+      "feature": "Couchbase: object key conditions avoid a statement form that crashes the query service of 7.6",
+      "leyyo": "exists",
+      "leyyoNote": "`TYPE(x) = \"object\"` and `ARRAY_INTERSECT`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Driver: Couchbase",
+      "feature": "Couchbase: the durability of transactions is an option",
+      "leyyo": "exists",
+      "leyyoNote": "`.native({ durability })`; `none` by default",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Driver: Couchbase",
+      "feature": "Couchbase: a transaction that ran out of time is a timeout error that says whether its commit may have happened",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentTimeoutError`, `isAmbiguous`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Driver: Couchbase",
+      "feature": "Couchbase: creating a collection waits until it takes requests",
+      "leyyo": "exists",
+      "leyyoNote": "`ensureCollection()`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Driver: Couchbase",
+      "feature": "Couchbase: the ping asks the key-value and the query service and fails when no node of one answers",
+      "leyyo": "exists",
+      "leyyoNote": "`ping()`, 5 s",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchbase/README.md"
+    },
+    {
+      "group": "Driver: CouchDB",
+      "feature": "CouchDB driver: Mango queries, the rest on the scan path; no transactions and no unique indexes, and it says so",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentCouchdb` of `@leyyo/document-couchdb`, on Apache `nano`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchdb/README.md"
+    },
+    {
+      "group": "Driver: CouchDB",
+      "feature": "CouchDB: all collections of a store live in one database, and any key works, also ones CouchDB keeps for itself",
+      "leyyo": "exists",
+      "leyyoNote": "ids `{collection}:{key}`, the body under `v`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchdb/README.md"
+    },
+    {
+      "group": "Driver: CouchDB",
+      "feature": "CouchDB: writes without a version read the revision and retry on a conflict, so concurrent counters lose no step",
+      "leyyo": "exists",
+      "leyyoNote": "10 tries, 50 for a counter, then `DocumentConflictError`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchdb/README.md"
+    },
+    {
+      "group": "Driver: CouchDB",
+      "feature": "CouchDB: refused credentials fail the open at once and are not sent again for 2 minutes, so the account is not locked out",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchdb/README.md"
+    },
+    {
+      "group": "Driver: CouchDB",
+      "feature": "CouchDB: Mango operators that answer wrongly for lists and missing fields are replaced by forms that answer as the other stores do",
+      "leyyo": "exists",
+      "leyyoNote": "`$eq` / `$ne` with `$type` instead of `$in` / `$nin`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/docs/design.md, section 9"
+    },
+    {
+      "group": "Driver: CouchDB",
+      "feature": "CouchDB: a database name the server would refuse is a developer error at open",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.couchdb.invalid-database`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchdb/README.md"
+    },
+    {
+      "group": "Driver: CouchDB",
+      "feature": "CouchDB: reads of many keys go in batches of 500",
+      "leyyo": "exists",
+      "leyyoNote": "`_all_docs`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/couchdb/README.md"
+    },
+    {
+      "group": "Driver: Azure Cosmos DB",
+      "feature": "Cosmos DB (NoSQL API) driver: its SQL for conditions, transactional batches, key or Entra ID sign-in",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentCosmos` of `@leyyo/document-cosmos`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Azure Cosmos DB",
+      "feature": "Cosmos DB: a function gives each document its partition, so a tenant's writes can share a transaction",
+      "leyyo": "exists",
+      "leyyoNote": "`partitioner: (collection, key) => string` of `.native(...)`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Azure Cosmos DB",
+      "feature": "Cosmos DB: a transaction over several partitions, more than 100 documents or 2 MB, or another store's collection is refused before anything is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.cosmos.cross-partition`, `transaction-too-large`, `foreign-collection`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Azure Cosmos DB",
+      "feature": "Cosmos DB: a partitioner that gives no partition is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.cosmos.invalid-partition`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Azure Cosmos DB",
+      "feature": "Cosmos DB: a document a transaction only read is still checked for changes at the commit",
+      "leyyo": "exists",
+      "leyyoNote": "a patch under the ETag",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/docs/design.md, section 3"
+    },
+    {
+      "group": "Driver: Azure Cosmos DB",
+      "feature": "Cosmos DB: a sort that lacks its composite index is a developer error that names the index to add, never a slow billed scan",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.cosmos.missing-composite-index` with `index` and `fix`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Azure Cosmos DB",
+      "feature": "Cosmos DB: an account key together with Entra ID options is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.cosmos.repeated-credential`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Azure Cosmos DB",
+      "feature": "Cosmos DB: without a key the store signs in with Entra ID: a secret, a certificate, a federated token or a managed identity",
+      "leyyo": "exists",
+      "leyyoNote": "the options of `@leyyo/cloud-azure`; `DefaultAzureCredential` without any",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Azure Cosmos DB",
+      "feature": "Cosmos DB: a key or a grant the account refuses fails the start at once instead of being retried",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Azure Cosmos DB",
+      "feature": "Cosmos DB: ids the service would refuse are replaced by a hash, so every key works",
+      "leyyo": "exists",
+      "leyyoNote": "`~` and the SHA-256",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Azure Cosmos DB",
+      "feature": "Cosmos DB: keyset pages on a server",
+      "leyyo": "partial",
+      "leyyoNote": "the statement is checked as text only, not run against an account or the emulator yet",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/cosmos/README.md"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB driver: queries on indexes, filtered scans, atomic transactions of up to 100 documents",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentDynamodb` of `@leyyo/document-dynamodb`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: a declared index becomes a global secondary index, and a query with an equality on its first field uses it instead of a scan",
+      "leyyo": "exists",
+      "leyyoNote": "`ensureIndex`, `dynamoIndexPlanner`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md, Indexes"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: among several fitting indexes the one that narrows most is chosen",
+      "leyyo": "exists",
+      "leyyoNote": "equality on the sort key, then a range, then the partition key alone",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md, Indexes"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: one index serves a field whose documents hold texts, numbers or booleans, and a write is never refused for a key of the wrong type",
+      "leyyo": "exists",
+      "leyyoNote": "a typed text copy `ix.{path}` per indexed path",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/docs/design.md, section 10"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: a query through an index answers exactly what a scan would",
+      "leyyo": "exists",
+      "leyyoNote": "every condition stays in the `FilterExpression`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md, Indexes"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: a new index is used by queries only once every older document is in it, so a half-filled index never hides documents",
+      "leyyo": "exists",
+      "leyyoNote": "a ready marker item of the table",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md, Indexes"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: an index may be created while other processes write: writers that learn of it late catch up, and the fill waits until they can",
+      "leyyo": "exists",
+      "leyyoNote": "settling (`indexRefreshMs`), `catchUp`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md, Indexes"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: the fill of an index reads the table in parallel segments and writes only documents that differ, each under its version",
+      "leyyo": "exists",
+      "leyyoNote": "`indexFillSegmentCount` (8; 1 to 64)",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md, Indexes"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: the copies of every document can be written again after a rare miss",
+      "leyyo": "exists",
+      "leyyoNote": "`collection.fillIndexes()`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md, Indexes"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: several indexes asked at once settle side by side and are filled by one scan",
+      "leyyo": "exists",
+      "leyyoNote": "`ensureIndexes([...])`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md, Indexes"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: the indexes of a new table are made with the table instead of one after the other",
+      "leyyo": "exists",
+      "leyyoNote": "`ensureCollection(indexes)`, at most 20",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md, Indexes"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: the wait for an index to become active has a time limit, and the next call goes on",
+      "leyyo": "exists",
+      "leyyoNote": "`indexWaitMs`, 10 min",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md, Indexes"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: an index of the same name with other fields is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.dynamodb.index-differs`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: a read that asks for consistency never uses an index, since the service cannot read one consistently",
+      "leyyo": "exists",
+      "leyyoNote": "a consistent scan of the table",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md, Indexes"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: keys a throttled table leaves unread are asked again with growing waits and jitter, then the read fails with a 429",
+      "leyyo": "exists",
+      "leyyoNote": "`retryTool` of `@leyyo/util-retry`: 50 ms doubling to 1 s, 8 times",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: no page limit is sent with a filter, so a page is never cut before the filter and comes back short",
+      "leyyo": "exists",
+      "leyyoNote": "pages are read until the window is full",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/docs/design.md, section 10"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: a transaction of more than 100 documents is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.document.dynamodb.transaction-too-large`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: documents a transaction only read are checked at the commit",
+      "leyyo": "exists",
+      "leyyoNote": "`ConditionCheck`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/docs/design.md, D5"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: opening and the ping work for a role that may use only its own tables",
+      "leyyo": "exists",
+      "leyyoNote": "a scan of `leyyo_ping`; access denied counts as reached",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: credentials come from keys, a profile, a role or a web identity token, else the SDK's default chain",
+      "leyyo": "exists",
+      "leyyoNote": "the options of `@leyyo/cloud-aws`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md"
+    },
+    {
+      "group": "Driver: Amazon DynamoDB",
+      "feature": "DynamoDB: the tables of a store share a prefix",
+      "leyyo": "exists",
+      "leyyoNote": "`tablePrefix`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/dynamodb/README.md"
+    },
+    {
+      "group": "Driver: Cloud Firestore",
+      "feature": "Firestore (Native mode) driver: native filters, the rest scanned; transactions with all reads before writes",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentFirestore` of `@leyyo/document-firestore`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/firestore/README.md"
+    },
+    {
+      "group": "Driver: Cloud Firestore",
+      "feature": "Firestore: a text prefix filter runs natively as a range",
+      "leyyo": "exists",
+      "leyyoNote": "`starts` as `>= p` and `< p` + U+10FFFF",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/docs/design.md, D2"
+    },
+    {
+      "group": "Driver: Cloud Firestore",
+      "feature": "Firestore: the order is written out in full, so pages stay apart also on the edition that adds no order by itself",
+      "leyyo": "exists",
+      "leyyoNote": "the inequality fields, then `__name__`, in the direction of the last field",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/docs/design.md, section 11"
+    },
+    {
+      "group": "Driver: Cloud Firestore",
+      "feature": "Firestore: replace and patch write under the update time they read, so a write in between is never lost",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/firestore/README.md"
+    },
+    {
+      "group": "Driver: Cloud Firestore",
+      "feature": "Firestore: credentials are a service account key, workload identity federation or impersonation, else the default credentials",
+      "leyyo": "exists",
+      "leyyoNote": "the options of `@leyyo/cloud-gcp`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/firestore/README.md"
+    },
+    {
+      "group": "Driver: Cloud Firestore",
+      "feature": "Firestore: a composite index is created through the Admin API",
+      "leyyo": "partial",
+      "leyyoNote": "`ensureIndex`; not run against production yet, the emulator needs none",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/firestore/README.md"
+    },
+    {
+      "group": "Driver: Cloud Firestore",
+      "feature": "Firestore: counts run on the server, and whole-collection count and average too",
+      "leyyo": "exists",
+      "leyyoNote": "`count()`; `canGroup` for groups without `groupBy`",
+      "nest": "absent",
+      "nestNote": "no official package for this store among the installed @nestjs/*",
+      "source": "document-mono/workspaces/firestore/README.md"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "A document has a class with decorated fields, and reads give instances of it",
+      "leyyo": "absent",
+      "leyyoNote": "documents are plain JSON objects here; classes with schemas are leyyo/entity-mono's",
+      "nest": "package",
+      "nestNote": "`@Entity`, `@Column`, `@ObjectIdColumn` (typeorm 1.1.4, MongoDB driver only); `@nestjs/mongoose` schemas not checked",
+      "source": "vs-nest-mono/node_modules/typeorm/index.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "A collection is injected into a class by a token of the framework",
+      "leyyo": "partial",
+      "leyyoNote": "a collection is taken from the pool by name, `documents.get(name).collection(name)`; no token per collection",
+      "nest": "exists",
+      "nestNote": "`@InjectRepository(Entity)`, `TypeOrmModule.forFeature([...])` (@nestjs/typeorm 12.0.4)",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm/dist/common/typeorm.decorators.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "Code runs before and after an insert, update, remove or load of a document",
+      "leyyo": "absent",
+      "leyyoNote": "hooks here are about stores opening and closing",
+      "nest": "package",
+      "nestNote": "`@BeforeInsert`, `@AfterLoad`, ..., `subscribers` (typeorm 1.1.4)",
+      "source": "vs-nest-mono/node_modules/typeorm/decorator/listeners"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "Changes of a collection are followed as a stream",
+      "leyyo": "absent",
+      "leyyoNote": "only through `store.native`",
+      "nest": "package",
+      "nestNote": "`MongoEntityManager.watch` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "vs-nest-mono/node_modules/typeorm/entity-manager/MongoEntityManager.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "Many documents are written, updated or removed by a filter in one call",
+      "leyyo": "absent",
+      "leyyoNote": "writes are by key",
+      "nest": "package",
+      "nestNote": "`insertMany`, `updateMany`, `deleteMany`, `bulkWrite` of `MongoRepository` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "vs-nest-mono/node_modules/typeorm/repository/MongoRepository.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "A document is changed with the store's update operators (push to a list, multiply, rename a field)",
+      "leyyo": "partial",
+      "leyyoNote": "`patch` sets and unsets paths, `increment` adds to a counter",
+      "nest": "package",
+      "nestNote": "`updateOne`, `findOneAndUpdate` with MongoDB's update operators (typeorm 1.1.4, MongoDB driver only)",
+      "source": "vs-nest-mono/node_modules/typeorm/repository/MongoRepository.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "The distinct values of a field are read in one call",
+      "leyyo": "partial",
+      "leyyoNote": "`aggregate` with `groupBy` gives them as groups",
+      "nest": "package",
+      "nestNote": "`MongoRepository.distinct` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "vs-nest-mono/node_modules/typeorm/repository/MongoRepository.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "A large result is read as a cursor, document by document",
+      "leyyo": "absent",
+      "leyyoNote": "`find` returns a list; keyset pages are the way through a large result",
+      "nest": "package",
+      "nestNote": "`createCursor`, `createEntityCursor` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "vs-nest-mono/node_modules/typeorm/repository/MongoRepository.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "Expiring, text and geospatial indexes are declared",
+      "leyyo": "absent",
+      "leyyoNote": "made with the native client (design, section 13)",
+      "nest": "package",
+      "nestNote": "`expireAfterSeconds`, `fulltext`, `spatial`, `sparse` of `@Index` (typeorm 1.1.4)",
+      "source": "vs-nest-mono/node_modules/typeorm/decorator/options/IndexOptions.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "Indexes are listed, checked and dropped, and a collection renamed",
+      "leyyo": "absent",
+      "leyyoNote": "only through `collection.native`",
+      "nest": "package",
+      "nestNote": "`collectionIndexes`, `collectionIndexExists`, `dropCollectionIndex`, `rename` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "vs-nest-mono/node_modules/typeorm/repository/MongoRepository.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "Indexes follow the entity definitions at start, without a command",
+      "leyyo": "absent",
+      "leyyoNote": "refused by design: indexes are never made on connect",
+      "nest": "package",
+      "nestNote": "`synchronize` (typeorm 1.1.4)",
+      "source": "vs-nest-mono/node_modules/typeorm/data-source/BaseDataSourceOptions.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "Documents with a native ObjectId key are read and written",
+      "leyyo": "absent",
+      "leyyoNote": "keys are strings; such documents are not reached (README of the MongoDB driver)",
+      "nest": "package",
+      "nestNote": "`@ObjectIdColumn` (typeorm 1.1.4, MongoDB driver only)",
+      "source": "document-mono/workspaces/mongodb/README.md"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "A removed document is kept with a removal date and left out of reads",
+      "leyyo": "absent",
+      "leyyoNote": "in this repository; trash is leyyo/entity-mono's",
+      "nest": "package",
+      "nestNote": "`@DeleteDateColumn`; `MongoEntityManager` filters soft-deleted documents (typeorm 1.1.4, MongoDB driver only; nvl-1070 note, item 33)",
+      "source": "vs-nest-mono/node_modules/typeorm/entity-manager/MongoEntityManager.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "Every query can be logged, and slow ones past a threshold",
+      "leyyo": "partial",
+      "leyyoNote": "operations are timed as metrics and the first scan of a shape is logged; no slow-query log in this repository",
+      "nest": "package",
+      "nestNote": "`logging`, `maxQueryExecutionTime` (typeorm 1.1.4; on its MongoDB driver not run here)",
+      "source": "vs-nest-mono/node_modules/typeorm/data-source/BaseDataSourceOptions.d.ts"
+    },
+    {
+      "group": "What the NestJS side gives and this repository does not",
+      "feature": "The count of start retries and the wait between them are options of the connection",
+      "leyyo": "partial",
+      "leyyoNote": "an optional store has background retries with fixed waits (1 s to 30 s); a required one has no option for it here",
+      "nest": "exists",
+      "nestNote": "`retryAttempts`, `retryDelay`, `toRetry` (@nestjs/typeorm 12.0.4)",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm/dist/interfaces/typeorm-options.interface.d.ts"
+    }
+  ]
+}

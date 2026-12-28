@@ -5,7 +5,7 @@ import { strict as assert } from 'node:assert';
 import { Kafka, logLevel, type Admin } from 'kafkajs';
 import pg from 'pg';
 import { createClient } from 'redis';
-import { until, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 
 const BROKERS = process.env['BROKER_KAFKA_BROKERS'];
 const CACHE_URL = process.env['CACHE_REDIS_URL'];

@@ -53,14 +53,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-history-leyyo
+# @leyyo/vs-nest-history-leyyo
 
 The history of a record: the Leyyo application of the topic: Leyyo on the `node:http` server, the bikes of the shop in `@leyyo/entity` on PostgreSQL, their record events kept by a handler of the outbox (`EntityOutbox` of `@leyyo/entity/outbox`).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-history-leyyo
+npm run build -w @leyyo/vs-nest-history-leyyo
 LEYYO_TASK=entity.schema node dist/main.js           # in this folder: the tables of the entity store
-npm start -w @leyyo/nest-vs-leyyo-history-leyyo      # dist/main.js; PORT, 8040 by default
+npm start -w @leyyo/vs-nest-history-leyyo      # dist/main.js; PORT, 8040 by default
 ```
 
 It needs a PostgreSQL (`SQL_POSTGRES_HOST`, `_PORT`, `_DATABASE`, `_USER`, `SQL_POSTGRES_PASSWORD=...`),

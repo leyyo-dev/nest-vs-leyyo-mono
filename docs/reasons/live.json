@@ -1,0 +1,44 @@
+{
+  "live-texts-setup": {
+    "kind": "same",
+    "why": "Both read the text files again when one changes: `texts.watch()` on Leyyo, `loaderOptions.watch: true` of nestjs-i18n. Each changes the process whose files changed.",
+    "verdict": "equal",
+    "source": "workspaces/live/README.md, Part B, nvl-t294, nvl-t1141"
+  },
+  "live-code": {
+    "kind": "chosen",
+    "why": "The Leyyo application attaches the hub (19 lines), which carries a level or a config change to every process, signed and audited; its config part has a rule, a sealed key and three listeners with rollback, and its texts come from a text server through a signed webhook. The NestJS application has a route per change that reaches the one process called, one listener, and texts from files.",
+    "buys": "One command changes every process; an invalid value is refused, a failing listener rolls the value back, each process reports its outcome.",
+    "decision": "workspaces/live/README.md, Left as it is, on purpose",
+    "sameWork": "268 vs 206 lines without the hub transport",
+    "sameWorkAhead": "nest",
+    "verdict": "none",
+    "verdictWhy": "The two applications do different work: even the 268 lines hold the rule check, the rollback, the per-logger levels and the text server's webhook, none of which the 206 lines of NestJS build.",
+    "source": "workspaces/live/README.md, Code written; Where NestJS is ahead or equal",
+    "protects": "A config change is checked against the key's rule and rolled back when a listener throws or hangs, and a hub command without a valid signature is dropped; without them an invalid limit (`500`) is set as it is, as on the NestJS row, and anyone who reaches the route changes the process."
+  },
+  "live-texts-placeholder": {
+    "kind": "same",
+    "why": "Neither side checks a changed text against its placeholders; both serve it without a log line. An unfilled placeholder shows raw on Leyyo (`{{orderNo}}`, kept on purpose so the hole is seen) and empty on nestjs-i18n.",
+    "verdict": "equal",
+    "source": "workspaces/live/README.md, Part B, nvl-t292, nvl-t295; Left as it is, on purpose"
+  },
+  "live-texts-unreadable": {
+    "kind": "same",
+    "why": "Both refuse a load that cannot be read, keep the old texts and write one error line.",
+    "verdict": "equal",
+    "source": "workspaces/live/README.md, Part B, nvl-t292, nvl-t294"
+  },
+  "live-log-levels": {
+    "kind": "design",
+    "why": "Leyyo's loggers have names and levels of their own, and the hub delivers one signed command to every process, which audits it. NestJS sets the levels of the whole process that was called (`Logger.overrideLogger`); a level per context is a hand-written `ConsoleLogger` subclass of 58 lines, and reaching every pod, signing and auditing are the team's to write.",
+    "verdict": "leyyo",
+    "source": "workspaces/live/README.md, Part A, nvl-t282 to nvl-t289"
+  },
+  "live-config-change": {
+    "kind": "design",
+    "why": "Leyyo's config section is a class with rules, so a change is checked before it applies, a listener that throws or hangs rolls it back, a sealed key is not changed, and the hub carries the signed command to every process. `ConfigService#set` of `@nestjs/config` changes the value on the process called and tells `changes$`; it set the invalid `500` as it was.",
+    "verdict": "leyyo",
+    "source": "workspaces/live/README.md, Part C, nvl-t296 to nvl-t301, nvl-t1097"
+  }
+}

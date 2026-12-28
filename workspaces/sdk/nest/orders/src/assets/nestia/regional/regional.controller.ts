@@ -1,6 +1,6 @@
 import { TypedBody, TypedParam, TypedRoute } from '@nestia/core';
 import { Controller } from '@nestjs/common';
-import api from '@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk/nestia';
+import api from '@leyyo/vs-nest-sdk-nest-inventory-sdk/nestia';
 
 type Stock = api.functional.inventory.one.Output;
 type ReserveBody = api.functional.inventory.reservations.reserve.Body;

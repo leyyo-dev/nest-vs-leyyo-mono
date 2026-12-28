@@ -2,7 +2,7 @@
 // `StandardSchemaValidationPipe` checks a parameter that carries a `schema`; the
 // `StandardSchemaSerializerInterceptor` cuts the answer to `@SerializeOptions({ schema })`. The
 // OpenAPI document of `@nestjs/swagger` is at `/docs-json`, with its default converter.
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ZodModule } from './zod/zod.module.ts';

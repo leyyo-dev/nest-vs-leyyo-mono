@@ -1,0 +1,2284 @@
+{
+  "area": "SMS",
+  "summary": "SMS providers as named connections with one send API: messages are checked and counted before they cost money, every failure says what became of each recipient, delivery reports are verified per provider, and one-time codes, scheduling, health, metrics and test doubles are shared by 74 provider drivers.",
+  "features": [
+    {
+      "group": "Connections",
+      "feature": "An SMS provider is a named connection of the application, so several providers run side by side (a local operator for one country, another for the rest)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsTwilio.named('alerts').configure(...)`, the pool `smses`; `main` by default",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, decision 1"
+    },
+    {
+      "group": "Connections",
+      "feature": "A service gets its SMS connection by name through injection, typed by the shared base and not by the provider",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectSms(name?)`, `SmsBase`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connections",
+      "feature": "A connection can be looked up by name at run time, typed by its driver class",
+      "leyyo": "exists",
+      "leyyoNote": "`smses.get(name?)`, `smses.get(Class, name?)`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connections",
+      "feature": "Code that sends does not change when the provider behind a connection changes: one `send` for every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsBase.send(message)`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, The base"
+    },
+    {
+      "group": "Connections",
+      "feature": "Each driver has its own config class read from environment variables, per connection name",
+      "leyyo": "exists",
+      "leyyoNote": "`SMS_TWILIO_CONFIG`, `SMS_{DRIVER}_*`, `SMS_TWILIO_ALERTS_*` for `alerts`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/config` reads and validates env values (`validate`, `validationSchema`); the keys, the schema and the wiring to a provider client are the team's (@nestjs/config, ConfigModuleOptions)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Connections",
+      "feature": "A connection can take options in code instead of a config, for tests or a driver chosen at run time",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ ... })` of the setup",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connections",
+      "feature": "Each setup step may be called once; a second call is a developer error instead of a silent override",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsSetup`, `_assertOnce`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/src/setup.ts"
+    },
+    {
+      "group": "Connections",
+      "feature": "The native client of the provider is reachable for what the shared API does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`sms.native`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connections",
+      "feature": "Reading the native client before the connection is open is a developer error with a key, not an undefined value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sms.not-open`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Connections",
+      "feature": "A provider library is loaded only when its connection opens, so importing a driver package costs nothing at start",
+      "leyyo": "exists",
+      "leyyoNote": "`await import(...)` inside `open()`; AWS SDK",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A connection opens on its first send or ping, so a provider a process never uses costs nothing at start",
+      "leyyo": "exists",
+      "leyyoNote": "lazy open through `connections` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, decision 18"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "Concurrent first sends share one open instead of opening the client several times",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A message that fails its checks never opens the connection",
+      "leyyo": "exists",
+      "leyyoNote": "sms-t293",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A connection can be opened at start instead, so a wrong key or unreachable provider stops the deploy",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ eager: true })`, `SMS_<DRIVER>_EAGER=true`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "One environment variable opens every SMS connection at start, or none, and wins over each connection's own setting",
+      "leyyo": "exists",
+      "leyyoNote": "`SMS_EAGER`, `SmsConfig` (`SMS_CONFIG`)",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "The config and the default sender of every connection are read and checked at start, even for a connection that opens later",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsHost` at bootstrap; `leyyo.sms.wrong-from`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/config` validates env values at start when the team writes the schema; nothing knows what a valid sender is (@nestjs/config, `validate`)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "Every driver checks its credentials and options when it opens (a malformed account id, a region that does not exist, a missing password) and stops the open",
+      "leyyo": "exists",
+      "leyyoNote": "per driver, in `open()`",
+      "nest": "absent",
+      "nestNote": "the SDK client is built without a check; the first send finds the problem (sms-mono use-cases, \"In NestJS\")",
+      "source": "sms-mono/docs/use-cases.md, A wrong account found at the start"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A config reference of another driver, or a driver without a config, is a developer error that names the connection and both config classes",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A connection attached late (inside a bootstrap or ready hook, or while the application runs) still gets its checks, health check and shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsHost.connectLate`; sms-t1108 to sms-t1110",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A connection can be opened by hand",
+      "leyyo": "exists",
+      "leyyoNote": "`await sms.connect()`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "Every connection is closed at shutdown by the framework",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsHost`, `close()`",
+      "nest": "partial",
+      "nestNote": "shutdown hooks exist (`OnApplicationShutdown`, `enableShutdownHooks()`); the team writes the hook that closes its SDK client",
+      "source": "sms-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "After shutdown a send fails with an \"unavailable\" error and never reopens the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsUnavailableError`; sms-t325",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "An SMS connection is marked outbound; mounting an inbound listener on it is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsBase.direction`, `leyyo.core.connections.inbound-on-outbound`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A connection can say how long its client lives: once per process, or one client per request for runtimes that forbid shared sockets",
+      "leyyo": "exists",
+      "leyyoNote": "`connectionScope` (`process`, `request`), `SmsConnectionScopeItems`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "Asking for a per-request client on a driver that cannot run so is refused at attach or at start, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sms.unsupported-scope`; sms-t297",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "A per-request connection that is also asked to open at start is refused as a contradiction",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sms.eager-request`; sms-t298",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Opening and closing",
+      "feature": "Hooks fire when a connection opens and closes, for one connection or for all, and a failing hook never fails the open or the close",
+      "leyyo": "exists",
+      "leyyoNote": "`smses.hook(...)`, `.hook(...)`, `SmsHook` (`opened`, `closed`), channels `sms.opened`, `sms.closed`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A connection is required by default: an eager one that cannot open stops the start, a lazy one fails that send and tries again on the next",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A connection can be declared optional, so the application starts and runs without it",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional connection that is down is logged once, retried in the background, and its sends fail at once instead of each waiting for a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsUnavailableError` until it is back",
+      "nest": "partial",
+      "nestNote": "`CircuitBreakerPolicy` of `@nestjs/resilience` fails calls fast while open and probes again; the team wraps the SDK call in it and decides which errors count (@nestjs/resilience, policies)",
+      "source": "sms-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Only an \"unavailable\" error marks a connection down; a refused message or a quota error fails that send only",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "The message",
+      "feature": "One message shape for every provider: recipients, text or template, sender, own reference, send time, validity and tags",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsMessage`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "The message",
+      "feature": "A message goes to one number or to a list in the same call",
+      "leyyo": "exists",
+      "leyyoNote": "`to: string | string[]`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "The message",
+      "feature": "A stored template of the provider can be sent with its values instead of a text",
+      "leyyo": "exists",
+      "leyyoNote": "`template: { id, data }`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "The message",
+      "feature": "The caller's own id of a message travels to the provider and comes back in its delivery reports",
+      "leyyo": "exists",
+      "leyyoNote": "`reference`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "The message",
+      "feature": "A message can ask the provider to send it at a later time",
+      "leyyo": "exists",
+      "leyyoNote": "`sendAt`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "The message",
+      "feature": "A message can say how long the networks may try to deliver it",
+      "leyyo": "exists",
+      "leyyoNote": "`validityMs`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "The message",
+      "feature": "A message can carry tags for the provider's own statistics",
+      "leyyo": "exists",
+      "leyyoNote": "`tags`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "The message",
+      "feature": "A message without a sender falls back to the connection's sender, then to the provider's default (a number pool, a messaging service, the account's sender id)",
+      "leyyo": "exists",
+      "leyyoNote": "`from` of the options, `SMS_{DRIVER}_FROM`",
+      "nest": "absent",
+      "nestNote": "the SDK call carries the service id instead of `from`, by hand per provider (sms-mono use-cases, \"In NestJS\")",
+      "source": "sms-mono/docs/use-cases.md, Sending from the provider's number pool"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A phone number must be in international form (E.164: `+`, a country code not starting with 0, at most 15 digits), so a malformed number never costs a provider call",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsInvalidError`, field `to`; ITU-T E.164",
+      "nest": "absent",
+      "nestNote": "the team validates with `class-validator` (`@IsPhoneNumber`) on its own DTO or leaves it to the provider; nothing ties it to the send",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "Spaces, dashes, dots and parentheses in a number are removed before the check",
+      "leyyo": "exists",
+      "leyyoNote": "`+1 (202) 555-0142`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A national number without a country code is refused; the framework does not guess a country",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, decision 3"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A number given twice in one message is sent once",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "An empty recipient list is refused",
+      "leyyo": "exists",
+      "leyyoNote": "field `to`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/src/wire-builder.ts"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A sender is checked as one of three kinds: an alphanumeric id (1 to 11 characters with a letter), a phone number, or a short code (3 to 8 digits)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsSenderKind`, `SmsSenderKindItems`; field `from`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "The driver receives the sender together with its kind, so it can send it the way its provider wants",
+      "leyyo": "exists",
+      "leyyoNote": "`WireSender`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "Each driver lists the extra characters its provider takes in a sender id, and a sender outside that list fails before the call",
+      "leyyo": "exists",
+      "leyyoNote": "`senderChars`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, decision 17"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A wrong default sender of a connection stops the connect instead of failing every later send",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sms.wrong-from`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A message with both a text and a template, or with neither, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "field `template` / `text`; sms-t112",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "An empty or blank text is refused",
+      "leyyo": "exists",
+      "leyyoNote": "field `text`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/src/wire-builder.ts"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A template with an empty id, control characters or a value that is not a string is refused",
+      "leyyo": "exists",
+      "leyyoNote": "field `template`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/src/wire-builder.ts"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A send time that is not in the future is refused",
+      "leyyo": "exists",
+      "leyyoNote": "field `send-at`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/src/wire-builder.ts"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A validity that is not a positive whole number is refused",
+      "leyyo": "exists",
+      "leyyoNote": "field `validity`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/src/wire-builder.ts"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A reference or a tag that is blank or holds control characters is refused",
+      "leyyo": "exists",
+      "leyyoNote": "fields `reference`, `tags`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/src/wire-builder.ts"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A refused message names the field that is wrong, as a 400 error class",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsInvalidError` with `field`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Messages"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A refused message never reaches the provider, never costs money and never changes the state of the connection",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, The base"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A field that changes what the recipient gets (send time, validity, template, text, sender) is refused by a driver whose provider cannot honour it, never silently dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsInvalidError` per driver",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, decision 8"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A field that only helps bookkeeping (reference, tags) is dropped by a driver that cannot carry it, and its README says so",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, decision 8"
+    },
+    {
+      "group": "Checks before a message is sent",
+      "feature": "A send time is rounded up for a provider that takes whole seconds, so a message never goes early",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Segments and encoding",
+      "feature": "The number of parts a text will be billed as is counted before it is sent",
+      "leyyo": "exists",
+      "leyyoNote": "`smsSegmentTool.of(text)`; `counted` of `WireSms`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Segments"
+    },
+    {
+      "group": "Segments and encoding",
+      "feature": "The count knows the GSM 7-bit alphabet and its extension table, where characters such as `€` and `[` take two places (160 in one part, 153 in each of more)",
+      "leyyo": "exists",
+      "leyyoNote": "3GPP TS 23.038",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Segments"
+    },
+    {
+      "group": "Segments and encoding",
+      "feature": "A text outside the GSM alphabet is counted as UCS-2 (70 in one part, 67 in each of more)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsEncoding`, `SmsEncodingItems`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Segments"
+    },
+    {
+      "group": "Segments and encoding",
+      "feature": "A part never splits an emoji (a surrogate pair) or an extension character",
+      "leyyo": "exists",
+      "leyyoNote": "sms-t115, sms-t116; 3GPP TS 23.040",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Segments"
+    },
+    {
+      "group": "Segments and encoding",
+      "feature": "Turkish texts are counted with the Turkish shift table (155 / 149 per part) instead of as UCS-2",
+      "leyyo": "exists",
+      "leyyoNote": "`{ shift: 'turkish' }`, `@leyyo/sms/shift/turkish`; sms-t628",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Segments"
+    },
+    {
+      "group": "Segments and encoding",
+      "feature": "Spanish and Portuguese texts are counted with their own shift tables",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms/shift/spanish`, `@leyyo/sms/shift/portuguese`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Segments"
+    },
+    {
+      "group": "Segments and encoding",
+      "feature": "A process loads only the language tables it counts with",
+      "leyyo": "exists",
+      "leyyoNote": "one sub-entry per table, `smsShiftTables.attach(table)`; sms-632",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Segments"
+    },
+    {
+      "group": "Segments and encoding",
+      "feature": "Counting with a language table that was not attached is a developer error, never a silent wrong count",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sms.shift.not-attached`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Segments"
+    },
+    {
+      "group": "Segments and encoding",
+      "feature": "Two different tables under one name are refused; attaching the same one twice does nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sms.shift.duplicate`; sms-t1021",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Segments"
+    },
+    {
+      "group": "Segments and encoding",
+      "feature": "A driver whose provider sends with a language table counts its texts with it by itself",
+      "leyyo": "exists",
+      "leyyoNote": "`shiftTable` of the driver (Netgsm, Verimor, Mutlucell); sms-t629",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Segments"
+    },
+    {
+      "group": "Segments and encoding",
+      "feature": "Where the provider answers its own count of billed parts, that count wins in the result",
+      "leyyo": "exists",
+      "leyyoNote": "`segments` of `SmsRecipientResult`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Segments"
+    },
+    {
+      "group": "Results per recipient",
+      "feature": "A send answers one result per recipient, in the order given: accepted or not, the provider's message id, the parts, the reason of a refusal",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsSent.results`, `SmsRecipientResult`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Results per recipient"
+    },
+    {
+      "group": "Results per recipient",
+      "feature": "The accepted and the refused numbers come as two ready lists",
+      "leyyo": "exists",
+      "leyyoNote": "`accepted`, `refused`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Results per recipient"
+    },
+    {
+      "group": "Results per recipient",
+      "feature": "A send where some recipients are refused still succeeds for the rest",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, decision 6"
+    },
+    {
+      "group": "Results per recipient",
+      "feature": "A send fails only when the provider refused every recipient, with a class of its own and the provider's reason",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsRejectedError`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Results per recipient"
+    },
+    {
+      "group": "Results per recipient",
+      "feature": "The answer has one id for the whole sending: the batch id, else the id of the first accepted recipient",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsSent.messageId`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Results per recipient"
+    },
+    {
+      "group": "Results per recipient",
+      "feature": "For a provider that takes one number per call, the framework sends to a list four at a time",
+      "leyyo": "exists",
+      "leyyoNote": "`deliverEach`, `SMS_RECIPIENT_CONCURRENCY`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Results per recipient"
+    },
+    {
+      "group": "Results per recipient",
+      "feature": "In such a list, a number the provider refuses is a refused result, while any other error stops the send: no new recipient starts and the running calls end",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Results per recipient"
+    },
+    {
+      "group": "Results per recipient",
+      "feature": "A recipient the provider's answer leaves out is a refused result with a reason, so no message id of the others is lost",
+      "leyyo": "exists",
+      "leyyoNote": "reason `not-answered`, in the drivers",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "A failed send says what became of each recipient: accepted, refused, unknown (may have gone) or unsent (never reached the provider)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsRecipientOutcomes` in `sensitive['recipients']`; sms-t301, sms-t302",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "The caller can send again only to the recipients that certainly got nothing, so a retry never sends twice",
+      "leyyo": "exists",
+      "leyyoNote": "`recipients.unsent`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "The phone numbers of a failed send stay out of the error params and the log line; only their counts are there",
+      "leyyo": "exists",
+      "leyyoNote": "`params.recipients` (counts), `sensitive` (numbers)",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "A time limit that ends while the driver still logs in or fetches its token leaves the recipients unsent, since no message left",
+      "leyyo": "exists",
+      "leyyoNote": "`preparedToken(...)`; sms-t1121, sms-t1122",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "A connection error that proves no connection was made (a refused connect, a cut TLS handshake) leaves the recipients unsent, not unknown",
+      "leyyo": "exists",
+      "leyyoNote": "sms-t1137",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "A first send whose connection does not open leaves the recipients unsent, and sends that shared that open each get their own counts",
+      "leyyo": "exists",
+      "leyyoNote": "sms-t1136, sms-t1138",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "After a failed send",
+      "feature": "A timeout, a 5xx or a connection broken after it was made leaves the recipients unknown, and the docs say to read their delivery reports instead of sending again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, After a failed send"
+    },
+    {
+      "group": "Time limits and retries",
+      "feature": "Every send and ping has a time limit (1 minute by default), the same for every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`callTimeoutMs`, `SMS_CALL_TIMEOUT_MS`; `0` turns it off",
+      "nest": "partial",
+      "nestNote": "`TimeoutPolicy` / `@Timeout()` of `@nestjs/resilience` give a time budget and an `AbortSignal`; the team wraps each SDK call and passes the signal on. Each SDK has its own timeout otherwise (sms-mono use-cases)",
+      "source": "sms-mono/workspaces/base/README.md, Options and limits"
+    },
+    {
+      "group": "Time limits and retries",
+      "feature": "When the limit ends, the running request of the driver is aborted, not left running",
+      "leyyo": "exists",
+      "leyyoNote": "`AbortSignal` given to `deliver`",
+      "nest": "partial",
+      "nestNote": "`@Signal()` of `@nestjs/resilience` hands an `AbortSignal` to the handler; passing it to the provider SDK is the team's, and not every SDK takes one",
+      "source": "sms-mono/workspaces/base/README.md, Options and limits"
+    },
+    {
+      "group": "Time limits and retries",
+      "feature": "A timed-out send has its own error class (504) and the docs state that the provider may still deliver the message",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsTimeoutError`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Options and limits"
+    },
+    {
+      "group": "Time limits and retries",
+      "feature": "A connect has its own time limit, with a default per driver",
+      "leyyo": "exists",
+      "leyyoNote": "`connectTimeoutMs`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Options and limits"
+    },
+    {
+      "group": "Time limits and retries",
+      "feature": "No driver retries a send by itself, so no message is billed twice by a retry the caller did not ask for",
+      "leyyo": "exists",
+      "leyyoNote": "decision 9; the SDKs and `HttpClient` run one attempt",
+      "nest": "absent",
+      "nestNote": "each SDK has its own retries, some on by default (sms-mono use-cases, \"In NestJS\")",
+      "source": "sms-mono/docs/design.md, decision 9"
+    },
+    {
+      "group": "Time limits and retries",
+      "feature": "A failed send is retried automatically with backoff and jitter",
+      "leyyo": "partial",
+      "leyyoNote": "Deliberately not on `send` (a retry may send and bill twice). Only a scheduled send of `@leyyo/sms/delayed` is tried again, and only when nothing may have gone",
+      "nest": "exists",
+      "nestNote": "`RetryPolicy` of `@nestjs/resilience` (attempts, backoff from 200 ms doubling to 30 s, full jitter, `retryIf`) around any call. It does not know whether the SMS left, so the team must write `retryIf` itself or risk a double send",
+      "source": "sms-mono/docs/design.md, decision 9"
+    },
+    {
+      "group": "Time limits and retries",
+      "feature": "Calls to a provider can be limited to a rate, and a failing provider can be cut off by a circuit breaker with a fallback to another one",
+      "leyyo": "partial",
+      "leyyoNote": "An optional connection that is down fails sends at once and is retried in the background. No outbound rate limit and no fallback to another connection in the SMS base",
+      "nest": "exists",
+      "nestNote": "`OutboundRateLimitPolicy`, `CircuitBreakerPolicy`, `BulkheadPolicy`, `FallbackPolicy` of `@nestjs/resilience`, generic, wrapped around the SDK call by the team",
+      "source": "vs-nest-mono/node_modules/@nestjs/resilience/dist/policies"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every provider failure comes out as one of eight classes, the same for every driver, so calling code handles a failure without knowing the provider",
+      "leyyo": "exists",
+      "leyyoNote": "`mapError(e, op?)`, `errorClassOf(e)`",
+      "nest": "absent",
+      "nestNote": "each provider SDK throws its own errors; the team maps them to `HttpException` classes per provider",
+      "source": "sms-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A message found wrong before sending has its own class (400)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsInvalidError`",
+      "nest": "absent",
+      "nestNote": "each provider SDK throws its own errors; the team maps them to `HttpException` classes per provider",
+      "source": "sms-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A message the provider refused has its own class (422)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsRejectedError`",
+      "nest": "absent",
+      "nestNote": "each provider SDK throws its own errors; the team maps them to `HttpException` classes per provider",
+      "source": "sms-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A number that cannot get an SMS (does not exist, a landline, not served) has its own class (422)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsInvalidNumberError`",
+      "nest": "absent",
+      "nestNote": "each provider SDK throws its own errors; the team maps them to `HttpException` classes per provider",
+      "source": "sms-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Refused credentials or a refused sender are a setup problem with their own class (500), not a client error",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "each provider SDK throws its own errors; the team maps them to `HttpException` classes per provider",
+      "source": "sms-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A rate limit, a quota or an empty balance has its own class (429)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsQuotaError`",
+      "nest": "absent",
+      "nestNote": "each provider SDK throws its own errors; the team maps them to `HttpException` classes per provider",
+      "source": "sms-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A provider that cannot be reached has its own class (503)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsUnavailableError`",
+      "nest": "absent",
+      "nestNote": "each provider SDK throws its own errors; the team maps them to `HttpException` classes per provider",
+      "source": "sms-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Any other provider failure has its own class (502)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsProviderError`",
+      "nest": "absent",
+      "nestNote": "each provider SDK throws its own errors; the team maps them to `HttpException` classes per provider",
+      "source": "sms-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "The library's own error is kept as the cause and written to the log with it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A mapped error names the connection, the driver, the operation and the provider's own code",
+      "leyyo": "exists",
+      "leyyoNote": "params `connection`, `driver`, `op`, `reason`; `errorReasonOf(e)`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Nothing else of the provider's answer or of the HTTP call (its address, its status) reaches the caller",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A driver maps its provider's own codes first and falls back to one shared mapping of HTTP statuses and network codes",
+      "leyyo": "exists",
+      "leyyoNote": "`classOfStatus(status)`, `isNetworkCode(code)`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Errors",
+      "feature": "Error texts of the area are shipped as translations",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/i18n`, `leyyo.sms.error`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/src/assets/i18n"
+    },
+    {
+      "group": "Transport security",
+      "feature": "An address that leaves the machine without verified TLS is refused at attach or at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused`, `transportOf(options)`; common-1660",
+      "nest": "absent",
+      "nestNote": "nothing checks the address a provider client calls",
+      "source": "sms-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Such an address is allowed only with a written reason, or for hosts listed as the trusted network of the deployment",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }`, `SMS_<DRIVER>_INSECURE_REASON`, `TRANSPORT_TRUSTED_HOSTS`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport security",
+      "feature": "The reason is required in staging and production, and every exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Loopback addresses (a fake provider on the same machine) need no exception",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport security",
+      "feature": "An address that carries a report secret is marked secret in the driver's config, so it is not printed",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret()`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Sending at a time (application side)",
+      "feature": "A message can be scheduled in the application when the provider cannot schedule, and it goes out through whatever driver the connection has at that time",
+      "leyyo": "exists",
+      "leyyoNote": "`smsSchedule.send(name, message, { runAt | delayMs })` of `@leyyo/sms/delayed`",
+      "nest": "partial",
+      "nestNote": "a delayed job of `@nestjs/bullmq` can call the SDK later; the job, its retry rules and the SMS logic are the team's",
+      "source": "sms-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time (application side)",
+      "feature": "A scheduled message can be cancelled or moved, and a key keeps the same message from being scheduled twice",
+      "leyyo": "exists",
+      "leyyoNote": "`delayedJobs.cancel(id)`, `reschedule`, `key`",
+      "nest": "partial",
+      "nestNote": "BullMQ jobs can be removed and take a `jobId` for dedup, through `@nestjs/bullmq`; nothing SMS-specific",
+      "source": "sms-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time (application side)",
+      "feature": "A scheduled message tied to a record is not sent once the record is gone, in the trash or has moved on",
+      "leyyo": "exists",
+      "leyyoNote": "`records: [recordTies.of(...)]`, `@leyyo/delayed-entity`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time (application side)",
+      "feature": "A scheduled message the provider refuses as wrong is parked at once instead of being retried",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsSendJob`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time (application side)",
+      "feature": "A scheduled send is tried again only when nothing may have gone (an unavailable provider, a limit)",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time (application side)",
+      "feature": "After a scheduled send that failed halfway, only the recipients that got nothing are sent again, in a job of their own after a minute",
+      "leyyo": "exists",
+      "leyyoNote": "`SMS_RESEND_DELAY_MS`; sms-t303",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time (application side)",
+      "feature": "A scheduled send where some recipients may have got the message is parked with its own error class, never sent again blindly",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsUncertainSendError` (422); sms-t304",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Sending at a time (application side)",
+      "feature": "A send time on a message handed to the application scheduler is a developer error, since the time is the job's",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sms.delayed.send-at`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Sending at a time"
+    },
+    {
+      "group": "Entity notifications",
+      "feature": "A notification raised by a record hook goes out as an SMS through a named connection, whatever its driver",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsNotificationChannel` of `@leyyo/sms/notification`, `notifier.use(...)`",
+      "nest": "absent",
+      "nestNote": "no notification layer; the team calls its SMS service from its own event handlers",
+      "source": "sms-mono/workspaces/base/README.md, Entity notifications"
+    },
+    {
+      "group": "Entity notifications",
+      "feature": "A notification renders its own content for the SMS channel: a text or a template, with an optional sender",
+      "leyyo": "exists",
+      "leyyoNote": "`render(channel)`, `SmsNotificationContent`",
+      "nest": "absent",
+      "nestNote": "no notification layer; the team calls its SMS service from its own event handlers",
+      "source": "sms-mono/workspaces/base/README.md, Entity notifications"
+    },
+    {
+      "group": "Entity notifications",
+      "feature": "A recipient without an SMS address, or content that is neither text nor template, fails the delivery with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sms.notification.no-address`, `leyyo.sms.notification.no-content`; sms-t773 to sms-t775",
+      "nest": "absent",
+      "nestNote": "no notification layer; the team calls its SMS service from its own event handlers",
+      "source": "sms-mono/workspaces/base/README.md, Entity notifications"
+    },
+    {
+      "group": "Entity notifications",
+      "feature": "A failed SMS notification stays in the outbox, is tried again and parked after its tries; it is never dropped silently",
+      "leyyo": "exists",
+      "leyyoNote": "sms-t776",
+      "nest": "absent",
+      "nestNote": "no notification layer; the team calls its SMS service from its own event handlers",
+      "source": "sms-mono/workspaces/base/README.md, Entity notifications"
+    },
+    {
+      "group": "Entity notifications",
+      "feature": "The id of the delivery goes as the message's reference, so a delivery report can be matched to it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no notification layer; the team calls its SMS service from its own event handlers",
+      "source": "sms-mono/workspaces/base/README.md, Entity notifications"
+    },
+    {
+      "group": "Entity notifications",
+      "feature": "The channel can have another name or use another connection, resolved on every send",
+      "leyyo": "exists",
+      "leyyoNote": "`new SmsNotificationChannel({ name, connection })`",
+      "nest": "absent",
+      "nestNote": "no notification layer; the team calls its SMS service from its own event handlers",
+      "source": "sms-mono/workspaces/base/README.md, Entity notifications"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "A delivery report of a provider is read and verified by the driver of the connection, on the raw body before any parsing",
+      "leyyo": "exists",
+      "leyyoNote": "`sms.report({ url, headers, body })`",
+      "nest": "partial",
+      "nestNote": "`@VerifyWebhook` of `@nestjs/webhooks` verifies incoming webhooks on the raw body for the Standard Webhooks, Stripe and GitHub schemes; an SMS provider's scheme (Twilio, Plivo, Telnyx, ...) is a `WebhookSignatureScheme` subclass the team writes, and parsing the report is the team's (@nestjs/webhooks 1.0.1, signing/)",
+      "source": "sms-mono/workspaces/base/README.md, Delivery reports"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "Every provider's report comes out in one shape: message id, recipient, status, the provider's own status, a reason and a time",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsReport`",
+      "nest": "absent",
+      "nestNote": "each provider posts its own shape; the team parses each",
+      "source": "sms-mono/workspaces/base/README.md, Delivery reports"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "Every provider's delivery states are mapped to seven statuses (queued, sent, delivered, failed, expired, rejected, unknown)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsReportStatus`, `SmsReportStatusItems`",
+      "nest": "absent",
+      "nestNote": "the team maps each provider's states",
+      "source": "sms-mono/workspaces/base/README.md, Delivery reports"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "A report that cannot be verified is refused with its own error class (401)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsReportSignatureError`",
+      "nest": "partial",
+      "nestNote": "`@VerifyWebhook` answers 401 without the reason, for a scheme it has or the team wrote (@nestjs/webhooks)",
+      "source": "sms-mono/workspaces/base/README.md, Delivery reports"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "Signed reports are checked with the provider's own scheme, already written per driver (HMAC-SHA1 of address and fields, HMAC-SHA256 with nonce, ed25519, SNS certificates, Standard Webhooks, ...)",
+      "leyyo": "exists",
+      "leyyoNote": "Twilio, Plivo, Telnyx, Vonage (signed), Sinch Conversation, AWS, Messente, seven.io, Dexatel, GatewayAPI, Bird, TurboSMS, SendSMS.ro, SMSC, Unisender, SMSMessenger",
+      "nest": "partial",
+      "nestNote": "only Standard Webhooks (which covers Bird's events), Stripe and GitHub are built in; every other provider scheme is written by the team as a custom scheme (@nestjs/webhooks, WebhookReceiverOptions)",
+      "source": "sms-mono/workspaces/base/README.md, Delivery reports"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "For a provider that signs nothing, the report is checked by a secret in its callback address, compared in constant time",
+      "leyyo": "exists",
+      "leyyoNote": "`reportSecret`, `?secret=`, `checkReportSecret`",
+      "nest": "absent",
+      "nestNote": "the team writes a guard that compares a query secret",
+      "source": "sms-mono/workspaces/base/README.md, Delivery reports"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "Reading reports of a provider that signs nothing without a secret configured is a developer error with a fix text, so an open report route is not deployed by oversight",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sms.report.no-secret`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "Asking a driver without delivery reports for one is a developer error, not an empty answer",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sms.report.unsupported`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Delivery reports"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "A driver writes its report reader with shared helpers for form and JSON bodies, refusal and the secret check",
+      "leyyo": "exists",
+      "leyyoNote": "`reportsOf(wire)`, `refuseReport`, `reportFormOf`, `reportJsonOf`, `checkReportSecret`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Delivery reports"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "One decorator turns an HTTP route into the report endpoint of a connection and hands the verified reports to the handler",
+      "leyyo": "exists",
+      "leyyoNote": "`@SmsReports('twilio')`, `ctx.get(SMS_REPORTS)` of `@leyyo/sms-http`",
+      "nest": "partial",
+      "nestNote": "`@VerifyWebhook(receiver)` with `@WebhookPayload()` does it for the schemes it has; for an SMS provider the scheme and the parsing are written first (@nestjs/webhooks, decorators)",
+      "source": "sms-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "The signature is checked before the other checks and the input pipeline, so a forged report never reaches the handler",
+      "leyyo": "exists",
+      "leyyoNote": "sms-t285",
+      "nest": "exists",
+      "nestNote": "`@VerifyWebhook` runs as a guard, before pipes and the handler (@nestjs/webhooks, guards/webhook-signature.guard)",
+      "source": "sms-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "The signed address is rebuilt from the forwarded headers, and can be fixed in the driver's options behind a gateway that rewrites it",
+      "leyyo": "exists",
+      "leyyoNote": "`X-Forwarded-Proto`, `X-Forwarded-Host`; `statusCallback`, `statusUrl`",
+      "nest": "absent",
+      "nestNote": "needed for schemes that sign the address (Twilio, Plivo); part of the custom scheme the team writes",
+      "source": "sms-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "The report route counts as secured by its signature: on an application that secures every route it needs no user, and marking it public never drops the signature check",
+      "leyyo": "exists",
+      "leyyoNote": "`@Public()` next to `@SmsReports`; tags `security`, `secures-itself`; sms-t1111, sms-t1112",
+      "nest": "absent",
+      "nestNote": "unknown interplay of `@VerifyWebhook` with a global auth guard; the team marks the route public for its own guard",
+      "source": "sms-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "A report that comes twice is skipped before the handler runs",
+      "leyyo": "absent",
+      "leyyoNote": "The README tells the handler to act on the latest `at` of a `messageId`; the SMS packages keep no record of seen reports",
+      "nest": "partial",
+      "nestNote": "`@VerifyWebhook` deduplicates by webhook id through the outbox inbox (`dedupe`, default on) once a scheme gives an id; for SMS providers the custom scheme must supply it (@nestjs/webhooks, WebhookReceiverOptions)",
+      "source": "sms-mono/workspaces/base/README.md, Delivery reports"
+    },
+    {
+      "group": "Delivery reports",
+      "feature": "Several secrets are accepted while a report secret rotates, and an old signed report is refused after a time window",
+      "leyyo": "partial",
+      "leyyoNote": "Per driver only: SendSMS.ro takes two signatures and 5 minutes, Vonage 5 minutes, seven.io 30 seconds and each nonce once. The address secret (`reportSecret`) is one value",
+      "nest": "partial",
+      "nestNote": "`secret` takes a list and `tolerance` is 5 minutes by default, for the built-in schemes; a custom scheme for an SMS provider has to return the timestamp (@nestjs/webhooks, WebhookReceiverOptions)",
+      "source": "sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every SMS connection gets a health check by itself, non-critical, named after the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`sms-<name>` in `healthChecks`, through `SmsHost`; `ping()`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/terminus` has the health endpoint and `HttpHealthIndicator`; the team writes one indicator per provider",
+      "source": "sms-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The health check of a required connection opens it, so a provider that is down reads DOWN before the first customer send; an optional one reads UP and idle until used",
+      "leyyo": "exists",
+      "leyyoNote": "`{ connection: 'idle' }`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "A ping is the driver's cheapest free call, and a driver without a free call makes none instead of spending money on health checks",
+      "leyyo": "exists",
+      "leyyoNote": "`pingServer`; decision 12",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, decision 12"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Sends are counted and timed per connection and outcome without any code in the application",
+      "leyyo": "exists",
+      "leyyoNote": "`sms_sent_total{connection, outcome}`, `sms_send_duration_seconds`, `smsMetrics`",
+      "nest": "absent",
+      "nestNote": "no official metrics package; the team counts in its own service",
+      "source": "sms-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The billed parts of accepted messages are counted per connection, so cost can be watched on a dashboard",
+      "leyyo": "exists",
+      "leyyoNote": "`sms_segments_total{connection}`",
+      "nest": "absent",
+      "nestNote": "no official metrics package",
+      "source": "sms-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The outcome label tells ten cases apart (ok, partial, invalid, rejected, invalid-number, quota, timeout, unavailable, authentication, error)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsOutcome`",
+      "nest": "absent",
+      "nestNote": "no official metrics package",
+      "source": "sms-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "No phone number, text or tag ever becomes a metric label",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "no official metrics package",
+      "source": "sms-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "One-time codes go through the provider's verification API: the provider makes, sends, keeps and checks the code, so the application stores no code",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifyBase` of `@leyyo/sms/verify`",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "Starting a verification is one call for every provider and answers an id and a pending status",
+      "leyyo": "exists",
+      "leyyoNote": "`sendCode({ to, channel?, locale? })`",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "Checking a code is one call for every provider",
+      "leyyo": "exists",
+      "leyyoNote": "`checkCode({ verificationId, code })`",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "A wrong code is an answer (pending, failed, expired), never an exception",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifyStatus`, `isApproved`",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "A code can go by SMS, by voice call or by e-mail, and a channel the driver does not have is refused before the call",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifyChannel`, `channels` of the driver",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "Verification connections are named, injected and pooled like SMS connections, with their own config per driver",
+      "leyyo": "exists",
+      "leyyoNote": "`smsVerifies`, `@InjectSmsVerify(name)`, `SMS_VERIFY_<DRIVER>_*`",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "A verification request is checked before the driver: the number or e-mail address, the channel, the language tag, the id and the code (3 to 12 letters and digits)",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifyInvalidError` with `field`",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "A verification the provider no longer knows has its own error class (404), telling the caller to start a new one",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifyNotFoundError`",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "Verification failures come out as a family of eight error classes, the same for every provider",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifyUnavailableError`, `...AuthenticationError`, `...QuotaError`, `...TimeoutError`, `...RejectedError`, `...NotFoundError`, `...InvalidError`, `...ProviderError`",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "Verification calls have the same time limit as sends (1 minute by default)",
+      "leyyo": "exists",
+      "leyyoNote": "`callTimeoutMs`, `SMS_VERIFY_CALL_TIMEOUT_MS`",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "Verification connections open lazily or at start, are checked at start and each get a health check",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifyHost`, `SMS_VERIFY_EAGER`, `smsverify-<name>`",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "Verification calls and their outcomes are counted and timed, never with a number, a code or an id as a label",
+      "leyyo": "exists",
+      "leyyoNote": "`smsverify_calls_total`, `smsverify_call_duration_seconds`, `smsverify_checks_total`",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "Verification driver: Twilio Verify",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifyTwilio` of `@leyyo/sms-twilio/verify`; a Verify Service, channels sms, voice, email; a deleted verification reads as not found",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "Verification driver: Vonage Verify v2",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifyVonage` of `@leyyo/sms-vonage/verify`; one workflow step with the connection's `brand`; concurrent, low-balance and throttled are quota errors",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "Verification driver: Infobip 2FA",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifyInfobip` of `@leyyo/sms-infobip/verify`; application and message templates given by id; a `locale` is refused since the language is the template's",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Verification (one-time codes)",
+      "feature": "Verification driver: Sinch Verification",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifySinch` of `@leyyo/sms-sinch/verify`; application-signed requests or Basic; after a wrong code the driver reads where the verification stands",
+      "nest": "absent",
+      "nestNote": "no official package; the team calls the provider's verify SDK by hand",
+      "source": "sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "An in-memory SMS connection sends nothing and keeps every message as a driver would get it, so application code is tested without a provider",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsMemory` of `@leyyo/sms/testing`: `sent`, `last`, `clear()`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/testing` replaces any provider with a mock (`overrideProvider`); the fake SMS service and its bookkeeping are written by the team. `@nestjs/mail` has `InMemoryMailTransport`, nothing alike for SMS",
+      "source": "sms-mono/workspaces/base/README.md, Testing without a provider"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "The in-memory connection runs the same message checks and segment count as a real driver",
+      "leyyo": "exists",
+      "leyyoNote": "it extends `SmsBase`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Testing without a provider"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "A test can make chosen numbers come back refused",
+      "leyyo": "exists",
+      "leyyoNote": "`sms.refuseNumbers([...])`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Testing without a provider"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "A test can make the next send fail with a chosen error class",
+      "leyyo": "exists",
+      "leyyoNote": "`sms.failNext(error)`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Testing without a provider"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "A test can make the connection fail to open, or cut it off after it opened",
+      "leyyo": "exists",
+      "leyyoNote": "`failOpen(error)`, `$testDrop(error)`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Testing without a provider"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "The in-memory connection is open right after the start, and can be left lazy to test the first-send path",
+      "leyyo": "exists",
+      "leyyoNote": "`static defaultEager`, `.configure({ eager: false })`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Opening"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "An in-memory verification connection keeps the code so a test can read it, with settable code length, lifetime, tries and channels",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsVerifyMemory`, `codeOf(verificationId)`; sms-t1055 to sms-t1060",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Verification"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "A shared test suite holds every SMS driver to the same behaviour: all fields sent, refusals before the driver, error mapping, a send after close",
+      "leyyo": "exists",
+      "leyyoNote": "`smsSuite` of `@leyyo/sms-testing`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "A shared test suite holds every verification driver to the same behaviour",
+      "leyyo": "exists",
+      "leyyoNote": "`smsVerifySuite`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "A shared check proves that a driver reports its address to the transport policy",
+      "leyyo": "exists",
+      "leyyoNote": "`smsTransportCheck`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "The test suites live in a dev-only package, so a production install carries neither them nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-testing`; fakes without Vitest stay in `@leyyo/sms/testing`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing without a provider",
+      "feature": "Signatures of cloud providers are tested against vectors taken from the vendors' own SDKs, so a change that breaks signing fails a test",
+      "leyyo": "exists",
+      "leyyoNote": "`tc3-vector`, `hmac-vector`, `acs3-vector`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, decision 14"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A new provider is a class with four methods (open, disconnect, deliver, error mapping); setup, pool, checks, limits, health, metrics and errors come from the base",
+      "leyyo": "exists",
+      "leyyoNote": "`SmsBase<N, O, C>`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "Most drivers call the provider's HTTP API directly, without the vendor SDK and its dependency tree",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClient` of `@leyyo/http`; only AWS keeps its SDK",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, decision 10"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "Request-signing schemes of the clouds are shared signers, not vendor SDKs (Tencent TC3, Azure HMAC, Alibaba ACS3, Huawei WSSE, AWS SigV4 for Yandex)",
+      "leyyo": "exists",
+      "leyyoNote": "`signer` of `HttpClient`, `@leyyo/http-signers`",
+      "nest": "absent",
+      "nestNote": "no official SMS package; written by hand around a provider SDK (nvl-1070 note, row 38: nothing for SMS)",
+      "source": "sms-mono/docs/design.md, decision 10"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "Turkish providers refuse a sender id the regulator forbids before the call, and as a connection's own sender at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sms.<driver>.wrong-sender-id`; sms-t1008 to sms-t1017",
+      "nest": "absent",
+      "nestNote": "nothing checks it (sms-mono use-cases, \"In NestJS\")",
+      "source": "sms-mono/docs/use-cases.md, Sender ids the Turkish regulator forbids"
+    },
+    {
+      "group": "What only the NestJS side gives",
+      "feature": "Reports and other incoming webhooks are recorded in a database inbox, with stores for PostgreSQL and MySQL",
+      "leyyo": "absent",
+      "leyyoNote": "Not in the SMS packages; the handler stores what it needs",
+      "nest": "exists",
+      "nestNote": "`@nestjs/webhooks` with `@nestjs/outbox` inbox, `@nestjs/webhooks/postgres`, `/mysql`",
+      "source": "vs-nest-mono/node_modules/@nestjs/webhooks/README.md"
+    },
+    {
+      "group": "What only the NestJS side gives",
+      "feature": "A test helper signs a fake incoming webhook so the receiving route can be tested end to end",
+      "leyyo": "partial",
+      "leyyoNote": "Driver tests sign their own fake reports; no exported helper for applications in the SMS packages",
+      "nest": "partial",
+      "nestNote": "`signWebhook` of `@nestjs/webhooks/testing`, for the built-in schemes only, not for SMS providers",
+      "source": "vs-nest-mono/node_modules/@nestjs/webhooks/dist/testing"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Twilio",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-twilio`: Messages API with Basic, no SDK, one number per call; a send time needs a Messaging Service (15 minutes to 35 days); reports checked by `X-Twilio-Signature`; Verify entry",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/twilio/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Vonage",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-vonage`: SMS API with Basic, one number per call; optional signed requests (MD5 or HMAC); signed delivery receipts checked within 5 minutes, else the address secret; Verify entry",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/vonage/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Plivo",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-plivo`: Message API, one number per call; Powerpack as the default sender; reports checked by `X-Plivo-Signature-V2`",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/plivo/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Telnyx",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-telnyx`: Messaging API v2 with a bearer key, one number per call; send time 5 minutes to 5 days; reports checked by an ed25519 signature",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/telnyx/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Sinch",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-sinch`: SMS REST API (one batch for all numbers) with an API token or OAuth; or the Conversation API with signed delivery callbacks; Verification entry",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/sinch/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: ClickSend",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-clicksend`: REST API v3, one call with a status per number; delivery receipts by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/clicksend/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Infobip",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-infobip`: `sms/3/messages` with Basic or an API key, one message with every destination, a status per number; the account's own base URL; 2FA entry",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/infobip/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: AWS End User Messaging SMS",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-aws`: `SendTextMessage` through the AWS SDK (SigV4, the AWS credential chain), one number per call; reports through an SNS topic with the SNS signature verified and the subscription confirmed",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/aws/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Azure Communication Services",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-acs`: access key (HMAC) or an Entra ID token, up to 100 numbers a call, a result per number; reports as Event Grid events with the subscription validation answered",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/acs/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Alibaba Cloud SMS",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-alibaba`: templates through `SendSms` (up to 1,000 numbers), texts through `SendMessageToGlobe`, mainland templates through `SendMessageWithTemplate`; ACS3 signing without the SDK; reports by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/alibaba/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Tencent Cloud SMS",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-tencent`: templates only (numbered values), up to 200 numbers, TC3 signing without the SDK; the provider's fee as the parts; status callback by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/tencent/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Huawei Cloud Message & SMS",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-huawei`: templates only, up to 500 numbers, X-WSSE signing; the channel number is an option and a `from` is refused; reports by the address secret. The digest form is not yet checked on a real account",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/huawei/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Netgsm (Turkey)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-netgsm`: API v3 with its token login (kept until 5 minutes before expiry, one login for concurrent sends); templates (at most 20 recipients); Turkish shift table; regulator sender rule; reports by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/netgsm/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: İleti Merkezi (Turkey)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-iletimerkezi`: key and hash in the body, İYS consent options; health check reads the balance; regulator sender rule; reports by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/iletimerkezi/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Verimor (Turkey)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-verimor`: `v2/send.json`, credentials in the body; Turkish shift table; regulator sender rule; reports by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/verimor/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Mutlucell (Turkey)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-mutlucell`: XML gateway escaped by hand, plain-text answer; health check reads the credits; Turkish shift table; no delivery reports (the provider posts none)",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/mutlucell/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Mobildev (Turkey)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-mobildev`: XML API, one number per call, plain-text answer; health check reads the credits; no delivery reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/mobildev/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Clickatell",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-clickatell`: One API, at most 100 messages a request; ping reads the balance",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/clickatell/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMS.to",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smsto`: bearer key, one number per call; a scheduled send goes as a campaign; errors mapped by their text",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smsto/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMSAPI",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smsapi`: `sms.do` on `.com` or `.pl` with an OAuth token; id, parts and error per number; ping reads the profile",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smsapi/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: MoceanSMS",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-mocean`: a bearer token or key and secret (never both), at most 500 numbers, a status per number",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/mocean/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: MSG91",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-msg91`: Flow API with approved DLT templates only: texts and validity are refused",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/msg91/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: OVHcloud",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-ovh`: regional API (eu, ca, us), every request signed (`X-Ovh-*`) with the timestamp taken from the API's own clock",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/ovh/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMSFactor",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smsfactor`: bearer key, one number per call since the answer does not name filtered numbers; ping reads the credits",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smsfactor/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: websms (LINK Mobility Austria)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-websms`: bearer token or Basic; success and failure both answer 200 and are told apart by the status code; no scheduling",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/websms/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Cellsynt",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-cellsynt`: HTTP gateway as a form so the password stays out of URLs; plain-text answer; one number per call",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/cellsynt/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: CM.com",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-cm`: Business Messaging API limited to the SMS channel; the driver makes the message id since the answer has none",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/cm/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Textmagic",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-textmagic`: REST API v2 with header credentials, one number per call; a scheduled send answers a schedule id",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/textmagic/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Bandwidth",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-bandwidth`: Messaging API v2 with OAuth 2.0 client credentials only; one number per call (a list would become a group MMS)",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/bandwidth/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Messente",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-messente`: Omnichannel API pinned to SMS so it never falls back to another channel; signed reports (HMAC-SHA256 of the raw body)",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/messente/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMS.ru",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smsru`: form with the key in the body (never in a URL), up to 100 numbers, a status per number; free auth check as ping",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smsru/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Kaleyra",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-kaleyra`: the account's pod (sg, in, eu); templates only on the Indian pod; reports through callback profiles",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/kaleyra/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Octopush",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-octopush`: SMS campaign API, at most 500 numbers, one ticket as the id (no id per number)",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/octopush/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Mitto",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-mitto`: API key header, calls only from allowed IPs, one number per call; an error code inside a 200 is mapped",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/mitto/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: seven.io",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-seven`: form with an API key header; signed webhooks checked with a 30-second window and each nonce accepted once",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/seven/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: eSMS (Vietnam)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-esms`: keys in the JSON body, a registered brand name; unsigned callbacks checked by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/esms/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Spirius (Sweden)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-spirius`: Basic, at most 50 numbers; status webhooks checked by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/spirius/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: BulkSMSNigeria",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-bulksmsnigeria`: API v2 with a bearer token; one callback per recipient checked by the address secret; `BSNG-*` codes mapped",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/bulksmsnigeria/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Dexatel",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-dexatel`: SMS channel only; delivery webhooks signed with HMAC-SHA256",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/dexatel/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: tyntec",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-tyntec`: API key header, a sender is required; status callbacks checked by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/tyntec/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMSGlobal",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smsglobal`: REST API v2 with its MAC request signature computed without an SDK; receipts checked by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smsglobal/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Skebby",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-skebby`: user key and access token given in the options, so the password never leaves the setup; reports checked by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/skebby/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: GatewayAPI",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-gatewayapi`: Mobile Messaging API on `.com` or `.eu` (not the deprecated REST); webhook events signed with HMAC-SHA256",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/gatewayapi/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Bird",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-bird`: current platform API (not legacy MessageBird), a workspace key whose prefix names the region, one number per call; a send time is refused; reports as signed Standard Webhooks events",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/bird/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Yandex Cloud Notification Service",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-yandex`: Russian numbers only, one number per call; an IAM token or a SigV4-signed static key; no delivery reports. Not yet checked on a real account",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/yandex/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: ASPSMS",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-aspsms`: JSON API, at most 1,000 numbers; the driver gives each number a transaction id since the answer has none; notifications checked by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/aspsms/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: CPSMS.dk",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-cpsms`: Basic, sent and failed numbers matched by number; Unicode format chosen from the count so characters are not dropped; reports by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/cpsms/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: LabsMobile",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-labsmobile`: Basic with an API token, up to 10,000 numbers, one batch id; codes mapped also in a 200; reports by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/labsmobile/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Altiria",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-altiria`: current REST API with an API key or Basic, a result per number; a callback address with a `%` stops the connect",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/altiria/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: FireText",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-firetext`: form with the key in the body, one number per call; a send time is refused since the provider names no time zone",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/firetext/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Kavenegar (Iran)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-kavenegar`: at most 200 numbers, templates through `verify/lookup`; the API key sits in the URL path, so errors are rebuilt without it and it stays out of logs; no reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/kavenegar/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Taqnyat (Saudi Arabia)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-taqnyat`: bearer token, at most 1,000 numbers, templates by name; a send time is refused; no reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/taqnyat/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: TurboSMS (Ukraine)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-turbosms`: SMS only (never Viber), at most 5,000 numbers with a code and id each; registered patterns as templates; send time on Kyiv's clock; signed webhooks",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/turbosms/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: EasySendSMS",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-easysendsms`: API key header, one number per call; errors inside a 200 mapped; ping passes on the balance call's rate limit; reports by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/easysendsms/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: kwtSMS (Kuwait)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-kwtsms`: at most 200 numbers; a send to several validates the numbers first because the answer does not name what it took; emoji refused; no send time, no reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/kwtsms/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SendPK (Pakistan)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-sendpk`: approved templates only (a text is refused), one number per call, line answer; no reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/sendpk/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SendSMS.ro (Romania)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-sendsms`: sendSMS Hub REST API with a bearer key, one number per call with its own idempotency key; signed webhooks (5 minutes, two signatures while a secret rotates)",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/sendsms/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMSC (Ukraine)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smsc`: SMS only: texts with another channel's prefix are refused; one id for all numbers with refusals told per number; delivery statuses signed with SHA-1",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smsc/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: 1s2u",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-1s2u`: form with credentials in the body, one number per call; non-ASCII text sent as UTF-16 hex and counted so, at most 5 parts; no ping (rate-limited balance); reports by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/1s2u/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Primotexto (France)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-primotexto`: notification or marketing route by option, one number per call; a text outside GSM-7 is refused unless replacement is allowed; reports by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/primotexto/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SendPulse",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-sendpulse`: OAuth client credentials, one campaign per recipient; a send time is refused; no reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/sendpulse/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMSEagle hardware gateway",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smseagle`: a device in the own network (no default address; plain HTTP needs the transport exception); a sender is refused since the SIM is the sender; only the device's 13 validities; webhooks by API key",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smseagle/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Jusibe (Nigeria)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-jusibe`: Basic, Nigerian numbers only, a sender on every message, one number per call; no templates, send time, validity or reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/jusibe/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMS Misr (Egypt)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smsmisr`: API v2 with a required idempotency key, one number per call; a template is an OTP with one code; at most 5 parts; no send time, no reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smsmisr/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMSMessenger (South Africa)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smsmessenger`: one number per call; `from` and a send time are refused; reports carry an HMAC-SHA1 checksum, accepted in both documented encodings",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smsmessenger/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: CheapGlobalSMS",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-cheapglobalsms`: sub-account credentials in the form body, one number per call; the driver's own id in the callback address, checked by its secret; send time written with an explicit offset",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/cheapglobalsms/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: iSMS (Malaysia)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-isms`: at most 50 numbers, a code and id each; terms accepted only by an explicit option; a send time is refused; `DELIVERED` is mapped to sent since the provider never confirms the handset",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/isms/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SendHub",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-sendhub`: Basic of a line, `+1` numbers only and no sender, one number per call; status 420 is a quota error; ping makes no call; no reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/sendhub/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMSPoh (Myanmar)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smspoh`: REST API v3 with Basic, one number per call; a send time is refused; the stored-text encryption key stays out of errors; reports by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smspoh/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMS.ir (Iran)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smsir`: at most 100 Iranian mobile numbers; the line is an option and `from` is refused; templates through `send/verify`; send time 1 hour to 365 days; no reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smsir/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Asanak (Iran)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-asanak`: Iranian mobile numbers only, one number per call; templates; a send time is refused; no reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/asanak/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMSGatewayHub (India)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smsgatewayhub`: at most 100 numbers; the DLT entity and template ids belong to the connection; no send time; ping makes no call; webhooks by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smsgatewayhub/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Unisender",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-unisender`: `sendSms` only, at most 150 numbers matched by phone; no send time; webhooks signed with an MD5 of the body and key",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/unisender/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: SMS Masivos (Mexico)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-smsmasivos`: API key header, up to 500 Mexican numbers a call; texts limited to 160 characters and counted without accents; send time on Mexico City's clock; reports by the address secret",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/smsmasivos/README.md; sms-mono/docs/design.md, Drivers"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: EbulkSMS (Nigeria)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sms-ebulksms`: credentials in the JSON body, a sender on every message, one number per call; a success with zero sent is a refused number; no ping call, no reports",
+      "nest": "absent",
+      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "source": "sms-mono/workspaces/ebulksms/README.md; sms-mono/docs/design.md, Drivers"
+    }
+  ]
+}

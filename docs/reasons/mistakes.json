@@ -1,0 +1,61 @@
+{
+  "mistakes-no-provider": {
+    "kind": "same",
+    "why": "Both containers find the missing provider at the start and name the class, the dependency and a fix. NestJS adds the module to look in and a page for such errors; Leyyo adds a key of the error and the member that asked, and on a developer machine the source line and an entry in `.TODO.md`.",
+    "verdict": "equal",
+    "source": "workspaces/mistakes/README.md, 1: a provider nobody registered; nvl-t106, nvl-t121, nvl-t122"
+  },
+  "mistakes-wrong-target": {
+    "kind": "design",
+    "why": "Both type a route decorator by its target, so `tsc` refuses it with file and line. Leyyo's decorators also check their target while running: emitted and run anyway, the import stops with the decorator, the class, the allowed target and a fix, where NestJS stops with a `TypeError` inside its own file. Leyyo's lint rule and `leyyo extract` refuse it before the build too.",
+    "verdict": "leyyo",
+    "source": "workspaces/mistakes/README.md, 2: a decorator on the wrong target; nvl-t107, nvl-t1098"
+  },
+  "mistakes-undecorated-field": {
+    "kind": "more-work",
+    "why": "Both drop the value before the handler (`whitelist: true` on NestJS, the strip mode on Leyyo) and answer 201. Leyyo also logs a warning at the request with the type, the dropped keys, a fix and a key; NestJS prints nothing, so the developer learns of it from a missing value.",
+    "buys": "The forgotten decorator is named in the log at the first request that carries the field.",
+    "protects": "A value that is silently dropped is told to the developer; without the line the field looks saved until somebody misses it.",
+    "verdict": "leyyo",
+    "verdictWhy": "The answers are equal and Leyyo does more in the same request: it names the dropped field and how to declare it.",
+    "source": "workspaces/mistakes/README.md, 4: a DTO field without a type or a validation decorator; nvl-t110"
+  },
+  "mistakes-env": {
+    "kind": "same",
+    "why": "Both validate the config at the start, name every wrong key and print no value. Joi's sentences are the plainest; Leyyo adds a fix per key; class-validator names its constraints.",
+    "verdict": "equal",
+    "source": "workspaces/mistakes/README.md, 6: an environment key missing, and one malformed; nvl-t113, nvl-t114"
+  },
+  "mistakes-secret-in-log": {
+    "kind": "default",
+    "why": "Leyyo's logger masks a field named `password` with nothing configured. NestJS's default logger prints it; it is masked once the name is in the `redact` option of `ConsoleLogger` (or in the paths of nestjs-pino). A secret written into the text of a line is clear on both.",
+    "protects": "A password logged as a field is masked before anybody thought of it; on the other side it is in the log until somebody adds its name to a list.",
+    "verdict": "leyyo",
+    "verdictWhy": "The row is equal only after the option is set and the name listed; on what each side does before that, a forgotten name is a password in the log on NestJS and a masked field on Leyyo.",
+    "source": "workspaces/mistakes/README.md, 7: a secret in a log call; workspaces/secrets/README.md, NestJS's redact option; nvl-t115, nvl-t116"
+  },
+  "mistakes-circular-answer-client": {
+    "kind": "same",
+    "why": "Both hide an unknown failure from the caller: a 500 with nothing of the cause.",
+    "verdict": "equal",
+    "source": "workspaces/mistakes/README.md, 9: a circular response; nvl-t118"
+  },
+  "mistakes-circular-answer-log": {
+    "kind": "design",
+    "why": "NestJS logs the `TypeError` of `JSON.stringify` as Node.js writes it, which shows the path of the circle; since 12.7 the stack names no handler, and under the `ClassSerializerInterceptor` it is a `RangeError` with no word of a circle. Leyyo writes a typed answer in one pass that keeps the objects it walks, finds the circle where it closes and logs the handler, the path, a fix and a key.",
+    "verdict": "leyyo",
+    "source": "workspaces/mistakes/README.md, 9: a circular response; nvl-t118, nvl-t119"
+  },
+  "mistakes-five-first-start": {
+    "kind": "design",
+    "why": "Leyyo holds the problems of a start (the config, a conflict of decorators, a missing provider) and reports them in one `StartCheckError`. NestJS reports all wrong keys of the environment together but stops at the first kind that fails, so the provider comes in a second start, and the fifth mistake (two sources on one input) is never reported: the path wins silently.",
+    "verdict": "leyyo",
+    "source": "workspaces/mistakes/README.md, Five mistakes in one application; nvl-t123, nvl-t124"
+  },
+  "mistakes-five-starts": {
+    "kind": "design",
+    "why": "One report with every problem means one round of fixes: the fixed Leyyo application runs at the second start. NestJS needs a start for the environment, one for the provider and then runs, with the fifth mistake still in it.",
+    "verdict": "leyyo",
+    "source": "workspaces/mistakes/README.md, Five mistakes in one application; nvl-t123, nvl-t124"
+  }
+}

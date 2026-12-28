@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-metrics-leyyo",
-  "version": "1.0.3",
+  "name": "@leyyo/vs-nest-metrics-leyyo",
+  "version": "1.0.4",
   "private": true,
   "description": "Prometheus metrics out of the box: the Leyyo application of the topic",
   "keywords": [
@@ -12,13 +12,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/metrics/leyyo"
   },
   "license": "ISC",
@@ -30,31 +30,31 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "leyyo gen && rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
+    "build": "leyyo build",
     "clean": "rimraf dist",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/app-infra": "^2.0.29",
-    "@leyyo/broker": "^2.0.59",
-    "@leyyo/broker-kafka": "^2.0.29",
-    "@leyyo/cache": "^2.0.29",
-    "@leyyo/cache-ioredis": "^2.0.21",
-    "@leyyo/cache-redis": "^2.0.20",
-    "@leyyo/common-http": "^2.0.65",
-    "@leyyo/core": "^2.0.162",
-    "@leyyo/queue": "^2.0.64",
-    "@leyyo/queue-bullmq": "^2.0.40",
-    "@leyyo/scheduler": "^2.0.42",
-    "@leyyo/scheduler-croner": "^2.0.17",
-    "@leyyo/security": "^2.0.31",
-    "@leyyo/server": "^2.0.112",
-    "@leyyo/server-node": "^2.0.22",
-    "@leyyo/sql": "^2.0.33",
-    "@leyyo/sql-postgres": "^2.0.30"
+    "@leyyo/app-infra": "^2.0.46",
+    "@leyyo/broker": "^2.0.117",
+    "@leyyo/broker-kafka": "^2.0.57",
+    "@leyyo/cache": "^2.0.51",
+    "@leyyo/cache-ioredis": "^2.0.34",
+    "@leyyo/cache-redis": "^2.0.33",
+    "@leyyo/common-http": "^2.0.103",
+    "@leyyo/core": "^2.0.323",
+    "@leyyo/queue": "^2.0.103",
+    "@leyyo/queue-bullmq": "^2.0.55",
+    "@leyyo/scheduler": "^2.0.80",
+    "@leyyo/scheduler-croner": "^2.0.26",
+    "@leyyo/security": "^2.0.64",
+    "@leyyo/server": "^2.0.172",
+    "@leyyo/server-node": "^2.0.49",
+    "@leyyo/sql": "^2.0.63",
+    "@leyyo/sql-postgres": "^2.0.45"
   },
   "devDependencies": {
-    "@leyyo/cli-runner": "^2.0.104"
+    "@leyyo/cli-runner": "^2.0.120"
   }
 }

@@ -1,10 +1,10 @@
 # The cost of building
 
-What a build costs on each side, and what it buys (nvl-67 of leyyo/common-mono): `leyyo gen` and
+What a build costs on each side, and what it buys (nvl-67 of leyyo/common-mono): `leyyo extract` and
 `tsc` against `nest build`, on tsc (the default builder) and on SWC with and without its type
 check as the SWC page of the NestJS documentation describes them, for the same application at two
 sizes. The rows: a cold build, a rebuild after one changed file, the type check alone,
-`leyyo gen` alone and what it writes, the size of the output, and what each build command does
+`leyyo extract` alone and what it writes, the size of the output, and what each build command does
 with one deliberate type error and with two wrong uses of a decorator.
 
 The topic has two parts. The suite (nvl-t967 to nvl-t982) asserts what does not depend on the
@@ -21,7 +21,7 @@ nvl-t107) and `../watch-loop` (the loop after a save, nvl-52: no watch mode is m
 Tested (2026-12-12; the times below were measured on 2026-12-04 with the versions their section
 names): Node.js 24.22.1, TypeScript 6.0.3; `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105 on
 `@leyyo/server-node` 2.0.27, `@leyyo/common-http` 2.0.74, `@leyyo/security` 2.0.35, `@leyyo/cli`
-2.0.120 (`leyyo gen`, through `@leyyo/cli-runner` 2.0.78), `@leyyo/build` 2.0.62
+2.0.120 (`leyyo extract`, through `@leyyo/cli-runner` 2.0.78), `@leyyo/build` 2.0.62
 (`leyyo-build manifest`); `@nestjs/common`, `@nestjs/core` and `@nestjs/platform-express` 12.6.3,
 `@nestjs/cli` 12.0.15, `@nestjs/mapped-types` 12.0.1, class-validator 0.15.1, class-transformer
 0.5.1, `@swc/core` 1.16.22, `@swc/cli` 0.8.2.
@@ -66,17 +66,17 @@ writes (nvl-t967). Every other size is written into `.run-*` of the topic by
 
 ## The builds
 
-| Row                                | Side   | Command                                                                                                                | From                                                        |
-| ---------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| The build                          | Leyyo  | `npm run build`: `leyyo gen && rimraf dist && tsc -p tsconfig.build.json && <copy src/assets> && leyyo-build manifest` | the script of `leyyo new`                                   |
-| The build                          | NestJS | `npm run build`: `nest build`                                                                                          | the script of `nest new`; tsc is the default builder        |
-| The build on SWC                   | NestJS | `nest build --builder swc`                                                                                             | the SWC page of the NestJS documentation; no type check     |
-| The build on SWC with a type check | NestJS | `nest build --builder swc --type-check`                                                                                | the same page                                               |
-| The type check alone               | both   | `tsc --noEmit`                                                                                                         | `npm run check` of `leyyo new` runs it; `nest new` has none |
-| The generated files alone          | Leyyo  | `leyyo gen`, `leyyo gen --check`                                                                                       | the first step of `build` and of `check` of `leyyo new`     |
-| The build without declarations     | NestJS | `nest build -p tsconfig.plain.json` (`declaration: false`, `incremental: false`)                                       | by hand: the emit options of the Leyyo build                |
-| The rebuild with a cache kept      | Leyyo  | `tsc -p tsconfig.build.json --incremental --tsBuildInfoFile .tsbuildinfo`, without `rimraf dist`                       | by hand: not in the scaffold                                |
-| The rebuild with a cache kept      | NestJS | `nest build -c nest-cli.keep.json` (`deleteOutDir: false`)                                                             | by hand: `nest new` sets `deleteOutDir: true`               |
+| Row                                | Side   | Command                                                                                                                    | From                                                        |
+| ---------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| The build                          | Leyyo  | `npm run build`: `leyyo extract && rimraf dist && tsc -p tsconfig.build.json && <copy src/assets> && leyyo-build manifest` | the script of `leyyo new`                                   |
+| The build                          | NestJS | `npm run build`: `nest build`                                                                                              | the script of `nest new`; tsc is the default builder        |
+| The build on SWC                   | NestJS | `nest build --builder swc`                                                                                                 | the SWC page of the NestJS documentation; no type check     |
+| The build on SWC with a type check | NestJS | `nest build --builder swc --type-check`                                                                                    | the same page                                               |
+| The type check alone               | both   | `tsc --noEmit`                                                                                                             | `npm run check` of `leyyo new` runs it; `nest new` has none |
+| The generated files alone          | Leyyo  | `leyyo extract`, `leyyo extract --check`                                                                                   | the first step of `build` and of `check` of `leyyo new`     |
+| The build without declarations     | NestJS | `nest build -p tsconfig.plain.json` (`declaration: false`, `incremental: false`)                                           | by hand: the emit options of the Leyyo build                |
+| The rebuild with a cache kept      | Leyyo  | `tsc -p tsconfig.build.json --incremental --tsBuildInfoFile .tsbuildinfo`, without `rimraf dist`                           | by hand: not in the scaffold                                |
+| The rebuild with a cache kept      | NestJS | `nest build -c nest-cli.keep.json` (`deleteOutDir: false`)                                                                 | by hand: `nest new` sets `deleteOutDir: true`               |
 
 The compiler options are those of the scaffolds where they touch the build: the Leyyo build emits
 JavaScript and source maps (no declarations, no incremental cache), `nest new` sets `declaration`,
@@ -92,8 +92,8 @@ for speed. The webpack and rspack builders of the CLI bundle the application; se
 ## Run it
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-build-cost                          # nvl-t967 to nvl-t981, about 20 s
-NVL_BUILD_COST_FULL=1 npm test -w @leyyo/nest-vs-leyyo-build-cost    # and nvl-t982: measure.cjs --quick
+npm test -w @leyyo/vs-nest-build-cost                          # nvl-t967 to nvl-t981, about 20 s
+NVL_BUILD_COST_FULL=1 npm test -w @leyyo/vs-nest-build-cost    # and nvl-t982: measure.cjs --quick
 node workspaces/build-cost/commands/measure.cjs                      # the real run: 20 and 200 areas, 7 runs per row
 node workspaces/build-cost/commands/measure.cjs --quick              # 2 and 3 areas, one run: does it work
 node workspaces/build-cost/commands/measure.cjs --sizes 20,200,1000 --runs 5
@@ -123,8 +123,8 @@ end, also after a failure or Ctrl+C): they must resolve the packages of the repo
    included where the row is a script of `package.json` (the same on both sides). **The memory**
    is the peak resident set size of the largest process of the command, read by `/usr/bin/time`
    from outside.
-4. **Cold** is no `dist` and no incremental cache; the generated files of `leyyo gen` are there,
-   as they are committed in a Leyyo project (the row "`leyyo gen`, its type records deleted
+4. **Cold** is no `dist` and no incremental cache; the generated files of `leyyo extract` are there,
+   as they are committed in a Leyyo project (the row "`leyyo extract`, its type records deleted
    before" is the one without them). **After one changed file** is the same command again after
    one string of one service changed, `dist` and what the build before left in place.
 5. **The output** is counted after each build: files and bytes of `dist` by kind.
@@ -182,7 +182,7 @@ The Leyyo column is `npm run build` in the build rows (`tsc -p tsconfig.build.js
 
 | Step                               | Side   | Command                                                                                                                                  | Median (min–max)   | Peak RSS, median |
 | ---------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ---------------- |
-| Cold build                         | Leyyo  | `npm run build`: `leyyo gen`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`                                                   | 2.15 s (2.03–2.19) | 477 MB           |
+| Cold build                         | Leyyo  | `npm run build`: `leyyo extract`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`                                               | 2.15 s (2.03–2.19) | 477 MB           |
 | Cold build                         | NestJS | `npm run build`: `nest build` (tsc, the default builder)                                                                                 | 1.07 s (1.03–1.12) | 389 MB           |
 | Cold build                         | NestJS | `nest build --builder swc` (no type check)                                                                                               | 0.59 s (0.57–0.63) | 274 MB           |
 | Cold build                         | NestJS | `nest build --builder swc --type-check`                                                                                                  | 1.07 s (1.00–1.10) | 500 MB           |
@@ -195,9 +195,9 @@ The Leyyo column is `npm run build` in the build rows (`tsc -p tsconfig.build.js
 | Rebuild after one changed file     | NestJS | by hand, not in the scaffold: `nest build -c nest-cli.keep.json` (`deleteOutDir: false`), so the incremental cache of `nest new` is read | 0.66 s (0.63–0.69) | 377 MB           |
 | Type check only                    | Leyyo  | `npm run x:type`: `tsc --noEmit`                                                                                                         | 0.76 s (0.70–0.79) | 326 MB           |
 | Type check only                    | NestJS | `npm run x:type`: `tsc --noEmit`                                                                                                         | 0.70 s (0.66–0.71) | 269 MB           |
-| Type check only                    | Leyyo  | `leyyo gen --check`, the first step of `npm run check` of `leyyo new`                                                                    | 0.87 s (0.82–0.88) | 481 MB           |
-| `leyyo gen` alone                  | Leyyo  | `leyyo gen`, its type records deleted before                                                                                             | 0.87 s (0.84–0.89) | 479 MB           |
-| `leyyo gen` alone                  | Leyyo  | `leyyo gen` again, nothing changed                                                                                                       | 0.86 s (0.83–0.88) | 480 MB           |
+| Type check only                    | Leyyo  | `leyyo extract --check`, the first step of `npm run check` of `leyyo new`                                                                | 0.87 s (0.82–0.88) | 481 MB           |
+| `leyyo extract` alone              | Leyyo  | `leyyo extract`, its type records deleted before                                                                                         | 0.87 s (0.84–0.89) | 479 MB           |
+| `leyyo extract` alone              | Leyyo  | `leyyo extract` again, nothing changed                                                                                                   | 0.86 s (0.83–0.88) | 480 MB           |
 | The other steps of the Leyyo build | Leyyo  | `tsc -p tsconfig.build.json`, no `dist`                                                                                                  | 0.60 s (0.58–0.61) | 331 MB           |
 | The other steps of the Leyyo build | Leyyo  | `leyyo-build manifest`                                                                                                                   | 0.33 s (0.32–0.34) | 245 MB           |
 
@@ -205,7 +205,7 @@ The Leyyo column is `npm run build` in the build rows (`tsc -p tsconfig.build.js
 
 | Step                               | Side   | Command                                                                                                                                  | Median (min–max)   | Peak RSS, median |
 | ---------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ---------------- |
-| Cold build                         | Leyyo  | `npm run build`: `leyyo gen`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`                                                   | 5.59 s (5.44–5.73) | 631 MB           |
+| Cold build                         | Leyyo  | `npm run build`: `leyyo extract`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`                                               | 5.59 s (5.44–5.73) | 631 MB           |
 | Cold build                         | NestJS | `npm run build`: `nest build` (tsc, the default builder)                                                                                 | 2.04 s (2.03–2.16) | 540 MB           |
 | Cold build                         | NestJS | `nest build --builder swc` (no type check)                                                                                               | 1.04 s (1.00–1.05) | 321 MB           |
 | Cold build                         | NestJS | `nest build --builder swc --type-check`                                                                                                  | 1.90 s (1.87–1.97) | 625 MB           |
@@ -218,9 +218,9 @@ The Leyyo column is `npm run build` in the build rows (`tsc -p tsconfig.build.js
 | Rebuild after one changed file     | NestJS | by hand, not in the scaffold: `nest build -c nest-cli.keep.json` (`deleteOutDir: false`), so the incremental cache of `nest new` is read | 1.03 s (1.02–1.04) | 435 MB           |
 | Type check only                    | Leyyo  | `npm run x:type`: `tsc --noEmit`                                                                                                         | 1.41 s (1.39–1.47) | 469 MB           |
 | Type check only                    | NestJS | `npm run x:type`: `tsc --noEmit`                                                                                                         | 1.01 s (1.01–1.13) | 373 MB           |
-| Type check only                    | Leyyo  | `leyyo gen --check`, the first step of `npm run check` of `leyyo new`                                                                    | 2.19 s (2.18–2.21) | 601 MB           |
-| `leyyo gen` alone                  | Leyyo  | `leyyo gen`, its type records deleted before                                                                                             | 2.20 s (2.17–2.29) | 599 MB           |
-| `leyyo gen` alone                  | Leyyo  | `leyyo gen` again, nothing changed                                                                                                       | 2.19 s (2.15–2.27) | 597 MB           |
+| Type check only                    | Leyyo  | `leyyo extract --check`, the first step of `npm run check` of `leyyo new`                                                                | 2.19 s (2.18–2.21) | 601 MB           |
+| `leyyo extract` alone              | Leyyo  | `leyyo extract`, its type records deleted before                                                                                         | 2.20 s (2.17–2.29) | 599 MB           |
+| `leyyo extract` alone              | Leyyo  | `leyyo extract` again, nothing changed                                                                                                   | 2.19 s (2.15–2.27) | 597 MB           |
 | The other steps of the Leyyo build | Leyyo  | `tsc -p tsconfig.build.json`, no `dist`                                                                                                  | 2.02 s (1.99–2.10) | 627 MB           |
 | The other steps of the Leyyo build | Leyyo  | `leyyo-build manifest`                                                                                                                   | 0.93 s (0.92–0.97) | 472 MB           |
 
@@ -237,14 +237,14 @@ The Leyyo column is `npm run build` in the build rows (`tsc -p tsconfig.build.js
 | 200   | NestJS, `nest build --builder swc`          | 1203 files, 1755 kB | 1203 files, 1526 kB | –                  | –                | 2406 files, 3281 kB  |
 | 200   | NestJS, `nest build -p tsconfig.plain.json` | 1203 files, 1563 kB | 1203 files, 861 kB  | –                  | –                | 2406 files, 2424 kB  |
 
-### The files of `leyyo gen` at each size
+### The files of `leyyo extract` at each size
 
 | Areas | File                          | Size   | Holds                            |
 | ----- | ----------------------------- | ------ | -------------------------------- |
 | 20    | `src/assets/leyyo/types.json` | 11 kB  | 0 types, 101 handler signatures  |
-| 20    | `src/leyyo.lazy.gen.ts`       | 0 kB   | 0 records of @Lazy() classes     |
+| 20    | `src/leyyo/gen/lazy.ts`       | 0 kB   | 0 records of @Lazy() classes     |
 | 200   | `src/assets/leyyo/types.json` | 114 kB | 0 types, 1001 handler signatures |
-| 200   | `src/leyyo.lazy.gen.ts`       | 0 kB   | 0 records of @Lazy() classes     |
+| 200   | `src/leyyo/gen/lazy.ts`       | 0 kB   | 0 records of @Lazy() classes     |
 
 ### Reading the numbers
 
@@ -256,18 +256,18 @@ told apart well beyond their ranges.
   less, 1.1 s and 3.6 s), SWC with `--type-check` 1.07 s and 1.90 s, SWC without a type check
   0.59 s and 1.04 s (72 % and 81 % less, 1.6 s and 4.6 s). From 20 to 200 areas the Leyyo build
   grows 2.6 times, `nest build` on tsc 1.9 times, SWC alone 1.8 times.
-- **Where the Leyyo build spends it.** Its steps alone, at 20 and at 200 areas: `leyyo gen`
+- **Where the Leyyo build spends it.** Its steps alone, at 20 and at 200 areas: `leyyo extract`
   (as `--check`) 0.87 s and 2.19 s, `tsc` 0.60 s and 2.02 s, `leyyo-build manifest` 0.33 s and
-  0.93 s; the rest (`npm run`, `rimraf`, the assets) is 0.35 to 0.45 s. `leyyo gen` is 40 % and
-  39 % of the build, the manifest 15 % and 17 %; NestJS has neither step. At 200 areas `leyyo gen`
+  0.93 s; the rest (`npm run`, `rimraf`, the assets) is 0.35 to 0.45 s. `leyyo extract` is 40 % and
+  39 % of the build, the manifest 15 % and 17 %; NestJS has neither step. At 200 areas `leyyo extract`
   took 1.88 s on 2026-12-04 (`@leyyo/cli` 2.0.115) and 2.19 s now (2.0.185).
 - **The compiler alone.** `tsc -p tsconfig.build.json` of Leyyo against `nest build` with the
   same emit options (no declarations, no cache): 0.60 s against 0.74 s at 20 areas (Leyyo 0.14 s
   less), 2.02 s against 1.53 s at 200 (NestJS 0.49 s less). The Leyyo compiler has 1.8 times the
   lines and writes 4.6 times the JavaScript. With declarations, as `nest new` sets it,
   `nest build` is 2.04 s at 200 areas, equal to the 2.02 s of the Leyyo `tsc` step.
-- **`leyyo gen` reads everything on every run** (nvl-t970): it writes nothing the second time,
-  and `leyyo gen --check` costs what a run costs. Its peak memory is 481 MB and 601 MB. The watch
+- **`leyyo extract` reads everything on every run** (nvl-t970): it writes nothing the second time,
+  and `leyyo extract --check` costs what a run costs. Its peak memory is 481 MB and 601 MB. The watch
   of `leyyo dev` keeps its parsed files since `@leyyo/cli` 2.0.186 (cli-t1078); a build does not.
 - **A rebuild after one changed file costs a cold build on both sides**, as nvl-t972 says of the
   files: Leyyo 2.16 s and 5.61 s, `nest build` on tsc 1.08 s and 2.16 s, SWC with `--type-check`
@@ -276,11 +276,11 @@ told apart well beyond their ranges.
 - **With the cache kept by hand the compiler step of Leyyo is ahead**: 0.39 s against 0.66 s at
   20 areas, 0.61 s against 1.03 s at 200 (41 % less at both; 0.3 s and 0.4 s). The rows are not
   the same thing: the Leyyo row is `tsc` alone, the NestJS row is its whole build. A Leyyo build
-  also runs `leyyo gen` and the manifest, which no cache shortens; the three medians added are
+  also runs `leyyo extract` and the manifest, which no cache shortens; the three medians added are
   about 1.6 s and 3.7 s, above the NestJS row. That sum was not run as one row.
 - **The type check alone: equal at 20 areas, NestJS ahead at 200.** `tsc --noEmit` is 0.76 s
   (0.70–0.79) against 0.70 s (0.66–0.71) at 20 areas, and 1.41 s against 1.01 s at 200 (28 %,
-  0.40 s), for 1.8 times the lines. `npm run check` of `leyyo new` runs `leyyo gen --check`
+  0.40 s), for 1.8 times the lines. `npm run check` of `leyyo new` runs `leyyo extract --check`
   before it, another 0.87 s and 2.19 s.
 - **Memory.** The peak of the Leyyo build is 477 MB and 631 MB, of `nest build` on tsc 389 MB and
   540 MB, of SWC alone 274 MB and 321 MB; SWC with `--type-check` is 500 MB and 625 MB, as the
@@ -292,19 +292,19 @@ told apart well beyond their ranges.
   295 kB and 2,971 kB. `dist` in all is 1,175 kB against 273 kB and 11,708 kB against 2,729 kB,
   4.3 times.
 
-## What `leyyo gen` writes
+## What `leyyo extract` writes
 
 For this application one file, `src/assets/leyyo/types.json`: the input and output of each
 handler that the runtime has to know (sixteen handler signatures at three areas, nvl-t970). Up to
 `@leyyo/cli` 2.0.166 it also held the record interfaces the services answer with (three types);
-since 2.0.167 the contract's DTOs are enough and the types are `{}`. `src/leyyo.lazy.gen.ts`
+since 2.0.167 the contract's DTOs are enough and the types are `{}`. `src/leyyo/gen/lazy.ts`
 stays the empty module of the scaffold while no class is `@Lazy()`; `src/leyyo.models.gen.ts` is
 not written (no entity, literal or enum). A second run with nothing changed writes nothing and
-prints nothing, and `leyyo gen --check` exits 0 (nvl-t970). The files are committed, as
+prints nothing, and `leyyo extract --check` exits 0 (nvl-t970). The files are committed, as
 `leyyo new` sets a project up.
 
-`leyyo gen` is not a type check: with the type error of the next section in a service,
-`leyyo gen --check` exits 0 and prints nothing (nvl-t970). The sizes at 20 and 200 areas are in
+`leyyo extract` is not a type check: with the type error of the next section in a service,
+`leyyo extract --check` exits 0 and prints nothing (nvl-t970). The sizes at 20 and 200 areas are in
 the results.
 
 ## The output
@@ -326,7 +326,7 @@ answers as the one built by tsc (nvl-t971).
 ## A second build
 
 After one changed file every build of the scaffolds writes every file of `dist` again
-(nvl-t972): `npm run build` of Leyyo removes `dist` first and has no cache; `nest build` on tsc
+(nvl-t972): `npm run build` of Leyyo compiles into an empty `dist` and has no cache; `nest build` on tsc
 has the `incremental` option of `nest new` and writes `tsconfig.build.tsbuildinfo`, but with
 `deleteOutDir: true` the CLI deletes that file together with `dist` before it compiles, so the
 cache is written by every build and read by none; SWC compiles every file.
@@ -342,25 +342,25 @@ avoid by deleting it.
 
 Three mistakes, each through every build command (the exit code, then the built application):
 
-| The mistake                                                                                                                                  | Leyyo, `npm run build`                                                                                                                                                                                                                                                                                                             | NestJS, `nest build` (tsc)                                                                                                                                                                                                                          | NestJS, `nest build -b swc`                                                                                                                                          | NestJS, `nest build -b swc --type-check`                                                             | Test                                   |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| A type error: the price of a new bike taken from its name, a string where a number is declared                                               | **fails** at `tsc`: `src/areas/bike/bike.service.ts(32,47): error TS2322: Type 'string' is not assignable to type 'number'.`; the manifest step is not reached; `tsc` has emitted, and that `dist` started answers `POST /bikes` with 500, `leyyo.core.handler.invalid-output`, `$.price: expected leyyo.core.Integer, got string` | **fails**: `src/areas/bikes/bikes.service.ts:18:44 - error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.` with the source line; `tsc` has emitted, and that `dist` started answers 201 with `"price":"Gravel"` | **passes**, `Successfully compiled: 15 files with swc`; the application answers 201 with `"price":"Gravel"`                                                          | **fails**: the same TS2345, `Found 1 type error(s) during compilation.`; SWC does not run, no `dist` | nvl-t974, nvl-t975, nvl-t976, nvl-t977 |
-| `@Get` above the class, where a method was meant                                                                                             | **fails** at `leyyo gen`: `@Get cannot be used on a class (BikeController); allowed: method  file=src/areas/bike/bike.controller.ts:16`; `tsc` and the manifest are not reached                                                                                                                                                    | **fails**: `src/areas/bikes/bikes.controller.ts:9:1 - error TS1238: Unable to resolve signature of class decorator when called as an expression.`                                                                                                   | **passes**; the process stops at the import: `TypeError: Cannot read properties of undefined (reading 'value')` in `request-mapping.decorator.js`, no line of NestJS | **fails**: the same TS1238                                                                           | nvl-t978, nvl-t979                     |
-| A misspelt name in the decorator that says what a field is: `@Field('leyyo.core.Intger')` on Leyyo, `@IsIntt()` of class-validator on NestJS | **fails** at `leyyo gen`: `@Field of NewBikeDto.price names a type no package defines: "leyyo.core.Intger"; did you mean leyyo.core.Integer?  file=src/areas/bike/new-bike.dto.ts:9`                                                                                                                                               | **fails**: `src/areas/bikes/dto/create-bike.dto.ts:1:10 - error TS2724: '"class-validator"' has no exported member named 'IsIntt'. Did you mean 'IsInt'?`                                                                                           | **passes**; the process does not start: `SyntaxError: The requested module 'class-validator' does not provide an export named 'IsIntt'`                              | **fails**: the same TS2724                                                                           | nvl-t980                               |
+| The mistake                                                                                                                                  | Leyyo, `npm run build`                                                                                                                                                                                                                                                                                                                                  | NestJS, `nest build` (tsc)                                                                                                                                                                                                                          | NestJS, `nest build -b swc`                                                                                                                                          | NestJS, `nest build -b swc --type-check`                                                             | Test                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| A type error: the price of a new bike taken from its name, a string where a number is declared                                               | **fails** at `tsc`: `src/areas/bike/bike.service.ts(32,47): error TS2322: Type 'string' is not assignable to type 'number'.`; no `dist` is left, or the one of the last good build; the `dist` that `tsc` alone emits, started, answers `POST /bikes` with 500, `leyyo.core.handler.invalid-output`, `$.price: expected leyyo.core.Integer, got string` | **fails**: `src/areas/bikes/bikes.service.ts:18:44 - error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.` with the source line; `tsc` has emitted, and that `dist` started answers 201 with `"price":"Gravel"` | **passes**, `Successfully compiled: 15 files with swc`; the application answers 201 with `"price":"Gravel"`                                                          | **fails**: the same TS2345, `Found 1 type error(s) during compilation.`; SWC does not run, no `dist` | nvl-t974, nvl-t975, nvl-t976, nvl-t977 |
+| `@Get` above the class, where a method was meant                                                                                             | **fails** at `leyyo extract`: `@Get cannot be used on a class (BikeController); allowed: method  file=src/areas/bike/bike.controller.ts:16`; no `dist` is left, or the one of the last good build                                                                                                                                                       | **fails**: `src/areas/bikes/bikes.controller.ts:9:1 - error TS1238: Unable to resolve signature of class decorator when called as an expression.`                                                                                                   | **passes**; the process stops at the import: `TypeError: Cannot read properties of undefined (reading 'value')` in `request-mapping.decorator.js`, no line of NestJS | **fails**: the same TS1238                                                                           | nvl-t978, nvl-t979                     |
+| A misspelt name in the decorator that says what a field is: `@Field('leyyo.core.Intger')` on Leyyo, `@IsIntt()` of class-validator on NestJS | **fails** at `leyyo extract`: `@Field of NewBikeDto.price names a type no package defines: "leyyo.core.Intger"; did you mean leyyo.core.Integer?  file=src/areas/bike/new-bike.dto.ts:9`                                                                                                                                                                | **fails**: `src/areas/bikes/dto/create-bike.dto.ts:1:10 - error TS2724: '"class-validator"' has no exported member named 'IsIntt'. Did you mean 'IsInt'?`                                                                                           | **passes**; the process does not start: `SyntaxError: The requested module 'class-validator' does not provide an export named 'IsIntt'`                              | **fails**: the same TS2724                                                                           | nvl-t980                               |
 
 Reading it:
 
 - **The type error.** The Leyyo build, `nest build` on tsc and SWC with `--type-check` all stop
-  it. Both tsc builds leave a `dist` that starts, since tsc emits beside its errors
-  (`noEmitOnError` is off in both scaffolds); only SWC with `--type-check` leaves nothing. Of the
-  two applications left behind, the NestJS one answers the wrong value; the Leyyo one answers 500
-  on that route, because the runtime checks what a handler returns against its `@Output`
+  it. `leyyo build` puts the last good `dist` back, or leaves none (nvl-t974); SWC with
+  `--type-check` leaves none; `nest build` on tsc leaves a `dist` that starts and answers the
+  wrong value, since tsc emits beside its errors (`noEmitOnError` is off in both scaffolds). The
+  Leyyo application that `tsc` alone emits answers 500 on that route, because the runtime checks what a handler returns against its `@Output`
   (nvl-t974). It keeps the record all the same, so the list of that area is a 500 from then on
   (nvl-t974). SWC alone ships the error (nvl-t976).
 - **The decorator on the wrong target.** Both builds fail with the file and the line. On NestJS
   the legacy decorators of TypeScript are typed by their target, so tsc and SWC with
   `--type-check` refuse it (nvl-t979). A standard decorator has one signature for every target,
-  so tsc does not see it on Leyyo; since `@leyyo/cli` 2.0.178 `leyyo gen`, the first step of the
+  so tsc does not see it on Leyyo; since `@leyyo/cli` 2.0.178 `leyyo extract`, a step of the
   build, reads the targets of the decorators in the manifests of the dependencies and refuses it
   with the decorator, the class and what is allowed (nvl-t978). Before, the build passed and the
   process said it at the import (the message in full is in `../mistakes`, nvl-t107). SWC alone
@@ -368,7 +368,7 @@ Reading it:
   (nvl-t979).
 - **The misspelt name.** Both builds fail with the name meant. NestJS's validators are imported
   functions, so tsc fails with `Did you mean 'IsInt'?`. On Leyyo the built-in types of `@Field`
-  are named in a string; since `@leyyo/cli` 2.0.178 `leyyo gen` refuses a name of a package's
+  are named in a string; since `@leyyo/cli` 2.0.178 `leyyo extract` refuses a name of a package's
   namespace that no package defines when it is within two edits of one that is, with the field,
   the file, the line and `did you mean leyyo.core.Integer?` (nvl-t980). A name with no near one
   is still left to the start, which resolves the type names of every mounted handler and fails
@@ -380,13 +380,13 @@ Reading it:
 
 ## What silently breaks if a step is forgotten
 
-| The step                              | Leyyo                                                                                                                                                                                                                                                                                                                                                                | NestJS                                                                                                                                                                 |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The generated files (`leyyo gen`)     | `npm run build` runs it first, so the script cannot forget it. A build that calls the compiler alone (`tsc -p tsconfig.build.json`) after a `@Lazy()` controller was added passes, and the route is a 404, `leyyo.http.RouteNotFoundError`, with nothing in the log; `leyyo gen --check` fails: `leyyo.cli.gen.open`, `2 generated files are out of date` (nvl-t981) | no generated file: nothing to forget                                                                                                                                   |
-| The type check                        | part of `npm run build` (`tsc`)                                                                                                                                                                                                                                                                                                                                      | part of `nest build` on tsc; on SWC it is the flag `--type-check` (or `typeCheck: true` in `nest-cli.json`), and without it the build passes with the error (nvl-t976) |
-| The manifest (`leyyo-build manifest`) | the last step of the script; a failed `tsc` leaves a `dist` without it (nvl-t974)                                                                                                                                                                                                                                                                                    | no such file                                                                                                                                                           |
-| Registering what was written          | a controller nobody imports is a 404; `leyyo generate resource` adds the import itself (`../first-endpoint`, nvl-t509)                                                                                                                                                                                                                                               | a module nobody imports is a 404; `nest generate resource` adds it itself, `--skip-import` does not (`../first-endpoint`, nvl-t510, nvl-t518)                          |
-| A stale `dist` after a failed build   | left by `tsc` (nvl-t974)                                                                                                                                                                                                                                                                                                                                             | left by `nest build` on tsc (nvl-t975); not by SWC with `--type-check` (nvl-t977)                                                                                      |
+| The step                              | Leyyo                                                                                                                                                                                                                                                                                                                                                                  | NestJS                                                                                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The generated files (`leyyo extract`) | `npm run build` runs it, so the script cannot forget it. A build that calls the compiler alone (`tsc -p tsconfig.build.json`) after a `@Lazy()` controller was added passes, and the route is a 404, `leyyo.http.RouteNotFoundError`, with nothing in the log; `leyyo extract --check` fails: `leyyo.cli.extract.open`, `2 generated files are out of date` (nvl-t981) | no generated file: nothing to forget                                                                                                                                   |
+| The type check                        | part of `npm run build` (`tsc`)                                                                                                                                                                                                                                                                                                                                        | part of `nest build` on tsc; on SWC it is the flag `--type-check` (or `typeCheck: true` in `nest-cli.json`), and without it the build passes with the error (nvl-t976) |
+| The manifest (`leyyo-build manifest`) | the last step of `leyyo build`; no failed build leaves a `dist` without it (nvl-t974)                                                                                                                                                                                                                                                                                  | no such file                                                                                                                                                           |
+| Registering what was written          | a controller nobody imports is a 404; `leyyo generate resource` adds the import itself (`../first-endpoint`, nvl-t509)                                                                                                                                                                                                                                                 | a module nobody imports is a 404; `nest generate resource` adds it itself, `--skip-import` does not (`../first-endpoint`, nvl-t510, nvl-t518)                          |
+| A stale `dist` after a failed build   | none: the `dist` of the last good build comes back (nvl-t974)                                                                                                                                                                                                                                                                                                          | left by `nest build` on tsc (nvl-t975); not by SWC with `--type-check` (nvl-t977)                                                                                      |
 
 ## Where NestJS is ahead or equal
 
@@ -396,14 +396,14 @@ Reading it:
   builds fail and offer the name meant (`Did you mean 'IsInt'?`, `did you mean
 leyyo.core.Integer?`, nvl-t980).
 - **A type error: equal** between the Leyyo build, `nest build` on tsc and SWC with
-  `--type-check`: all three fail (nvl-t974, nvl-t975, nvl-t977). SWC with `--type-check` is the
-  only one that leaves no `dist` behind (nvl-t977).
+  `--type-check`: all three fail (nvl-t974, nvl-t975, nvl-t977). Leyyo and SWC with
+  `--type-check` leave no broken `dist` behind (nvl-t974, nvl-t977).
 - **A rebuild after one changed file: equal in what is reused.** No build of either scaffold
   reuses the work of the build before (nvl-t972); both can with a cache kept by hand (nvl-t973).
   In time each rebuild costs its cold build, so NestJS is ahead as below.
-- **The steps of a build: NestJS is ahead.** `nest build` is one command with nothing generated
-  before it; the Leyyo script has five steps, and a build that calls the compiler without
-  `leyyo gen` can lose a lazy route without a word (nvl-t981).
+- **The steps of a build: NestJS is ahead.** Both are one command, `leyyo build` and `nest build`,
+  but nothing is generated for `nest build`: a Leyyo build that calls the compiler alone, without
+  `leyyo extract`, can lose a lazy route without a word (nvl-t981).
 - **The code of an area: NestJS writes less**, 6 files and 96 lines against 9 files and 174
   (nvl-t969). 14 of Leyyo's lines are work the NestJS area does not do: the list is paged
   (`limit`, `offset`, `total`; the query file, its imports and the cut, 11 lines), where
@@ -426,32 +426,28 @@ leyyo.core.Integer?`, nvl-t980).
   against 2.08 s) and equal with its own (2.09 s); at 20 areas the Leyyo `tsc` step is 0.14 s
   less.
 
-Where Leyyo is ahead: the application a failed build leaves behind answers 500 instead of the
-wrong value, by its output check (nvl-t974); and the SWC build without `--type-check`, the fast
+Where Leyyo is ahead: a failed build keeps the last good `dist`, where `nest build` on tsc leaves
+one that answers the wrong value (nvl-t974, nvl-t975); and the SWC build without `--type-check`, the fast
 one, lets all three mistakes through (nvl-t976, nvl-t979, nvl-t980), where the Leyyo build stops
-two of them at `leyyo gen` (nvl-t978, nvl-t980). In
+two of them at `leyyo extract` (nvl-t978, nvl-t980). In
 the times: the compiler step with the cache kept by hand, 0.38 s against 0.67 s and 0.64 s
-against 1.11 s, a row that leaves out `leyyo gen` and the manifest (see "Reading the numbers").
+against 1.11 s, a row that leaves out `leyyo extract` and the manifest (see "Reading the numbers").
 
 ## Findings against Leyyo
 
-1. A failed `npm run build` leaves a `dist` that starts, without its manifest (nvl-t974): the
-   script removes `dist`, `tsc` emits beside its errors, and the chain stops before
-   `leyyo-build manifest`. `noEmitOnError` in the scaffold's `tsconfig.build.json` would leave
-   nothing. `nest build` on tsc leaves its `dist` the same way (nvl-t975).
-2. A build that runs `tsc` without `leyyo gen` mounts no route of a new `@Lazy()` controller, and
-   neither the build nor the start says so (nvl-t981); `leyyo gen --check` does.
-3. The emitted JavaScript is more than three times that of the NestJS application for the same
+1. A build that runs `tsc` without `leyyo extract` mounts no route of a new `@Lazy()` controller, and
+   neither the build nor the start says so (nvl-t981); `leyyo extract --check` does.
+2. The emitted JavaScript is more than three times that of the NestJS application for the same
    routes (nvl-t971): 4.6 times in the measured run, 724 kB against 157 kB at 20 areas and
    7,193 kB against 1,563 kB at 200. The manifest, the summary and `llms.md` add most of the
    295 kB and 2,971 kB of other files.
-4. `npm run build` of the scaffold takes 2 to 2.7 times `nest build` on tsc (2.15 s against
+3. `npm run build` of the scaffold takes 2 to 2.7 times `nest build` on tsc (2.15 s against
    1.07 s at 20 areas, 5.59 s against 2.04 s at 200) and 3.6 to 5.4 times SWC without a type
-   check. `leyyo gen` and `leyyo-build manifest`, the two steps NestJS does not have, are 1.2 s
+   check. `leyyo extract` and `leyyo-build manifest`, the two steps NestJS does not have, are 1.2 s
    of it at 20 areas and 3.1 s at 200.
-5. `leyyo gen` with nothing changed takes as long as with its records deleted (0.80 s and 0.81 s
+4. `leyyo extract` with nothing changed takes as long as with its records deleted (0.80 s and 0.81 s
    at 20 areas, 1.88 s and 1.88 s at 200 on 2026-12-04; `--check` 2.19 s at 200 on 2026-12-27),
-   and `leyyo gen --check` the same: it has no cache of
+   and `leyyo extract --check` the same: it has no cache of
    what it read. It is paid by every build and every `npm run check`.
 
 ## Left as it is, on purpose
@@ -467,15 +463,15 @@ against 1.11 s, a row that leaves out `leyyo gen` and the manifest (see "Reading
 
 ## Not measured
 
-- The watch modes (`leyyo gen --watch --run`, `nest start --watch`, with and without SWC):
+- The watch modes (`leyyo extract --watch --run`, `nest start --watch`, with and without SWC):
   `../watch-loop`.
 - The webpack and rspack builders of `nest build`: they bundle the application into one file,
   another output than the folders compared here.
-- A monorepo build (`nest build --all`, `leyyo gen -w`), project references, and `tsc -b`.
+- A monorepo build (`nest build --all`, `leyyo extract -w`), project references, and `tsc -b`.
 - TypeScript 7 (the native compiler) on either side: the repository builds with 6.0.3.
 - A cold file cache, a CI machine, a container with limits; Linux. The real run is macOS arm64.
 - `npm run check` of `leyyo new` as a whole (lint, format and tests beside the type check) and the
-  lint of `nest new` (oxlint): only the type check and `leyyo gen --check` are rows.
+  lint of `nest new` (oxlint): only the type check and `leyyo extract --check` are rows.
 - `typeCheck: true` in `nest-cli.json` instead of the flag; the documentation gives both, the
   flag was run.
 - A real application: the areas are generated and alike (see "What the numbers do not say").

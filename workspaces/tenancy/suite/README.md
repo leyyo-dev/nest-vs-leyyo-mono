@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-tenancy
+# @leyyo/vs-nest-tenancy
 
 Multi-tenancy, NestJS next to Leyyo: two shops in one application, a forgotten tenant filter, a
 cache key without the tenant, a forged tenant in a body and a job outside a request.
@@ -53,7 +53,7 @@ the Leyyo application and the two NestJS applications from their builds, each in
 own on a free port, and assert what each answered and logged.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-tenancy
+npm test -w @leyyo/vs-nest-tenancy
 ```
 
 It needs no container.

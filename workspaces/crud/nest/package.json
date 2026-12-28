@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-crud-nest",
-  "version": "1.0.2",
+  "name": "@leyyo/vs-nest-crud-nest",
+  "version": "1.0.3",
   "private": true,
   "description": "A CRUD endpoint from zero, a new field and a renamed one: the NestJS bike service, as documented and with the Swagger CLI plugin, and the service that calls it",
   "keywords": [
@@ -12,13 +12,13 @@
     "x-nest-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/crud/nest"
   },
   "license": "ISC",
@@ -36,7 +36,7 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@nestjs/axios": "^12.0.3",
     "@nestjs/common": "^12.7.6",
     "@nestjs/core": "^12.7.6",

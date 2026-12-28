@@ -1,0 +1,81 @@
+[
+  {
+    "feature": "Nothing kept per request: the heap after a collection stays flat under an hour of load",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/soak/README.md, Results (The heap), nvl-t952, nvl-t956"
+  },
+  {
+    "feature": "A correlation id per request, read or made, sent back, and freed with the request",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/soak/README.md, What each side keeps per request; workspaces/trace/README.md, nvl-t488"
+  },
+  {
+    "feature": "The answer of every route cast to its declared type",
+    "leyyo": "exists",
+    "leyyoNote": "`@Output`",
+    "nest": "partial",
+    "nestNote": "`ClassSerializerInterceptor` with `@Exclude()`, opt-in; the sample returns plain objects",
+    "source": "workspaces/soak/README.md, Left as it is, on purpose; common-mono/docs/use-cases.md, Output is a whitelist"
+  },
+  {
+    "feature": "Metrics of the HTTP server on a Prometheus endpoint",
+    "leyyo": "exists",
+    "leyyoNote": "`import '@leyyo/app-infra'`",
+    "nest": "package",
+    "nestNote": "`@willsoto/nestjs-prometheus` gives the endpoint; the HTTP metrics are an interceptor of the team (73 lines in the sample)",
+    "source": "workspaces/soak/README.md, The rows, Code counted"
+  },
+  {
+    "feature": "The label of an HTTP metric is the route template, set by the server: new addresses add no series",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the team writes the label; the address in its place grows without a warning (681,553 series in an hour in the sample's mistake row)",
+    "source": "workspaces/soak/README.md, What is checked, nvl-t961, nvl-t966"
+  },
+  {
+    "feature": "A path no route takes counted in the metrics, under one empty route",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "an interceptor does not run for it",
+    "source": "workspaces/soak/README.md, What each side keeps per request, nvl-t961, nvl-t964"
+  },
+  {
+    "feature": "A rate limit per caller whose counters end with their window",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/caller-limit`, one counter per caller",
+    "nest": "exists",
+    "nestNote": "`@nestjs/throttler`, one per caller and route",
+    "source": "workspaces/soak/README.md, nvl-t962, nvl-t965"
+  },
+  {
+    "feature": "The caller's own address behind a proxy",
+    "leyyo": "exists",
+    "leyyoNote": "`CALLER_IP_TRUSTED_PROXIES`",
+    "nest": "exists",
+    "nestNote": "`trust proxy` of Express",
+    "source": "workspaces/soak/README.md, What is checked"
+  },
+  {
+    "feature": "The country of the caller's address, as an option",
+    "leyyo": "exists",
+    "leyyoNote": "`CALLER_IP_GEO=true`; off by default, about 104 MiB when on",
+    "nest": "absent",
+    "source": "workspaces/soak/README.md, What each side keeps per request, nvl-t963"
+  },
+  {
+    "feature": "No log line per request in production by default",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/soak/README.md, nvl-t954, nvl-t957, nvl-t960"
+  },
+  {
+    "feature": "A second HTTP engine under the same application",
+    "leyyo": "exists",
+    "leyyoNote": "server providers (`@leyyo/server-node` in the sample)",
+    "nest": "exists",
+    "nestNote": "the Express and Fastify adapters",
+    "source": "workspaces/soak/README.md, The rows; notes/nvl-1070, item 24"
+  }
+]

@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import { Kafka, Partitioners } from 'kafkajs';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** Events of the shop for other services, with KafkaJS; the producer is made, never connected. */
 @Fqn(FQN)

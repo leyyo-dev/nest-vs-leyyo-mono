@@ -2,7 +2,7 @@
 import { strict as assert } from 'node:assert';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { runName, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import {
   ALL_STEPS,
   leave,

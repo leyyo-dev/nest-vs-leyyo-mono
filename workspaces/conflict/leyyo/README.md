@@ -50,14 +50,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-conflict-leyyo
+# @leyyo/vs-nest-conflict-leyyo
 
 A unique conflict: the Leyyo application of the topic: Leyyo on the `node:http` server and
 `@leyyo/sql` with its PostgreSQL driver, one entry point per row.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-conflict-leyyo
-npm start -w @leyyo/nest-vs-leyyo-conflict-leyyo   # dist/main.js; PORT, 8040 by default; SQL_POSTGRES_*
+npm run build -w @leyyo/vs-nest-conflict-leyyo
+npm start -w @leyyo/vs-nest-conflict-leyyo   # dist/main.js; PORT, 8040 by default; SQL_POSTGRES_*
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                                                   |

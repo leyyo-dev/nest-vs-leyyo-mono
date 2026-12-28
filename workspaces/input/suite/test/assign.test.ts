@@ -2,12 +2,7 @@
 // change it) for its own profile; then `creditCents` joins the profile and a step is forgotten.
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type {
-  Framework,
-  ShopApp,
-  ShopReply,
-  ShopRequest,
-} from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopApp, ShopReply, ShopRequest } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** The time limit of a scenario: it starts several processes. */

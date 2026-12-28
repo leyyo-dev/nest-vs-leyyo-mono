@@ -51,15 +51,15 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-roles-leyyo
+# @leyyo/vs-nest-roles-leyyo
 
 Roles and the current user: the Leyyo applications of the topic: the staff routes of the Velo
 shop by role with `@leyyo/security` and the `jwt` scheme of `@leyyo/security-jwt`, and the user of
 the running call read with `caller.userId` of `@leyyo/caller`, on the `node:http` server.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-roles-leyyo
-npm start -w @leyyo/nest-vs-leyyo-roles-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-roles-leyyo
+npm start -w @leyyo/vs-nest-roles-leyyo   # dist/main.js; PORT, 8040 by default
 node dist/local.main.js                         # in this folder: the rules on each controller
 ```
 

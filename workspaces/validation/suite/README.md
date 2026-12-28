@@ -41,7 +41,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-validation
+# @leyyo/vs-nest-validation
 
 Input validation, NestJS next to Leyyo: A6, A7, A8, A9 and C1: nested DTOs, query booleans, null, unknown fields, bodies that are no object.
 
@@ -49,7 +49,7 @@ The scenarios of the topic: they build `../leyyo` and `../nest` (and the shared 
 each from its build in a process of its own on a free port, and send both the same requests.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-validation
+npm test -w @leyyo/vs-nest-validation
 ```
 
 It needs no container.

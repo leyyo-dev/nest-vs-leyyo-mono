@@ -1,11 +1,187 @@
 {
   "version": 1,
   "package": {
-    "name": "@leyyo/nest-vs-leyyo-lost-update-leyyo"
+    "name": "@leyyo/vs-nest-lost-update-leyyo"
   },
   "packages": {},
   "versions": {},
   "merged": true,
-  "types": {},
-  "handlers": {}
+  "types": {
+    "leyyo.http.HookPollResponse": {
+      "fields": {
+        "items": {
+          "type": "unknown[]"
+        },
+        "cursor": {
+          "type": "string | undefined"
+        },
+        "ids": {
+          "type": "string[] | undefined"
+        }
+      }
+    },
+    "leyyo.i18n.I18nBundle": {
+      "fields": {
+        "name": {
+          "type": "string"
+        },
+        "catalogs": {
+          "type": "string[]"
+        }
+      }
+    },
+    "leyyo.i18n.I18nCatalog": {
+      "fields": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "leyyo.i18n.I18nCatalogType"
+        },
+        "values": {
+          "type": "Record<string, leyyo.i18n.I18nValue>"
+        }
+      }
+    },
+    "leyyo.i18n.I18nDoc": {
+      "alias": "Record<string, leyyo.i18n.I18nValue>"
+    },
+    "leyyo.i18n.I18nLanguageMap": {
+      "fields": {
+        "publishable": {
+          "type": "leyyo.core.LanguageCode[]"
+        },
+        "default": {
+          "type": "leyyo.core.LanguageCode"
+        },
+        "aliases": {
+          "type": "Partial<Record<leyyo.core.LanguageCode, leyyo.core.LanguageCode>>"
+        }
+      }
+    },
+    "leyyo.i18n.I18nPlain": {
+      "alias": "Record<string, string>"
+    },
+    "leyyo.i18n.I18nResource": {
+      "fields": {
+        "entity": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "values": {
+          "type": "Record<string, leyyo.i18n.I18nValue>"
+        }
+      }
+    },
+    "leyyo.i18n.I18nResourceDoc": {
+      "fields": {
+        "key": {
+          "type": "string"
+        },
+        "values": {
+          "type": "leyyo.i18n.I18nDoc"
+        }
+      }
+    },
+    "leyyo.i18n.I18nResourcePlain": {
+      "fields": {
+        "key": {
+          "type": "string"
+        },
+        "texts": {
+          "type": "leyyo.i18n.I18nPlain"
+        }
+      }
+    },
+    "leyyo.i18n.I18nValue": {
+      "alias": "Record<string, string>"
+    }
+  },
+  "handlers": {
+    "leyyo.doc.ApiDocCalls.answer": {
+      "output": "undefined"
+    },
+    "leyyo.http.HookServerApi.ack": {
+      "output": "undefined"
+    },
+    "leyyo.http.HookServerApi.poll": {
+      "output": "leyyo.http.HookPollResponse"
+    },
+    "leyyo.http.HookServerApi.request": {
+      "output": "unknown"
+    },
+    "leyyo.http.HookServerApi.send": {
+      "output": "undefined"
+    },
+    "leyyo.i18n.I18nBundleApi.get": {
+      "output": "leyyo.i18n.I18nBundle"
+    },
+    "leyyo.i18n.I18nBundleApi.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<leyyo.i18n.I18nBundle>"
+    },
+    "leyyo.i18n.I18nBundleApi.put": {
+      "output": "leyyo.i18n.I18nBundle"
+    },
+    "leyyo.i18n.I18nBundleApi.remove": {
+      "output": "undefined"
+    },
+    "leyyo.i18n.I18nCatalogApi.get": {
+      "output": "leyyo.i18n.I18nCatalog"
+    },
+    "leyyo.i18n.I18nCatalogApi.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<leyyo.i18n.I18nCatalog>"
+    },
+    "leyyo.i18n.I18nCatalogApi.put": {
+      "output": "leyyo.i18n.I18nCatalog"
+    },
+    "leyyo.i18n.I18nCatalogApi.remove": {
+      "output": "undefined"
+    },
+    "leyyo.i18n.I18nChangeApi.changes": {
+      "output": "undefined"
+    },
+    "leyyo.i18n.I18nReadApi.bundleDocs": {
+      "output": "Record<string, leyyo.i18n.I18nDoc>"
+    },
+    "leyyo.i18n.I18nReadApi.bundleTexts": {
+      "output": "Record<string, leyyo.i18n.I18nPlain>"
+    },
+    "leyyo.i18n.I18nReadApi.catalogDocs": {
+      "output": "Record<string, leyyo.i18n.I18nDoc>"
+    },
+    "leyyo.i18n.I18nReadApi.catalogTexts": {
+      "output": "Record<string, leyyo.i18n.I18nPlain>"
+    },
+    "leyyo.i18n.I18nReadApi.languages": {
+      "output": "leyyo.i18n.I18nLanguageMap"
+    },
+    "leyyo.i18n.I18nReadApi.pickDocs": {
+      "output": "Record<string, leyyo.i18n.I18nDoc>"
+    },
+    "leyyo.i18n.I18nReadApi.pickTexts": {
+      "output": "Record<string, leyyo.i18n.I18nPlain>"
+    },
+    "leyyo.i18n.I18nReadApi.resourceDocs": {
+      "output": "leyyo.http.HttpList<leyyo.i18n.I18nResourceDoc>"
+    },
+    "leyyo.i18n.I18nReadApi.resourceTexts": {
+      "output": "leyyo.http.HttpList<leyyo.i18n.I18nResourcePlain>"
+    },
+    "leyyo.i18n.I18nResourceApi.get": {
+      "output": "leyyo.i18n.I18nResource"
+    },
+    "leyyo.i18n.I18nResourceApi.list": {
+      "output": "leyyo.http.HttpList<leyyo.i18n.I18nResource>"
+    },
+    "leyyo.i18n.I18nResourceApi.put": {
+      "output": "leyyo.i18n.I18nResource"
+    },
+    "leyyo.i18n.I18nResourceApi.remove": {
+      "output": "undefined"
+    }
+  }
 }

@@ -1,6 +1,6 @@
 import { Field, Fqn } from '@leyyo/core';
 import { Path } from '@leyyo/common-http';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 
 /** The id of a bike in the path. */
 @Fqn(FQN)

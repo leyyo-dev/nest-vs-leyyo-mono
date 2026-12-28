@@ -43,7 +43,7 @@ interface LeyyoTestFiles {
  */
 export function defineLeyyoConfig(files: LeyyoTestFiles): ReturnType<typeof defineConfig> {
   return defineConfig(({ mode }): ViteUserConfig => {
-    const conditions = vitestConditions.of(mode, '@leyyo/nest-vs-leyyo-mono');
+    const conditions = vitestConditions.of(mode, '@leyyo/vs-nest-mono');
     return {
       oxc: false,
       plugins: [tc39Decorators],

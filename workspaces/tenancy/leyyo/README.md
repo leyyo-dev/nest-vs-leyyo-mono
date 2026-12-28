@@ -51,14 +51,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-tenancy-leyyo
+# @leyyo/vs-nest-tenancy-leyyo
 
 Multi-tenancy: the Leyyo application of the topic: two bike shops, `north` and `south`, as one
 isolated entity of `@leyyo/entity` on the `node:http` server.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-tenancy-leyyo
-npm start -w @leyyo/nest-vs-leyyo-tenancy-leyyo   # dist/main.js; PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-tenancy-leyyo
+npm start -w @leyyo/vs-nest-tenancy-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | File                                        | What it is                                                                    |

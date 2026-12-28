@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-websocket-nest",
-  "version": "1.0.3",
+  "name": "@leyyo/vs-nest-websocket-nest",
+  "version": "1.0.4",
   "private": true,
   "description": "WebSocket: the NestJS application of the topic",
   "keywords": [
@@ -12,13 +12,13 @@
     "x-nest-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/websocket/nest"
   },
   "license": "ISC",
@@ -36,7 +36,7 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@nestjs/common": "^12.7.6",
     "@nestjs/core": "^12.7.6",
     "@nestjs/platform-express": "^12.7.6",

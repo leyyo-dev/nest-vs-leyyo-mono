@@ -33,7 +33,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-ide
+# @leyyo/vs-nest-ide
 
 The IDE experience, NestJS next to Leyyo: what the TypeScript language service finds, renames, completes and reports in the two applications.
 
@@ -44,7 +44,7 @@ copy of the application (`../.run-*`, removed afterwards), built with the applic
 settings and started from its own `dist/`.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-ide
+npm test -w @leyyo/vs-nest-ide
 ```
 
 It needs no container.

@@ -17,7 +17,7 @@ describe.skipIf(process.env['NVL_BUILD_COST_FULL'] !== '1')('the measurement com
     assert.match(stdout, /### 2 areas: every command/);
     assert.match(stdout, /### 3 areas: every command/);
     assert.match(stdout, /### The size of the output/);
-    assert.match(stdout, /### What `leyyo gen` writes/);
+    assert.match(stdout, /### What `leyyo extract` writes/);
     // Eighteen commands per size, each with a time.
     assert.equal(stdout.match(/^\| .* \| (Leyyo|NestJS) \| .* \| \d+\.\d\d s \(/gm)?.length, 36);
   }, 600_000);

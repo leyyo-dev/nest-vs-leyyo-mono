@@ -9,7 +9,7 @@ with its application's compiler settings and started from `dist/` as a process o
 suite asserts what that process wrote and answered.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-secrets
+npm test -w @leyyo/vs-nest-secrets
 ```
 
 It needs no container.
@@ -445,7 +445,7 @@ Decided 2026-12-27 (nvl-1023, by the session that works the nvl items):
 - **The lines of the applications** (209 and 178 against 148 and 134). They are the error class
   per kind (an error is told apart by its class), a DTO class for every answer and the files of
   `shop/`. Without `@Input` / `@Output` on the handlers the two applications would take 184 and
-  159 lines: `leyyo gen` records the signature of a controller with an `@Fqn`. Tried and taken
+  159 lines: `leyyo extract` records the signature of a controller with an `@Fqn`. Tried and taken
   back: a handler then returns the DTO class, and an object literal where an instance of a class
   is expected is refused by `@typescript-eslint/no-unsafe-class-instance-assignment` (a literal
   is no instance; `instanceof` and the class's getters would lie). The interface and `@Output`

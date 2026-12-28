@@ -68,7 +68,7 @@ function leyyoArea(a) {
   const dir = `src/areas/${lower}`;
   const files = {};
   files[`${dir}/${lower}.dto.ts`] = `import { Dto, Field, Fqn } from '@leyyo/core';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 
 /** A ${lower} of the shop, as the API answers it. */
 @Fqn(FQN)
@@ -83,7 +83,7 @@ export class ${name}Dto {
 }
 `;
   files[`${dir}/new-${lower}.dto.ts`] = `import { Field, Fqn } from '@leyyo/core';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 
 /** The fields of a new ${lower}. */
 @Fqn(FQN)
@@ -96,7 +96,7 @@ export class New${name}Dto {
 `;
   files[`${dir}/${lower}-id.dto.ts`] = `import { Field, Fqn } from '@leyyo/core';
 import { Path } from '@leyyo/common-http';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 
 /** The id of a ${lower} in the path. */
 @Fqn(FQN)
@@ -108,7 +108,7 @@ export class ${name}IdDto {
 `;
   files[`${dir}/${lower}-patch.dto.ts`] = `import { Field, Fqn, PartialType } from '@leyyo/core';
 import { Path } from '@leyyo/common-http';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 import { New${name}Dto } from './new-${lower}.dto.ts';
 
 /** The changed fields of a ${lower} and its id. */
@@ -121,7 +121,7 @@ export class ${name}PatchDto extends PartialType(New${name}Dto) {
 `;
   files[`${dir}/${lower}-query.ts`] = `import { Fqn } from '@leyyo/core';
 import { PageQuery } from '@leyyo/common-http';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 
 /** The search of the ${plural}: paging. */
 @Fqn(FQN)
@@ -129,7 +129,7 @@ export class ${name}Query extends PageQuery {}
 `;
   files[`${dir}/${lower}.api.ts`] = `import { Fqn, Input, NotFoundError, Output } from '@leyyo/core';
 import { contract, Delete, Get, HttpApi, HttpList, Patch, Post, Throws } from '@leyyo/common-http';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 import { ${name}IdDto } from './${lower}-id.dto.ts';
 import { ${name}PatchDto } from './${lower}-patch.dto.ts';
 import { ${name}Query } from './${lower}-query.ts';
@@ -248,7 +248,7 @@ export class ${name}Service {
 import { HttpList } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 import type { ${name}IdDto } from './${lower}-id.dto.ts';
 import type { ${name}PatchDto } from './${lower}-patch.dto.ts';
 import type { ${name}Query } from './${lower}-query.ts';
@@ -517,8 +517,8 @@ function copyFixed(side, target) {
       return relative !== 'areas' && relative !== owned;
     },
   });
-  // The type records of `leyyo gen` are those of the two kept areas: not copied, the first
-  // `leyyo gen` of the copy writes its own.
+  // The type records of `leyyo extract` are those of the two kept areas: not copied, the first
+  // `leyyo extract` of the copy writes its own.
   fs.rmSync(path.join(target, 'src/assets/leyyo'), { recursive: true, force: true });
   for (const file of ['package.json', 'nest-cli.json', 'tsconfig.build.json']) {
     if (fs.existsSync(path.join(source, file))) {
@@ -584,7 +584,7 @@ function codeLines(text) {
   return count;
 }
 
-/** Files and code lines of the `.ts` files under a folder, generated `*.gen.ts` apart. */
+/** Files and code lines of the `.ts` files under a folder, those of `src/leyyo/gen/` apart. */
 function countSource(folder) {
   let files = 0;
   let lines = 0;
@@ -592,10 +592,10 @@ function countSource(folder) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const file = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (entry.name !== 'assets') {
+        if (entry.name !== 'assets' && entry.name !== 'gen') {
           walk(file);
         }
-      } else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.gen.ts')) {
+      } else if (entry.name.endsWith('.ts')) {
         files += 1;
         lines += codeLines(fs.readFileSync(file, 'utf8'));
       }

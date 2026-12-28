@@ -1,4 +1,4 @@
-import type { Framework, ShopRequest } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopRequest } from '@leyyo/vs-nest-shared/testing';
 import { ADA, clearIn, GRACE, LINUS } from './customers.ts';
 import { post, runOf, type Run, type Step } from './runs.ts';
 

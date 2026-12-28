@@ -1,0 +1,134 @@
+[
+  {
+    "feature": "A job on a cron pattern with a time zone, checked at the start",
+    "leyyo": "exists",
+    "leyyoNote": "`@Scheduler` with `@leyyo/scheduler-croner` or `-node-cron`",
+    "nest": "exists",
+    "nestNote": "`@Cron` of `@nestjs/schedule`",
+    "source": "workspaces/nightly-job/README.md, nvl-t582, nvl-t594, nvl-t595"
+  },
+  {
+    "feature": "A job at a fixed interval in milliseconds, or once after a delay",
+    "leyyo": "partial",
+    "leyyoNote": "a pattern with seconds and `shouldRunOnStart`; no interval or delay option",
+    "nest": "exists",
+    "nestNote": "`@Interval`, `@Timeout` of `@nestjs/schedule`",
+    "source": "scheduler-mono/docs/design.md, 4.1 Options of `@Scheduler`; @nestjs/schedule 12.0.5, dist/decorators"
+  },
+  {
+    "feature": "One run per scheduled time, whatever the number of pods",
+    "leyyo": "exists",
+    "leyyoNote": "`SchedulerRecords` on a record store",
+    "nest": "partial",
+    "nestNote": "`@OnOneInstance()` of `@nestjs/locks`; the package ships only a store in memory, the shared store is written by the team",
+    "source": "workspaces/nightly-job/README.md, nvl-t582, nvl-t1113, nvl-t1067"
+  },
+  {
+    "feature": "A shared lock store ready to attach (SQL, document stores, Redis)",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/lock-records`, `@leyyo/lock-cache`",
+    "nest": "absent",
+    "source": "workspaces/nightly-job/README.md, On `@nestjs/locks`; @nestjs/locks 1.0.1, dist/stores"
+  },
+  {
+    "feature": "No run on a run of the same job, across pods",
+    "leyyo": "exists",
+    "leyyoNote": "the default; `canOverlap: true` turns it off",
+    "nest": "exists",
+    "nestNote": "`@WithoutOverlapping()` of `@nestjs/locks`; `waitForCompletion` inside one pod",
+    "source": "workspaces/nightly-job/README.md, nvl-t591, nvl-t1071"
+  },
+  {
+    "feature": "A fencing token and an abort signal for a run that lost its lock",
+    "leyyo": "exists",
+    "leyyoNote": "`ctx.fence`, `ctx.signal`",
+    "nest": "exists",
+    "nestNote": "`LocksContext` of `@nestjs/locks`",
+    "source": "scheduler-mono/workspaces/base/README.md; workspaces/nightly-job/README.md, On `@nestjs/locks`"
+  },
+  {
+    "feature": "A store in memory refused in production until the team says why",
+    "leyyo": "exists",
+    "leyyoNote": "`SCHEDULER_MEMORY_REASON`, repeated in a warning",
+    "nest": "exists",
+    "nestNote": "`@nestjs/locks`, `allowInMemoryStorage: true`, no reason; `@nestjs/schedule` alone runs on every pod without a word",
+    "source": "workspaces/nightly-job/README.md, nvl-t585, nvl-t1068"
+  },
+  {
+    "feature": "The run of a dead pod taken over by another pod",
+    "leyyo": "exists",
+    "leyyoNote": "`delivery: 'at-least-once'`",
+    "nest": "absent",
+    "source": "workspaces/nightly-job/README.md, nvl-t588, nvl-t1114"
+  },
+  {
+    "feature": "A dead pod's run closed and warned about, never left as running",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/nightly-job/README.md, nvl-t587, nvl-t1114"
+  },
+  {
+    "feature": "A run that goes on where the last unfinished one stopped",
+    "leyyo": "exists",
+    "leyyoNote": "`canResume`, `ctx.previous`, `ctx.setProgress`",
+    "nest": "absent",
+    "source": "scheduler-mono/docs/use-cases.md, Taking over a dead pod's run and resuming where it stopped; @nestjs/schedule 12.0.5, dist"
+  },
+  {
+    "feature": "A time missed while every pod was down run once at the start",
+    "leyyo": "exists",
+    "leyyoNote": "`misfirePolicy: 'run-once'`",
+    "nest": "absent",
+    "source": "workspaces/nightly-job/README.md, nvl-t590, nvl-t1116"
+  },
+  {
+    "feature": "A record of every run: pod, trigger, planned time, duration, status, errors",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/nightly-job/README.md, nvl-t593, nvl-t1117"
+  },
+  {
+    "feature": "The planned time handed to the job",
+    "leyyo": "exists",
+    "leyyoNote": "`ctx.scheduledAt`",
+    "nest": "absent",
+    "source": "workspaces/nightly-job/README.md, The job, as each side documents it"
+  },
+  {
+    "feature": "A time limit, a cancel, a manual run with a payload and a dry run of a job",
+    "leyyo": "exists",
+    "leyyoNote": "`timeoutMs`, `scheduler.cancel`, `scheduler.trigger`",
+    "nest": "absent",
+    "source": "scheduler-mono/docs/use-cases.md, Timeout, cancel, manual runs with a payload, dry runs; @nestjs/schedule 12.0.5, dist"
+  },
+  {
+    "feature": "Pausing, switching off and stopping jobs from outside, over HTTP or a broker, signed",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/scheduler-http`, `@leyyo/scheduler-broker`",
+    "nest": "partial",
+    "nestNote": "`SchedulerRegistry` stops, starts, adds and deletes jobs inside one process; the route and the other pods are the team's",
+    "source": "scheduler-mono/docs/use-cases.md, Pausing, switching off and stopping jobs from outside; @nestjs/schedule 12.0.5, dist/scheduler.registry.d.ts"
+  },
+  {
+    "feature": "Kubernetes times the job: a CronJob pod runs one job, records it and exits",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/scheduler-k8s`",
+    "nest": "absent",
+    "source": "scheduler-mono/docs/use-cases.md, Kubernetes times the jobs: the one job mode; @nestjs/schedule 12.0.5, dist"
+  },
+  {
+    "feature": "A job run in a test without waiting for its time",
+    "leyyo": "exists",
+    "leyyoNote": "`schedulerTesting.run(Job)`, `ManualSchedulerProvider`",
+    "nest": "exists",
+    "nestNote": "the job is a method the test calls; `ManualLockClock` of `@nestjs/locks`",
+    "source": "scheduler-mono/docs/use-cases.md, Testing a job without waiting for its time; @nestjs/locks 1.0.1, dist/index.d.ts"
+  },
+  {
+    "feature": "Leader election: one pod at a time leads a long-running task",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`@LeaderElection()` of `@nestjs/locks`",
+    "source": "@nestjs/locks 1.0.1, dist/decorators/leader-election.decorator.d.ts; lock-mono/workspaces/base/README.md"
+  }
+]

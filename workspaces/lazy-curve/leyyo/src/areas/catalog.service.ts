@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import { buildSchema, graphql } from 'graphql';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The bike catalog for partners, answered through a GraphQL schema with graphql-js. */
 @Fqn(FQN)

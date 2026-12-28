@@ -1,0 +1,108 @@
+[
+  {
+    "feature": "Input checked against the DTO's own TypeScript type, nested objects and lists included, with nothing to add per field",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "class-validator checks what is decorated: a nested object needs `@ValidateNested()` and `@Type()`, and a forgotten one passes unchecked",
+    "source": "workspaces/validation/README.md, samples-t2"
+  },
+  {
+    "feature": "Query and path texts converted by the field's type; a text that fits no value is refused",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`transform: true` and `ParseBoolPipe` convert; a text that is no boolean becomes `false` next to the global transform",
+    "source": "workspaces/validation/README.md, nvl-t1099 to nvl-t1101"
+  },
+  {
+    "feature": "`null` told apart from a missing value by the declared type",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@IsOptional()` lets `null` through as it does `undefined`",
+    "source": "workspaces/validation/README.md, samples-t5"
+  },
+  {
+    "feature": "Unknown fields dropped, kept or refused",
+    "leyyo": "exists",
+    "leyyoNote": "per DTO and by `INPUT_EXTRA`; dropped by default, the dropped keys logged at most once a minute",
+    "nest": "exists",
+    "nestNote": "`whitelist`, `forbidNonWhitelisted` on the pipe; dropped without a line",
+    "source": "workspaces/validation/README.md, samples-t6, samples-t7; common-mono/docs/use-cases.md, Input that cannot hurt the service"
+  },
+  {
+    "feature": "Limits on the items, keys and depth of an input, and on the problems collected",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the body size and the query's depth and array limit; no cap on the items or depth of a JSON body",
+    "source": "common-mono/docs/use-cases.md, Input that cannot hurt the service; One input, at most a hundred problems; notes/nvl-1070, item 10"
+  },
+  {
+    "feature": "Every problem of an input in one answer, each with its path",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/validation/README.md; class-validator"
+  },
+  {
+    "feature": "Unions checked by a field or a key that picks the member",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "class-transformer's `discriminator` picks the class; OpenAPI's `oneOf` is written again by hand",
+    "source": "common-mono/docs/use-cases.md, Unions picked by a field or a key; notes/nvl-1070, item 8"
+  },
+  {
+    "feature": "Generic DTOs (`Page<OrderDto>`) and utility types (`Partial<Order>`) checked as written",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`PartialType`, `PickType`, `OmitType` of `@nestjs/mapped-types`; generics are erased",
+    "source": "common-mono/docs/use-cases.md, Generic DTOs from input to OpenAPI; notes/nvl-1070, items 7 and 8"
+  },
+  {
+    "feature": "A rule written once on the type (`PlainText<{ max: 200 }>`) feeds the check, the conversion and OpenAPI",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a validator and `@ApiProperty` say it twice; the Swagger plugin reads some validators",
+    "source": "common-mono/docs/use-cases.md, Rules written on the type"
+  },
+  {
+    "feature": "Rules on the items of a list and on the keys and values of a map",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`each: true` covers the items of an array, not the keys and values of a map",
+    "source": "common-mono/docs/use-cases.md, One rule pipeline for input, output and logs"
+  },
+  {
+    "feature": "The answer cast to its type: an undeclared field never leaves",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`ClassSerializerInterceptor` with `@Exclude()`, opt-in per field",
+    "source": "common-mono/docs/use-cases.md, Output is a whitelist"
+  },
+  {
+    "feature": "The same rules shape the logged copy (masking)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the logger's own setup",
+    "source": "common-mono/docs/use-cases.md, One rule pipeline for input, output and logs"
+  },
+  {
+    "feature": "Field errors from a check that reads the database, all in the one 422",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "an async class-validator constraint, one query per field and line",
+    "source": "common-mono/docs/use-cases.md, Field errors from a check that reads the database"
+  },
+  {
+    "feature": "The same rules usable outside a DTO (`checkRule`)",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`validate()` of class-validator on an instance",
+    "source": "common-mono/docs/use-cases.md, One rule pipeline for input, output and logs"
+  },
+  {
+    "feature": "Any schema library in place of the built-in rules (zod, Joi)",
+    "leyyo": "partial",
+    "leyyoNote": "own validators and pipes by `defineValidator` and `definePipe`; the walk is Leyyo's",
+    "nest": "exists",
+    "nestNote": "a pipe is any class; the docs show zod and Joi pipes",
+    "source": "common-mono/docs/use-cases.md, One rule pipeline for input, output and logs; @nestjs/common, PipeTransform"
+  }
+]

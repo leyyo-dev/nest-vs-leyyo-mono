@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-lazy
+# @leyyo/vs-nest-lazy
 
 Lazy loading, NestJS next to Leyyo: five feature areas, what each loads at start and after the
 first request to one of them.
@@ -53,7 +53,7 @@ each application from its build with `../commands/measure.cjs` preloaded and ass
 areas' packages are loaded after the start and after the first `GET /reports`.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-lazy
+npm test -w @leyyo/vs-nest-lazy
 ```
 
 It needs no container. The timings, the module counts and the heap are measured by

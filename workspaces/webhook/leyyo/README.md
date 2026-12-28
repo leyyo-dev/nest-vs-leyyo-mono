@@ -49,15 +49,15 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-webhook-leyyo
+# @leyyo/vs-nest-webhook-leyyo
 
 Webhook signatures: the Leyyo application of the topic: a GitHub `push` webhook on
 `@VerifyWebhook` of `@leyyo/webhook-receiver`, on the `node:http` server, the handled ids in
 memory.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-webhook-leyyo
-HOOKS_GITHUB_SECRET=… npm start -w @leyyo/nest-vs-leyyo-webhook-leyyo   # PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-webhook-leyyo
+HOOKS_GITHUB_SECRET=… npm start -w @leyyo/vs-nest-webhook-leyyo   # PORT, 8040 by default
 ```
 
 `dist/with-security.main.js` is the same webhook with `@leyyo/security` loaded and `@Public()`

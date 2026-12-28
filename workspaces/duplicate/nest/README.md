@@ -50,12 +50,12 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-duplicate-nest
+# @leyyo/vs-nest-duplicate-nest
 
 Two framework copies: the NestJS application of the topic: `GET /stock/:model` on the stock
 package of another team (`StockModule`).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-duplicate-nest
-npm start -w @leyyo/nest-vs-leyyo-duplicate-nest   # PORT, 8040 by default
+npm run build -w @leyyo/vs-nest-duplicate-nest
+npm start -w @leyyo/vs-nest-duplicate-nest   # PORT, 8040 by default
 ```

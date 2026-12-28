@@ -1,0 +1,60 @@
+[
+  {
+    "feature": "A dependency asked by a value (a class or a token), so asking by an interface or a type-only import does not compile",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@Inject(token)` is there; the usual form, by the parameter's type, compiles and fails at the start",
+    "source": "workspaces/di/README.md, samples-t13"
+  },
+  {
+    "feature": "A typed token as the key of an interface",
+    "leyyo": "exists",
+    "leyyoNote": "`token<Mailer>(name)`",
+    "nest": "partial",
+    "nestNote": "a string or a symbol; the type is written again at the parameter",
+    "source": "workspaces/di/leyyo/src/receipts.controller.ts; @nestjs/common, InjectionToken"
+  },
+  {
+    "feature": "A missing provider named by its key and by the member that asked for it",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the class and the index of the argument; the dependency's name only when its class is in the metadata",
+    "source": "workspaces/di/README.md, samples-t13"
+  },
+  {
+    "feature": "A hint about `import type` in the error of a missing provider",
+    "leyyo": "absent",
+    "nest": "partial",
+    "nestNote": "on the interface case; not on the type-only import, where it applies",
+    "source": "workspaces/di/suite/test/di.test.ts"
+  },
+  {
+    "feature": "Providers found without lists of `imports`, `exports` and `providers`",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "nvl-1070 note, item 15"
+  },
+  {
+    "feature": "A provider visible only to the modules that import its module",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "modules",
+    "source": "nvl-1070 note, item 15"
+  },
+  {
+    "feature": "Services that need each other",
+    "leyyo": "exists",
+    "leyyoNote": "`lazyRef`",
+    "nest": "exists",
+    "nestNote": "`forwardRef()` on both sides",
+    "source": "nvl-1070 note, item 13"
+  },
+  {
+    "feature": "A provider replaced outside tests",
+    "leyyo": "exists",
+    "leyyoNote": "`fork`, `@Overridable`",
+    "nest": "partial",
+    "nestNote": "re-provided under its token; `overrideProvider` is in `@nestjs/testing` only",
+    "source": "nvl-1070 note, item 17"
+  }
+]

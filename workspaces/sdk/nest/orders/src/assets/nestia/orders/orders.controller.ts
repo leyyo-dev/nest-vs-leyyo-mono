@@ -1,6 +1,6 @@
 import { TypedBody, TypedParam, TypedRoute } from '@nestia/core';
 import { ConflictException, Controller } from '@nestjs/common';
-import api from '@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk/nestia';
+import api from '@leyyo/vs-nest-sdk-nest-inventory-sdk/nestia';
 import type {
   Availability,
   Finding,

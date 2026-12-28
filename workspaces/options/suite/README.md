@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-options
+# @leyyo/vs-nest-options
 
 Module options, NestJS next to Leyyo: A19: `forRoot` and `forRootAsync` against a package that
 reads its own config. A price list of another team (`prices-nest`, `prices-leyyo`, packages of
@@ -51,7 +51,7 @@ this topic) needs the application's currency and connects once at the start; the
 `GET /prices/:model` on it.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-options
+npm test -w @leyyo/vs-nest-options
 ```
 
 It needs no container.

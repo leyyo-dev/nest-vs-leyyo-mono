@@ -1,5 +1,5 @@
 // The entry point of the row where readiness is not wired: `@leyyo/app-infra` is not imported.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './about.controller.ts';
 import './bikes.controller.ts';

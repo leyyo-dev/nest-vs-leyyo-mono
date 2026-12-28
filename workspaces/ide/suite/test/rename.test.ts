@@ -3,12 +3,7 @@
 // application's compiler settings and started from its own `dist/`.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type {
-  ShopApp,
-  ShopExit,
-  ShopReply,
-  ShopRequest,
-} from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp, ShopExit, ShopReply, ShopRequest } from '@leyyo/vs-nest-shared/testing';
 import { AppCopy } from './copies.ts';
 import { errorsAfter, serverOf, TEST_TIMEOUT_MS } from './servers.ts';
 import { TsServer, type RenameEdit } from './ts-server.ts';
@@ -160,7 +155,7 @@ const assertUnknownExtra = (exit: ShopExit, near: readonly string[] = []): void 
   );
   assert.equal(
     error.params['fix'],
-    `Import the module that defines velo.shop.Extra as a value (import { X } from '...', not import type) where BikesController.reserve is defined, or correct the FQN in the field ReserveBike.extras to the one the type has now (a renamed class or namespace); when the name comes from types.json, run leyyo gen again.${near.length === 0 ? '' : ` Near names registered now: ${near.join(', ')}.`}`,
+    `Import the module that defines velo.shop.Extra as a value (import { X } from '...', not import type) where BikesController.reserve is defined, or correct the FQN in the field ReserveBike.extras to the one the type has now (a renamed class or namespace); when the name comes from types.json, run leyyo extract again.${near.length === 0 ? '' : ` Near names registered now: ${near.join(', ')}.`}`,
   );
 };
 

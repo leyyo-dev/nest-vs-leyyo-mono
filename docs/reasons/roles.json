@@ -1,0 +1,110 @@
+{
+  "roles-typo": {
+    "kind": "default",
+    "why": "Both give a compile error when the names are declared: `SecurityNames` on Leyyo, the `enum Role` the NestJS chapter starts from (an ability name of `@nestjs/authorization` is typed too). Leyyo's `@HasRole` also takes names the code does not know (roles of an IAM), so without declared names a typo starts and refuses everyone, with nothing logged.",
+    "verdict": "equal",
+    "source": "workspaces/roles/README.md, Results: the routes; Findings against Leyyo, 1; nvl-t411, nvl-t1110"
+  },
+  "roles-plain-cases": {
+    "kind": "same",
+    "why": "Both verify the token before the handler and compare the roles of its claims; the statuses are the same in the five cases.",
+    "verdict": "equal",
+    "source": "workspaces/roles/README.md, nvl-t402 to nvl-t405"
+  },
+  "roles-new-route-app-rules": {
+    "kind": "behind",
+    "why": "The global guard of `@nestjs/authorization` denies a route that declares no check and names it with its fix at the start. Leyyo's rules for the app authenticate every route, but a new route without a role is open to every signed-in user and nothing says so; the NestJS of the chapters behaves like Leyyo here.",
+    "verdict": "nest",
+    "source": "workspaces/roles/README.md, Results: the row of the official packages; nvl-t407, nvl-t1083"
+  },
+  "roles-refusal-log": {
+    "kind": "same",
+    "why": "Neither writes a line for a 401 or a 403 at the default level. On Leyyo that is a written decision (a refusal is the caller's mistake; the access line of the server shows it when wanted).",
+    "verdict": "equal",
+    "source": "workspaces/roles/README.md, nvl-t413; common-mono/docs/use-cases.md, A refused call is quiet on the defaults"
+  },
+  "roles-user-deep": {
+    "kind": "same",
+    "why": "Both keep the user in an `AsyncLocalStorage` of the call and read it where it is needed; neither builds anything per request. The row sets Leyyo's `caller.userId` against nestjs-cls; the request-scoped provider of the chapter also names the caller here.",
+    "verdict": "equal",
+    "source": "workspaces/roles/README.md, Results: the current user below the handler; nvl-t414, nvl-t415"
+  },
+  "roles-event-handler": {
+    "kind": "same",
+    "why": "Both keep the user in an `AsyncLocalStorage` of the call and read it where it is needed; neither builds anything per request. `AuthenticationContext` of `@nestjs/authentication` is such a store.",
+    "verdict": "equal",
+    "source": "workspaces/roles/README.md, nvl-t415, nvl-t1086"
+  },
+  "roles-event-handler-cls": {
+    "kind": "same",
+    "why": "Both keep the user in an `AsyncLocalStorage` of the call and read it where it is needed; neither builds anything per request. On NestJS it is nestjs-cls, the package the documentation's recipe names, set up in 32 lines.",
+    "verdict": "equal",
+    "source": "workspaces/roles/README.md, nvl-t415"
+  },
+  "roles-scheduled-job": {
+    "kind": "same",
+    "why": "A job has no caller: on both the job runs and reads no user, without an error.",
+    "verdict": "equal",
+    "source": "workspaces/roles/README.md, nvl-t416, nvl-t1087"
+  },
+  "roles-scheduled-job-cls": {
+    "kind": "same",
+    "why": "A job has no caller: with nestjs-cls the job runs and reads `undefined`, as on Leyyo.",
+    "verdict": "equal",
+    "source": "workspaces/roles/README.md, nvl-t416"
+  },
+  "roles-instances": {
+    "kind": "same",
+    "why": "Every class is a singleton on both; the user comes from the store of the call, so a request builds nothing.",
+    "verdict": "equal",
+    "source": "workspaces/roles/README.md, nvl-t417, nvl-t1087"
+  },
+  "roles-instances-cls": {
+    "kind": "same",
+    "why": "Every class is a singleton on both; the user comes from the store of the call, so a request builds nothing. (The request-scoped provider of the chapter builds 15 instances for 5 calls; it is not the scoring row.)",
+    "verdict": "equal",
+    "source": "workspaces/roles/README.md, nvl-t417"
+  },
+  "roles-issuer-audience": {
+    "kind": "design",
+    "why": "Leyyo's JWT setup names its issuers and audiences and checks them on every token. `JwtModule.register({ secret })` of the NestJS authentication chapter checks neither, so a token another service signed with the same key is let in. `@nestjs/authentication` checks the `issuer`, `audience` and `type` it is given and answers 401 too.",
+    "sameWork": "against `@nestjs/authentication`: 401 vs 401",
+    "sameWorkAhead": "equal",
+    "verdict": "leyyo",
+    "source": "workspaces/roles/README.md, nvl-t406, nvl-t1123"
+  },
+  "roles-route-per-controller": {
+    "kind": "design",
+    "why": "Leyyo's server knows for every route whether any security or `@Public()` stands on it: a route with neither is warned about at the start and closed outside development. On NestJS, with the chapter's guards or the official ones bound per controller, a controller added without `@UseGuards` is open to everyone with nothing logged. Leyyo's closed route answers 500, which a caller cannot tell from a crash.",
+    "verdict": "leyyo",
+    "source": "workspaces/roles/README.md, nvl-t408, nvl-t1111; Findings against Leyyo, 3; common-mono/docs/use-cases.md, The whole app closed once"
+  },
+  "roles-role-without-auth": {
+    "kind": "design",
+    "why": "Leyyo checks the chain of every route at the start: a role check with no authentication before it stops the start and names the route and the fix. NestJS's `@Roles()` is metadata that only a bound guard reads; without it the route answers an anonymous caller 200.",
+    "verdict": "leyyo",
+    "source": "workspaces/roles/README.md, nvl-t409"
+  },
+  "roles-public-and-role": {
+    "kind": "design",
+    "why": "Leyyo refuses to start when a route is both public and asks for a role, and names it. With `@nestjs/authorization` the application starts and the route answers 401 to every caller, the admin too, with nothing at the start (the chapter's `RolesGuard` answers 500). Both fail closed; only Leyyo tells the developer before a caller does.",
+    "verdict": "leyyo",
+    "source": "workspaces/roles/README.md, nvl-t410, nvl-t1083"
+  },
+  "roles-401-detail": {
+    "kind": "design",
+    "why": "Leyyo's 401 names the error class (expired, invalid) and the middleware and sends `WWW-Authenticate: Bearer`. The guard of the NestJS chapter answers one body for every reason and no challenge. `@nestjs/authentication` sends the challenge too and gives the reason in it (RFC 6750), which Leyyo's challenge does not.",
+    "sameWork": "against `@nestjs/authentication`: the reason and the challenge on both",
+    "sameWorkAhead": "equal",
+    "verdict": "leyyo",
+    "source": "workspaces/roles/README.md, nvl-t402 to nvl-t405, nvl-t1120, nvl-t1122"
+  },
+  "roles-security-code": {
+    "kind": "design",
+    "why": "Leyyo ships the checks (`Authenticate`, `LoadPermissions`, `@HasRole`, `@Public`) and the caller's store, so the application writes a provider of 12 lines and the setup. The NestJS chapters have the team write both guards, the decorators and the enum (89 lines), plus 32 for nestjs-cls; with the official packages it is about 67.",
+    "sameWork": "19 lines vs about 67 with `@nestjs/authentication` and `@nestjs/authorization`",
+    "sameWorkAhead": "leyyo",
+    "verdict": "leyyo",
+    "source": "workspaces/roles/README.md, What each row wrote; Results: the row of the official packages (Written)"
+  }
+}

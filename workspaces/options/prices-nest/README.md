@@ -60,7 +60,7 @@
 🟥 x-nj-component
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-options-prices-nest
+# @leyyo/vs-nest-options-prices-nest
 
 Module options: the price list of another team on `@nestjs/common`: `PricesModule`, a
 `ConfigurableModuleBuilder` module with `forRoot` and `forRootAsync`, and `PriceService`, which

@@ -43,10 +43,7 @@ describe('a second copy of the framework', () => {
         leyyo.output,
         /DeveloperError: A second copy of @leyyo\/core was loaded from \S+\/dist\/second-copy\/plugin\/node_modules\/@leyyo\/core\/dist\/; force one version with overrides\n/,
       );
-      assert.match(
-        leyyo.output,
-        /first: '\S+\/nest-vs-leyyo-mono\/node_modules\/@leyyo\/core\/dist\/',/,
-      );
+      assert.match(leyyo.output, /first: '\S+\/vs-nest-mono\/node_modules\/@leyyo\/core\/dist\/',/);
       assert.match(
         leyyo.output,
         /second: '\S+\/dist\/second-copy\/plugin\/node_modules\/@leyyo\/core\/dist\/',/,

@@ -49,7 +49,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-lazy-curve
+# @leyyo/vs-nest-lazy-curve
 
 Where lazy loading pays, NestJS next to Leyyo: twenty feature areas and four scheduled jobs,
 called slowly, and which of their packages each side loads and keeps.
@@ -60,7 +60,7 @@ packages are held after the start, after a day's areas, after a weekly call or j
 traffic (nvl-t69 to nvl-t73).
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-lazy-curve
+npm test -w @leyyo/vs-nest-lazy-curve
 ```
 
 It needs no container. The step curve, the simulated weeks and the heap are measured by

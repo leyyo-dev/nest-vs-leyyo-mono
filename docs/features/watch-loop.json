@@ -1,0 +1,94 @@
+[
+  {
+    "feature": "A watch command in the scaffold that restarts on a save",
+    "leyyo": "exists",
+    "leyyoNote": "`npm run dev`",
+    "nest": "exists",
+    "nestNote": "`npm run start:dev`",
+    "source": "workspaces/watch-loop/README.md, The shape of the topic"
+  },
+  {
+    "feature": "A type error reported in the loop",
+    "leyyo": "exists",
+    "leyyoNote": "a warning beside the served code",
+    "nest": "exists",
+    "nestNote": "the tsc builder; the SWC builder only with `--type-check`",
+    "source": "workspaces/watch-loop/README.md, nvl-t893, nvl-t894"
+  },
+  {
+    "feature": "A type error keeps the last good application answering",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "the default tsc builder; not with SWC",
+    "source": "workspaces/watch-loop/README.md, nvl-t894"
+  },
+  {
+    "feature": "A syntax error keeps the last good application answering",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/watch-loop/README.md, nvl-t898, nvl-t899"
+  },
+  {
+    "feature": "A faster builder without a type check",
+    "leyyo": "exists",
+    "leyyoNote": "tsx is the default",
+    "nest": "exists",
+    "nestNote": "`-b swc`",
+    "source": "workspaces/watch-loop/README.md, The shape of the topic"
+  },
+  {
+    "feature": "The return types of handlers recorded for the running application",
+    "leyyo": "exists",
+    "leyyoNote": "`types.json`, written by the watcher",
+    "nest": "absent",
+    "source": "workspaces/watch-loop/README.md, leyyo extract in the loop"
+  },
+  {
+    "feature": "A field the answer type does not declare is dropped and warned about while running",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "tsc refuses an object literal with an extra property (TS2353); at run time, and on SWC, the field is sent",
+    "source": "workspaces/watch-loop/README.md, nvl-t896, nvl-t897"
+  },
+  {
+    "feature": "A check for CI that the generated files are current",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo extract --check`",
+    "nest": "absent",
+    "nestNote": "nothing is generated",
+    "source": "workspaces/watch-loop/README.md, nvl-t900"
+  },
+  {
+    "feature": "A route saved without the generator step says what to run",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "no such step",
+    "source": "workspaces/watch-loop/README.md, nvl-t901"
+  },
+  {
+    "feature": "The running process gets SIGTERM and its shutdown runs on a restart",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/watch-loop/README.md, nvl-t902"
+  },
+  {
+    "feature": "Code swapped in a running process (hot module replacement)",
+    "leyyo": "absent",
+    "nest": "partial",
+    "nestNote": "a documented recipe with webpack or rspack; not measured",
+    "source": "workspaces/watch-loop/README.md, Not measured"
+  },
+  {
+    "feature": "The watcher parses only the files that changed",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "tsc in watch mode is incremental",
+    "source": "common-mono/docs/use-cases.md, leyyo extract --watch parses only what changed"
+  },
+  {
+    "feature": "A new route is closed until it says who may call it",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/watch-loop/README.md, What a developer writes for each edit; workspaces/first-endpoint, nvl-t513, nvl-t514"
+  }
+]

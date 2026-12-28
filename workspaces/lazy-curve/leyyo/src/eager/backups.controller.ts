@@ -3,7 +3,7 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { BackupsService } from '../areas/backups.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** `GET /eager/backups`: the backups area (fflate). Imported at start with its service and the package. */
 @Controller({ path: '/eager/backups' })

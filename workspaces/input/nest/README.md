@@ -50,13 +50,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-input-nest
+# @leyyo/vs-nest-input-nest
 
 Hostile input: the NestJS application of the topic: NestJS 12 on Express with its default body parser and one global `ValidationPipe`, one entry point per variant.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-input-nest
-npm start -w @leyyo/nest-vs-leyyo-input-nest   # dist/naive.main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-input-nest
+npm start -w @leyyo/vs-nest-input-nest   # dist/naive.main.js; PORT, 7262 by default
 node dist/dos.main.js                          # in this folder: any other entry point
 ```
 

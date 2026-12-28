@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-input
+# @leyyo/vs-nest-input
 
 Hostile input, NestJS next to Leyyo: mass assignment with per-caller write rights, and bodies made to exhaust a server.
 
@@ -52,8 +52,8 @@ each entry point from its build in a process of its own on a free port, and asse
 answered, what it wrote and whether it went on answering.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-input
-NVL_INPUT_RESULTS=1 npm test -w @leyyo/nest-vs-leyyo-input   # also writes ../results/input-{date}.json
+npm test -w @leyyo/vs-nest-input
+NVL_INPUT_RESULTS=1 npm test -w @leyyo/vs-nest-input   # also writes ../results/input-{date}.json
 ```
 
 Who is sooner, beyond the spread, is asserted only with `NVL_INPUT_RESULTS` set: that run is the

@@ -41,7 +41,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-contract
+# @leyyo/vs-nest-contract
 
 An HTTP API contract and its client, NestJS next to Leyyo: what each side writes for three routes, and what an unchanged client sees after the server changed.
 
@@ -51,7 +51,7 @@ process of its own on a free port, and assert what the desk answered and printed
 time they type-check the unchanged desk against the contract of another state.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-contract
+npm test -w @leyyo/vs-nest-contract
 ```
 
 It needs no container.

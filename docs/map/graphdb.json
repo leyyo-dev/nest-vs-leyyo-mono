@@ -1,0 +1,1203 @@
+{
+  "area": "Graph databases",
+  "summary": "One setup, lifecycle and set of errors over seven graph databases: queries in the database's own language, transactions, streams of large answers, atomic records, a memory graph, migrations and a shared driver test suite.",
+  "features": [
+    {
+      "group": "Setup and injection",
+      "feature": "Several named graph connections live in one process, each attached under its own name",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphdbNeo4j.create(name)` / `.named(name)`; `main` without a name",
+      "nest": "partial",
+      "nestNote": "one injection token and custom provider per connection, written by the team (use-cases graphdb-u21)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A graph connection is injected into a class by its name",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectGraph(name)` on an accessor",
+      "nest": "partial",
+      "nestNote": "a custom provider and `@Inject(token)` per connection, written by the team (@nestjs/common); no decorator for this area",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A graph connection can be injected typed by its driver class, so the library client is typed",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectGraph(Class, name)`, `graphs.get(Class, name)`",
+      "nest": "partial",
+      "nestNote": "the type of a custom provider is whatever the team declares for its token",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Every graph connection driver is set up with the same chain: options or a config, the library's own options, attach",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(...)`, `.native(...)`, `.attach()`",
+      "nest": "absent",
+      "nestNote": "each client library is wrapped in its own provider, set up its own way (graphdb-mono/docs/use-cases.md)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The options of a graph connection can come from a typed config class read from the environment, one per driver",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHDB_{DRIVER}_*`; `.configure(CONFIG_TOKEN)`",
+      "nest": "partial",
+      "nestNote": "`ConfigModule` / `registerAs` of @nestjs/config read the environment; the keys and the mapping to the client are written by the team",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A graph connection with another name reads its own environment keys with no extra code",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHDB_{DRIVER}_{NAME}_*`",
+      "nest": "absent",
+      "nestNote": "a second set of keys is declared and read by hand",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The config of every attached graph connection is read and checked at start, opened or not; a missing or wrong key stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphHost` at bootstrap",
+      "nest": "partial",
+      "nestNote": "`validate` / `validationSchema` of `ConfigModuleOptions` (@nestjs/config 4) checks the environment at start once the team writes the schema",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The client library of a graph connection stays at hand for what the base does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`native`",
+      "nest": "exists",
+      "nestNote": "the team's own provider holds the library's driver itself (use-cases graphdb-u21)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "An application imports a graph connection library from the driver's own entry and never installs or pins it itself",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/graphdb-{driver}/sdk`",
+      "nest": "absent",
+      "nestNote": "the application installs each client library and keeps its version itself",
+      "source": "graphdb-mono/workspaces/neo4j/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Importing a graph connection driver loads no client library; the library is loaded when the connection opens",
+      "leyyo": "exists",
+      "leyyoNote": "`await import(...)` inside the driver",
+      "nest": "absent",
+      "nestNote": "a library is loaded when its module is imported (graphdb-mono/docs/use-cases.md)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Every graph connection is closed at shutdown by the lifecycle",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphHost`",
+      "nest": "partial",
+      "nestNote": "`onApplicationShutdown` exists (@nestjs/common, with `enableShutdownHooks()`); the close is written per provider",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A call on a graph connection that runs past its time limit fails with a timeout error on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`queryTimeoutMs`: 5 minutes by default, `0` turns it off; it bounds opening the connection too; `GraphTimeoutError`",
+      "nest": "absent",
+      "nestNote": "the client's own timeout, if it has one (graphdb-mono/docs/use-cases.md)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A time limit of a graph connection that is negative, a fraction or not a number is refused as a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.invalid-option`",
+      "nest": "absent",
+      "nestNote": "each client checks, or does not check, its own options",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "The server options are the same for every graph driver: address, database, user, password, pool, time limits",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphdbServerOptions`; a driver config extends `GraphdbServerConfig` (`GRAPHDB_{DRIVER}_URL`, ...)",
+      "nest": "absent",
+      "nestNote": "each database ends up set up differently, with its own config keys (use-cases graphdb-u11)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A graph connection with a user but no password is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.missing-password`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A graph connection off loopback goes with TLS and a verified certificate, unless an exception is given with its reason",
+      "leyyo": "exists",
+      "leyyoNote": "`transportPolicy` of `@leyyo/core` through `checkTransport`; `insecure: { reason }`, `GRAPHDB_{DRIVER}_INSECURE_REASON`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Settings a graph driver takes over from the library's own options, or does not use, are logged",
+      "leyyo": "exists",
+      "leyyoNote": "`warnOverridden`, `warnPoolUnused` of `GraphdbBase`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "Where the server keeps the query limit itself, the client waits that long and a grace, so the server's stop comes first and no query is left running",
+      "leyyo": "exists",
+      "leyyoNote": "`clientTimeoutOf`: 5 %, at least 1 second",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Setup and injection",
+      "feature": "A shutdown closes every graph connection, also one still opening, and a failed close never keeps the others open",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphHost`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/docs/use-cases.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "One call runs a query in the database's own language with named parameters and gives the rows, on seven graph databases",
+      "leyyo": "exists",
+      "leyyoNote": "`execute(query, params?)` returns `{ rows }`",
+      "nest": "absent",
+      "nestNote": "no official graph package; a custom provider per library (use-cases graphdb-u11)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "An error of the library's own client can be turned into the shared error classes",
+      "leyyo": "exists",
+      "leyyoNote": "`mapError(e, op?)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "A constraint failure and a conflict of the database answer 409, each with its own class",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphConstraintError`, `GraphConflictError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Queries",
+      "feature": "The original error of the graph library is kept as the cause",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A transaction has one shape on every graph database that has them: the queries of the work commit when it ends and roll back when it throws",
+      "leyyo": "exists",
+      "leyyoNote": "`transaction(async (tx) => ...)`, `tx.execute`",
+      "nest": "absent",
+      "nestNote": "nothing for graphs; `@Transactional` style helpers exist for TypeORM and Prisma only (use-cases)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Transactions",
+      "feature": "The error of the work comes out as it is; a failure of the database is mapped like any other",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A database without transactions refuses one instead of running the queries unguarded",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.no-transactions` (Neptune, a Gremlin graph without them)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Transactions",
+      "feature": "A query that runs after its transaction ended is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.transaction-ended`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams",
+      "feature": "An answer too large to hold at once is read row by row; the driver fetches a batch only when the loop asks",
+      "leyyo": "exists",
+      "leyyoNote": "`stream(query, params?)`; `streamBatchRows` (1000)",
+      "nest": "absent",
+      "nestNote": "the session, the cursor and their cleanup are written per library (use-cases)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams",
+      "feature": "Nothing runs on the server before the first row is asked for",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams",
+      "feature": "Leaving the loop early, an error in it or the last row gives the session or cursor back, so nothing leaks",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "hand-written `try` / `finally`; a `break` that forgets to close leaks the session (use-cases)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams",
+      "feature": "A reader that takes no row for a set time loses the stream, and the connection is not marked down for it",
+      "leyyo": "exists",
+      "leyyoNote": "`streamIdleTimeoutMs` (60 s); `GraphTimeoutError`",
+      "nest": "absent",
+      "nestNote": "nothing notices a reader that just stops (use-cases)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams",
+      "feature": "A stream can be read inside a transaction",
+      "leyyo": "exists",
+      "leyyoNote": "`tx.stream(...)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Streams",
+      "feature": "A stream counts as one operation in the metrics, however many rows",
+      "leyyo": "exists",
+      "leyyoNote": "`op: 'stream'`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "A small keyed text is kept in the graph itself and written only while it holds an expected value, for leases and locks across processes",
+      "leyyo": "exists",
+      "leyyoNote": "`getRecord`, `setRecordIf(key, expected, next)`",
+      "nest": "absent",
+      "nestNote": "a Redis lock beside the database, or a query per database that is easy to get wrong under concurrency (use-cases)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "Each graph database writes a record atomically in its own way: a unique constraint and the node lock, a filtered update, an upsert block",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "A Gremlin graph without transactions refuses records instead of pretending to lock",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.no-compare-and-set`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Records",
+      "feature": "Record keys of a graph are checked: letters, digits and a few signs, at most 200 characters",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.invalid-record-key`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Drivers over HTTP",
+      "feature": "Graph drivers whose database speaks HTTP send their requests through one shared client: timeout, body read and errors mapped in one place",
+      "leyyo": "exists",
+      "leyyoNote": "`graphHttp.client({ ... }).post({ ... })` on `@leyyo/http`",
+      "nest": "absent",
+      "nestNote": "`HttpService` of @nestjs/axios with the URLs and the error handling built by hand",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Drivers over HTTP",
+      "feature": "An HTTP answer of a graph database is parsed so that integers beyond 2^53 stay exact",
+      "leyyo": "exists",
+      "leyyoNote": "`graphHttp` reads the stream itself",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Drivers over HTTP",
+      "feature": "An OK answer that is no JSON object (a page of a proxy) fails as an error, never as no rows",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphDatabaseError` (graphdb-t39)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Drivers over HTTP",
+      "feature": "A graph driver over HTTP without an attached HTTP provider fails with a developer error that says so",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.http.missing-provider`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Drivers over HTTP",
+      "feature": "Requests of a graph driver over HTTP go through the application's HTTP provider, so its proxy, TLS, timeouts and metrics apply",
+      "leyyo": "exists",
+      "leyyoNote": "`http_client_*` metrics as `graphdb-neptune.{connection}`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/docs/use-cases.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "A graph connection opens on its first call, not at start, so a pod that never uses it never connects",
+      "leyyo": "exists",
+      "leyyoNote": "the default of every driver; `GraphHost`",
+      "nest": "absent",
+      "nestNote": "a client made in a provider factory or `onModuleInit` connects when the module starts; the community Neo4j modules do the same (use-cases, 2026-11-27)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "Concurrent first calls on a graph connection share one open",
+      "leyyo": "exists",
+      "leyyoNote": "in the base",
+      "nest": "absent",
+      "nestNote": "a hand-written lazy getter needs its own locking (graphdb-mono/docs/use-cases.md)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "One graph connection can be made to open at start",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ eager: true })`, `GRAPHDB_{DRIVER}_EAGER`",
+      "nest": "partial",
+      "nestNote": "a provider factory or `onModuleInit` that connects runs at start; this is the only mode without extra code",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "One environment key decides for every graph connection of the process whether it opens at start, in both directions",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHDB_EAGER` (`GraphdbConfig`); wins over each connection",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "An eager required graph connection that cannot open stops the start, so a wrong secret is found before traffic",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphHost`",
+      "nest": "partial",
+      "nestNote": "a provider factory that throws stops the bootstrap; whether the client connects there depends on the client",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "A required graph connection whose first open fails gives that call the mapped error and tries to open again on the next call",
+      "leyyo": "exists",
+      "leyyoNote": "not marked down",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "Reading the client of a graph connection before it opened is a developer error that says how to open it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.not-open`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "The in-memory graph connection opens at start by default, since it reads no server and no secret",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphdbMemory`; `eager: false` leaves it for its first call",
+      "nest": "absent",
+      "nestNote": "no in-memory implementation",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "A config reference a graph connection driver cannot read is a developer error that names the area and the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "A graph connection attached late, inside a start hook or while the application runs, joins the lifecycle with nothing to declare: health check, first-call open, close at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphHost` takes it in as it is attached",
+      "nest": "absent",
+      "nestNote": "providers are fixed when the module graph is built; a late client is managed by hand",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "A graph connection attached during the start still has its config checked, and an eager one opened, before the application counts as running",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphHost.connectLate` (the `ready` or `verify` hook)",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "A hanging open of a graph connection is given up at a deadline; the next call opens again and a client that arrives late is closed",
+      "leyyo": "exists",
+      "leyyoNote": "`CONNECTIONS_OPEN_TIMEOUT_MS` of `@leyyo/core`, `connect(signal)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "After shutdown a call on a graph connection fails as unavailable and opens nothing again",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphUnavailableError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "When a graph connection opens",
+      "feature": "A graph connection driver declares that it only makes outbound calls, so nothing inbound can be mounted on it",
+      "leyyo": "exists",
+      "leyyoNote": "`static direction = 'outbound'`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A graph connection can ask for one client per request, for runtimes that forbid reusing a socket across requests",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope: 'request'` is in the options; every driver runs `process` only today, so it is refused",
+      "nest": "partial",
+      "nestNote": "a provider can be `Scope.REQUEST` (@nestjs/common); the client per request is written by hand",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A connection scope a graph connection driver cannot run is refused at attach or at start, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.unsupported-scope`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "Opening at start together with a client per request is refused for a graph connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.eager-request`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "The connection scope of a graph connection is given in code only, since it follows the runtime and not the deployment",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ connectionScope })`; no config key",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A graph connection can be marked optional: when it cannot open, the application starts and runs without it",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "a failing provider factory stops the bootstrap; tolerating it is written by hand",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional graph connection that is down is opened again in the background until it is back",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Calls on an optional graph connection that is down fail at once as unavailable instead of waiting on a dead server",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphUnavailableError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional graph connection going down and coming back is logged once each, not once per call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Only an unavailable error marks an optional graph connection down; refused credentials and a timeout fail that call only",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphAuthenticationError`, `GraphTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "The health check of an optional graph connection says it is not required and lists the classes that inject it",
+      "leyyo": "exists",
+      "leyyoNote": "`required: false`, `usedBy`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "An application can be told when a graph connection opens and closes, through a callback or a transport",
+      "leyyo": "exists",
+      "leyyoNote": "`graphs.hook(...)`; channels `graphdb.opened`, `graphdb.closed`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The open event of a graph connection tells the driver, the name, the resolved options and where each config key came from, never a secret value",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceOpened` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Secret fields of a graph connection config go out in the open event only as HMAC-SHA256 digests, or are left out without a key",
+      "leyyo": "exists",
+      "leyyoNote": "`digestKey`; `omitted`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The close event of a graph connection tells how long the connection was open",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceClosed`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook is attached at three levels: every data source, every graph connection, or one connection",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `graphs.hook`, `.hook(h)` of a setup",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A default hook can take over the events of a graph connection that has hooks of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`{ override: true }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook of a graph connection runs after the work and is never awaited; a failing hook is logged and dropped",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Nothing is built for graph connection hooks while no hook is attached",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Only the application may attach graph connection hooks, not a library",
+      "leyyo": "exists",
+      "leyyoNote": "`attachGuard`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every graph connection gets a non-critical health check of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`graphdb-<name>` through `healthChecks` of `@leyyo/core`; `ping()`",
+      "nest": "partial",
+      "nestNote": "`HealthIndicatorService` of @nestjs/terminus 11 for a custom indicator; the built-in ones are TypeORM, Mongoose, Sequelize, MikroORM, Prisma, HTTP, disk, memory and microservice",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "An optional graph connection that has not opened yet reads healthy and idle, and the check does not open it, so readiness never waits for an unused connection",
+      "leyyo": "exists",
+      "leyyoNote": "`UP` with `{ connection: 'idle' }`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "A required graph connection is opened by its health check, so a server that is down reads down before the first call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every operation on a graph connection is counted and timed in the base, so every driver is measured with no code of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`graphdb_operations_total`, `graphdb_operation_duration_seconds`; `graphdbMetrics`",
+      "nest": "package",
+      "nestNote": "`nestjs-prometheus` gives the registry and metric providers; each client call is wrapped by hand",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Metric labels of a graph connection never hold the query, its parameters, node ids or graph labels",
+      "leyyo": "exists",
+      "leyyoNote": "labels: `connection`, `op`, `result`",
+      "nest": "absent",
+      "nestNote": "label hygiene is the team's",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The graph connection base depends on no health or metrics server; both plug in when the application imports the infra package",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/app-infra`; `testTool.infra()` in tests",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every graph connection driver maps its library's errors to one set of error classes, so one catch works on all of them",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphUnavailableError`, `GraphTimeoutError`, `GraphQuotaError`, `GraphAuthenticationError`, `GraphQueryError`, ...",
+      "nest": "absent",
+      "nestNote": "library errors pass through; an exception filter per library is written by hand (graphdb-mono/docs/use-cases.md)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A graph connection that cannot be reached answers 503",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphUnavailableError`",
+      "nest": "absent",
+      "nestNote": "500 unless a filter maps it",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A throttled or over-quota call on a graph connection answers 429",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphQuotaError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A call on a graph connection that ran out of time answers 504",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Refused credentials of a graph connection are a setup error (500), never a 401 shown to the end user",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "Error messages of a graph connection name the connection and the operation",
+      "leyyo": "exists",
+      "leyyoNote": "`{{connection}}`, `{{op}}` params",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Attaching two graph connections under one name is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.duplicate-name`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "A graph connection name that is not kebab-case is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.invalid-name`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Attaching a graph connection without options or a config is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.missing-options`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Asking for a graph connection name that was never attached is a developer error, not an undefined value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.not-found`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Developer errors of the setup",
+      "feature": "Asking for a graph connection by a class it is not is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.wrong-class`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Conflicts and constraint failures of a graph are counted as their own result, apart from errors",
+      "leyyo": "exists",
+      "leyyoNote": "`result: conflict`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite states the behaviour every graph connection driver must have, and each driver runs it against its own server",
+      "leyyo": "exists",
+      "leyyoNote": "`graphSuite` of `@leyyo/graphdb-testing`",
+      "nest": "absent",
+      "nestNote": "no contract between client modules; tests mock the client or start a server (graphdb-mono/docs/use-cases.md)",
+      "source": "graphdb-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The shared graph connection suite cleans up after itself: it works on objects of its own, drops them and closes the connection",
+      "leyyo": "exists",
+      "leyyoNote": "graphSuite",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Code that uses a graph connection is tested with no server and no container",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphdbMemory` of `@leyyo/graphdb/testing`: nodes, edges, unique constraints, traversals; it runs no query language",
+      "nest": "absent",
+      "nestNote": "a team mocks the driver or starts a real database (use-cases)",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The graph connection test package is a dev dependency only, so a production install carries neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`npm ci --omit=dev`; fakes that need no runner stay in `/testing` of the base",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The shared graph suite runs in each database's own language through a dialect, and every record of a run belongs to a scope it removes",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphSuiteDialect`, `GraphSuiteTarget`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory graph has nodes with labels and properties and edges with a type and properties; removing a node removes its edges",
+      "leyyo": "exists",
+      "leyyoNote": "`addNode`, `addEdge`, `findNodes` of `MemoryGraph`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory graph enforces unique constraints of a label and a property",
+      "leyyo": "exists",
+      "leyyoNote": "`addUnique`; `GraphConstraintError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory graph reads neighbours, traverses to a depth and finds shortest paths over edge types and directions",
+      "leyyo": "exists",
+      "leyyoNote": "`neighbors`, `traverse`, `shortestPath`; `MemoryDirection`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Every node and edge the memory graph gives is a copy, so a test cannot change the store by accident",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory graph refuses every query text with a developer error instead of pretending to run it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.memory.no-query`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Versioned migrations of a graph connection: forward only, each step once",
+      "leyyo": "exists",
+      "leyyoNote": "`graphdbMigrations.define({ connection, version, name, up })` of `@leyyo/graphdb-migrate`",
+      "nest": "absent",
+      "nestNote": "neo4j-migrations (Java) or hand-written startup scripts; nothing for ArangoDB, Dgraph or Gremlin (use-cases)",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The history of the graph connection migrations is recorded in the store itself, written atomically",
+      "leyyo": "exists",
+      "leyyoNote": "a record `leyyo-migrate:history` with a field per step",
+      "nest": "absent",
+      "nestNote": "no history of what ran where (graphdb-mono/docs/use-cases.md)",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Only one pod runs the graph connection migrations at a time, under a lock judged by the clock of the lock store",
+      "leyyo": "exists",
+      "leyyoNote": "`migrateLock` of `@leyyo/migrate` on `@leyyo/lock-records` or `@leyyo/lock-cache`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Another pod waits for the graph connection migration lock up to five minutes, then fails; the lock of a dead pod is taken when its lease ends",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLockTimeoutError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A graph connection migration run without a lock store stops with a developer error that names what to attach",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A graph connection migration history that another runner wrote in the meantime stops the run instead of going on unguarded",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLeaseLostError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of graph connections run from a command of a deploy job",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run graphdb.migrate`, `leyyo migrate graphdb`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "One graph connection can be picked for a migration run by its driver and name",
+      "leyyo": "exists",
+      "leyyoNote": "`--<tech> [name]`, repeatable",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of graph connections can run at start",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHDB_MIGRATE_ON_START`, `leyyo start --migrate`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Starting data of a graph connection is loaded per deploy environment and recorded, so a second start skips it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run graphdb.seed`, `GRAPHDB_SEED_ON_START`, `DEPLOY_ENV`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A pod that does not run the graph connection migrations reads the history at start and warns when it holds a step the code lacks (an older image on a newer schema)",
+      "leyyo": "exists",
+      "leyyoNote": "`GRAPHDB_MIGRATE_SHOULD_CHECK`, on by default",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations and seeds of graph connections can be run from code",
+      "leyyo": "exists",
+      "leyyoNote": "`graphdbMigrate.migrate()`, `.seed(...)`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A graph connection attached late in the start is migrated, then seeded, before the application counts as running; a failing step stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A graph connection attached while the application runs is not migrated silently: a developer warning names it and the call that migrates it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.migrate.late.source`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Migrations of graph connections are tested with no server",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphdbMemory` keeps its records in the process; `locks.attachMemory()`, `locks.$testReset()`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "The graph connection migration lock is renewed every 20 seconds of a 60 second lease, and a lock lost before a step stops the run",
+      "leyyo": "exists",
+      "leyyoNote": "`MigrateLeaseLostError`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A graph connection migration file changed after it ran stops the run",
+      "leyyo": "exists",
+      "leyyoNote": "a SHA-256 checksum per file",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "An optional graph connection that is down at start is skipped with a warning and migrated, then seeded, when it is back",
+      "leyyo": "exists",
+      "leyyoNote": "`Connection.onRestore` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "At start the migrations open only the graph connections they have steps for; the others stay closed until their first call",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Graph migrations can be files in the database's own language, one folder per driver and connection",
+      "leyyo": "exists",
+      "leyyoNote": "`migrations/neo4j/main/V001__brands.cypher`; `.aql`, `.sql`, `.dql`, `.gremlin`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "Cypher, AQL and ArcadeDB SQL files are cut into statements at the right semicolons, outside quotes and comments",
+      "leyyo": "exists",
+      "leyyoNote": "",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Migrations and seeds",
+      "feature": "A Gremlin Server without transactions cannot keep a history atomically, and its migrations fail with a clear key",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.graphdb.no-compare-and-set`",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/migrate/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Neo4j",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/graphdb-neo4j` on `neo4j-driver`: rows hold a safe integer as a number and a larger one as its digits; transactions; streams by `fetchSize`; experimental",
+      "nest": "package",
+      "nestNote": "`nest-neo4j` and similar community modules: a module around the driver; no shared errors, streams, records or migrations (use-cases graphdb-u11; not installed here)",
+      "source": "graphdb-mono/workspaces/neo4j/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Memgraph",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/graphdb-memgraph`: Bolt and Cypher on the `neo4j-driver` of `@leyyo/graphdb-neo4j`, one copy of the library in the process; experimental",
+      "nest": "absent",
+      "nestNote": "a custom provider around the library, with its own lifecycle hooks, config keys and token (use-cases graphdb-u11)",
+      "source": "graphdb-mono/workspaces/memgraph/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: ArangoDB",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/graphdb-arango` on `arangojs`: a transaction names the collections it writes; a streaming cursor killed when the loop leaves; experimental",
+      "nest": "absent",
+      "nestNote": "a custom provider around the library, with its own lifecycle hooks, config keys and token (use-cases graphdb-u11)",
+      "source": "graphdb-mono/workspaces/arango/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: ArcadeDB",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/graphdb-arcade` over its HTTP API through `@leyyo/http` (no Node.js library exists); transactions; experimental",
+      "nest": "absent",
+      "nestNote": "a custom provider around the library, with its own lifecycle hooks, config keys and token (use-cases graphdb-u11)",
+      "source": "graphdb-mono/workspaces/arcade/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Dgraph",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/graphdb-dgraph` on `dgraph-js` (gRPC): `execute` runs upsert and mutation blocks, `transaction` commits queries and writes together; experimental",
+      "nest": "absent",
+      "nestNote": "a custom provider around the library, with its own lifecycle hooks, config keys and token (use-cases graphdb-u11)",
+      "source": "graphdb-mono/workspaces/dgraph/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: Gremlin Server (JanusGraph, TinkerGraph, Cosmos DB)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/graphdb-gremlin` on `gremlin`: transactions and records where the graph has them, refused otherwise; experimental",
+      "nest": "absent",
+      "nestNote": "a custom provider around the library, with its own lifecycle hooks, config keys and token (use-cases graphdb-u11)",
+      "source": "graphdb-mono/workspaces/gremlin/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: AWS Neptune",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/graphdb-neptune`: openCypher over HTTPS, signed with SigV4 when `isIam` is on, credentials as `@leyyo/cloud-aws` takes them; tested against a fake server only so far; experimental",
+      "nest": "absent",
+      "nestNote": "no package; requests signed by hand with `@smithy/signature-v4` or `aws4` (use-cases graphdb-u14)",
+      "source": "graphdb-mono/workspaces/neptune/README.md"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Driver: memory",
+      "leyyo": "exists",
+      "leyyoNote": "`GraphdbMemory`: its client is a `MemoryGraph`; no query language, no transactions, no persistence",
+      "nest": "absent",
+      "nestNote": "",
+      "source": "graphdb-mono/workspaces/base/README.md"
+    }
+  ]
+}

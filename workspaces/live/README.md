@@ -7,7 +7,7 @@ Each is written on Leyyo and on NestJS 12, built with its own compiler settings 
 both processes then do (nvl-27, nvl-28, nvl-29).
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-live
+npm test -w @leyyo/vs-nest-live
 ```
 
 It needs no container, no broker and no real config or text server: the suite is the sender. For
@@ -28,7 +28,7 @@ on pino 10.4.0 and pino-http 11.0.0; `@leyyo/core` 2.0.195, `@leyyo/app-hub` 2.0
 | Part       | Leyyo: packages and delivery form                                                                                                                                                                                                                                                                                                                                                                                                        | NestJS                                                                                                                                         |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Log levels | `@leyyo/log-levels` (`logLevels.install()`) and `@leyyo/app-hub` (`hubAreas.logger(logLevels)`), opted in with `HUB_LOGGER_CAN_SET_LEVELS=true`. The hub runs over HTTP: `hub.use(httpHookTransport(client, { pollMs, instance }))` of `@leyyo/http`, so each process polls `GET /leyyo/hooks/logger.set-levels?mode=broadcast` of the central application. Commands are signed with Ed25519.                                            | `Logger.overrideLogger(levels)` behind a route the team writes; a hand-written `ConsoleLogger` subclass; nestjs-pino's `PinoLogger.root.level` |
-| Texts      | `@leyyo/i18n-client` with `@leyyo/i18n-http` (the process reads its catalogs from the text server at its start, `isLive: true`) and `@leyyo/i18n-webhook` (`textWebhookApi`): the text server posts a signed notice (Standard Webhooks) to `POST /leyyo/i18n/changes` of one process, which names the catalogs; the process reads them again. The webhook keeps no ids of the notices and needs no store. The hub has no area for texts. | nestjs-i18n with `loaderOptions.watch: true`: it reads the files of a folder again when one changes. There is no push path                     |
+| Texts      | `@leyyo/i18n-client` with `@leyyo/i18n-http` (the process reads its catalogs from the text server at its start, `isLive: true`) and `@leyyo/i18n-webhook` (`i18nWebhookApi`): the text server posts a signed notice (Standard Webhooks) to `POST /leyyo/i18n/changes` of one process, which names the catalogs; the process reads them again. The webhook keeps no ids of the notices and needs no store. The hub has no area for texts. | nestjs-i18n with `loaderOptions.watch: true`: it reads the files of a folder again when one changes. There is no push path                     |
 | Config     | `@leyyo/app-config` and `@leyyo/app-hub` (`hubAreas.config(configChanges, settingsChanges)`), opted in with `HUB_CONFIG_CAN_CHANGE=true`, over the same HTTP hub: the command comes on `config.change`, each process answers on `config.results` and declares its keys on `config.declared`                                                                                                                                              | `@nestjs/config`: `ConfigModule.forRoot({ envFilePath })` reads the file when the module is made                                               |
 
 A process of the Leyyo application is one more poller of the hub, so a command reaches every
@@ -98,7 +98,7 @@ The todo expected a text that lost its placeholder to be refused. Neither side d
 Findings on the Leyyo side:
 
 - The webhook needs nothing more than its route and its secret (nvl-t290): since
-  `@leyyo/i18n-webhook` 2.0.18 `textWebhookApi` keeps no ids of the notices it handled
+  `@leyyo/i18n-webhook` 2.0.18 `i18nWebhookApi` keeps no ids of the notices it handled
   (`ids: false` by default), so it needs no store and no stated reason, and the processes of this
   topic start as `staging` with no database and no `leyyo.webhook.receiver.memory*` line. A notice
   repeated with the same `webhook-id` runs again, which is harmless: it only clears caches and the
@@ -110,7 +110,7 @@ Findings on the Leyyo side:
   `WEBHOOK_RECEIVER_MEMORY_REASON`; fixed in `@leyyo/i18n-webhook` 2.0.18.
 - Fixed since `@leyyo/security` 2.0.49 (nvl-t291 asserts the start now): up to 2.0.48, with
   `@leyyo/security` loaded (one `@Public()` route is enough), the application that mounts
-  `textWebhookApi` as the README of `@leyyo/i18n-webhook` shows did not start:
+  `i18nWebhookApi` as the README of `@leyyo/i18n-webhook` shows did not start:
   `"message":"application start failed"`, `"code":"leyyo.security.auth.no-authentication"`,
   `"message":"TextChangeController checks the caller but does not authenticate the caller"`,
   `"rule":"leyyo.webhook.receiver.VerifyWebhook"`. The application of this topic therefore loads
@@ -121,11 +121,11 @@ Findings on the Leyyo side:
   from it that the load was refused (nvl-t292).
 - Since `@leyyo/common-i18n` 2.0.60 an error told in another language than the call's is warned
   about once per text and language (`a text is missing in the language of the call`, logger
-  `leyyo.common-i18n.Texts`, with `root`, `key`, `language` and a `fix`). The 422 of the quantity
+  `leyyo.common-i18n.I18n`, with `root`, `key`, `language` and a `fix`). The 422 of the quantity
   check is a `ValidationError` of `@leyyo/core`, whose text only `en` had, so a Turkish caller got
   the message of the error class, with a warning (`"hint":"The message of the error class is
 shown."`). The Turkish file of this topic now has the
-  text too (`Girdi geçerli değil`), and nvl-t292 still finds no line of `leyyo.common-i18n.Texts`
+  text too (`Girdi geçerli değil`), and nvl-t292 still finds no line of `leyyo.common-i18n.I18n`
   for the placeholders.
 
 ## Part C: config (nvl-29)

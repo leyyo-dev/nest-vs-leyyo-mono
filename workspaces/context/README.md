@@ -12,7 +12,7 @@ built with its application's compiler settings and started from `dist/` as a pro
 with `NODE_ENV=production`.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-context
+npm test -w @leyyo/vs-nest-context
 ```
 
 It needs `ly-kafka-test` (`BROKER_KAFKA_BROKERS`) and `ly-postgres` (`SQL_POSTGRES_HOST`,
@@ -157,7 +157,7 @@ Kafka listener in A, three hops after the request (one line, formatted here):
     "code.function.name": "StockReservedListener.reserved",
     "messaging.system": "kafka",
     "messaging.destination.name": "nvl-context-obiopznf-leyyo.stock-reserved",
-    "messaging.consumer.group.name": "nest-vs-leyyo-context-leyyo.orders",
+    "messaging.consumer.group.name": "vs-nest-context-leyyo.orders",
     "messaging.destination.partition.id": 0,
     "messaging.kafka.offset": "0"
   }
@@ -212,7 +212,7 @@ also ended with `services`, the two services the error passed; now that list is 
 inside the platform, and an HTTP hop is untrusted by default, between A and B too. On the pair
 started with `SERVER_IS_BAGGAGE_TRUSTED=true` on both services (`http` among
 `PROPAGATION_TRUSTED_KINDS` does the same) the body ends with
-`"services":["nest-vs-leyyo-context-leyyo","nest-vs-leyyo-context-leyyo"]` again (both entry
+`"services":["vs-nest-context-leyyo","vs-nest-context-leyyo"]` again (both entry
 points live in one package, so they share a name; nvl-t744). On NestJS the
 `correlation` field is the filter of the row (26 and 27 lines), and B's status and body reach A's
 caller because the service catches the Axios error and throws an `HttpException` from it.
@@ -434,7 +434,7 @@ Decided 2026-12-26 (nvl-1049, by the session that works the nvl items):
    started before, with no step in between.
 
 Not a defect, but it shaped the suite: the group of a Leyyo listener is `{service}.{purpose}`
-(`nest-vs-leyyo-context-leyyo.orders`), so the three Leyyo pairs of the suite share it and run one
+(`vs-nest-context-leyyo.orders`), so the three Leyyo pairs of the suite share it and run one
 after the other.
 
 ## Not measured

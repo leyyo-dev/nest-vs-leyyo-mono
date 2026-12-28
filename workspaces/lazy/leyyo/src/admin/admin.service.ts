@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import ExcelJS from 'exceljs';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The back office: exports with ExcelJS. */
 @Fqn(FQN)

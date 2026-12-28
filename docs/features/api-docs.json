@@ -1,0 +1,125 @@
+[
+  {
+    "feature": "An OpenAPI document of the routes, served by the application",
+    "leyyo": "exists",
+    "leyyoNote": "OpenAPI 3.1",
+    "nest": "exists",
+    "nestNote": "`@nestjs/swagger`, OpenAPI 3.0",
+    "source": "workspaces/api-docs/README.md, nvl-t262, nvl-t263"
+  },
+  {
+    "feature": "Fields, ranges and formats in the document from the types and validators, nothing written per field",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@ApiProperty()` per field, or the CLI plugin for the plain ones; ranges and enums are written a second time",
+    "source": "doc-mono/workspaces/base/README.md, Doc decorators; workspaces/list/README.md, The OpenAPI document next to the route"
+  },
+  {
+    "feature": "Two classes of one name are two schemas",
+    "leyyo": "exists",
+    "leyyoNote": "by the FQN of the class",
+    "nest": "partial",
+    "nestNote": "`@ApiSchema({ name })` per class; without it the last class scanned overwrites the other",
+    "source": "workspaces/api-docs/README.md, nvl-t262, nvl-t263, nvl-t267"
+  },
+  {
+    "feature": "A name clash is refused, not written, and named with its routes",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "one WARN line when the document is first built; the wrong document is served",
+    "source": "workspaces/api-docs/README.md, nvl-t265, nvl-t272"
+  },
+  {
+    "feature": "A name clash found at build time, with file and line",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/api-docs/README.md, nvl-t1144"
+  },
+  {
+    "feature": "A wrong document is still served, so the other routes stay readable",
+    "leyyo": "absent",
+    "nest": "exists",
+    "source": "workspaces/api-docs/README.md, Where NestJS is ahead or equal; nvl-t272"
+  },
+  {
+    "feature": "The error answers of a route with their schema in the document",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@ApiResponse` and its kin per route, the schema given by hand",
+    "source": "workspaces/list/README.md, The OpenAPI document next to the route; nvl-t400"
+  },
+  {
+    "feature": "A generic envelope (a list of T) in the document without a decorator of one's own",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a decorator with `getSchemaPath` and `allOf`, 18 lines in the sample",
+    "source": "common-mono/docs/use-cases.md, Generic DTOs from input to OpenAPI; workspaces/list/README.md, Code"
+  },
+  {
+    "feature": "Security schemes of the document taken from the application's security",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`addBearerAuth()` and `@ApiBearerAuth()` written by hand",
+    "source": "doc-mono/workspaces/openapi/README.md (doc-t231); @nestjs/swagger decorators"
+  },
+  {
+    "feature": "Examples in the document: the developer's, or generated from the schema and the same in every build",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`example` given by hand in `@ApiProperty`",
+    "source": "doc-mono/workspaces/base/README.md, Samples"
+  },
+  {
+    "feature": "Deprecated routes, versions and fields in the document, with the `Deprecation` and `Sunset` headers the route sends",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`deprecated: true` by hand on `@ApiOperation` and `@ApiProperty`",
+    "source": "doc-mono/workspaces/openapi/README.md; @nestjs/swagger decorators"
+  },
+  {
+    "feature": "An AsyncAPI document of the events: senders, readers, payloads",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/doc-asyncapi`, AsyncAPI 3.0, with a viewer (`@leyyo/doc-asyncapi-ui`)",
+    "nest": "package",
+    "nestNote": "`nestjs-asyncapi` 2.0.1: its peer range ends at `@nestjs/swagger` 11 and it fails at import on 12",
+    "source": "workspaces/api-docs/README.md, nvl-t275, nvl-t276"
+  },
+  {
+    "feature": "Swagger UI served next to the document, from the npm package and no CDN",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "doc-mono/workspaces/swagger-ui/README.md; @nestjs/swagger SwaggerModule.setup"
+  },
+  {
+    "feature": "The document as YAML",
+    "leyyo": "absent",
+    "nest": "exists",
+    "source": "@nestjs/swagger swagger-custom-options.interface.d.ts (yamlDocumentUrl); doc-mono/workspaces/openapi/src"
+  },
+  {
+    "feature": "OpenAPI callbacks, webhooks, links and OAuth2 flows described by decorators",
+    "leyyo": "absent",
+    "nest": "exists",
+    "source": "@nestjs/swagger decorators (api-callbacks, api-webhook, api-link, api-oauth2); doc-mono/workspaces/openapi/src"
+  },
+  {
+    "feature": "The document written by the CLI without a running application",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a script of one's own that calls `SwaggerModule.createDocument`",
+    "source": "doc-mono/workspaces/openapi/README.md, `leyyo openapi`"
+  },
+  {
+    "feature": "Documents served only in development by default, behind the application's middleware",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the condition around `SwaggerModule.setup` is written by hand",
+    "source": "doc-mono/workspaces/base/README.md, Serving"
+  },
+  {
+    "feature": "A form, list and filter description for a front end, generated from a DTO (`uiOf`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "doc-mono/workspaces/base/README.md, UI descriptor; no @nestjs package"
+  }
+]

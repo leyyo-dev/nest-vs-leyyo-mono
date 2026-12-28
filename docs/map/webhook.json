@@ -1,0 +1,1818 @@
+{
+  "area": "Webhooks",
+  "summary": "Sending events to URLs that users register (signed by Standard Webhooks, retried, paused, replayable, kept in a store) and receiving webhooks of other senders on routes that verify the signature over the raw body and run each message once.",
+  "features": [
+    {
+      "group": "Endpoints",
+      "feature": "Users register endpoints (a URL and the event types they want) through an API of the service",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookEndpoints.create({ owner, url, types })`",
+      "nest": "exists",
+      "nestNote": "`WebhookEndpoints.create({ url, eventTypes, tenant })` (@nestjs/webhooks 1.0.1)",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "Every endpoint belongs to an owner (a tenant, an app, a user), and a message reaches only the endpoints of its owner",
+      "leyyo": "exists",
+      "leyyoNote": "`owner`, an opaque string",
+      "nest": "exists",
+      "nestNote": "`tenant` of an endpoint and of a message; `null` reaches only endpoints without a tenant",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "An endpoint subscribes to exact event types or to all of them",
+      "leyyo": "exists",
+      "leyyoNote": "`types: ['invoices.invoice-paid']`, `['*']`",
+      "nest": "exists",
+      "nestNote": "`eventTypes`, `['*']`",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "An endpoint subscribes to every event type of one domain with a wildcard",
+      "leyyo": "exists",
+      "leyyoNote": "`<domain>.*`",
+      "nest": "unknown",
+      "nestNote": "the types say \"message types it receives; `*` means every type\"; a prefix wildcard is not stated",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "The application declares the list of event types it sends; an emit or an endpoint with another type is refused",
+      "leyyo": "partial",
+      "leyyoNote": "the form of a type is checked (`WebhookTypeInvalidError`), not a list of known types",
+      "nest": "exists",
+      "nestNote": "`eventTypes` of `WebhooksModuleOptions`",
+      "source": "webhook-mono/workspaces/base/README.md, Emitting"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "An event type that does not follow the naming form is refused with its own error (400)",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookTypeInvalidError`; `<domain>.<event-name>`, kebab-case",
+      "nest": "exists",
+      "nestNote": "`InvalidWebhookEndpointError` with `field: 'eventTypes'`; segments of `[A-Za-z0-9_-]`",
+      "source": "webhook-mono/workspaces/http/README.md, Routes"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "An endpoint URL that is not https is refused when it is saved",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookUrlInvalidError` (400), with the origin and a `reason`",
+      "nest": "exists",
+      "nestNote": "`InvalidWebhookEndpointError` (400), `field: 'url'`",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "An endpoint URL with a user or a password in it is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookUrlInvalidError`",
+      "nest": "exists",
+      "nestNote": "`InvalidWebhookEndpointError`; network/destination.util.d.ts",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "An endpoint URL on a port below 1024 other than 80 and 443 is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookUrlInvalidError`",
+      "nest": "unknown",
+      "nestNote": "no port rule is stated in the types",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "An endpoint URL that points to localhost or to an IP that is not public is refused when it is saved",
+      "leyyo": "exists",
+      "leyyoNote": "`localhost`, `*.localhost`, non-public IPs",
+      "nest": "exists",
+      "nestNote": "\"points at a blocked address\"; `localhost` and `*.localhost` always mean loopback",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "An endpoint URL with an internal-looking name (`*.local`, `*.internal`, a name without a dot) is refused when it is saved",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookUrlInvalidError`",
+      "nest": "unknown",
+      "nestNote": "names are checked after DNS at send time; a rule on the name itself is not stated",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "Plain http endpoints can be allowed for local development",
+      "leyyo": "exists",
+      "leyyoNote": "`allowHttp` of `WebhookSettings`",
+      "nest": "exists",
+      "nestNote": "`delivery.allowHttp`",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "The secret of a new endpoint is made by the service and shown once",
+      "leyyo": "exists",
+      "leyyoNote": "`create` answers `{ endpoint, secret }`",
+      "nest": "exists",
+      "nestNote": "`CreatedWebhookEndpoint.secret`",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "Reads and lists of endpoints never show a secret",
+      "leyyo": "exists",
+      "leyyoNote": "webhook-t51",
+      "nest": "exists",
+      "nestNote": "\"Secrets are read with `getSecret()`, never listed\"",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "The secret can never be read back after it was shown, so a leaked admin session cannot fetch it",
+      "leyyo": "exists",
+      "leyyoNote": "no method reads it",
+      "nest": "absent",
+      "nestNote": "`WebhookEndpoints.getSecret(id)` reads the signing secret at any time",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "The owner of an endpoint can read its current signing secret again later",
+      "leyyo": "absent",
+      "leyyoNote": "by design: shown once; a lost secret is rotated",
+      "nest": "exists",
+      "nestNote": "`WebhookEndpoints.getSecret(id, scope)`",
+      "source": "webhook-mono/docs/design.md, 8. Secrets"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "An endpoint moved from another system can be created with its existing secret",
+      "leyyo": "absent",
+      "leyyoNote": "`create` takes no secret",
+      "nest": "exists",
+      "nestNote": "`secret` of `CreateWebhookEndpoint` and of `rotateSecret`",
+      "source": "webhook-mono/workspaces/base/src/webhook-endpoints.ts"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "Endpoint secrets are encrypted at rest, so a dump of the store cannot sign for anyone",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/protect`, purpose `leyyo.webhook.endpoint-secret`; always on",
+      "nest": "exists",
+      "nestNote": "`encryption.keys`; optional",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "The key that encrypts the secrets rotates: the newest encrypts, every key decrypts",
+      "leyyo": "exists",
+      "leyyoNote": "the key ring of `@leyyo/protect`",
+      "nest": "exists",
+      "nestNote": "`WebhookEncryptionOptions.keys`, newest first",
+      "source": "webhook-mono/docs/design.md, 8. Secrets"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "A revoked encryption key makes the deliveries of its endpoints die without a call",
+      "leyyo": "exists",
+      "leyyoNote": "a secret that cannot be read",
+      "nest": "unknown",
+      "source": "webhook-mono/docs/design.md, 6. The sender"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "A secret is rotated with one call; the old one keeps signing next to the new one for a day, so the receiver switches without dropping a webhook",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookEndpoints.rotateSecret(id)`; `rotationMs` (24 h)",
+      "nest": "exists",
+      "nestNote": "`rotateSecret(id)`; `secretRotationOverlap` (24 h)",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "A leaked secret can be retired at once, without the overlap",
+      "leyyo": "partial",
+      "leyyoNote": "the overlap is the setting `rotationMs` for every endpoint, not an option of one rotation",
+      "nest": "exists",
+      "nestNote": "`rotateSecret(id, { overlap: 0 })`",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "Two rotations at the same time keep both new secrets signing",
+      "leyyo": "exists",
+      "leyyoNote": "webhook-t195",
+      "nest": "unknown",
+      "nestNote": "the store contract has a concurrent case \"rotations and failures racing on one endpoint\"; its result is not stated",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "The owner pauses an endpoint for a set time or until it is resumed; its deliveries wait and are sent afterwards",
+      "leyyo": "exists",
+      "leyyoNote": "`pause(id, { ms })`, `resume(id)`",
+      "nest": "partial",
+      "nestNote": "`update(id, { enabled: false })` disables; its pending deliveries then fail (`endpoint-disabled`) instead of waiting",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "The owner disables an endpoint and enables it again",
+      "leyyo": "exists",
+      "leyyoNote": "`disable(id)`, `resume(id)`; `disabledReason: 'owner'`",
+      "nest": "exists",
+      "nestNote": "`update(id, { enabled })`; reason `manual`",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "The URL, the types and the description of an endpoint can be changed",
+      "leyyo": "exists",
+      "leyyoNote": "`update(id, { url, types, description })`",
+      "nest": "exists",
+      "nestNote": "`WebhookEndpoints.update`",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "Removing an endpoint makes its waiting deliveries die; the log stays",
+      "leyyo": "exists",
+      "leyyoNote": "`remove(id)`",
+      "nest": "exists",
+      "nestNote": "`delete(id)`; `endpoint-deleted`",
+      "source": "webhook-mono/workspaces/http/README.md, Routes"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "Endpoints of an owner are listed in pages with `limit` and `offset`, and the answer carries the total",
+      "leyyo": "exists",
+      "leyyoNote": "`list(owner, { limit, offset })` answers `{ items, pagination }`; values out of range are corrected, not refused",
+      "nest": "partial",
+      "nestNote": "`list({ tenant, limit, offset })` answers an array, no total",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Endpoints",
+      "feature": "A call scoped to one owner treats another owner's endpoint as if it did not exist",
+      "leyyo": "partial",
+      "leyyoNote": "in the routes of `@leyyo/webhook-http` (404); the service methods take no scope, the caller checks `endpoint.owner`",
+      "nest": "exists",
+      "nestNote": "`WebhookTenantScope` on `get`, `update`, `delete`, `getSecret`, `rotateSecret`",
+      "source": "webhook-mono/workspaces/base/README.md, Endpoints"
+    },
+    {
+      "group": "Emitting",
+      "feature": "One call sends an event to every endpoint of the owner that takes its type",
+      "leyyo": "exists",
+      "leyyoNote": "`webhooks.emit({ owner, type, data })`",
+      "nest": "exists",
+      "nestNote": "`Webhooks.dispatch(tx, { type, data, tenant })`",
+      "source": "webhook-mono/workspaces/base/README.md, Emitting"
+    },
+    {
+      "group": "Emitting",
+      "feature": "The event is written in the same database transaction as the change it announces, so nothing is sent unless the change commits",
+      "leyyo": "partial",
+      "leyyoNote": "`emit` does not join a transaction; it is called from the record's outbox event (`@leyyo/entity`) with a `key`",
+      "nest": "exists",
+      "nestNote": "`dispatch(tx, ...)` on `@nestjs/outbox`, with pg, mysql2, Drizzle, TypeORM, Prisma or Kysely",
+      "source": "webhook-mono/workspaces/base/README.md, Emitting"
+    },
+    {
+      "group": "Emitting",
+      "feature": "An emit with a key run twice delivers once, also at the same time on two pods",
+      "leyyo": "exists",
+      "leyyoNote": "`key` of `emit` (webhook-t142, webhook-t140)",
+      "nest": "unknown",
+      "nestNote": "`id` of a message can be given and `createDeliveries()` is idempotent per message and endpoint; a second dispatch with the same id is not described",
+      "source": "webhook-mono/workspaces/base/README.md, Emitting"
+    },
+    {
+      "group": "Emitting",
+      "feature": "An emit that stopped halfway is completed by the same emit run again, without a second delivery",
+      "leyyo": "exists",
+      "leyyoNote": "delivery ids derive from the message and the endpoint (webhook-t138, webhook-t141)",
+      "nest": "exists",
+      "nestNote": "the fan-out runs in the outbox relay with its retries and creates only what is missing",
+      "source": "webhook-mono/workspaces/records/README.md, How it works"
+    },
+    {
+      "group": "Emitting",
+      "feature": "Several events are emitted in one call",
+      "leyyo": "absent",
+      "leyyoNote": "`emit` takes one event",
+      "nest": "exists",
+      "nestNote": "`dispatch(tx, messages[])`",
+      "source": "webhook-mono/workspaces/base/src/webhooks.ts"
+    },
+    {
+      "group": "Emitting",
+      "feature": "The body every receiver gets has the Standard Webhooks shape: type, timestamp, data",
+      "leyyo": "exists",
+      "leyyoNote": "`{ \"type\", \"timestamp\", \"data\" }`",
+      "nest": "exists",
+      "nestNote": "`WebhookMessage.body`",
+      "source": "webhook-mono/workspaces/base/README.md, Emitting"
+    },
+    {
+      "group": "Emitting",
+      "feature": "A body over a size limit is refused at emit with its own error",
+      "leyyo": "exists",
+      "leyyoNote": "`maxBodyBytes` (256 KiB), `WebhookBodyTooLargeError`",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/base/README.md, Emitting"
+    },
+    {
+      "group": "Emitting",
+      "feature": "An endpoint created later does not get older messages",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "\"one per enabled endpoint ... created before the message was\" (services/webhook-fan-out.service.d.ts)",
+      "source": "webhook-mono/workspaces/base/README.md, Emitting"
+    },
+    {
+      "group": "Emitting",
+      "feature": "A message can be sent to chosen endpoints only, whatever their filters",
+      "leyyo": "exists",
+      "leyyoNote": "`endpointIds` of `emit`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/base/src/webhooks.ts"
+    },
+    {
+      "group": "Emitting",
+      "feature": "The emit answers the id of the message and the deliveries it made",
+      "leyyo": "exists",
+      "leyyoNote": "`{ messageId, deliveries }`",
+      "nest": "partial",
+      "nestNote": "`dispatch` answers the message; deliveries are made after the commit",
+      "source": "webhook-mono/workspaces/base/README.md, Emitting"
+    },
+    {
+      "group": "Emitting",
+      "feature": "The fan-out can be run right after the commit instead of at the next poll",
+      "leyyo": "absent",
+      "leyyoNote": "the sender's next round picks the deliveries up (1 s)",
+      "nest": "exists",
+      "nestNote": "`Webhooks.notify()`",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "Deliveries are kept in a store, so nothing is lost on a restart",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookStore`; `@leyyo/webhook-records`",
+      "nest": "exists",
+      "nestNote": "`WebhookDeliveryStore`; `@nestjs/webhooks/postgres`, `/mysql`",
+      "source": "webhook-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Sending",
+      "feature": "Every pod may run the sender; a delivery is claimed with a lease, so two pods never send the same one at once",
+      "leyyo": "exists",
+      "leyyoNote": "`leaseMs` (60 s); `claimDue` (webhook-t156)",
+      "nest": "exists",
+      "nestNote": "`worker.lease` (1 min); `WebhookWorker`",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "A pod that dies leaves its deliveries to be claimed again when the lease runs out",
+      "leyyo": "exists",
+      "nest": "exists",
+      "source": "webhook-mono/workspaces/records/README.md, How it works"
+    },
+    {
+      "group": "Sending",
+      "feature": "A pod that stalled past its lease cannot overwrite what the pod that took the delivery over recorded",
+      "leyyo": "exists",
+      "leyyoNote": "the claim's token in `claimedBy`; `finishTry` writes only while the pod holds the claim",
+      "nest": "exists",
+      "nestNote": "a fencing token per claim",
+      "source": "webhook-mono/workspaces/records/README.md, What it keeps"
+    },
+    {
+      "group": "Sending",
+      "feature": "Due times and leases are compared with the store's clock, so pods whose clocks differ agree",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookStore.now()`; `clockRefreshMs`",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/base/README.md, A platform cron"
+    },
+    {
+      "group": "Sending",
+      "feature": "A process can emit without sending",
+      "leyyo": "partial",
+      "leyyoNote": "a process that never starts `WebhookHost` sends nothing; no setting names it",
+      "nest": "exists",
+      "nestNote": "`worker.enabled: false`",
+      "source": "webhook-mono/workspaces/base/README.md, The store"
+    },
+    {
+      "group": "Sending",
+      "feature": "Every call carries the message id, a timestamp and a signature in the Standard Webhooks headers",
+      "leyyo": "exists",
+      "leyyoNote": "`webhook-id`, `webhook-timestamp`, `webhook-signature`",
+      "nest": "exists",
+      "nestNote": "`signStandard`",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "The message id is the same on every try, so the receiver drops repeats by it",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "\"a fresh `webhook-timestamp`, the same `webhook-id`\"",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "The user agent of the calls is a setting",
+      "leyyo": "exists",
+      "leyyoNote": "`userAgent` (`leyyo-webhook`)",
+      "nest": "exists",
+      "nestNote": "`delivery.userAgent` (`NestJS-Webhooks/1.0`)",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Sending",
+      "feature": "Every call has a time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs` (15 s)",
+      "nest": "exists",
+      "nestNote": "`delivery.timeout` (15 s), covering DNS, connect, TLS, request and response",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Sending",
+      "feature": "Redirects are never followed",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "network/http.transport.js: \"a 3xx is a failed attempt\"",
+      "source": "webhook-mono/docs/design.md, 6. The sender"
+    },
+    {
+      "group": "Sending",
+      "feature": "Only a bounded part of the receiver's answer is read",
+      "leyyo": "exists",
+      "leyyoNote": "up to 1 MiB read, the first 1 KiB kept",
+      "nest": "exists",
+      "nestNote": "`delivery.maxResponseSize` (4096 bytes), then the connection is closed",
+      "source": "webhook-mono/docs/design.md, 6. The sender"
+    },
+    {
+      "group": "Sending",
+      "feature": "A failed delivery is tried again on a schedule over about a day",
+      "leyyo": "exists",
+      "leyyoNote": "`schedule`: 5 s, 5 min, 30 min, 2 h, 5 h, 10 h, 10 h (8 tries, Svix's)",
+      "nest": "exists",
+      "nestNote": "`retry`: 10 attempts, 5 s growing ×4 to a cap of 1 day (about two days)",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "The waits of the schedule are a setting",
+      "leyyo": "exists",
+      "leyyoNote": "`schedule` of `WebhookSettings`",
+      "nest": "exists",
+      "nestNote": "`retry.attempts`, `retry.backoff` (`delay`, `factor`, `maxDelay`)",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Sending",
+      "feature": "The wait before a retry can be computed by a function of the attempt, the error and the delivery",
+      "leyyo": "absent",
+      "leyyoNote": "a list of waits only",
+      "nest": "exists",
+      "nestNote": "`retry.backoff` as a function",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Sending",
+      "feature": "A predicate decides whether a failure is retried at all",
+      "leyyo": "absent",
+      "leyyoNote": "the rules are fixed (the table of \"Sending\")",
+      "nest": "exists",
+      "nestNote": "`retry.retryIf`; a throwing predicate retries",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "Retry waits are spread with jitter, so receivers that failed together are not called together again",
+      "leyyo": "exists",
+      "leyyoNote": "`jitter` (0.1, either way)",
+      "nest": "exists",
+      "nestNote": "`backoff.jitter`: `equal` (default), `full`, `none`",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Sending",
+      "feature": "A `Retry-After` of the receiver is honoured, with an upper bound",
+      "leyyo": "exists",
+      "leyyoNote": "on 429 and 503; at most twice the wait of the schedule; seconds or an HTTP date (webhook-t39, webhook-t109)",
+      "nest": "exists",
+      "nestNote": "`WebhookResponseError.retryAfterMs`; capped by `backoff.maxDelay`",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "`410 Gone` is not retried and disables the endpoint",
+      "leyyo": "exists",
+      "leyyoNote": "`disabledReason: 'gone'`",
+      "nest": "exists",
+      "nestNote": "reason `gone`",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "An endpoint that asks for a breather (429, 503) is not called again by this pod until then, also for its other deliveries",
+      "leyyo": "partial",
+      "leyyoNote": "the delivery waits for `Retry-After`; the endpoint's other deliveries are held only by a pause after `pauseAfter` dead ones",
+      "nest": "exists",
+      "nestNote": "a 429, 502, 503 or 504 pauses the endpoint in the worker for `Retry-After` (5 s without one)",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "After several dead deliveries in a row an endpoint is paused for a while; its deliveries wait and are sent when the pause ends",
+      "leyyo": "exists",
+      "leyyoNote": "`pauseAfter` (3), `pauseMs` (30 min)",
+      "nest": "absent",
+      "nestNote": "no timed pause of an endpoint in the types",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "Resuming a paused endpoint sends the deliveries it held at once",
+      "leyyo": "exists",
+      "leyyoNote": "`resume`; `releaseHeld`",
+      "nest": "absent",
+      "nestNote": "no pause that holds deliveries",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "An endpoint that fails for days without a success is disabled",
+      "leyyo": "exists",
+      "leyyoNote": "`disableAfterMs` (5 days); `'failing'`",
+      "nest": "exists",
+      "nestNote": "`disableEndpointAfter` (5 days); `false` never",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "A try that pauses or disables an endpoint stops its next deliveries of the same round",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "\"The endpoint is read again before each attempt\"",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "A pause, resume or disable written by the owner is never overwritten by the sender's own health write",
+      "leyyo": "exists",
+      "leyyoNote": "`updateEndpoint(id, patch, only)` (webhook-t192, webhook-t193)",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "The number of calls one endpoint gets at a time is capped, so a slow receiver neither takes every slot nor is flooded",
+      "leyyo": "exists",
+      "leyyoNote": "`perEndpoint` (4)",
+      "nest": "exists",
+      "nestNote": "an endpoint's deliveries of a batch go one at a time",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "The number of deliveries a pod sends at the same time is a setting",
+      "leyyo": "exists",
+      "leyyoNote": "`concurrency` (10)",
+      "nest": "exists",
+      "nestNote": "`worker.concurrency` (10 endpoints in parallel)",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Sending",
+      "feature": "The size of a round and the wait between rounds are settings",
+      "leyyo": "exists",
+      "leyyoNote": "`batchSize` (100), `intervalMs` (1000)",
+      "nest": "exists",
+      "nestNote": "`worker.batchSize` (50), `worker.pollInterval` (1 s)",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Sending",
+      "feature": "A round that meets a store error starts no new call, waits for the ones on their way and gives back what it did not start",
+      "leyyo": "exists",
+      "leyyoNote": "webhook-t194",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "The stop of the application waits for the calls on their way and for the round's last writes before the store closes",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookHost`; `backgroundWork` of the core",
+      "nest": "exists",
+      "nestNote": "`WebhookWorker.stop()`: \"stops claiming, waits for attempts in flight, and releases what it hasn't started\"",
+      "source": "webhook-mono/workspaces/base/README.md, The store"
+    },
+    {
+      "group": "Sending",
+      "feature": "A delivery whose endpoint was removed or disabled dies without a call",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`endpoint-disabled`, `endpoint-deleted`",
+      "source": "webhook-mono/docs/design.md, 6. The sender"
+    },
+    {
+      "group": "Sending",
+      "feature": "A delivery whose message is not readable yet is put back for a short time instead of dying",
+      "leyyo": "exists",
+      "leyyoNote": "5 s, while younger than five minutes; then `message-removed`",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "Delivery is at least once and not in order, and the docs say so",
+      "leyyo": "exists",
+      "leyyoNote": "webhook-t38, webhook-t47",
+      "nest": "unknown",
+      "nestNote": "not stated in the types",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "Every try is kept: status, duration and the start of the answer",
+      "leyyo": "exists",
+      "leyyoNote": "`listAttempts(deliveryId)`; kept `attemptTtlMs` (7 days)",
+      "nest": "exists",
+      "nestNote": "`WebhookDeliveryAttempt`; `WebhookDeliveries.get()` gives the history",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "Old attempts, deliveries and messages are removed by the sender itself after a set time",
+      "leyyo": "exists",
+      "leyyoNote": "`attemptTtlMs`, `messageTtlMs` (30 days); 500 messages a round at most",
+      "nest": "partial",
+      "nestNote": "`WebhookDeliveries.prune(olderThan)` removes them; the application calls it",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "A delivery that still waits is never removed, however old",
+      "leyyo": "exists",
+      "leyyoNote": "webhook-t199",
+      "nest": "exists",
+      "nestNote": "`prune` deletes deliveries \"that finished\"",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Sending",
+      "feature": "The settings of the sender can be changed while the application runs",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookSettings`",
+      "nest": "absent",
+      "nestNote": "module options of `forRoot` / `forRootAsync`",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Sending",
+      "feature": "The sender can be driven by a platform cron instead of its own timer, for functions and edge runtimes",
+      "leyyo": "exists",
+      "leyyoNote": "`isTimed: false`; the round `leyyo.webhook` of `scheduledRounds`; `webhooks.tick({ deadline })`",
+      "nest": "partial",
+      "nestNote": "`WebhookWorker.runOnce()` claims and delivers one batch (\"tests and scripts can too\"); no deadline",
+      "source": "webhook-mono/workspaces/base/README.md, A platform cron"
+    },
+    {
+      "group": "Sending",
+      "feature": "A cron-driven round stops claiming at a deadline, so it ends within the trigger's time",
+      "leyyo": "exists",
+      "leyyoNote": "`deadline` of `tick`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/base/README.md, A platform cron"
+    },
+    {
+      "group": "Sending",
+      "feature": "A round can be run by hand at a given time, for tests",
+      "leyyo": "exists",
+      "leyyoNote": "`webhooks.runDue(date)`",
+      "nest": "exists",
+      "nestNote": "`WebhookWorker.runOnce()`",
+      "source": "webhook-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Address guard (SSRF)",
+      "feature": "On every call, after DNS, every address the host resolves to must be public; loopback, private, link-local, metadata and CGNAT addresses are refused",
+      "leyyo": "exists",
+      "leyyoNote": "`addressGuard` of `@leyyo/http`; `HttpClientAddressRefusedError`",
+      "nest": "exists",
+      "nestNote": "`HttpWebhookTransport`, `AddressPolicy`; `WebhookDestinationBlockedError`",
+      "source": "webhook-mono/docs/design.md, 7. Address guard"
+    },
+    {
+      "group": "Address guard (SSRF)",
+      "feature": "The socket connects to the address that was checked, so DNS rebinding cannot swap it",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "network/http.transport.js",
+      "source": "webhook-mono/docs/design.md, 7. Address guard"
+    },
+    {
+      "group": "Address guard (SSRF)",
+      "feature": "A delivery to a refused address dies at once and is never retried",
+      "leyyo": "exists",
+      "leyyoNote": "`dead` at once",
+      "nest": "exists",
+      "nestNote": "`rejected`",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Address guard (SSRF)",
+      "feature": "Chosen internal hosts are let through the guard, for receivers inside the network",
+      "leyyo": "exists",
+      "leyyoNote": "`allowHosts` (host names)",
+      "nest": "exists",
+      "nestNote": "`delivery.allowedAddresses` (CIDR ranges)",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Address guard (SSRF)",
+      "feature": "Private networks can be opened as a whole for development, while link-local and metadata addresses stay blocked",
+      "leyyo": "absent",
+      "leyyoNote": "hosts are allowed one by one (`allowHosts`)",
+      "nest": "exists",
+      "nestNote": "`delivery.allowPrivateNetworks`",
+      "source": "webhook-mono/workspaces/base/README.md, Settings"
+    },
+    {
+      "group": "Address guard (SSRF)",
+      "feature": "The start refuses an HTTP client that cannot guard addresses",
+      "leyyo": "exists",
+      "leyyoNote": "fetch and ky are refused; undici, axios, got and superagent providers guard",
+      "nest": "exists",
+      "nestNote": "the built-in transport guards; a custom `WebhookTransport` is the application's responsibility",
+      "source": "webhook-mono/workspaces/base/README.md, Install"
+    },
+    {
+      "group": "Address guard (SSRF)",
+      "feature": "A blocked destination raises an event of its own, worth a security alert",
+      "leyyo": "absent",
+      "leyyoNote": "the delivery dies and `deliveryDead` runs; no separate event",
+      "nest": "exists",
+      "nestNote": "`WebhooksDestinationBlockedEvent`",
+      "source": "webhook-mono/workspaces/base/README.md, Hooks and metrics"
+    },
+    {
+      "group": "Address guard (SSRF)",
+      "feature": "The sender can be given its own transport (a proxy, mTLS) or extra certificate authorities",
+      "leyyo": "partial",
+      "leyyoNote": "the HTTP client provider is chosen and set up by the application (`@leyyo/http-*`); no option of the webhook package",
+      "nest": "exists",
+      "nestNote": "`transport` (a `WebhookTransport` class or instance); `ca` of `HttpWebhookTransportOptions`",
+      "source": "webhook-mono/workspaces/base/README.md, Install"
+    },
+    {
+      "group": "Replay and the delivery log",
+      "feature": "A message is sent again to every endpoint that takes it, with the same message id, so a receiver that handled it can skip it",
+      "leyyo": "exists",
+      "leyyoNote": "`webhooks.replay(messageId)`",
+      "nest": "exists",
+      "nestNote": "`WebhookDeliveries.retry(deliveryId)`",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Replay and the delivery log",
+      "feature": "A message is replayed to one endpoint only",
+      "leyyo": "exists",
+      "leyyoNote": "`replay(messageId, { endpointId })`",
+      "nest": "exists",
+      "nestNote": "`retry(deliveryId)`",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Replay and the delivery log",
+      "feature": "Many deliveries are replayed in one call by a filter, such as every failed delivery of an endpoint since its outage began",
+      "leyyo": "absent",
+      "leyyoNote": "one message per call",
+      "nest": "exists",
+      "nestNote": "`retry({ endpointId, status: 'failed', since })`; an empty filter is refused",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Replay and the delivery log",
+      "feature": "Deliveries are listed by endpoint, message and status, in pages",
+      "leyyo": "exists",
+      "leyyoNote": "`listDeliveries({ owner, endpointId, messageId, status }, { limit, offset })`",
+      "nest": "exists",
+      "nestNote": "`WebhookDeliveries.list`",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Replay and the delivery log",
+      "feature": "Deliveries are listed by event type, failure reason and last status code",
+      "leyyo": "absent",
+      "leyyoNote": "`DeliveryFilter` has owner, endpoint, message and status",
+      "nest": "exists",
+      "nestNote": "`type`, `failureReason`, `lastStatusCode` of `WebhookDeliveryQuery`",
+      "source": "webhook-mono/workspaces/base/src/store.ts"
+    },
+    {
+      "group": "Replay and the delivery log",
+      "feature": "A removed message cannot be replayed, and the docs say what that means for a key",
+      "leyyo": "exists",
+      "leyyoNote": "webhook-t200",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/base/README.md, Sending"
+    },
+    {
+      "group": "Replay and the delivery log",
+      "feature": "Counts of pending, due, leased and failed deliveries and the lag of the most overdue one can be read, for alerts",
+      "leyyo": "absent",
+      "leyyoNote": "Prometheus counters and a histogram only",
+      "nest": "exists",
+      "nestNote": "`WebhookDeliveries.stats()`, `lagMs`",
+      "source": "webhook-mono/workspaces/base/README.md, Hooks and metrics"
+    },
+    {
+      "group": "Asymmetric signatures",
+      "feature": "Calls can carry an asymmetric signature next to the secret's, so a receiver verifies with a public key and holds no shared secret",
+      "leyyo": "exists",
+      "leyyoNote": "`v2a` (ed25519) with `WEBHOOK_SIGNING_KEYS`",
+      "nest": "absent",
+      "nestNote": "`signStandard` makes `v1` (HMAC) only",
+      "source": "webhook-mono/workspaces/base/README.md, Asymmetric signatures"
+    },
+    {
+      "group": "Asymmetric signatures",
+      "feature": "The endpoint's id is inside what the asymmetric signature signs and is never sent, so a call signed for one endpoint does not verify at another",
+      "leyyo": "exists",
+      "leyyoNote": "webhook-t99",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/signature/README.md, Asymmetric signatures"
+    },
+    {
+      "group": "Asymmetric signatures",
+      "feature": "The public keys are given to receivers by a method and by a route",
+      "leyyo": "exists",
+      "leyyoNote": "`webhooks.publicKeys()`, `GET /public-keys`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/base/README.md, Asymmetric signatures"
+    },
+    {
+      "group": "Asymmetric signatures",
+      "feature": "A signing key that cannot be read stops the start",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/base/README.md, Asymmetric signatures"
+    },
+    {
+      "group": "Asymmetric signatures",
+      "feature": "Signing keys rotate by adding the new key and removing the old one later; every key signs",
+      "leyyo": "exists",
+      "leyyoNote": "keys separated by `;`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/base/README.md, Asymmetric signatures"
+    },
+    {
+      "group": "Asymmetric signatures",
+      "feature": "Key pairs are made and the public key derived with one call each",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookSignature.createKeyPair()`, `publicKeyOf(secretKey)`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/signature/README.md, Asymmetric signatures"
+    },
+    {
+      "group": "Asymmetric signatures",
+      "feature": "Verification takes the secret key too and checks with its public key",
+      "leyyo": "exists",
+      "leyyoNote": "`verify` with `whsk_`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/signature/README.md, Asymmetric signatures"
+    },
+    {
+      "group": "Asymmetric signatures",
+      "feature": "A public key given to sign, or an endpoint id with a dot, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.webhook.sign.public-key`, `leyyo.webhook.invalid-endpoint-id`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/signature/README.md, Asymmetric signatures"
+    },
+    {
+      "group": "Hooks and metrics",
+      "feature": "The application is told when an endpoint was paused or disabled, to tell its owner",
+      "leyyo": "exists",
+      "leyyoNote": "`webhooks.hook({ endpointPaused, endpointDisabled })`",
+      "nest": "exists",
+      "nestNote": "`WebhooksEvents.events$`: `endpoint-disabled`",
+      "source": "webhook-mono/workspaces/base/README.md, Hooks and metrics"
+    },
+    {
+      "group": "Hooks and metrics",
+      "feature": "The application is told when a delivery failed for good",
+      "leyyo": "exists",
+      "leyyoNote": "`deliveryDead`",
+      "nest": "exists",
+      "nestNote": "`delivery-failed`, with its reason",
+      "source": "webhook-mono/workspaces/base/README.md, Hooks and metrics"
+    },
+    {
+      "group": "Hooks and metrics",
+      "feature": "The application is told of every delivered call and of every scheduled retry",
+      "leyyo": "absent",
+      "leyyoNote": "metrics count them; no hook",
+      "nest": "exists",
+      "nestNote": "`delivered`, `retry-scheduled` events",
+      "source": "webhook-mono/workspaces/base/README.md, Hooks and metrics"
+    },
+    {
+      "group": "Hooks and metrics",
+      "feature": "The events can go to a transport instead of a function",
+      "leyyo": "exists",
+      "leyyoNote": "`webhooks.hook(HookTransport)`",
+      "nest": "exists",
+      "nestNote": "every event is also published on `node:diagnostics_channel` (`nestjs:webhooks:<type>`)",
+      "source": "webhook-mono/workspaces/base/src/webhooks.ts"
+    },
+    {
+      "group": "Hooks and metrics",
+      "feature": "Deliveries are counted by result and their duration measured, as Prometheus metrics",
+      "leyyo": "exists",
+      "leyyoNote": "`webhook_deliveries_total{result}`, `webhook_delivery_duration_seconds`",
+      "nest": "absent",
+      "nestNote": "events \"for metrics and alerting\"; the counters are the team's",
+      "source": "webhook-mono/workspaces/base/README.md, Hooks and metrics"
+    },
+    {
+      "group": "Hooks and metrics",
+      "feature": "Metric labels never hold the URL or the owner",
+      "leyyo": "exists",
+      "leyyoNote": "webhook-t159",
+      "nest": "absent",
+      "nestNote": "no metrics",
+      "source": "webhook-mono/workspaces/base/README.md, Hooks and metrics"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "Stores are attached by name; a custom store implements one interface",
+      "leyyo": "exists",
+      "leyyoNote": "`webhooks.attach(name, store)`, `WebhookStore`",
+      "nest": "exists",
+      "nestNote": "`WebhooksStorage.registerSource()`; `WebhookEndpointStore`, `WebhookDeliveryStore`",
+      "source": "webhook-mono/workspaces/base/README.md, The store"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "A taken store name, a name that is not kebab-case and a name never attached are developer errors",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.webhook.name-taken`, `.invalid-name`, `.unknown`",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/base/README.md, The store"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "A memory store works without setup in development and tests, with a warning",
+      "leyyo": "exists",
+      "leyyoNote": "`webhooks.attachMemory()`; `leyyo.webhook.memory`",
+      "nest": "exists",
+      "nestNote": "`InMemoryWebhookStore`, the default",
+      "source": "webhook-mono/workspaces/base/README.md, The store"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "A memory store outside development and tests stops the start unless it is allowed on purpose",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.webhook.memory-refused`; `memory: { reason }` or `WEBHOOK_MEMORY_REASON` (webhook-t166, webhook-t167)",
+      "nest": "exists",
+      "nestNote": "with `NODE_ENV=production` the start fails unless `allowInMemoryStorage: true`",
+      "source": "webhook-mono/workspaces/base/README.md, The store"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "Allowing a memory store in production needs a written reason, and it is logged",
+      "leyyo": "exists",
+      "leyyoNote": "`memory: { reason }`",
+      "nest": "absent",
+      "nestNote": "`allowInMemoryStorage` is a boolean",
+      "source": "webhook-mono/workspaces/base/README.md, The store"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "A durable store on PostgreSQL and MySQL",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/webhook-records` on the record stores of `@leyyo/record`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/webhooks/postgres`, `@nestjs/webhooks/mysql`",
+      "source": "webhook-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "The same durable store on SQL Server, Oracle, MongoDB and Couchbase",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/webhook-records`; the shared suite runs on them",
+      "nest": "absent",
+      "nestNote": "first-party stores for PostgreSQL and MySQL; another database is a store of the team on the contracts",
+      "source": "webhook-mono/workspaces/records/README.md, Tests"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "The same durable store on Cosmos DB, Firestore and DynamoDB",
+      "leyyo": "partial",
+      "leyyoNote": "relies on the record layer; not yet run against these three (no account)",
+      "nest": "absent",
+      "nestNote": "see the row above",
+      "source": "webhook-mono/workspaces/records/README.md, Tests"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "The store works through the application's own database handle (its driver or ORM), so it shares the application's connection and transaction",
+      "leyyo": "partial",
+      "leyyoNote": "it uses the record store the application named; it joins no transaction of the caller",
+      "nest": "exists",
+      "nestNote": "`fromPg`, `fromDrizzle`, `fromTypeOrm`, `fromPrisma`, `fromKysely` of `@nestjs/store-kit`",
+      "source": "webhook-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "A store without transactions still writes a message and its deliveries safely: the message is hidden until its deliveries are written",
+      "leyyo": "exists",
+      "leyyoNote": "`isWriting` mark",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/records/README.md, How it works"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "The store claims due deliveries with the database's own skip-locked claim where it has one",
+      "leyyo": "exists",
+      "leyyoNote": "`claimDue` of the record layer",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/records/README.md, What it keeps"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "A write that lost a race reads again and retries a bounded number of times",
+      "leyyo": "exists",
+      "leyyoNote": "five times at most",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/records/README.md, What it keeps"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "A write the database stops as a deadlock is run again",
+      "leyyo": "exists",
+      "leyyoNote": "by the record layer",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/records/README.md, How it works"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "The tables are made by a deploy step from a command, with a dry run",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run core.schema`, `--dry-run`, `--step records.webhook.main`",
+      "nest": "exists",
+      "nestNote": "the `nest-webhooks` command migrates from a URL; `sql` prints the script",
+      "source": "webhook-mono/workspaces/records/README.md, Schema"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "In development and tests the start makes the tables itself; a variable turns that off",
+      "leyyo": "exists",
+      "leyyoNote": "`WEBHOOK_SCHEMA_ON_START`, else `SCHEMA_ON_START`",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/records/README.md, Schema"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "In staging and production the start checks that the tables and indexes exist and stops with a developer error until the step has run, instead of failing at the first delivery",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.missing-collection`",
+      "nest": "unknown",
+      "nestNote": "`WebhookSchemaError` exists in `@nestjs/webhooks/postgres`; when it is raised was not checked",
+      "source": "webhook-mono/workspaces/records/README.md, Schema"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "A record store that lacks claims, expiry or a clock is refused with a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.record.store.no-capability`",
+      "nest": "absent",
+      "nestNote": "no such layer",
+      "source": "webhook-mono/workspaces/records/README.md, Options"
+    },
+    {
+      "group": "The store of the sender",
+      "feature": "A setup configured twice or attached without its options is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.webhook.records.configured`, `.not-configured`",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/records/README.md"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "A payload is signed by the Standard Webhooks spec with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookSignature.sign({ id, body, secrets })`",
+      "nest": "exists",
+      "nestNote": "`signStandard(key, id, timestamp, body)`",
+      "source": "webhook-mono/workspaces/signature/README.md, Sending"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "A call is verified by the Standard Webhooks spec with one call, without a route or a store",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookSignature.verify({ body, headers, secrets })`",
+      "nest": "exists",
+      "nestNote": "`WebhookVerifier.verify(receiver, { headers, rawBody })`, for a configured receiver",
+      "source": "webhook-mono/workspaces/signature/README.md, Receiving"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "The signing package is light: no store and no HTTP, so a receiver takes it without the sender",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/webhook-signature`",
+      "nest": "partial",
+      "nestNote": "one package; `outgoing: false` leaves out endpoints, deliveries and the worker",
+      "source": "webhook-mono/workspaces/signature/README.md"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "A new secret in the spec's form is made with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookSignature.createSecret()`",
+      "nest": "partial",
+      "nestNote": "`generateSecret()` in signing/secrets.util.d.ts; not exported from the package index",
+      "source": "webhook-mono/workspaces/signature/README.md, Sending"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "During a rotation a call is signed with both secrets and a receiver with either accepts it",
+      "leyyo": "exists",
+      "leyyoNote": "one `v1,` signature per secret",
+      "nest": "exists",
+      "nestNote": "\"Signs with every live secret\"",
+      "source": "webhook-mono/workspaces/signature/README.md, Sending"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "The receiver accepts several secrets; any may match",
+      "leyyo": "exists",
+      "leyyoNote": "`secrets: [a, b]`",
+      "nest": "exists",
+      "nestNote": "`secret: string | string[]`",
+      "source": "webhook-mono/workspaces/signature/README.md, Receiving"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "The signed timestamp must be within a tolerance of now, before or after",
+      "leyyo": "exists",
+      "leyyoNote": "`toleranceMs` (5 min), `WEBHOOK_TOLERANCE_MS`",
+      "nest": "exists",
+      "nestNote": "`tolerance` (5 min)",
+      "source": "webhook-mono/workspaces/signature/README.md, Receiving"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "Signatures are compared in constant time",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`WebhookSignatureScheme.matches()`",
+      "source": "webhook-mono/workspaces/signature/README.md, Receiving"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "Each cause of a refused call is an error class of its own: a missing header, a stale timestamp, a wrong signature",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookHeaderAbsentError`, `WebhookTimestampStaleError`, `WebhookSignatureInvalidError` (401)",
+      "nest": "partial",
+      "nestNote": "one `WebhookVerificationError` with a `reason` of five values",
+      "source": "webhook-mono/workspaces/signature/README.md, Receiving"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "Signature entries of other versions are skipped; a call with only those fails",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/signature/README.md, Receiving"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "A header sent twice is handled by a stated rule",
+      "leyyo": "exists",
+      "leyyoNote": "counts by its first value",
+      "nest": "exists",
+      "nestNote": "`header()` answers `null` for a repeated header",
+      "source": "webhook-mono/workspaces/signature/README.md, Receiving"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "A secret is taken with or without the `whsec_` prefix",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "`standardSecretKey`",
+      "source": "webhook-mono/workspaces/signature/README.md, Receiving"
+    },
+    {
+      "group": "Signature: Standard Webhooks",
+      "feature": "A missing or malformed secret is a developer error that names its place in the list and never its value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.webhook.no-secret`, `leyyo.webhook.invalid-secret` (webhook-t21)",
+      "nest": "partial",
+      "nestNote": "a `TypeError` \"saying what is wrong\", checked at startup; whether the value is kept out was not checked",
+      "source": "webhook-mono/workspaces/signature/README.md, Receiving"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "Stripe webhooks are verified",
+      "leyyo": "exists",
+      "leyyoNote": "`scheme: 'stripe'`",
+      "nest": "exists",
+      "nestNote": "`scheme: 'stripe'`",
+      "source": "webhook-mono/workspaces/signature/README.md, Provider schemes"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "GitHub webhooks are verified",
+      "leyyo": "exists",
+      "leyyoNote": "`scheme: 'github'`",
+      "nest": "exists",
+      "nestNote": "`scheme: 'github'`",
+      "source": "webhook-mono/workspaces/signature/README.md, Provider schemes"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "Slack webhooks are verified",
+      "leyyo": "exists",
+      "leyyoNote": "`scheme: 'slack'`",
+      "nest": "absent",
+      "nestNote": "a custom `WebhookSignatureScheme` written by the team",
+      "source": "webhook-mono/workspaces/signature/README.md, Provider schemes"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "Shopify webhooks are verified",
+      "leyyo": "exists",
+      "leyyoNote": "`scheme: 'shopify'`",
+      "nest": "absent",
+      "nestNote": "a custom `WebhookSignatureScheme` written by the team",
+      "source": "webhook-mono/workspaces/signature/README.md, Provider schemes"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "Upstash QStash deliveries are verified: the token's issuer, expiry, not-before and body hash, under the current or the next signing key",
+      "leyyo": "exists",
+      "leyyoNote": "`scheme: 'qstash'`",
+      "nest": "absent",
+      "nestNote": "a custom `WebhookSignatureScheme` written by the team",
+      "source": "webhook-mono/workspaces/signature/README.md, Provider schemes"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "The QStash token is checked against the public address it was sent to",
+      "leyyo": "exists",
+      "leyyoNote": "`url` (the `sub` claim)",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/signature/README.md, Provider schemes"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "A sender that copied Stripe's scheme under another header name is verified",
+      "leyyo": "absent",
+      "leyyoNote": "the header name is fixed",
+      "nest": "exists",
+      "nestNote": "`header` of `StripeWebhookReceiverOptions`",
+      "source": "webhook-mono/workspaces/signature/README.md, Provider schemes"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "A scheme of the team's own plugs into the receiver",
+      "leyyo": "partial",
+      "leyyoNote": "`webhookHmac` helpers build it; `@VerifyWebhook` takes only the six built-in schemes (`leyyo.webhook.receiver.unknown-scheme`)",
+      "nest": "exists",
+      "nestNote": "`scheme: new MyScheme()` extending `WebhookSignatureScheme`",
+      "source": "webhook-mono/workspaces/signature/README.md, HMAC helpers"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "Verification answers the value to drop repeats by, which the signature fixes, apart from the sender's id for logs",
+      "leyyo": "exists",
+      "leyyoNote": "`key` and `id` of `webhookSchemes.verify`",
+      "nest": "partial",
+      "nestNote": "one `id`; for GitHub it is the unsigned delivery header unless `id` reads the body",
+      "source": "webhook-mono/workspaces/signature/README.md, Provider schemes"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "The same signature written another way never gives a new dedupe key",
+      "leyyo": "exists",
+      "leyyoNote": "the SHA-256 of the signature as computed (webhook-t150)",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/signature/README.md, Provider schemes"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "Verification answers until when the same call can pass, so a receiver keeps its key no longer than needed",
+      "leyyo": "exists",
+      "leyyoNote": "`keyUntilMs`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/signature/README.md, Provider schemes"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "HMAC helpers for schemes of other providers: a digest, a constant-time compare, a freshness check",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookHmac.hmac`, `.isEqual`, `.isFresh`",
+      "nest": "partial",
+      "nestNote": "`WebhookSignatureScheme.matches()` compares; the HMAC is `node:crypto`",
+      "source": "webhook-mono/workspaces/signature/README.md, HMAC helpers"
+    },
+    {
+      "group": "Signature: provider schemes",
+      "feature": "The list of schemes is a typed list usable at runtime",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookSchemeItems`, `WebhookScheme`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/signature/src/index.ts"
+    },
+    {
+      "group": "Receiving",
+      "feature": "A decorator on a route verifies the signature before the handler runs",
+      "leyyo": "exists",
+      "leyyoNote": "`@VerifyWebhook({ scheme, secrets })`",
+      "nest": "exists",
+      "nestNote": "`@VerifyWebhook(receiver)`, receivers configured in the module",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "The decorator on a controller covers every route of it",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "\"On a controller or a method; the method's receiver wins\"",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "The signature is checked over the bytes as they came, with nothing to switch on",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpRequest.rawBody`, always there",
+      "nest": "partial",
+      "nestNote": "needs `rawBody: true` at `NestFactory.create`; forgotten, the route answers 500 and logs an error naming the option (vs-nest-mono/workspaces/webhook/README.md, nvl-t1074)",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "The signature is checked before the input pipeline and the other checks, so a forged call reaches nothing",
+      "leyyo": "exists",
+      "leyyoNote": "webhook-t121",
+      "nest": "exists",
+      "nestNote": "`WebhookSignatureGuard`",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "A refused call is answered 401 with the cause named in the answer",
+      "leyyo": "exists",
+      "leyyoNote": "the three error classes",
+      "nest": "partial",
+      "nestNote": "401 with one text for every cause; the reason goes to the `verification-failed` event (vs-nest-mono/workspaces/webhook/README.md, nvl-t1075)",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "The cause of a refused call is kept out of the answer, so a prober learns nothing",
+      "leyyo": "absent",
+      "leyyoNote": "the error class names the cause",
+      "nest": "exists",
+      "nestNote": "\"without the reason\"",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "A refused call raises an event for alerting",
+      "leyyo": "absent",
+      "leyyoNote": "the error goes through the usual error handling and logs",
+      "nest": "exists",
+      "nestNote": "`WebhooksVerificationFailedEvent`",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "A call without raw bytes (not over HTTP, or multipart) is refused",
+      "leyyo": "exists",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "A valid signature over a body that is not JSON is answered 400",
+      "leyyo": "partial",
+      "leyyoNote": "the input pipeline (`@Input`) answers the body",
+      "nest": "exists",
+      "nestNote": "`invalid-payload`, `BadRequestException`",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "Secrets are read on every call, so a secret from config changes without a restart",
+      "leyyo": "exists",
+      "leyyoNote": "`secrets` as a function",
+      "nest": "unknown",
+      "nestNote": "`secret` is a value of the module options",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "The handler gets the payload validated as a DTO",
+      "leyyo": "exists",
+      "leyyoNote": "`@Input(Dto)`",
+      "nest": "exists",
+      "nestNote": "`@WebhookPayload()` \"takes pipes and a `schema`\"",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "The handler gets the verified webhook itself: its id, signed timestamp and raw body",
+      "leyyo": "partial",
+      "leyyoNote": "the raw body is on the request; the id and timestamp are not handed to the handler",
+      "nest": "exists",
+      "nestNote": "`@IncomingWebhook()`",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "The signature counts as the route's security: no user is asked for, and an application without a security provider gets no error for the route",
+      "leyyo": "exists",
+      "leyyoNote": "tags `security`, `secures-itself`",
+      "nest": "partial",
+      "nestNote": "the guard stands alone; a global auth guard is skipped with the team's own public decorator (\"no such check\", vs-nest-mono/workspaces/webhook/README.md)",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "On an application that authenticates every route, opening the webhook route to no user never drops the signature check",
+      "leyyo": "exists",
+      "leyyoNote": "`@Public()` next to `@VerifyWebhook`",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "Skipping the signature check on one route of a covered controller is refused at start",
+      "leyyo": "exists",
+      "leyyoNote": "`@Skip(VerifyWebhook)` is refused",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/receiver/README.md, Use"
+    },
+    {
+      "group": "Receiving",
+      "feature": "Options without secrets or with an unknown scheme stop the start, where the decorator is written",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.webhook.receiver.no-secrets`, `.unknown-scheme`",
+      "nest": "partial",
+      "nestNote": "a malformed secret is checked at startup; a receiver that is not configured throws when `verify()` runs",
+      "source": "webhook-mono/workspaces/receiver/README.md, Options"
+    },
+    {
+      "group": "Once per message",
+      "feature": "A verified message runs once; a repeat is answered without running the handler, so the sender stops retrying",
+      "leyyo": "exists",
+      "leyyoNote": "a 24-hour dedupe, `keepMs` (`WEBHOOK_KEEP_MS`)",
+      "nest": "exists",
+      "nestNote": "`dedupe` (default true), `WebhookInboxInterceptor` on the inbox of `@nestjs/outbox`",
+      "source": "webhook-mono/workspaces/receiver/README.md, Once per message"
+    },
+    {
+      "group": "Once per message",
+      "feature": "The dedupe key is a value the signature fixes, never an unsigned header, so a replay with a changed id header runs once",
+      "leyyo": "exists",
+      "leyyoNote": "the SHA-256 of the verified signature, `webhook-id`, or the `jti` (webhook-t144 to webhook-t146)",
+      "nest": "partial",
+      "nestNote": "Standard Webhooks and Stripe: signed. GitHub: the unsigned `X-GitHub-Delivery` by default, so the replay runs twice; once when `id` reads the signed body (vs-nest-mono/workspaces/webhook/README.md, nvl-t1118)",
+      "source": "webhook-mono/workspaces/receiver/README.md, Once per message"
+    },
+    {
+      "group": "Once per message",
+      "feature": "The same delivery on two routes that share a store runs once",
+      "leyyo": "exists",
+      "leyyoNote": "the key has no path (webhook-t148)",
+      "nest": "unknown",
+      "nestNote": "the key is per `consumer` (`webhooks:<receiver name>`)",
+      "source": "webhook-mono/workspaces/receiver/README.md, Once per message"
+    },
+    {
+      "group": "Once per message",
+      "feature": "A repeat that arrives while the first call still runs is answered 409, so the sender tries again later",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookInProgressError`; `runningMs` (5 min, `WEBHOOK_RUNNING_MS`)",
+      "nest": "unknown",
+      "nestNote": "the id is recorded after the handler succeeds; what a concurrent repeat gets outside `processInTransaction` is not stated",
+      "source": "webhook-mono/workspaces/receiver/README.md, Once per message"
+    },
+    {
+      "group": "Once per message",
+      "feature": "A handler that failed frees the message, so the sender's next try runs it",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "\"The id is recorded after the handler succeeds\"",
+      "source": "webhook-mono/workspaces/receiver/README.md, Once per message"
+    },
+    {
+      "group": "Once per message",
+      "feature": "The handler's writes and the record of the message id commit in one transaction: exactly-once effects, also against a racing redelivery",
+      "leyyo": "absent",
+      "leyyoNote": "the ids are written outside the caller's transaction on purpose; handlers must be idempotent",
+      "nest": "exists",
+      "nestNote": "`IncomingWebhook.processInTransaction(tx, work)`",
+      "source": "webhook-mono/workspaces/receiver-records/README.md, What it keeps"
+    },
+    {
+      "group": "Once per message",
+      "feature": "A key is kept no longer than the call can pass again (Stripe, Slack, QStash)",
+      "leyyo": "exists",
+      "leyyoNote": "until the timestamp leaves `toleranceMs` or the token's `exp`",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/receiver/README.md, Once per message"
+    },
+    {
+      "group": "Once per message",
+      "feature": "The dedupe can be switched off per route",
+      "leyyo": "exists",
+      "leyyoNote": "`ids: false`",
+      "nest": "exists",
+      "nestNote": "`dedupe: false`",
+      "source": "webhook-mono/workspaces/receiver/README.md, Options"
+    },
+    {
+      "group": "Once per message",
+      "feature": "When the store cannot mark a handled message done, the call still answers its result with a warning, so the sender does not send it again",
+      "leyyo": "exists",
+      "leyyoNote": "webhook-t187",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/receiver/README.md, Once per message"
+    },
+    {
+      "group": "Once per message",
+      "feature": "A call that outlasted its running claim cannot free the id of the call that took it over",
+      "leyyo": "exists",
+      "leyyoNote": "a `token` on `claim` and `release` (webhook-t189, webhook-t190)",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/receiver/README.md, Once per message"
+    },
+    {
+      "group": "Once per message",
+      "feature": "The docs say plainly that it is a dedupe for a time and not a replay guard, and which providers sign no timestamp",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "the comment of `GitHubWebhookReceiverOptions`",
+      "source": "webhook-mono/workspaces/receiver/README.md, Once per message"
+    },
+    {
+      "group": "Stores of message ids",
+      "feature": "The handled ids are kept in a durable store shared by every pod",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/webhook-receiver-records` on any record store",
+      "nest": "exists",
+      "nestNote": "the inbox of `@nestjs/outbox`, on its stores",
+      "source": "webhook-mono/workspaces/receiver-records/README.md"
+    },
+    {
+      "group": "Stores of message ids",
+      "feature": "The id store is named; a route chooses its store, and a custom one implements a small interface",
+      "leyyo": "exists",
+      "leyyoNote": "`ids` of `@VerifyWebhook`; `webhookReceivers.attach(name, store)`; `WebhookIdStore`",
+      "nest": "partial",
+      "nestNote": "`consumer` names the inbox consumer; the store is the outbox's",
+      "source": "webhook-mono/workspaces/receiver/README.md, Stores of ids"
+    },
+    {
+      "group": "Stores of message ids",
+      "feature": "A memory id store works in development and tests, bounded in size",
+      "leyyo": "exists",
+      "leyyoNote": "`memoryWebhookIdStore()`: 100,000 keys, the oldest dropped first",
+      "nest": "exists",
+      "nestNote": "the in-memory store of `@nestjs/outbox`; a bound was not checked",
+      "source": "webhook-mono/workspaces/receiver/README.md, Stores of ids"
+    },
+    {
+      "group": "Stores of message ids",
+      "feature": "A memory id store outside development and tests stops the start unless allowed on purpose",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.webhook.receiver.memory-refused`; `memory: { reason }` or `WEBHOOK_RECEIVER_MEMORY_REASON`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/outbox` refuses the start, naming the stores to register, unless `allowInMemoryStorage: true`; the scoreboard of vs-nest-mono/workspaces/webhook/README.md counts this row for NestJS (nvl-t1119)",
+      "source": "webhook-mono/workspaces/receiver/README.md, Stores of ids"
+    },
+    {
+      "group": "Stores of message ids",
+      "feature": "A route that names an unknown id store stops the start, before any port opens",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookReceiverHost`, `leyyo.webhook.receiver.unknown`",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/receiver/README.md, Stores of ids"
+    },
+    {
+      "group": "Stores of message ids",
+      "feature": "The ids are written on a connection of their own, also inside a transaction, so other pods see an id at once and a rollback forgets none",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldJoinTransaction: false` (webhook-t197, webhook-t198)",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/receiver-records/README.md, What it keeps"
+    },
+    {
+      "group": "Stores of message ids",
+      "feature": "Ended ids read as absent at once and are removed on a timer",
+      "leyyo": "exists",
+      "leyyoNote": "`expireEveryMs` (10 min) (webhook-t171, webhook-t172)",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/receiver-records/README.md, What it keeps"
+    },
+    {
+      "group": "Stores of message ids",
+      "feature": "A wrong option of the id store is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.webhook.receiver.records.invalid-number`, `.configured`, `.not-configured`",
+      "nest": "unknown",
+      "source": "webhook-mono/workspaces/receiver-records/README.md, Options"
+    },
+    {
+      "group": "Management routes",
+      "feature": "Ready HTTP routes let an owner manage endpoints: list, create, read, change, remove",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookControllers({ ownerOf })` of `@leyyo/webhook-http`; `WebhookEndpointApi`",
+      "nest": "absent",
+      "nestNote": "\"There is no built-in controller\" (services/webhook-endpoints.service.d.ts)",
+      "source": "webhook-mono/workspaces/http/README.md, Routes"
+    },
+    {
+      "group": "Management routes",
+      "feature": "Ready routes pause, resume and disable an endpoint and rotate its secret",
+      "leyyo": "exists",
+      "leyyoNote": "`/endpoints/:endpointId/pause`, `/resume`, `/disable`, `/rotate-secret`",
+      "nest": "absent",
+      "nestNote": "see above",
+      "source": "webhook-mono/workspaces/http/README.md, Routes"
+    },
+    {
+      "group": "Management routes",
+      "feature": "A ready route sends a test message to one endpoint, whatever its types",
+      "leyyo": "exists",
+      "leyyoNote": "`POST /endpoints/:endpointId/send-test`; `testType`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/http/README.md, Routes"
+    },
+    {
+      "group": "Management routes",
+      "feature": "Ready routes read messages, deliveries and attempts, and replay a message",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookDeliveryApi`",
+      "nest": "absent",
+      "nestNote": "no built-in controller (services/webhook-deliveries.service.d.ts)",
+      "source": "webhook-mono/workspaces/http/README.md, Routes"
+    },
+    {
+      "group": "Management routes",
+      "feature": "The routes act for the caller's owner, taken from the call and never from the body",
+      "leyyo": "exists",
+      "leyyoNote": "`ownerOf` is required; `undefined` answers 401 (webhook-t89, webhook-t160)",
+      "nest": "absent",
+      "nestNote": "the team's controller passes the tenant",
+      "source": "webhook-mono/workspaces/http/README.md, Setup"
+    },
+    {
+      "group": "Management routes",
+      "feature": "A record of another owner answers 404, so its existence does not leak",
+      "leyyo": "exists",
+      "leyyoNote": "`WebhookRecordNotFoundError`",
+      "nest": "exists",
+      "nestNote": "`WebhookEndpointNotFoundError`, `WebhookDeliveryNotFoundError` (404) with a tenant scope",
+      "source": "webhook-mono/workspaces/http/README.md, Setup"
+    },
+    {
+      "group": "Management routes",
+      "feature": "The application declares the controllers itself, with its own security on them",
+      "leyyo": "exists",
+      "leyyoNote": "`class X extends hooks.endpoints {}` with `@Authenticate()`",
+      "nest": "absent",
+      "nestNote": "the whole controller is the team's",
+      "source": "webhook-mono/workspaces/http/README.md, Setup"
+    },
+    {
+      "group": "Management routes",
+      "feature": "Another service calls the routes through a typed client of the same contract",
+      "leyyo": "exists",
+      "leyyoNote": "`@Remote` extending `WebhookEndpointApi`, `WebhookDeliveryApi`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/http/README.md, Routes"
+    },
+    {
+      "group": "Management routes",
+      "feature": "A package of types and literal lists for front ends, with no runtime dependencies",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/webhook-types`: `WebhookEndpoint`, `WebhookDelivery`, `EndpointStatusItems`, ...",
+      "nest": "absent",
+      "nestNote": "the types are part of the server package",
+      "source": "webhook-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Management routes",
+      "feature": "The texts of the status values are in language files",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.webhook.<Literal>` in `src/assets/i18n`",
+      "nest": "absent",
+      "nestNote": "not in @nestjs/webhooks 1.0.1 (its `.d.ts` files)",
+      "source": "webhook-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "A fake receiver records the calls of the sender and answers what the test says",
+      "leyyo": "exists",
+      "leyyoNote": "`memoryWebhookReceiver()`: `calls`, `answer`",
+      "nest": "exists",
+      "nestNote": "`InMemoryWebhookTransport`: `sent`, `respondWith()`, `filter()`, `single()`",
+      "source": "webhook-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "The test checks that a recorded call is signed with a secret",
+      "leyyo": "exists",
+      "leyyoNote": "`receiver.verify(call, [secret])`",
+      "nest": "exists",
+      "nestNote": "`SentWebhook.isSignedWith(secret)`",
+      "source": "webhook-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "A memory store for tests",
+      "leyyo": "exists",
+      "leyyoNote": "`memoryWebhookStore()`, `webhooks.attachMemory()`",
+      "nest": "exists",
+      "nestNote": "`InMemoryWebhookStore`",
+      "source": "webhook-mono/workspaces/base/README.md, In tests"
+    },
+    {
+      "group": "Tests",
+      "feature": "One shared test suite checks any store of the sender, also a store of the team",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookStoreSuite(name, create)` of `@leyyo/webhook-testing` (Vitest)",
+      "nest": "exists",
+      "nestNote": "`webhookEndpointStoreContract`, `webhookDeliveryStoreContract`: cases for any test runner",
+      "source": "webhook-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "The store suite has cases for concurrent workers, racing fan-outs and a stale worker",
+      "leyyo": "partial",
+      "leyyoNote": "the suite covers claims by two pods (webhook-t156); a switch for a concurrency set is not there",
+      "nest": "exists",
+      "nestNote": "`{ concurrent: true }`",
+      "source": "webhook-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "A helper signs a test payload the way Stripe or GitHub would, for requests to the receiving routes",
+      "leyyo": "partial",
+      "leyyoNote": "`webhookSignature.sign` for Standard Webhooks; the other schemes are signed with `webhookHmac` by hand",
+      "nest": "exists",
+      "nestNote": "`signWebhook({ scheme, secret, payload })` of `@nestjs/webhooks/testing`",
+      "source": "webhook-mono/workspaces/signature/README.md, HMAC helpers"
+    },
+    {
+      "group": "Tests",
+      "feature": "The test suite is its own dev-only package, so a production install carries neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/webhook-testing`",
+      "nest": "partial",
+      "nestNote": "a `/testing` entry of the same package; it is runner-agnostic",
+      "source": "webhook-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Standards",
+      "feature": "The signatures follow Standard Webhooks v1, and the spec's examples are checked byte for byte in the tests",
+      "leyyo": "exists",
+      "nest": "exists",
+      "nestNote": "Standard Webhooks signing and verification; the byte-for-byte test was not checked",
+      "source": "webhook-mono/workspaces/signature/README.md, Standards"
+    }
+  ]
+}

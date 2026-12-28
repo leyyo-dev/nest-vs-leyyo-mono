@@ -2,7 +2,7 @@
 // documentation uses it, with rxjs by hand, and with axios-retry and opossum.
 import { strict as assert } from 'node:assert';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import {
   burst,
   countOf,

@@ -1,0 +1,134 @@
+[
+  {
+    "feature": "An error is translated by its class, with its params; nothing names a text where it is thrown",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@nestjs/i18n`: the text is asked by key where the exception is made (`i18n.t('errors.outOfStock', { args })`); no tie between an exception class and a text",
+    "source": "common-mono/docs/use-cases.md, The call's language on every transport; workspaces/texts/README.md, The rows"
+  },
+  {
+    "feature": "The answer of an error carries a stable name and its params beside the translated message",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/texts/README.md, nvl-t432, nvl-t833"
+  },
+  {
+    "feature": "The language from `Accept-Language`, with weights and regions",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/caller-language`",
+    "nest": "exists",
+    "nestNote": "`@nestjs/i18n`, `AcceptLanguageLocaleResolver`",
+    "source": "workspaces/texts/README.md, nvl-t422 to nvl-t425, nvl-t823 to nvl-t826"
+  },
+  {
+    "feature": "The language from a query parameter, another header or a cookie",
+    "leyyo": "partial",
+    "leyyoNote": "another header by a setting (`CALLER_LANGUAGE_HEADER`) and `callLanguage.set` in code; no query or cookie reader",
+    "nest": "exists",
+    "nestNote": "`QueryLocaleResolver`, `HeaderLocaleResolver`, `CookieLocaleResolver` of `@nestjs/i18n`",
+    "source": "caller-mono/workspaces/language/README.md; @nestjs/i18n 1.0.1, dist/index.d.ts"
+  },
+  {
+    "feature": "`Content-Language` and `Vary: Accept-Language` on errors and successes, with no line of the application",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/i18n`",
+    "source": "workspaces/texts/README.md, nvl-t426, nvl-t827"
+  },
+  {
+    "feature": "The language of the call inside any service, with the services kept singletons",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`I18nContext` of `@nestjs/i18n`; without the package the documented default is `Scope.REQUEST`",
+    "source": "workspaces/texts/README.md, nvl-t433, nvl-t834"
+  },
+  {
+    "feature": "Validation texts in the text files, by the name of the rule; the DTO names no text",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`I18nValidationPipe` of `@nestjs/i18n`",
+    "source": "workspaces/texts/README.md, nvl-t427, nvl-t828"
+  },
+  {
+    "feature": "The default language's text when the caller's language has none, with a warning line",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`defaultLocale`, `missingKey`, `logMissingKeys` of `@nestjs/i18n`",
+    "source": "workspaces/texts/README.md, nvl-t429, nvl-t436, nvl-t830, nvl-t836"
+  },
+  {
+    "feature": "A warning line for a key that is in no file",
+    "leyyo": "partial",
+    "leyyoNote": "a text of a person (`i18n.show`) answers the key with a warning; an error with no text in any file answers the message of its class without a line",
+    "nest": "exists",
+    "nestNote": "`@nestjs/i18n`; also `missingKey: 'throw'`, `'empty'` or a function",
+    "source": "common-mono/workspaces/i18n/README.md, Reading; workspaces/texts/README.md, nvl-t430, nvl-t831"
+  },
+  {
+    "feature": "Text keys checked by the compiler",
+    "leyyo": "partial",
+    "leyyoNote": "the editor plugin completes roots and keys and warns on an error class with no English text; a mistyped key compiles",
+    "nest": "exists",
+    "nestNote": "`@nestjs/i18n`: keys typed from the English files, a plural without `count` does not compile",
+    "source": "common-mono/workspaces/i18n/README.md, Editor features; workspaces/texts/README.md, nvl-t838"
+  },
+  {
+    "feature": "Plural forms picked from `count` by the rules of the language",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/i18n`",
+    "source": "common-mono/workspaces/i18n/README.md, Plurals; workspaces/texts/README.md, nvl-t434, nvl-t835"
+  },
+  {
+    "feature": "Numbers and dates formatted in the locale of the call by a helper",
+    "leyyo": "partial",
+    "leyyoNote": "the locale of the call is given (`callLanguage.locale`); the team calls `Intl` with it",
+    "nest": "exists",
+    "nestNote": "`i18n.formatNumber`, `i18n.formatDate` of `@nestjs/i18n`",
+    "source": "workspaces/texts/README.md, nvl-t435, nvl-t835"
+  },
+  {
+    "feature": "Another message syntax, such as ICU MessageFormat, plugged in",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`I18nMessageFormatter` of `@nestjs/i18n`; the ICU formatter itself is the team's",
+    "source": "@nestjs/i18n 1.0.1, dist/formatters/i18n-message.formatter.d.ts; common-mono/workspaces/i18n/README.md"
+  },
+  {
+    "feature": "Regional texts with a fallback chain (`de-AT` to `de` to the default language)",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/i18n-locale`, also scripts and custom `-x-` locales",
+    "nest": "exists",
+    "nestNote": "`supportedLocales`, `fallbacks` of `@nestjs/i18n`",
+    "source": "i18n-mono/workspaces/locale/README.md, Texts per locale; @nestjs/i18n 1.0.1, i18n-module-options.interface.d.ts"
+  },
+  {
+    "feature": "Texts in layers: each package ships its own, the application overrides some",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`MultiSourceI18nLoader` merges the loaders the application lists; a package's texts are not found by themselves",
+    "source": "common-mono/docs/use-cases.md, Texts in layers, from files to a text server; @nestjs/i18n 1.0.1, dist/loaders/multi-source.loader.d.ts"
+  },
+  {
+    "feature": "Texts read again when a file changes while the service runs",
+    "leyyo": "exists",
+    "leyyoNote": "`i18n.watch()`",
+    "nest": "exists",
+    "nestNote": "`watch` of `JsonI18nLoader`",
+    "source": "common-mono/workspaces/i18n/README.md; @nestjs/i18n 1.0.1, json-loader-options.interface.d.ts"
+  },
+  {
+    "feature": "Texts of a text server, cached, and changed in running pods over a broker or a webhook",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/i18n-client`, `-http`, `-cache`, `-broker`, `-webhook`",
+    "nest": "partial",
+    "nestNote": "the `I18nLoader` class and its `watch` are the place for it; the client, the cache and the change channel are written by hand",
+    "source": "i18n-mono/docs/use-cases.md, Texts that change after a deploy; @nestjs/i18n 1.0.1, dist/loaders/i18n.loader.d.ts"
+  },
+  {
+    "feature": "Enum labels as texts, found by the name of the enum",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, The call's language on every transport; @nestjs/i18n 1.0.1, dist/index.d.ts"
+  }
+]

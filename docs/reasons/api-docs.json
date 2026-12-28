@@ -1,0 +1,62 @@
+{
+  "api-docs-clash-noticed": {
+    "kind": "design",
+    "why": "`leyyo extract` reads the sources, so it warns at build time of two `@Field` classes with one name and no FQN, each with its file and line. Both applications notice the clash again when the document is first built; NestJS's one WARN line names the schema and no file.",
+    "verdict": "leyyo",
+    "source": "workspaces/api-docs/README.md, Where NestJS is ahead or equal; nvl-t265, nvl-t272, nvl-t1144"
+  },
+  "api-docs-body-ref": {
+    "kind": "same",
+    "why": "Both write the body of a route as a `$ref` to a named schema, so a generated client has a named type for it (NestJS once `@ApiSchema` names the classes).",
+    "verdict": "equal",
+    "source": "workspaces/api-docs/README.md; nvl-t262, nvl-t269, nvl-t271"
+  },
+  "api-docs-fix-lines": {
+    "kind": "chosen",
+    "why": "Leyyo's fix is `@Fqn(FQN.of('billing.Address'))` and the import of the project's namespace; NestJS's is `@ApiSchema({ name })`, a name typed by hand for the document only. The one more line is the import of the namespace.",
+    "buys": "One name from the project's namespace serves the document, the errors on the wire, the registry and the log, and two packages cannot pick the same name by hand.",
+    "protects": "The FQN is checked when the class loads: a second class with the same FQN stops the start (`leyyo.core.fqn.duplicated`, nvl-t274). A hand-typed schema name has no such check.",
+    "decision": "workspaces/api-docs/README.md, Left as it is, on purpose (2026-12-27, nvl-1025)",
+    "verdict": "none",
+    "verdictWhy": "The extra line buys a system-wide name, the shorter fix names a schema only: not the same work.",
+    "source": "workspaces/api-docs/README.md, Code; nvl-t267, nvl-t271, nvl-t274"
+  },
+  "api-docs-unfixed-document": {
+    "kind": "chosen",
+    "why": "With the two classes left alike, NestJS serves a document with one `Address` for both routes and a WARN line; Leyyo refuses to build the document and answers 500 for it until the classes are named. The routes work on both.",
+    "buys": "No document with one name for two classes leaves the application.",
+    "protects": "The document NestJS serves is wrong: the billing route answers 400 to the body its document describes, and a client generated from it has the wrong type (nvl-t266, nvl-t270). A refused document cannot be copied into a client. The price: the other routes' documentation is not readable either until the fix, and outside `development` the caller sees only `Internal error`.",
+    "decision": "workspaces/api-docs/README.md, Left as it is, on purpose (2026-12-26, nvl-1025)",
+    "verdict": "none",
+    "verdictWhy": "A refusal against a served document: Leyyo publishes no document until the two classes are named, which keeps a wrong contract from being published; NestJS serves one with a WARN line, and says it will throw in its next major version. Each side fails in its own way, so no side is ahead.",
+    "source": "workspaces/api-docs/README.md, Leyyo: when the two classes cannot be told apart; nvl-t272, nvl-t265, nvl-t266"
+  },
+  "api-docs-broker-at-start": {
+    "kind": "chosen",
+    "why": "The Leyyo application has producers, and a producer with no broker attached stops the start (`leyyo.broker.not-found`); attached and unused, the broker dials nothing. The NestJS application has `@EventPattern` handlers and connects no transport: it starts, and nothing ever calls them.",
+    "buys": "A setup that cannot publish is found at the start.",
+    "protects": "Without the check a producer with no broker becomes a lost event at the first publish in production.",
+    "decision": "workspaces/api-docs/README.md, Left as it is, on purpose (2026-12-26, nvl-1025)",
+    "verdict": "none",
+    "verdictWhy": "The two sides do different work here (a sender checked at the start against handlers no transport feeds); one attach line is the price of the check.",
+    "source": "workspaces/api-docs/README.md, The AsyncAPI documents; nvl-t275"
+  },
+  "api-docs-schemas": {
+    "kind": "design",
+    "why": "Leyyo names a schema by the FQN of its class, so two classes named `Address` are two schemas. `@nestjs/swagger` names a schema by the class name alone, and the class the scan met last overwrites the other.",
+    "verdict": "leyyo",
+    "source": "workspaces/api-docs/README.md, Results; nvl-t262, nvl-t263, nvl-t264"
+  },
+  "api-docs-generated-client": {
+    "kind": "design",
+    "why": "The client is generated from the document, so it inherits the row above: Leyyo's billing body has its own schema with `taxId`; NestJS's points to the one `Address` with the shipping fields, and the route answers 400 to it. `@ApiSchema({ name })` on each class corrects it.",
+    "verdict": "leyyo",
+    "source": "workspaces/api-docs/README.md, The generated client; nvl-t266, nvl-t269, nvl-t270, nvl-t271"
+  },
+  "api-docs-asyncapi": {
+    "kind": "design",
+    "why": "Leyyo's senders and readers are declared with their payload types, and `@leyyo/doc-asyncapi` writes the AsyncAPI document from them with one line. NestJS and `@nestjs/swagger` write nothing for `@EventPattern` handlers. That the community package `nestjs-asyncapi` does not install on NestJS 12 is no part of the verdict (`prd.10.2`); NestJS itself has no such document.",
+    "verdict": "leyyo",
+    "source": "workspaces/api-docs/README.md, The AsyncAPI documents; nvl-t275, nvl-t276"
+  }
+}

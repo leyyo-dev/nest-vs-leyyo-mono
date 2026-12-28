@@ -54,7 +54,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-signup-email
+# @leyyo/vs-nest-signup-email
 
 An e-mail after sign-up, NestJS next to Leyyo (nvl-47): a template, the customer's language, a queue
 on PostgreSQL and retries.
@@ -65,7 +65,7 @@ mail goes to a fake SMTP server of the suite (`test/fake-smtp.ts`, a process on 
 leaves the machine.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-signup-email
+npm test -w @leyyo/vs-nest-signup-email
 ```
 
 It needs the container `ly-postgres` of the leyyo catalog and the `SQL_POSTGRES_*` keys, and

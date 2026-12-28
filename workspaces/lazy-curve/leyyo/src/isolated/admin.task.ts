@@ -1,6 +1,6 @@
 import { Fqn, inject, Isolated } from '@leyyo/core';
 import { AdminService } from '../areas/admin.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /**
  * The bikes as an xlsx file, run in a worker of its own (`@Isolated()`): each call starts a

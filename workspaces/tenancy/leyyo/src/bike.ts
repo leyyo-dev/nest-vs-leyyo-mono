@@ -1,6 +1,6 @@
 import { Field } from '@leyyo/core';
 import { Entity, Filterable } from '@leyyo/entity';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** A bike of one shop: every read and write stays inside the `tenant` of the call. */
 @Entity(FQN.of('Bike'), { isolation: ['tenant'], mode: 'current' })

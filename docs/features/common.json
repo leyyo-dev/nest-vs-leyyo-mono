@@ -1,0 +1,79 @@
+[
+  {
+    "feature": "Every class, type, error and decorator has one name for the whole system (its FQN), kept after bundling and minifying",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, Names and roles every tool can read"
+  },
+  {
+    "feature": "TypeScript types readable while running: DTO fields, unions, generics such as `Partial<Order>`, the input and output of a handler",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`design:type` of `emitDecoratorMetadata` gives the constructor only (`Object` for an interface or a union, `Array` without its item); the Swagger plugin adds more for the API document",
+    "source": "common-mono/docs/type-reflection.md, What exists"
+  },
+  {
+    "feature": "Asking which decorators a class and its members carry, and which classes carry a decorator",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "common-mono/workspaces/core/src/registry/registry.ts, decoratorsOf and classesBy; @nestjs/core, Reflector and DiscoveryService"
+  },
+  {
+    "feature": "A decorator says where it may stand, what it needs and what it excludes, and a wrong use stops the start",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the target is checked by the TypeScript types; no rule between decorators",
+    "source": "common-mono/workspaces/core/README.md, Decorators typed by their targets; One report for the mistakes of a start"
+  },
+  {
+    "feature": "The role of each class (service, error, DTO, controller) as data",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "controllers and providers through `DiscoveryService`",
+    "source": "common-mono/docs/use-cases.md, Names and roles every tool can read"
+  },
+  {
+    "feature": "The dependencies of the application as a graph",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "common-mono/workspaces/core/README.md, The dependency graph: appGraph; @nestjs/core, SerializedGraph"
+  },
+  {
+    "feature": "A file in each package that lists what it defines and uses, read by the editor, the CLI and the documents",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "cli-mono/workspaces/build/README.md, leyyo-build manifest"
+  },
+  {
+    "feature": "A developer's mistake is told with its line, its reason and the way to correct it",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a missing provider names the class, the argument and the module, with a hint",
+    "source": "common-mono/workspaces/core/README.md, Developer errors that guide; workspaces/mistakes/README.md"
+  },
+  {
+    "feature": "Several mistakes of one start in one report",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "every wrong key of the config at once, other mistakes one by one",
+    "source": "common-mono/workspaces/core/README.md, One report for the mistakes of a start"
+  },
+  {
+    "feature": "A second copy of the framework in the process is found at the start",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/mistakes/README.md, nvl-t120"
+  },
+  {
+    "feature": "Works with decorators of the language standard (TC39), without `reflect-metadata`",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, Standard decorators, no reflect-metadata"
+  },
+  {
+    "feature": "A constructor's arguments are injected by their type alone",
+    "leyyo": "absent",
+    "nest": "exists",
+    "source": "common-mono/docs/use-cases.md, Standard decorators, no reflect-metadata"
+  }
+]

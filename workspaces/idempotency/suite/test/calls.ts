@@ -1,7 +1,7 @@
 // The caller of the scenarios: a POST with an `Idempotency-Key`, the answer with the headers a
 // replay carries, and the books of the shop.
 import { createHmac, randomBytes } from 'node:crypto';
-import type { Framework, ShopApp, ShopExit } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopApp, ShopExit } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 type Json = Record<string, unknown>;

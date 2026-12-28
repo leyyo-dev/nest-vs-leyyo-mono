@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-sdk",
-  "version": "1.0.3",
+  "name": "@leyyo/vs-nest-sdk",
+  "version": "1.0.4",
   "private": true,
   "description": "Two microservices, one using the SDK of the other, NestJS next to Leyyo: what the caller writes, what a remote error is in its catch, and what an old SDK sees after the service changed",
   "keywords": [
@@ -13,13 +13,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/sdk/suite"
   },
   "license": "ISC",
@@ -36,6 +36,6 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*"
+    "@leyyo/vs-nest-shared": "*"
   }
 }

@@ -7,7 +7,7 @@ Tested (2026-12-26, macOS, Apple M3 Max): Node.js 24.22.1, TypeScript 6.0.3; `@n
 ## Run it
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-cron
+npm test -w @leyyo/vs-nest-cron
 ```
 
 It needs the PostgreSQL of the container catalog (`SQL_POSTGRES_HOST`, `SQL_POSTGRES_PORT`, `SQL_POSTGRES_DATABASE`, `SQL_POSTGRES_USER`, `SQL_POSTGRES_PASSWORD`); without `SQL_POSTGRES_HOST` the suite is skipped.

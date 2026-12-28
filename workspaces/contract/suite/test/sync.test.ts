@@ -87,7 +87,7 @@ describe('errors across two services', () => {
       assert.equal(trusted.status, 404);
       assert.partialDeepStrictEqual(trusted.body, {
         ...answered,
-        services: ['nest-vs-leyyo-contract-leyyo', 'nest-vs-leyyo-contract-leyyo'],
+        services: ['vs-nest-contract-leyyo', 'vs-nest-contract-leyyo'],
       });
       // The params are the ones the stock service sent: the time the outgoing call took is not
       // added to them, and no `$durationMs` or `$durationKind` reaches the caller either.

@@ -1,7 +1,7 @@
 // The Leyyo feed whose wait does not take the signal of the call: what a reader that leaves
 // leaves behind. A file of its own, since it waits for the keep-alive of the stream.
 import { strict as assert } from 'node:assert';
-import { runName, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { feedPath, memoryOf, Reader, runOf, startApp, stopped, timesIn } from './readers.ts';
 

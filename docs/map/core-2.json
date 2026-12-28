@@ -1,0 +1,2472 @@
+{
+  "area": "Core",
+  "summary": "The middle third of `@leyyo/core`: deprecation with versions and HTTP headers, the environment and the config of a start, the verify and serve stages, one report for a start's mistakes, shutdown signals with shared time, edge runtimes, work after the answer, the scheduled entry point, schema steps, tasks and commands, lazy units and records, and isolated workers.",
+  "features": [
+    {
+      "group": "Deprecating an API",
+      "feature": "A class or a public member is marked as deprecated with the version that deprecated it, the first version without it and what replaces it; the running code, the API document and the tools read the same mark",
+      "leyyo": "exists",
+      "leyyoNote": "`@Deprecated({ since, removeIn, use? })`",
+      "nest": "partial",
+      "nestNote": "the JSDoc `@deprecated` tag for the editor and `deprecated: true` in `@nestjs/swagger` (`@ApiOperation`, `@ApiProperty`); no versions, no replacement, nothing the running code reads. use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Deprecating an API"
+    },
+    {
+      "group": "Deprecating an API",
+      "feature": "The deprecation mark goes on a class, a method, a getter, a setter, an accessor or a field",
+      "leyyo": "exists",
+      "leyyoNote": "`@Deprecated` targets",
+      "nest": "partial",
+      "nestNote": "`deprecated` only on an OpenAPI operation, schema or property (@nestjs/swagger 12, open-api-spec.interface.d.ts)",
+      "source": "common-mono/workspaces/core/README.md, Deprecating an API"
+    },
+    {
+      "group": "Deprecating an API",
+      "feature": "A subclass of a deprecated class is not deprecated itself, while a deprecated member stays deprecated in a subclass",
+      "leyyo": "exists",
+      "leyyoNote": "`deprecations.of(cls, member?)` reads parents",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Deprecating an API"
+    },
+    {
+      "group": "Deprecating an API",
+      "feature": "A deprecation with a wrong version form (`v2`, `latest`) fails where the class is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.deprecated.invalid-version`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Deprecating an API"
+    },
+    {
+      "group": "Deprecating an API",
+      "feature": "A removal version that is not after the deprecating version fails where the class is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.deprecated.removal-not-after`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Deprecating an API"
+    },
+    {
+      "group": "Deprecating an API",
+      "feature": "A deprecation day that is not a real calendar day (`2026-02-30`) fails where the class is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.deprecated.invalid-date`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Deprecating an API"
+    },
+    {
+      "group": "Deprecating an API",
+      "feature": "A sunset day that is not after the deprecation day fails where the class is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.deprecated.sunset-not-after`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Deprecating an API"
+    },
+    {
+      "group": "Deprecating an API",
+      "feature": "An empty or blank replacement name fails where the class is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.deprecated.empty-use`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Deprecating an API"
+    },
+    {
+      "group": "Deprecating an API",
+      "feature": "A link to a migration guide is checked: only an `https:` address or a path, no space or angle bracket that would break a header",
+      "leyyo": "exists",
+      "leyyoNote": "`details`; `leyyo.core.deprecated.invalid-details`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Deprecating an API"
+    },
+    {
+      "group": "Deprecating an API",
+      "feature": "Deprecating a private member is refused, since a private member is removed without a notice",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.deprecated.private-member`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Deprecating an API"
+    },
+    {
+      "group": "Deprecating an API",
+      "feature": "The same target cannot be marked deprecated twice",
+      "leyyo": "exists",
+      "leyyoNote": "once per target (common-t1693)",
+      "nest": "unknown",
+      "nestNote": "not checked for `@ApiOperation`",
+      "source": "common-mono/workspaces/core/README.md, Deprecating an API"
+    },
+    {
+      "group": "Deprecation: the warning of a use",
+      "feature": "The first use of a deprecated method, getter or setter logs a warning at run time, so a team sees that old code is still called",
+      "leyyo": "exists",
+      "leyyoNote": "developer warning `leyyo.core.deprecated.used`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, The warning of a use"
+    },
+    {
+      "group": "Deprecation: the warning of a use",
+      "feature": "The deprecation warning is written once per object and process, not on every call",
+      "leyyo": "exists",
+      "leyyoNote": "once per object and process",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, The warning of a use"
+    },
+    {
+      "group": "Deprecation: the warning of a use",
+      "feature": "The deprecation warning names the source line of the code that used the deprecated object",
+      "leyyo": "exists",
+      "leyyoNote": "`where: src/checkout/checkout.ts:31`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, The warning of a use"
+    },
+    {
+      "group": "Deprecation: the warning of a use",
+      "feature": "The deprecation warning carries the replacement, a hint, a fix and a link to its documentation page",
+      "leyyo": "exists",
+      "leyyoNote": "`use`, `hint`, `fix`, `docs`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, The warning of a use"
+    },
+    {
+      "group": "Deprecation: the warning of a use",
+      "feature": "A deprecated class warns when the container creates an instance of it",
+      "leyyo": "exists",
+      "leyyoNote": "class use = an instance the container makes",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, The warning of a use"
+    },
+    {
+      "group": "Deprecation: the warning of a use",
+      "feature": "A deprecated error class warns when an error of that class is made",
+      "leyyo": "exists",
+      "leyyoNote": "error class use",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, The warning of a use"
+    },
+    {
+      "group": "Deprecation: the warning of a use",
+      "feature": "A deprecated DTO field warns when an input carries it, and the field is still read",
+      "leyyo": "exists",
+      "leyyoNote": "through `parseInput`",
+      "nest": "absent",
+      "nestNote": "`@ApiProperty({ deprecated: true })` marks the document only. use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, The warning of a use"
+    },
+    {
+      "group": "Deprecation: the warning of a use",
+      "feature": "The deprecation warning is written as deferred work, so the deprecated call never waits for the logger",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork.defer` (common-t1694)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, The warning of a use"
+    },
+    {
+      "group": "Deprecation: the warning of a use",
+      "feature": "A deprecation warning can be silenced on the deprecated class or member with a stated reason, or for the whole application in settings",
+      "leyyo": "exists",
+      "leyyoNote": "`@Suppress(key, reason)`; `suppress` of `WarningSettings`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, The warning of a use"
+    },
+    {
+      "group": "Deprecation: values, config fields and keys",
+      "feature": "Single values of an enum or a literal list are marked deprecated, with the same versions and replacement, and stay accepted until the removal",
+      "leyyo": "exists",
+      "leyyoNote": "`deprecated` of `defineLiteral` / `defineEnum`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Values of a literal or an enum"
+    },
+    {
+      "group": "Deprecation: values, config fields and keys",
+      "feature": "An input or a config value that carries a deprecated enum value warns once per value; an output never warns",
+      "leyyo": "exists",
+      "leyyoNote": "common-t1562",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Values of a literal or an enum"
+    },
+    {
+      "group": "Deprecation: values, config fields and keys",
+      "feature": "A key or an alternative spelling that reaches a deprecated enum value warns the same",
+      "leyyo": "exists",
+      "leyyoNote": "`alt` spellings",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Values of a literal or an enum"
+    },
+    {
+      "group": "Deprecation: values, config fields and keys",
+      "feature": "Deprecating a value that is not one of the enum's values fails at the definition",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.deprecated.unknown-value`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, Values of a literal or an enum"
+    },
+    {
+      "group": "Deprecation: values, config fields and keys",
+      "feature": "The API document lists the deprecated values of an enum next to the `enum`",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.deprecatedValues` (leyyo/doc-mono)",
+      "nest": "absent",
+      "nestNote": "OpenAPI has `deprecated` on a schema, not on single enum values (@nestjs/swagger 12)",
+      "source": "common-mono/workspaces/core/README.md, Values of a literal or an enum"
+    },
+    {
+      "group": "Deprecation: values, config fields and keys",
+      "feature": "A deprecated field of a config section warns once when the config sets it, naming the environment key; an unset key does not warn",
+      "leyyo": "exists",
+      "leyyoNote": "`@Deprecated` on a `@Config` field",
+      "nest": "absent",
+      "nestNote": "@nestjs/config 12, ConfigModuleOptions: no deprecation of a key",
+      "source": "common-mono/workspaces/core/README.md, Config fields and renamed keys"
+    },
+    {
+      "group": "Deprecation: values, config fields and keys",
+      "feature": "A renamed config key keeps its old name: the old key is still read and warns once with the new name when it gives the value",
+      "leyyo": "exists",
+      "leyyoNote": "`@Alias(old, { deprecated })`",
+      "nest": "absent",
+      "nestNote": "@nestjs/config 12: no key aliases; the team reads both keys by hand",
+      "source": "common-mono/workspaces/core/README.md, Config fields and renamed keys"
+    },
+    {
+      "group": "Deprecation: values, config fields and keys",
+      "feature": "The deprecation options of a renamed config key are checked when the class is defined",
+      "leyyo": "exists",
+      "leyyoNote": "checks of `@Alias` options",
+      "nest": "absent",
+      "nestNote": "@nestjs/config 12: no key aliases",
+      "source": "common-mono/workspaces/core/README.md, Config fields and renamed keys"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "Code can list every deprecated object the process loaded, with its kind, versions, replacement and days",
+      "leyyo": "exists",
+      "leyyoNote": "`deprecations.list()`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "The application can write all its deprecated objects as one log line at the start, only when it asks for it",
+      "leyyo": "exists",
+      "leyyoNote": "`deprecations.log()` in an `@OnReady()` hook",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "Listed kinds cover classes, methods, getters, setters, accessors, fields, enum values and old config keys, each with a stable name",
+      "leyyo": "exists",
+      "leyyoNote": "`DeprecationKind`; `<literal FQN>#<value>`, `<config FQN>.<field>#<KEY>`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "The deprecation of one class or member can be read in code, including one declared on a parent class",
+      "leyyo": "exists",
+      "leyyoNote": "`deprecations.of(cls, member?)`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "A deprecated route gets a `Deprecation` header from its deprecation day, in the Structured Fields date form of RFC 9745",
+      "leyyo": "exists",
+      "leyyoNote": "`deprecatedAt`; `deprecations.toHeaders`",
+      "nest": "absent",
+      "nestNote": "the headers are set by hand per route. use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "A deprecated route gets a `Sunset` header from its sunset day, as an HTTP date (RFC 8594)",
+      "leyyo": "exists",
+      "leyyoNote": "`sunset`",
+      "nest": "absent",
+      "nestNote": "set by hand per route. use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "A deprecated route gets a `Link` header with `rel=\"successor-version\"` when the replacement is a path (RFC 5829)",
+      "leyyo": "exists",
+      "leyyoNote": "`use` starting with `/`",
+      "nest": "absent",
+      "nestNote": "set by hand per route. use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "A deprecated route gets a `Link` header with `rel=\"deprecation\"` that points to the migration guide (RFC 9745)",
+      "leyyo": "exists",
+      "leyyoNote": "`details`",
+      "nest": "absent",
+      "nestNote": "set by hand per route. use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "Only the days given become headers, and a replacement that is a class name or a path with unsafe characters sends no `Link`",
+      "leyyo": "exists",
+      "leyyoNote": "`toHeaders` rules",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "The deprecation `Link` is merged with a `Link` header the answer already has instead of replacing it",
+      "leyyo": "exists",
+      "leyyoNote": "done by `@leyyo/server`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "The deprecation headers go out with every answer of a deprecated route, its errors included, and a method's mark wins over its class's",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/server` (leyyo/server-mono)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Deprecating an API\": only the JSDoc tag and `@ApiOperation({ deprecated: true })`; nothing at run time",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "Deprecation: the list and the HTTP headers",
+      "feature": "A deprecated route is marked `deprecated: true` in the OpenAPI document from the same decorator, with its headers described",
+      "leyyo": "exists",
+      "leyyoNote": "leyyo/doc-mono",
+      "nest": "partial",
+      "nestNote": "`@ApiOperation({ deprecated: true })`, written beside the JSDoc tag; the headers are not described (@nestjs/swagger 12)",
+      "source": "common-mono/workspaces/core/README.md, What is deprecated: `deprecations`"
+    },
+    {
+      "group": "The environment of a process",
+      "feature": "The deploy environment (`production`, `staging`, `test`, `development`) is one typed value read from `DEPLOY_ENV`, else `NODE_ENV`",
+      "leyyo": "exists",
+      "leyyoNote": "`CommonConfig.deployEnv`",
+      "nest": "partial",
+      "nestNote": "`NODE_ENV` read by hand or through `ConfigService`; no typed environment value (@nestjs/config 12)",
+      "source": "common-mono/workspaces/core/README.md, The environment of a process"
+    },
+    {
+      "group": "The environment of a process",
+      "feature": "A pod in Kubernetes that states no environment fails at start, so its logs, metrics and traces are never labelled `development` by mistake",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.environment.unset` (reads `KUBERNETES_SERVICE_HOST`)",
+      "nest": "absent",
+      "nestNote": "no such check in @nestjs/core or @nestjs/config 12",
+      "source": "common-mono/workspaces/core/README.md, The environment of a process"
+    },
+    {
+      "group": "The environment of a process",
+      "feature": "A developer machine that sets no environment runs as `development` with nothing to configure",
+      "leyyo": "exists",
+      "leyyoNote": "default outside Kubernetes",
+      "nest": "unknown",
+      "nestNote": "depends on what the application reads from `NODE_ENV`",
+      "source": "common-mono/workspaces/core/README.md, The environment of a process"
+    },
+    {
+      "group": "The environment of a process",
+      "feature": "Every security decision counts an unstated environment as production: routes without security stay closed and the metrics, the API document and GraphQL introspection need their tokens",
+      "leyyo": "exists",
+      "leyyoNote": "`deployment.environment`",
+      "nest": "absent",
+      "nestNote": "no framework notion of the environment; each module decides by its own options",
+      "source": "common-mono/workspaces/core/README.md, The environment of a process"
+    },
+    {
+      "group": "The environment of a process",
+      "feature": "Labels and decisions read two separate values, so a forgotten key keeps developer conveniences but opens nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`CommonConfig.deployEnv` against `deployment.environment`",
+      "nest": "absent",
+      "nestNote": "no framework notion of the environment",
+      "source": "common-mono/workspaces/core/README.md, The environment of a process"
+    },
+    {
+      "group": "The environment of a process",
+      "feature": "A start without a stated environment logs a warning",
+      "leyyo": "exists",
+      "leyyoNote": "start warning",
+      "nest": "absent",
+      "nestNote": "no framework notion of the environment",
+      "source": "common-mono/workspaces/core/README.md, The environment of a process"
+    },
+    {
+      "group": "The environment of a process",
+      "feature": "In production a hub that listens for commands must have a key to check them",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.hub.signature.required`",
+      "nest": "absent",
+      "nestNote": "NestJS has no hub of commands to an application",
+      "source": "common-mono/workspaces/core/README.md, The environment of a process"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "The whole config is checked before the first driver opens a connection",
+      "leyyo": "exists",
+      "leyyoNote": "`lifecycle.start()`",
+      "nest": "partial",
+      "nestNote": "`ConfigModule` validates the application's schema at bootstrap; each driver module reads its options in its own `useFactory` (use-cases.md, \"Every missing key of a pod in one start\")",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "Every missing or wrong key of the application, the infra packages and every configured driver comes in one error of one start, one item per problem",
+      "leyyo": "exists",
+      "leyyoNote": "`ConfigLoadError`",
+      "nest": "partial",
+      "nestNote": "the application's own schema reports its keys together (Joi with `abortEarly: false`); driver options show one module at a time (use-cases.md, \"Every missing key of a pod in one start\")",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "The config of a driver whose connection opens only on first use is still checked at start",
+      "leyyo": "exists",
+      "leyyoNote": "on-demand sections of `.configure(X_CONFIG)`",
+      "nest": "absent",
+      "nestNote": "a lazily created client shows its missing keys only when first used (use-cases.md, same section)",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "A driver that is imported but never configured makes no key required",
+      "leyyo": "exists",
+      "leyyoNote": "on-demand sections (common-t305, t306)",
+      "nest": "unknown",
+      "nestNote": "depends on each driver module",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "A config loaded before the start is not built twice: the start builds only the sections still missing",
+      "leyyo": "exists",
+      "leyyoNote": "`config.load({ env })` then `lifecycle.start()`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "A config reference handed to a driver that has no config, or that names another section than the driver's own, is a developer error naming the area and the instance",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "driver options are untyped `useFactory` results; a wrong object shows at first use",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "A failed start shuts down what it already created and marks the lifecycle as failed",
+      "leyyo": "exists",
+      "leyyoNote": "state `failed`",
+      "nest": "partial",
+      "nestNote": "`NestFactory.create` aborts the process on an error (`abortOnError`, default true); providers already initialized get no shutdown hooks (use-cases.md, \"A lifecycle with draining\": no reports; the shutdown of a failed start was not checked)",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "A failed start is logged once with its duration and then thrown on, so an entry point that only awaits it exits with code 1 and no second uncaught trace",
+      "leyyo": "exists",
+      "leyyoNote": "`application start failed` of `leyyo.core.Lifecycle`",
+      "nest": "partial",
+      "nestNote": "the error is logged by the ExceptionsZone and the process exits with 1 (`abortOnError`); no duration (@nestjs/common 12, NestApplicationContextOptions)",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "A caller that catches the start error keeps its process",
+      "leyyo": "exists",
+      "leyyoNote": "`lifecycle.start()` rejects",
+      "nest": "exists",
+      "nestNote": "`abortOnError: false` makes `NestFactory.create` throw instead of exiting (@nestjs/common 12, NestApplicationContextOptions)",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "Log lines written before the config loaded, or after it failed to load, already come in the format the config asks for (text on a developer machine, JSON elsewhere)",
+      "leyyo": "exists",
+      "leyyoNote": "`config.$leyyo.peek` of `LOG_FORMAT` and `IS_LOCAL`",
+      "nest": "partial",
+      "nestNote": "`bufferLogs: true` holds early lines until a logger is set; a start that fails before `useLogger` prints with the default console logger (@nestjs/common 12, NestApplicationContextOptions)",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "A config failure on a developer machine prints one text block with the group, a hint, a fix and every missing key",
+      "leyyo": "exists",
+      "leyyoNote": "text form of `ConfigLoadError`",
+      "nest": "partial",
+      "nestNote": "Joi's message lists the failing keys; no hint or fix",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "A secret key that a later config source clears stays cleared instead of falling back to a lower source",
+      "leyyo": "exists",
+      "leyyoNote": "behaviour since 2026-12-25",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "The config of a start",
+      "feature": "Binary data in a log line is written as its size, and an error without a message as a fixed sentence",
+      "leyyo": "exists",
+      "leyyoNote": "`[Bytes: 1024]`",
+      "nest": "unknown",
+      "nestNote": "belongs to the logger in use (nestjs-pino, nest-winston)",
+      "source": "common-mono/workspaces/core/README.md, The config of a start"
+    },
+    {
+      "group": "Start hooks: verify and serve",
+      "feature": "A hook stage runs after every ready hook of every class, so a check sees everything the start registered whatever the order of the classes",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnVerify()`",
+      "nest": "absent",
+      "nestNote": "`onApplicationBootstrap` hooks run in module order; a check in one does not see what another module registers in the same stage (use-cases.md, \"Checks that see everything the ready hooks registered\")",
+      "source": "common-mono/workspaces/core/README.md, Checks after the ready hooks: `@OnVerify`"
+    },
+    {
+      "group": "Start hooks: verify and serve",
+      "feature": "The verify stage also waits for the loads that ready hooks deferred and the units they loaded",
+      "leyyo": "exists",
+      "leyyoNote": "`lifecycle.defer(...)`",
+      "nest": "absent",
+      "nestNote": "same source: modules loaded lazily by a hook are not seen",
+      "source": "common-mono/workspaces/core/README.md, Checks after the ready hooks: `@OnVerify`"
+    },
+    {
+      "group": "Start hooks: verify and serve",
+      "feature": "A verify hook that throws or times out stops the start, names the stage and the member, and shuts down what was created",
+      "leyyo": "exists",
+      "leyyoNote": "`LifecycleHookError` with `stage: 'verify'`",
+      "nest": "absent",
+      "nestNote": "no verify stage; use-cases.md, \"A lifecycle with draining\": `onModuleInit`, `onApplicationBootstrap`, `onModuleDestroy`, `beforeApplicationShutdown`, `onApplicationShutdown`; no time limits, no reports, no draining stage",
+      "source": "common-mono/workspaces/core/README.md, Checks after the ready hooks: `@OnVerify`"
+    },
+    {
+      "group": "Start hooks: verify and serve",
+      "feature": "Verify hooks take a time limit and an order against other verify hooks",
+      "leyyo": "exists",
+      "leyyoNote": "`{ timeoutMs, after, before }`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A lifecycle with draining\": `onModuleInit`, `onApplicationBootstrap`, `onModuleDestroy`, `beforeApplicationShutdown`, `onApplicationShutdown`; no time limits, no reports, no draining stage",
+      "source": "common-mono/workspaces/core/README.md, Checks after the ready hooks: `@OnVerify`"
+    },
+    {
+      "group": "Start hooks: verify and serve",
+      "feature": "A unit loaded while the application runs gets its verify hooks right after its own ready hooks",
+      "leyyo": "exists",
+      "leyyoNote": "late units",
+      "nest": "absent",
+      "nestNote": "a module loaded by `LazyModuleLoader` runs `onModuleInit` and `onApplicationBootstrap` only (use-cases.md, \"Checks that also hold for classes loaded after the start\")",
+      "source": "common-mono/workspaces/core/README.md, Checks after the ready hooks: `@OnVerify`"
+    },
+    {
+      "group": "Start hooks: verify and serve",
+      "feature": "Servers open their ports in a last stage, after every check of the start passed, so a failing start never opens a port even for a moment",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnServe()` (common-1759)",
+      "nest": "partial",
+      "nestNote": "`app.listen()` is called after `NestFactory.create` and `init()`, so bootstrap hooks ran; there is no stage for other servers and no further checks between (@nestjs/core 12, nest-application.d.ts)",
+      "source": "common-mono/workspaces/core/README.md, Opening ports last: `@OnServe`"
+    },
+    {
+      "group": "Start hooks: verify and serve",
+      "feature": "Routes are mounted in the ready stage, so the start's checks see them before any port listens",
+      "leyyo": "exists",
+      "leyyoNote": "mount in `@OnReady`, listen in `@OnServe`",
+      "nest": "exists",
+      "nestNote": "routes are registered in `init()`, before `listen()`",
+      "source": "common-mono/workspaces/core/README.md, Opening ports last: `@OnServe`"
+    },
+    {
+      "group": "Start hooks: verify and serve",
+      "feature": "A serve hook that fails stops the start, and a port another serve hook opened before it is closed by its drain and shutdown hooks",
+      "leyyo": "exists",
+      "leyyoNote": "`LifecycleHookError` with `stage: 'serve'`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Opening ports last: `@OnServe`"
+    },
+    {
+      "group": "Start hooks: verify and serve",
+      "feature": "A unit loaded while the application runs gets its serve hooks right after its verify hooks",
+      "leyyo": "exists",
+      "leyyoNote": "late units",
+      "nest": "absent",
+      "nestNote": "no serve stage",
+      "source": "common-mono/workspaces/core/README.md, Opening ports last: `@OnServe`"
+    },
+    {
+      "group": "Start hooks: verify and serve",
+      "feature": "The line `application started` is logged after the last serve hook",
+      "leyyo": "exists",
+      "leyyoNote": "lifecycle log",
+      "nest": "exists",
+      "nestNote": "`Nest application successfully started` after `listen()`",
+      "source": "common-mono/workspaces/core/README.md, Opening ports last: `@OnServe`"
+    },
+    {
+      "group": "One report for the mistakes of a start",
+      "feature": "A start whose config fails still runs the checks that need no config, and reports the config problems and the code mistakes together in one error",
+      "leyyo": "exists",
+      "leyyoNote": "`StartCheckError` (common-1721)",
+      "nest": "absent",
+      "nestNote": "the first failing module or provider stops the bootstrap; mistakes show one start at a time (vs-nest-mono `workspaces/mistakes`)",
+      "source": "common-mono/workspaces/core/README.md, One report for the mistakes of a start"
+    },
+    {
+      "group": "One report for the mistakes of a start",
+      "feature": "Every injection point without a provider is named in the same report, all of them and not only the first",
+      "leyyo": "exists",
+      "leyyoNote": "`@Inject` accessors (nvl-1016)",
+      "nest": "absent",
+      "nestNote": "`UnknownDependenciesException` names the first unresolved dependency and stops",
+      "source": "common-mono/workspaces/core/README.md, One report for the mistakes of a start"
+    },
+    {
+      "group": "One report for the mistakes of a start",
+      "feature": "The checks of each later step of the start are gathered the same way: several problems of a step come as one error, a single one as it is",
+      "leyyo": "exists",
+      "leyyoNote": "common-1775",
+      "nest": "absent",
+      "nestNote": "first error stops",
+      "source": "common-mono/workspaces/core/README.md, One report for the mistakes of a start"
+    },
+    {
+      "group": "One report for the mistakes of a start",
+      "feature": "A unit loaded after the start gets the same checks before its classes serve, and a problem fails the load",
+      "leyyo": "exists",
+      "leyyoNote": "common-1525",
+      "nest": "absent",
+      "nestNote": "a module loaded through `LazyModuleLoader` is not scanned again (use-cases.md, \"Checks that also hold for classes loaded after the start\")",
+      "source": "common-mono/workspaces/core/README.md, One report for the mistakes of a start"
+    },
+    {
+      "group": "One report for the mistakes of a start",
+      "feature": "A lifecycle hook on a class the container does not know fails the start, naming the member and its source line, instead of never running silently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.decorator.requires-class` (common-1779)",
+      "nest": "absent",
+      "nestNote": "hooks are interface methods; one on a class that is no provider is never called and nothing says so",
+      "source": "common-mono/workspaces/core/README.md, One report for the mistakes of a start"
+    },
+    {
+      "group": "One report for the mistakes of a start",
+      "feature": "Two decorators that conflict on one target do not fail the import alone: the conflict is held and reported with the other problems of the start",
+      "leyyo": "exists",
+      "leyyoNote": "`registry.$leyyo.holdConflicts()` (CONTRIBUTING, 2026-12-26)",
+      "nest": "absent",
+      "nestNote": "decorators do not check each other",
+      "source": "common-mono/workspaces/core/README.md, One report for the mistakes of a start"
+    },
+    {
+      "group": "One report for the mistakes of a start",
+      "feature": "Slow, independent start hooks (opening connections, warming caches) run at the same time when they say so and do not depend on each other",
+      "leyyo": "exists",
+      "leyyoNote": "`concurrent: true` on `@OnBootstrap`, `@OnReady`, `@OnVerify`, `@OnServe`",
+      "nest": "absent",
+      "nestNote": "the hooks of one module run one after another; running together means one provider with `Promise.all` (use-cases.md, \"Connections open side by side at start\")",
+      "source": "common-mono/workspaces/core/README.md, Concurrent start hooks"
+    },
+    {
+      "group": "One report for the mistakes of a start",
+      "feature": "A hook that does not ask for it still waits for every hook before it, so code that relies on the order keeps working",
+      "leyyo": "exists",
+      "leyyoNote": "default order (common-227)",
+      "nest": "exists",
+      "nestNote": "hooks are awaited in turn",
+      "source": "common-mono/workspaces/core/README.md, Concurrent start hooks"
+    },
+    {
+      "group": "One report for the mistakes of a start",
+      "feature": "Concurrent hooks are found from the dependency graph: one that injects another, directly or through other classes, never runs beside it",
+      "leyyo": "exists",
+      "leyyoNote": "container dependencies plus `after` / `before`",
+      "nest": "absent",
+      "nestNote": "no concurrent hooks",
+      "source": "common-mono/workspaces/core/README.md, Concurrent start hooks"
+    },
+    {
+      "group": "One report for the mistakes of a start",
+      "feature": "A stop hook marked concurrent is refused at the definition, since a stop runs one hook after another within its shared time",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.lifecycle.concurrent-stop`",
+      "nest": "absent",
+      "nestNote": "no concurrent hooks",
+      "source": "common-mono/workspaces/core/README.md, Concurrent start hooks"
+    },
+    {
+      "group": "One report for the mistakes of a start",
+      "feature": "In a wave of concurrent hooks each keeps its own time limit, the wave waits for all, and the first error in order fails the start with no later hook run",
+      "leyyo": "exists",
+      "leyyoNote": "common-t1927, t1928",
+      "nest": "absent",
+      "nestNote": "no concurrent hooks",
+      "source": "common-mono/workspaces/core/README.md, Concurrent start hooks"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "`SIGTERM` and `SIGINT` run the drain and shutdown hooks without any setup call, so a consumer commits its offset and a running job is not cut",
+      "leyyo": "exists",
+      "leyyoNote": "`shutdownSignals` through `processHost`, on by default",
+      "nest": "partial",
+      "nestNote": "needs `app.enableShutdownHooks()`; without it the process ends at once (use-cases.md, \"A lifecycle with draining\")",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "The list of signals that stop the application can be chosen (`SIGHUP`, `SIGQUIT`, ...)",
+      "leyyo": "partial",
+      "leyyoNote": "only `SIGTERM` and `SIGINT`; others through a handler of the application",
+      "nest": "exists",
+      "nestNote": "`enableShutdownHooks(signals?)` takes any of `ShutdownSignal` (@nestjs/common 12)",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "A shutdown hook is told which signal stopped the process",
+      "leyyo": "partial",
+      "leyyoNote": "hooks get an abort `signal` and the stage, not the name of the signal",
+      "nest": "exists",
+      "nestNote": "`onApplicationShutdown(signal?: string)`, `beforeApplicationShutdown(signal?)` (@nestjs/common 12)",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "The process can end by the signal itself after the hooks, so an orchestrator still sees exit status 143",
+      "leyyo": "partial",
+      "leyyoNote": "exits with 0 or 1; 143 only for a cut task",
+      "nest": "exists",
+      "nestNote": "default `process.kill(pid, signal)`; `useProcessExit` to exit instead (@nestjs/common 12, ShutdownHooksOptions)",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "The whole stop has one time limit",
+      "leyyo": "exists",
+      "leyyoNote": "`LIFECYCLE_STOP_TIMEOUT_MS`",
+      "nest": "absent",
+      "nestNote": "hooks have no time limits (use-cases.md, \"A lifecycle with draining\": `onModuleInit`, `onApplicationBootstrap`, `onModuleDestroy`, `beforeApplicationShutdown`, `onApplicationShutdown`; no time limits, no reports, no draining stage); `gracefulShutdownTimeoutMs` of @nestjs/terminus is a sleep before the shutdown, not a limit",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "The process exits with 0 after a clean stop and with 1 when a stop hook failed",
+      "leyyo": "exists",
+      "leyyoNote": "exit codes of `shutdownSignals`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "A second signal during a stop starts nothing new",
+      "leyyo": "exists",
+      "leyyoNote": "second signal ignored",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "The core stays out of the signals when the application or an infra package registered its own handler before the start",
+      "leyyo": "exists",
+      "leyyoNote": "checks for existing listeners",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "A signal during the start is answered: the running hook gets its abort signal, no further hook runs, and what was created is shut down",
+      "leyyo": "exists",
+      "leyyoNote": "behaviour since 2026-12-24 (common-t2161..t2165)",
+      "nest": "absent",
+      "nestNote": "signal listeners are attached by `enableShutdownHooks()` and act on an initialized application; hooks get no abort signal",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "A start stopped by a signal is not reported as a failure: one info line, exit code 0, and a dedicated error class for the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`StartAbortedError`; `application start stopped`",
+      "nest": "absent",
+      "nestNote": "no such state",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "A signal during a one-off task aborts the task's signal and runs the drain hooks; the task has half of the stop's time to end by itself",
+      "leyyo": "exists",
+      "leyyoNote": "`run(args, signal)`",
+      "nest": "absent",
+      "nestNote": "a standalone script handles its signals by hand",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "A task cut by the stop exits with 143, so a Kubernetes Job runs it again",
+      "leyyo": "exists",
+      "leyyoNote": "exit code 143",
+      "nest": "absent",
+      "nestNote": "written by hand",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "The steps of a stop share its time: one hung hook ends with its share and the hooks after it still run",
+      "leyyo": "exists",
+      "leyyoNote": "`hookTimeoutMs` (10 s) and half of what is left; `LifecycleTimeoutError`",
+      "nest": "absent",
+      "nestNote": "a hook that never resolves hangs the shutdown; use-cases.md, \"A lifecycle with draining\": `onModuleInit`, `onApplicationBootstrap`, `onModuleDestroy`, `beforeApplicationShutdown`, `onApplicationShutdown`; no time limits, no reports, no draining stage",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "A stop hook may state its own time limit, which holds within what is left of the stop",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs` of `@OnDrain` / `@OnShutdown`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A lifecycle with draining\": `onModuleInit`, `onApplicationBootstrap`, `onModuleDestroy`, `beforeApplicationShutdown`, `onApplicationShutdown`; no time limits, no reports, no draining stage",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "Whoever owns the process's time hands the stop a deadline, and the shorter of it and the configured limit holds",
+      "leyyo": "exists",
+      "leyyoNote": "`lifecycle.stop({ deadlineMs })`",
+      "nest": "absent",
+      "nestNote": "`app.close()` takes no deadline (@nestjs/core 12)",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "The stop runs in a fixed order: the hub, the drain hooks, the isolated workers, the pending deferred work, the shutdown hooks, the last log flush",
+      "leyyo": "exists",
+      "leyyoNote": "order of `lifecycle.stop()`",
+      "nest": "partial",
+      "nestNote": "`onModuleDestroy`, `beforeApplicationShutdown`, connections closed, `onApplicationShutdown`; no drain stage and no wait for pending work (use-cases.md, \"A lifecycle with draining\": `onModuleInit`, `onApplicationBootstrap`, `onModuleDestroy`, `beforeApplicationShutdown`, `onApplicationShutdown`; no time limits, no reports, no draining stage)",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "Each step of a stop is logged at debug with its stage, target, member and duration, so a slow stop shows where the time went",
+      "leyyo": "exists",
+      "leyyoNote": "`stop step done` (common-t1887)",
+      "nest": "absent",
+      "nestNote": "no reports; use-cases.md, \"A lifecycle with draining\": `onModuleInit`, `onApplicationBootstrap`, `onModuleDestroy`, `beforeApplicationShutdown`, `onApplicationShutdown`; no time limits, no reports, no draining stage",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Shutdown signals",
+      "feature": "The stop logs when it begins and when the application has stopped",
+      "leyyo": "exists",
+      "leyyoNote": "`shutting down`, `application stopped`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Shutdown signals"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "The core runs on a runtime without a file system, process signals or `node:crypto` (Cloudflare Workers, Deno Deploy, Vercel Edge), while a Node.js application changes nothing",
+      "leyyo": "exists",
+      "leyyoNote": "ports with Node.js defaults (common-t1431, t1438)",
+      "nest": "unknown",
+      "nestNote": "nvl-1070 notes: \"serverless is a documented recipe\" (AWS Lambda style); edge isolates were not checked",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "Shipped files (texts, settings, config files) are read through a source that can be a bundle in memory instead of the disk",
+      "leyyo": "exists",
+      "leyyoNote": "`packageAssets.useSource(new BundledAssetSource(files))`",
+      "nest": "absent",
+      "nestNote": "assets are read with `fs` by the application or by each package (nestjs-i18n loaders); no shared source",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "Several services built into one project share one assets folder: the nearest one above the main script is found",
+      "leyyo": "exists",
+      "leyyoNote": "common-t2238",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "System values (host name, pid, Node.js version) are read on first use, not at import, so an isolate that has no clock or I/O at load still loads",
+      "leyyo": "exists",
+      "leyyoNote": "`systemInfo`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "Every running instance has a name even without a host name, used in reports",
+      "leyyo": "exists",
+      "leyyoNote": "`systemInfo.instance` (`isolate-<id>`)",
+      "nest": "absent",
+      "nestNote": "no instance name in @nestjs/core",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "A bundle without a package.json states the application's name and version in one call",
+      "leyyo": "exists",
+      "leyyoNote": "`runtimeInfo.use({ name, version })`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "Signatures of hub commands and reports run on WebCrypto, which every runtime has",
+      "leyyo": "exists",
+      "leyyoNote": "`hubSigning.sign`, `open`, `signReport`, `openReport`, `keyIdOf`",
+      "nest": "absent",
+      "nestNote": "NestJS has no hub of commands to an application",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "Signals, the exit, uncaught errors and the uptime go through one replaceable process port",
+      "leyyo": "exists",
+      "leyyoNote": "`processHost.use(isolateProcessHost)`",
+      "nest": "absent",
+      "nestNote": "`enableShutdownHooks` binds to `process` directly (@nestjs/core 12)",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "Config can be loaded from the variables a Worker receives with its first request instead of `process.env`",
+      "leyyo": "exists",
+      "leyyoNote": "`config.load({ env })`",
+      "nest": "partial",
+      "nestNote": "`ConfigModule.forRoot({ ignoreEnvVars, load: [...] })` takes factories; values that arrive with the first request need a custom provider (@nestjs/config 12)",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "The framework loads in a bundle on a runtime that gives `import.meta.url` no value",
+      "leyyo": "exists",
+      "leyyoNote": "read only when a file beside a module is needed (server-t478)",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "Every invocation can ask for the start: the first starts the application and the calls that arrive during the cold start wait for the same start",
+      "leyyo": "exists",
+      "leyyoNote": "`lifecycle.startOnce()` (common-t1710)",
+      "nest": "partial",
+      "nestNote": "the serverless recipe caches the bootstrapped server in a module variable by hand (nvl-1070 notes: \"serverless is a documented recipe\")",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "A failed cold start answers its error to every later call instead of starting again half-way",
+      "leyyo": "exists",
+      "leyyoNote": "`lifecycle.startOnce()` (common-t1711)",
+      "nest": "unknown",
+      "nestNote": "depends on the hand-written cache",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Edge runtimes",
+      "feature": "What cannot run on an edge runtime is listed in one document",
+      "leyyo": "exists",
+      "leyyoNote": "`docs/edge.md` of leyyo/common-mono",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Edge runtimes"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "Work that need not hold up an answer (an audit write) is handed over in one call and keeps running after the answer",
+      "leyyo": "exists",
+      "leyyoNote": "`asl.defer(promise)`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work",
+      "source": "common-mono/workspaces/core/README.md, `asl.defer`"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "On an edge runtime deferred work goes to the platform's `waitUntil`, so the isolate stays alive until it ends",
+      "leyyo": "exists",
+      "leyyoNote": "`RunOptions.waitUntil`; `asl.waitUntil`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work",
+      "source": "common-mono/workspaces/core/README.md, `asl.defer`"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "A forked call context inherits the `waitUntil` of its parent",
+      "leyyo": "exists",
+      "leyyoNote": "`asl.fork`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work",
+      "source": "common-mono/workspaces/core/README.md, `asl.defer`"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "A failure of deferred work is logged with the name of the work, never thrown and never an unhandled rejection",
+      "leyyo": "exists",
+      "leyyoNote": "`deferred work failed` of `leyyo.core.BackgroundWork` (common-t1542, t1543)",
+      "nest": "absent",
+      "nestNote": "a fire-and-forget promise that rejects is an unhandled rejection unless the team catches it",
+      "source": "common-mono/workspaces/core/README.md, `asl.defer`"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "A load that belongs to the start is deferred differently: the start waits for it and fails with it",
+      "leyyo": "exists",
+      "leyyoNote": "`lifecycle.defer(load)`",
+      "nest": "absent",
+      "nestNote": "no deferred loads; a hook awaits its own work",
+      "source": "common-mono/workspaces/core/README.md, `asl.defer`"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "A named loop runs a function at an interval and returns a function that stops it",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork.every(name, intervalMs, run)`",
+      "nest": "exists",
+      "nestNote": "`@Interval()` and `SchedulerRegistry.addInterval` of @nestjs/schedule",
+      "source": "common-mono/workspaces/core/README.md, `backgroundWork`"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "Two runs of one loop never overlap: a turn that comes while the last run is still going is skipped",
+      "leyyo": "exists",
+      "leyyoNote": "common-t1542",
+      "nest": "partial",
+      "nestNote": "`waitForCompletion` on `@Cron`; `@Interval` is a plain `setInterval` that overlaps (@nestjs/schedule, cron.decorator.d.ts)",
+      "source": "common-mono/workspaces/core/README.md, `backgroundWork`"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "A planned retry runs a function once after a delay unless it is cancelled before",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork.retryLater(name, delayMs, run)`",
+      "nest": "exists",
+      "nestNote": "`@Timeout()` and `SchedulerRegistry.addTimeout` of @nestjs/schedule",
+      "source": "common-mono/workspaces/core/README.md, `backgroundWork`"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "Background timers never keep the process alive",
+      "leyyo": "exists",
+      "leyyoNote": "`unref` in `nodeBackgroundWorkHost`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, The two hosts"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "A loop or retry can be counted as pending while it runs, so the stop waits for a sweep that is still writing before its store closes",
+      "leyyo": "exists",
+      "leyyoNote": "`{ isPending: true }` (common-t1884)",
+      "nest": "absent",
+      "nestNote": "the shutdown hooks close what running intervals use (use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work)",
+      "source": "common-mono/workspaces/core/README.md, `backgroundWork`"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "Stopping a loop twice does nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`StopWork`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, `backgroundWork`"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "The framework's own loops and retries (reconnect tries, file watches, the report of dropped log lines) run on the same mechanism",
+      "leyyo": "exists",
+      "leyyoNote": "core loops on `backgroundWork`",
+      "nest": "absent",
+      "nestNote": "each package keeps its own timers (use-cases.md, \"A Workers `scheduled` handler drives every package's loops\")",
+      "source": "common-mono/workspaces/core/README.md, `backgroundWork`"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "The host that runs background work is replaceable: timers on Node.js, Bun and Deno, or no timers on an isolate",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork.use(host)`; `nodeBackgroundWorkHost`, `isolateBackgroundWorkHost`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work",
+      "source": "common-mono/workspaces/core/README.md, The two hosts"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "Without timers, loops and retries wait until a call or a platform cron asks for the due work",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork.runDue(at?)`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work",
+      "source": "common-mono/workspaces/core/README.md, The two hosts"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "On an isolate a loop missed while the isolate slept runs once, then keeps its interval from that run",
+      "leyyo": "exists",
+      "leyyoNote": "common-t1544",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work",
+      "source": "common-mono/workspaces/core/README.md, The two hosts"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "A `waitUntil` that refuses work because the call ended leaves the work to the host and logs it",
+      "leyyo": "exists",
+      "leyyoNote": "`the waitUntil of the call refused deferred work`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work",
+      "source": "common-mono/workspaces/core/README.md, The two hosts"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "A loop keeps its turns after a failed run, and each failure is logged with the name of the loop",
+      "leyyo": "exists",
+      "leyyoNote": "`background loop failed`",
+      "nest": "partial",
+      "nestNote": "a throwing `@Interval` or `@Cron` handler is logged by @nestjs/schedule and the timer goes on; not checked in detail",
+      "source": "common-mono/workspaces/core/README.md, Failures"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "A failed planned retry is logged and plans nothing by itself; its owner decides",
+      "leyyo": "exists",
+      "leyyoNote": "`planned retry failed`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Failures"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "The number of deferred works still running is readable and exported as a gauge",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork.pending`; gauge `background_work_pending`",
+      "nest": "absent",
+      "nestNote": "nothing counts the work still running (use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work)",
+      "source": "common-mono/workspaces/core/README.md, Pending work and the stop"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "Code can wait until no deferred work is left, also the work deferred while it waits; the wait never rejects",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork.settle()` (common-t1553)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work",
+      "source": "common-mono/workspaces/core/README.md, Pending work and the stop"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "A platform that freezes the process after its answer (AWS Lambda, Azure Functions) waits for the deferred work within a limit",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork.settleWithin(limitMs)` (common-t1712)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work",
+      "source": "common-mono/workspaces/core/README.md, Pending work and the stop"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "The stop waits for pending deferred work before the shutdown hooks close the connections it writes to",
+      "leyyo": "exists",
+      "leyyoNote": "`lifecycle.stop()`",
+      "nest": "absent",
+      "nestNote": "the shutdown hooks close what it uses (use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work)",
+      "source": "common-mono/workspaces/core/README.md, Pending work and the stop"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "The wait for pending work at the stop is limited to its share of the stop's time, and what is still pending is logged in one line",
+      "leyyo": "exists",
+      "leyyoNote": "`deferred work still pending at stop`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work",
+      "source": "common-mono/workspaces/core/README.md, Pending work and the stop"
+    },
+    {
+      "group": "Work after the answer",
+      "feature": "An idle wait (a poll, a reconnect try) is not counted as pending, so the stop never waits for it",
+      "leyyo": "exists",
+      "leyyoNote": "common-t1695",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"Work after the answer\": fire-and-forget promises and `@nestjs/schedule` intervals are plain timers; no `waitUntil`, nothing counts pending work",
+      "source": "common-mono/workspaces/core/README.md, Pending work and the stop"
+    },
+    {
+      "group": "Scheduled entry point",
+      "feature": "One entry point takes the tick of a platform cron (a Workers `scheduled` handler, a Kubernetes CronJob, Vercel Cron) and runs every package's due work",
+      "leyyo": "exists",
+      "leyyoNote": "`scheduledRounds.run({ at?, cron?, deadline?, waitUntil? })`",
+      "nest": "absent",
+      "nestNote": "a CronJob or `scheduled` handler is wired per project and calls each job by hand (use-cases.md, \"One scheduled entry point for every platform cron\")",
+      "source": "common-mono/workspaces/core/README.md, Scheduled entry point"
+    },
+    {
+      "group": "Scheduled entry point",
+      "feature": "A package or the application adds a named round that runs at every tick, and gets back a function that removes it",
+      "leyyo": "exists",
+      "leyyoNote": "`scheduledRounds.add(name, round)`; `scheduledRounds.names`",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Scheduled entry point"
+    },
+    {
+      "group": "Scheduled entry point",
+      "feature": "A round name added twice is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.scheduled.repeated`",
+      "nest": "absent",
+      "nestNote": "no rounds",
+      "source": "common-mono/workspaces/core/README.md, Scheduled entry point"
+    },
+    {
+      "group": "Scheduled entry point",
+      "feature": "A round gets the planned time, the cron pattern that fired and the deadline of the invocation",
+      "leyyo": "exists",
+      "leyyoNote": "`ScheduledTick`: `at`, `cron`, `deadline`",
+      "nest": "absent",
+      "nestNote": "no rounds",
+      "source": "common-mono/workspaces/core/README.md, Scheduled entry point"
+    },
+    {
+      "group": "Scheduled entry point",
+      "feature": "Each round runs in a call context of its own of kind `cron`, opened with the platform's `waitUntil`",
+      "leyyo": "exists",
+      "leyyoNote": "`cron` context",
+      "nest": "absent",
+      "nestNote": "no rounds",
+      "source": "common-mono/workspaces/core/README.md, Scheduled entry point"
+    },
+    {
+      "group": "Scheduled entry point",
+      "feature": "A built-in round runs the due background loops and retries at every tick",
+      "leyyo": "exists",
+      "leyyoNote": "round `leyyo.core.background-work`",
+      "nest": "absent",
+      "nestNote": "no rounds",
+      "source": "common-mono/workspaces/core/README.md, Scheduled entry point"
+    },
+    {
+      "group": "Scheduled entry point",
+      "feature": "A round that throws is logged and reported while the other rounds go on; the run never rejects",
+      "leyyo": "exists",
+      "leyyoNote": "`scheduled round failed` (common-t1545)",
+      "nest": "absent",
+      "nestNote": "no rounds",
+      "source": "common-mono/workspaces/core/README.md, Scheduled entry point"
+    },
+    {
+      "group": "Scheduled entry point",
+      "feature": "A tick answers a report with each round's name, result, error and duration, so a CronJob can exit with 1 when one failed",
+      "leyyo": "exists",
+      "leyyoNote": "`ScheduledReport`",
+      "nest": "absent",
+      "nestNote": "no rounds",
+      "source": "common-mono/workspaces/core/README.md, Scheduled entry point"
+    },
+    {
+      "group": "Scheduled entry point",
+      "feature": "The scheduler, delayed jobs, webhooks and entity loops add their rounds themselves, so one handler drives every imported package",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.scheduler`, `leyyo.delayed`, `leyyo.webhook`, `leyyo.entity.loops`",
+      "nest": "absent",
+      "nestNote": "`@nestjs/schedule`, BullMQ workers and hand-written relays each keep their own timers (use-cases.md, \"A Workers `scheduled` handler drives every package's loops\")",
+      "source": "common-mono/workspaces/core/README.md, Scheduled entry point"
+    },
+    {
+      "group": "Scheduled entry point",
+      "feature": "A minute that an in-process timer already ran is not run a second time by a platform tick",
+      "leyyo": "exists",
+      "leyyoNote": "`scheduler.runTick(at, cron)` of `@leyyo/scheduler`: same run id, same claim",
+      "nest": "absent",
+      "nestNote": "no shared tick",
+      "source": "common-mono/workspaces/core/README.md, Scheduled entry point"
+    },
+    {
+      "group": "The schema of every package",
+      "feature": "Each package that keeps data registers how its tables, collections and indexes are made, and one deploy step makes them all",
+      "leyyo": "exists",
+      "leyyoNote": "`schemaSteps.add({ name, plan, apply })`; `leyyo run core.schema`",
+      "nest": "absent",
+      "nestNote": "each module has its own way (TypeORM `synchronize` or migrations, others by hand); no shared step",
+      "source": "common-mono/workspaces/core/README.md, The schema of every package"
+    },
+    {
+      "group": "The schema of every package",
+      "feature": "A dry run prints the planned statements of every package and changes nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run core.schema --dry-run`",
+      "nest": "unknown",
+      "nestNote": "TypeORM's CLI has its own `schema:log`; no shared form",
+      "source": "common-mono/workspaces/core/README.md, The schema of every package"
+    },
+    {
+      "group": "The schema of every package",
+      "feature": "The schema run can be limited to one package",
+      "leyyo": "exists",
+      "leyyoNote": "`--step <name>`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, The schema of every package"
+    },
+    {
+      "group": "The schema of every package",
+      "feature": "Schemas are made at start only in development and test; a process that states no environment makes none",
+      "leyyo": "exists",
+      "leyyoNote": "`SCHEMA_ON_START`, `schemaSteps.isOnStart(own)`",
+      "nest": "partial",
+      "nestNote": "`synchronize: true` of `@nestjs/typeorm` is a manual option per connection; the docs warn against it in production",
+      "source": "common-mono/workspaces/core/README.md, The schema of every package"
+    },
+    {
+      "group": "The schema of every package",
+      "feature": "A package's own setting wins over the shared one for making its schema at start",
+      "leyyo": "exists",
+      "leyyoNote": "e.g. `ENTITY_SCHEMA_ON_START`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, The schema of every package"
+    },
+    {
+      "group": "Tasks",
+      "feature": "A package or the application defines a named task that runs with the application's config and connections without serving",
+      "leyyo": "exists",
+      "leyyoNote": "`tasks.define({ name, description, run(args) })`; `leyyo run <task>`",
+      "nest": "partial",
+      "nestNote": "a script per task calls `NestFactory.createApplicationContext(AppModule)` (use-cases.md, \"Tasks that run with the application's config\")",
+      "source": "common-mono/workspaces/core/README.md, Tasks"
+    },
+    {
+      "group": "Tasks",
+      "feature": "A task run starts only the bootstrap stage: no server listens and no ready hook runs",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_TASK`",
+      "nest": "partial",
+      "nestNote": "`createApplicationContext` opens no HTTP listener, but every provider's `onModuleInit` and `onApplicationBootstrap` runs",
+      "source": "common-mono/workspaces/core/README.md, Tasks"
+    },
+    {
+      "group": "Tasks",
+      "feature": "During a task, the hosts that take messages (listeners, workers, subscribers) do not mount them",
+      "leyyo": "exists",
+      "leyyoNote": "`tasks.isTask`",
+      "nest": "absent",
+      "nestNote": "consumers registered by imported modules start unless the script builds another module tree",
+      "source": "common-mono/workspaces/core/README.md, Tasks"
+    },
+    {
+      "group": "Tasks",
+      "feature": "A task runs in a call context of its own, so log lines and audit fields name the task",
+      "leyyo": "exists",
+      "leyyoNote": "`asl.kind` is `task`, `callHandler.source` its name (common-t1882)",
+      "nest": "absent",
+      "nestNote": "no call context in @nestjs/core; nestjs-cls is set up by hand in the script",
+      "source": "common-mono/workspaces/core/README.md, Tasks"
+    },
+    {
+      "group": "Tasks",
+      "feature": "After a task the application shuts down and the process exits with 1 when the task failed",
+      "leyyo": "exists",
+      "leyyoNote": "task exit codes; `task failed`",
+      "nest": "partial",
+      "nestNote": "the script calls `app.close()` and sets the exit code by hand",
+      "source": "common-mono/workspaces/core/README.md, Tasks"
+    },
+    {
+      "group": "Tasks",
+      "feature": "Task arguments that are not a JSON array of texts end the process with exit code 2 before the task runs",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_TASK_ARGS`",
+      "nest": "absent",
+      "nestNote": "written per script",
+      "source": "common-mono/workspaces/core/README.md, Tasks"
+    },
+    {
+      "group": "Tasks",
+      "feature": "The tasks of an application can be listed",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_TASK=list` (`leyyo run` without a task)",
+      "nest": "absent",
+      "nestNote": "scripts are files, not registered tasks",
+      "source": "common-mono/workspaces/core/README.md, Tasks"
+    },
+    {
+      "group": "Tasks",
+      "feature": "`list` and `help` cannot be used as task names",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.task.invalid-name`",
+      "nest": "absent",
+      "nestNote": "no tasks",
+      "source": "common-mono/workspaces/core/README.md, Tasks"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "A class is a command of the application's own command line, selected by the first argument of the process, with injection like a service",
+      "leyyo": "exists",
+      "leyyoNote": "`@Command({ name, description, options, help })`; `CommandHandler`",
+      "nest": "package",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "The options of a command are the fields of a DTO, cast and validated by the same pipeline as a request: types, defaults and rules",
+      "leyyo": "exists",
+      "leyyoNote": "`options: Dto`",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "Options are written in kebab-case with a space or `=`; a boolean field is a flag with a `--no-` form; a list field is repeated",
+      "leyyo": "exists",
+      "leyyoNote": "`--batch-size 50`, `--no-dry-run`, `--tags a --tags b`",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "An option the DTO does not declare is refused",
+      "leyyo": "exists",
+      "leyyoNote": "input pipeline",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "Arguments that are no options, and everything after `--`, reach the command as plain arguments",
+      "leyyo": "exists",
+      "leyyoNote": "`run(options, args)` (common-t2043)",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "A usage error (unknown command or option, missing value, required option left out, refused value) exits with 2 and prints its lines and the usage to stderr",
+      "leyyo": "exists",
+      "leyyoNote": "`CommandUsageError.exitCode`",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "A usage error is found before the config is read and before anything opens",
+      "leyyo": "exists",
+      "leyyoNote": "common-t2040, t2041",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "`--help` lists the commands and tasks, and `<command> --help` shows each option with its type, default, whether it is required and repeatable, all read from the DTO",
+      "leyyo": "exists",
+      "leyyoNote": "`--help`, `-h`, `help <command>` (common-t2042)",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "Showing help starts nothing of the application",
+      "leyyo": "exists",
+      "leyyoNote": "help before the start",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "Code can list the commands, find one, print its usage and parse arguments for it",
+      "leyyo": "exists",
+      "leyyoNote": "`commands.list()`, `find`, `usage`, `parse`",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "A command runs as a task: bootstrap stage only, a `task` context, shutdown, exit 0 or 1",
+      "leyyo": "exists",
+      "leyyoNote": "common-t2038, t2044",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "The CLI runner reaches a command too, and wins over the process arguments",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run import-users ...`, `LEYYO_TASK` (common-t2039)",
+      "nest": "absent",
+      "nestNote": "no runner in the Nest CLI for application commands",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "An application without commands never reads its arguments, and one with commands reads only the first: an argument starting with `-` starts the application as usual",
+      "leyyo": "exists",
+      "leyyoNote": "common-t2046",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "A command with a bad name, no description, no `run`, options that are no DTO, a duplicate name or help for an unknown field fails the start with its own key",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.command.invalid`, `no-run`, `invalid-options`, `duplicate`, `unknown-help`",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "A test can request a command and assert the usage error and its validation cause",
+      "leyyo": "exists",
+      "leyyoNote": "`tasks.$testRequest`",
+      "nest": "unknown",
+      "nestNote": "nest-commander (community; named in use-cases.md, \"The application's own command line\"); not installed in vs-nest-mono, this detail was not checked",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Commands of the application",
+      "feature": "An interactive shell with the application's providers (a REPL) is built in",
+      "leyyo": "absent",
+      "leyyoNote": "none in `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "`repl(AppModule)` of @nestjs/core (core/repl)",
+      "source": "common-mono/workspaces/core/README.md, Commands of the application: `@Command`"
+    },
+    {
+      "group": "Lazy units",
+      "feature": "A unit lists classes by name and imports their files only on first use",
+      "leyyo": "exists",
+      "leyyoNote": "`defineUnit(fqn, { entries })`",
+      "nest": "exists",
+      "nestNote": "`LazyModuleLoader` loads a module by an `import()` the handler writes (use-cases.md, \"Lazy units found by name\")",
+      "source": "common-mono/workspaces/core/README.md, Lazy units"
+    },
+    {
+      "group": "Lazy units",
+      "feature": "A typed handle loads a lazy class without a string or a cast at the call site, and gives its instance from the container",
+      "leyyo": "exists",
+      "leyyoNote": "`lazyEntry<T>(fqn)`: `load()`, `get(container?)`",
+      "nest": "partial",
+      "nestNote": "`moduleRef.get(Class)` after `lazyModuleLoader.load(...)`: each handler writes the `import()` of the module and of the class (use-cases.md, \"A lazy class taken without a string or a cast\")",
+      "source": "common-mono/workspaces/core/README.md, Lazy units"
+    },
+    {
+      "group": "Lazy units",
+      "feature": "A lazy handle with a name no unit lists fails the start, not the first request; several are reported together",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.catalog.unknown-entry`, `MultipleError`",
+      "nest": "absent",
+      "nestNote": "checked only when it runs: a wrong path or class fails at that request (same source)",
+      "source": "common-mono/workspaces/core/README.md, Lazy units"
+    },
+    {
+      "group": "Lazy units",
+      "feature": "A handle made after the start is checked at its first use with the same error",
+      "leyyo": "exists",
+      "leyyoNote": "late handles",
+      "nest": "exists",
+      "nestNote": "fails at the request",
+      "source": "common-mono/workspaces/core/README.md, Lazy units"
+    },
+    {
+      "group": "Lazy units",
+      "feature": "A lazy entry that is not a class is refused for a class handle, while any entry can be resolved by name",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.catalog.not-a-class`; `catalog.resolve(fqn)`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Lazy units"
+    },
+    {
+      "group": "Lazy units",
+      "feature": "Code can ask which unit holds a name without loading it",
+      "leyyo": "exists",
+      "leyyoNote": "`catalog.unitOf(fqn)`",
+      "nest": "absent",
+      "nestNote": "modules are loaded by import, not found by name (use-cases.md, \"Lazy units found by name\")",
+      "source": "common-mono/workspaces/core/README.md, Lazy units"
+    },
+    {
+      "group": "Lazy units",
+      "feature": "A unit names the units it needs as functions, so a unit that is never loaded never brings its dependencies into the cold start",
+      "leyyo": "exists",
+      "leyyoNote": "`deps` (common-t1696)",
+      "nest": "partial",
+      "nestNote": "a lazy module's `imports` load with it; they are static imports of its file",
+      "source": "common-mono/workspaces/core/README.md, Lazy units"
+    },
+    {
+      "group": "Lazy units",
+      "feature": "Two units that need each other fail the load with a clear error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.unit.cycle`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Lazy units"
+    },
+    {
+      "group": "Lazy units",
+      "feature": "A container given its own classes sees the classes a lazily loaded unit brings, once their checks passed",
+      "leyyo": "exists",
+      "leyyoNote": "`new Container({ classes })`, `testTool.lifecycle([...])` (common-t1883)",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Lazy units"
+    },
+    {
+      "group": "Lazy units",
+      "feature": "A lazy unit whose class a bundler renamed fails with an error that names the bundler option to set",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.unit.entry-missing` with `defined` and `keepNames: true` (CONTRIBUTING, 2026-12-26)",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Lazy units"
+    },
+    {
+      "group": "Lazy units",
+      "feature": "A lazily loaded unit can bring controllers, whose routes are mounted before its file is loaded",
+      "leyyo": "exists",
+      "leyyoNote": "lazy controllers of `@leyyo/server` from records",
+      "nest": "absent",
+      "nestNote": "a lazily loaded module cannot register controllers; they stay in the application module (vs-nest-mono `workspaces/lazy` README)",
+      "source": "common-mono/workspaces/core/README.md, Lazy units"
+    },
+    {
+      "group": "Lazy classes of an area",
+      "feature": "Scheduled jobs and message listeners can be declared lazily: declared at start, their file imported on the first run or message",
+      "leyyo": "exists",
+      "leyyoNote": "`scheduler.lazy(...)`, `listeners.lazy(...)`, `workers.lazy(...)`, `subscribers.lazy(...)`, `mqttSubscribers.lazy(...)`",
+      "nest": "absent",
+      "nestNote": "a scheduled method or a message handler cannot be declared lazily at all (use-cases.md, \"One lazy form for jobs, listeners and the other handler areas\")",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes of an area: `lazyHost`"
+    },
+    {
+      "group": "Lazy classes of an area",
+      "feature": "An area that runs handlers builds its lazy declarations on one shared helper with the area's own errors",
+      "leyyo": "exists",
+      "leyyoNote": "`lazyHost(entry, { errors, prepare, onLoaded })`; `lazyFqnOf`",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes of an area: `lazyHost`"
+    },
+    {
+      "group": "Lazy classes of an area",
+      "feature": "A lazy declaration whose name is malformed fails where it is written, and one no unit lists fails the area's start",
+      "leyyo": "exists",
+      "leyyoNote": "`invalid`, `unlisted`; `host.check()`",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes of an area: `lazyHost`"
+    },
+    {
+      "group": "Lazy classes of an area",
+      "feature": "Concurrent first uses of a lazy class share one load, and its checks run once",
+      "leyyo": "exists",
+      "leyyoNote": "`host.load()`, `isLoaded`, `loaded`",
+      "nest": "exists",
+      "nestNote": "`LazyModuleLoader` caches the loaded module (modulesInFlight in lazy-module-loader.d.ts)",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes of an area: `lazyHost`"
+    },
+    {
+      "group": "Lazy classes of an area",
+      "feature": "A failed lazy load is forgotten, so the next use tries again, and the failure carries its cause",
+      "leyyo": "exists",
+      "leyyoNote": "`loadFailed` with `cause`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes of an area: `lazyHost`"
+    },
+    {
+      "group": "Lazy classes of an area",
+      "feature": "An area can measure and log how long a lazy load took",
+      "leyyo": "exists",
+      "leyyoNote": "`onLoaded(loaded, loadMs)`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes of an area: `lazyHost`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "A class is marked lazy where it is declared; its declaration stays on its own decorators and its file is not imported at start",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy()`",
+      "nest": "absent",
+      "nestNote": "`@Cron` and message handlers are found by scanning loaded providers; a handler whose class is not loaded is never scheduled or subscribed (use-cases.md, \"A lazy class found from its record\")",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "A generator reads the declarations of lazy classes from the source and writes one record per class into a generated module",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo extract` writes `src/leyyo/gen/lazy.ts`",
+      "nest": "absent",
+      "nestNote": "no generated record (use-cases.md, \"A stale record is warned about\")",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "From its record a lazy job is timed, a listener subscribed, a worker's queues started and a controller's routes mounted, before the class is loaded",
+      "leyyo": "exists",
+      "leyyoNote": "kinds `scheduler`, `listener`, `worker`, `subscriber`, `mqtt-subscriber`, `controller`",
+      "nest": "absent",
+      "nestNote": "same sources",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "Each record holds a literal `import()`, so bundlers see the lazy file",
+      "leyyo": "exists",
+      "leyyoNote": "`load: () => import(...)`",
+      "nest": "exists",
+      "nestNote": "the handler writes a literal `import()` for `LazyModuleLoader`",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "Each record exports a typed handle of its class",
+      "leyyo": "exists",
+      "leyyoNote": "`LazyEntry<T>` from `lazyRecords.register(record)`",
+      "nest": "absent",
+      "nestNote": "no records",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "The same record registered twice is accepted; another record under the same name, or a malformed name, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.lazy.duplicate-record`, `leyyo.core.fqn.invalid`",
+      "nest": "absent",
+      "nestNote": "no records",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "Classes that always work together share one unit by name, so the first use of one loads them all in one go",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy({ unit: 'RentalsUnit' })` (common-t2035)",
+      "nest": "exists",
+      "nestNote": "a lazy module groups its providers; the grouping is the module file",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "A shared-unit name that is no name, a record whose unit does not list its class, or an isolated class in a shared unit is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.lazy.invalid-unit`, `unit-missing`, `isolated-in-unit` (common-t2036)",
+      "nest": "absent",
+      "nestNote": "no records",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "The options of a lazy class must be literal values; the generator reports one that are not, one without a name, not exported or of no lazy area, and leaves it out",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo extract` report",
+      "nest": "absent",
+      "nestNote": "no records",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "A record is stale only when the declaration the area reads changed, not when the body, a comment or the formatting changed",
+      "leyyo": "exists",
+      "leyyoNote": "`lazyRecords.hashOf(kind, data)`: SHA-256 of canonical JSON",
+      "nest": "absent",
+      "nestNote": "no records; decorators are read from the loaded class (use-cases.md, \"A stale record is warned about\")",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "A loaded class whose declaration differs from its record is warned about, and the area keeps the recorded declaration until the next start",
+      "leyyo": "exists",
+      "leyyoNote": "warning `leyyo.core.lazy.stale.record`; `lazyRecords.verify(fqn, data)`",
+      "nest": "absent",
+      "nestNote": "same source: the question does not arise",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "A class marked lazy that was already loaded at start is warned about, with the fix",
+      "leyyo": "exists",
+      "leyyoNote": "warning `leyyo.core.lazy.loaded.at.start` (common-t1509)",
+      "nest": "absent",
+      "nestNote": "nothing tells that a lazily loaded module was imported eagerly somewhere",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "Stale records are caught before a deploy and kept fresh while developing",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo extract --check`, `leyyo extract --watch`",
+      "nest": "absent",
+      "nestNote": "no records",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "Declaring one class both by a record and by a hand-written lazy call fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`duplicate-job`, `duplicate-listener`, `duplicate-worker`, `duplicate-subscriber` of the areas",
+      "nest": "absent",
+      "nestNote": "no records",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "One switch loads every lazy class before the start, as tests want; a wrong value of the switch fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`LEYYO_LAZY=off`; `lazyRecords.isOff`, `lazyMode.isOff`; `leyyo.core.lazy.invalid-mode`",
+      "nest": "absent",
+      "nestNote": "lazy loading is code in each handler, not a mode",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "Authors of an area read their records at start, find one by name, and compare a loaded class with its record in one shape for classes with a class decorator and method decorators",
+      "leyyo": "exists",
+      "leyyoNote": "`lazyRecords.of(kind)`, `find`, `hostDataOf`, `keepArgs`; `LazyHostData`",
+      "nest": "absent",
+      "nestNote": "no records",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "Records compare the same however the decorator was written: methods are sorted and trailing `undefined` arguments left out",
+      "leyyo": "exists",
+      "leyyoNote": "`LazyRecordMethod` rules",
+      "nest": "absent",
+      "nestNote": "no records",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Lazy classes from records",
+      "feature": "Tests can forget the records and the load listeners between cases",
+      "leyyo": "exists",
+      "leyyoNote": "`catalog.$testReset()`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Lazy classes from records: `@Lazy()`"
+    },
+    {
+      "group": "Checks on classes loaded after the start",
+      "feature": "A check that runs over all classes at start can also run over the classes of every unit loaded later",
+      "leyyo": "exists",
+      "leyyoNote": "`catalog.onLoaded(listener)` returned from a lifecycle extension's `attach`",
+      "nest": "absent",
+      "nestNote": "a module loaded later through `LazyModuleLoader` is not scanned again unless the loading code does so by hand (use-cases.md, \"Checks that also hold for classes loaded after the start\")",
+      "source": "common-mono/workspaces/core/README.md, Checks on classes loaded after the start: `catalog.onLoaded`"
+    },
+    {
+      "group": "Checks on classes loaded after the start",
+      "feature": "The late check runs after the unit's files are imported and before its providers are resolved, its instances created or its hooks run",
+      "leyyo": "exists",
+      "leyyoNote": "`UnitLoadedEvent`: `unit`, `classes`, `container`",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Checks on classes loaded after the start: `catalog.onLoaded`"
+    },
+    {
+      "group": "Checks on classes loaded after the start",
+      "feature": "A late-loaded class that breaks a rule never serves: the load fails, nothing of the unit is created, and the next use checks again",
+      "leyyo": "exists",
+      "leyyoNote": "fail closed (common-t1524); `UnitLoadError`",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Checks on classes loaded after the start: `catalog.onLoaded`"
+    },
+    {
+      "group": "Checks on classes loaded after the start",
+      "feature": "A failed late load is logged once, by its caller, and each area decides what it means: a hidden 500, a failed try of a message, a failed run",
+      "leyyo": "exists",
+      "leyyoNote": "areas of server, broker, scheduler",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "common-mono/workspaces/core/README.md, Checks on classes loaded after the start: `catalog.onLoaded`"
+    },
+    {
+      "group": "Checks on classes loaded after the start",
+      "feature": "The listener of late loads ends with the application",
+      "leyyo": "exists",
+      "leyyoNote": "`onLoaded` returns its remover",
+      "nest": "absent",
+      "nestNote": "no such listener",
+      "source": "common-mono/workspaces/core/README.md, Checks on classes loaded after the start: `catalog.onLoaded`"
+    },
+    {
+      "group": "Checks on classes loaded after the start",
+      "feature": "A class defined by a plain `import()` after the start, outside any unit, is warned about once, since no check saw it",
+      "leyyo": "exists",
+      "leyyoNote": "warning `leyyo.core.class.late.linked` (common-t1926)",
+      "nest": "absent",
+      "nestNote": "nothing tells; the class is simply not a provider",
+      "source": "common-mono/workspaces/core/README.md, Checks on classes loaded after the start: `catalog.onLoaded`"
+    },
+    {
+      "group": "Checks on classes loaded after the start",
+      "feature": "A class made at run time on purpose silences that warning with a stated reason",
+      "leyyo": "exists",
+      "leyyoNote": "`@Suppress('leyyo.core.class.late.linked', why)`",
+      "nest": "absent",
+      "nestNote": "no warning to silence",
+      "source": "common-mono/workspaces/core/README.md, Checks on classes loaded after the start: `catalog.onLoaded`"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A class can be marked so each call of its methods runs in a worker thread of its own, and everything the call imported is freed when it ends",
+      "leyyo": "exists",
+      "leyyoNote": "`@Isolated()`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A typed handle calls a method in a worker: the method name, its arguments and its result are checked by the compiler",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.entry<T>(fqn, url).run(method, args, options?)`; `IsolatedMethod`, `IsolatedArgs`, `IsolatedResult`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The same call is available without the types",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.run({ fqn, url }, method, args, options?)`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "One module URL serves the sources and the build: a missing `.ts` file is read as the `.js` beside it",
+      "leyyo": "exists",
+      "leyyoNote": "`new URL('./x.ts', import.meta.url)`",
+      "nest": "absent",
+      "nestNote": "a worker is started with the path of a compiled file, which differs between the sources and the build (use-cases.md, \"A lazy class that runs in a worker\")",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A module URL that is not absolute is refused at once",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.isolated.invalid-url`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The class in the worker gets injection from a container of the worker, without extra decorators",
+      "leyyo": "exists",
+      "leyyoNote": "worker's own container",
+      "nest": "absent",
+      "nestNote": "the worker has no DI container (use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand)",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The worker runs only a class the caller named: one not marked for isolation, not defined in the module, or only imported by it is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.isolated.not-isolated`, `unknown-target`, `wrong-module` (common-t1528)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A method name the class does not have is a developer error for the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.isolated.unknown-method`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The worker script started outside an isolated call refuses to run",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.isolated.not-a-worker`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "Code can tell whether it runs in a worker, read the abort signal of its call, count the workers alive and end them all",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.isWorker`, `isolated.signal`, `isolated.running`, `isolated.terminateAll()`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A long call in a worker reports its progress to the caller while it runs, in the order sent",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.notify(value)`, `onNotice` (common-t1698)",
+      "nest": "absent",
+      "nestNote": "the team defines its own progress messages on the port (use-cases.md, \"A long call in a worker reports its progress\")",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "Progress sent after the call settled is dropped, and a progress handler that throws is logged and never fails the call",
+      "leyyo": "exists",
+      "leyyoNote": "common-t1699",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The stop of the application ends the workers still alive, after the drain hooks and before the shutdown hooks close what they use",
+      "leyyo": "exists",
+      "leyyoNote": "`lifecycle.stop()` (common-t1528); caller gets `IsolatedWorkerError`",
+      "nest": "absent",
+      "nestNote": "the team terminates its workers in `onApplicationShutdown` by hand, in an order it has to get right (same source)",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A call in a worker has a time limit or an absolute deadline; the caller gets a timeout error and the worker is told and then terminated",
+      "leyyo": "exists",
+      "leyyoNote": "`timeoutMs`, `deadline`; `IsolatedTimeoutError`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The caller's abort signal aborts the call in the worker; a signal already aborted starts no worker",
+      "leyyo": "exists",
+      "leyyoNote": "`signal`; `IsolatedAbortedError`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "After an abort or the deadline the worker gets a grace time to end before it is terminated",
+      "leyyo": "exists",
+      "leyyoNote": "`abortGraceMs` (1000)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A caller that stops can tell the worker so without cutting the call: the worker's signal aborts but the call goes on to its answer",
+      "leyyo": "exists",
+      "leyyoNote": "`stopSignal` (common-t2228)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "Outgoing calls the worker's method makes without a signal of their own are cut at an abort and at the deadline",
+      "leyyo": "exists",
+      "leyyoNote": "`callSignal` in the worker (common-t2229)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "After its answer the worker runs its shutdown hooks and writes its last log lines within a limit, and no longer keeps the process alive",
+      "leyyo": "exists",
+      "leyyoNote": "`stopTimeoutMs` (10000)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A worker gets memory limits of its own; one over them ends in an error for the caller, not a crash of the process",
+      "leyyo": "exists",
+      "leyyoNote": "`resourceLimits`",
+      "nest": "absent",
+      "nestNote": "`resourceLimits` of `worker_threads`, wired by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The worker inherits the Node.js options of the process (loaders, conditions) or takes its own list",
+      "leyyo": "exists",
+      "leyyoNote": "`execArgv`",
+      "nest": "absent",
+      "nestNote": "by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A worker that ends without an answer (a module that does not load, a crash, an exit) is one error class with the exit code, the target and the method",
+      "leyyo": "exists",
+      "leyyoNote": "`IsolatedWorkerError`",
+      "nest": "absent",
+      "nestNote": "the team listens to `error` and `exit` of the worker by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "An error thrown in the worker reaches the caller as its own class, with the worker's stack and a frame that names the isolated call",
+      "leyyo": "exists",
+      "leyyoNote": "error envelope revived by FQN",
+      "nest": "absent",
+      "nestNote": "the error's class is lost at the boundary (use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand)",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A developer error thrown in the worker keeps its key for the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`DeveloperError` across the boundary",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A foreign error (no framework error) crosses by its name and message only",
+      "leyyo": "exists",
+      "leyyoNote": "error envelope",
+      "nest": "absent",
+      "nestNote": "structured clone keeps name and message of native errors; by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The call context crosses into the worker: its kind, correlation id, trace context, propagated fields, deadline, and the caller with its claims, roles and permissions",
+      "leyyo": "exists",
+      "leyyoNote": "`isolatedCodec` (common-t1700)",
+      "nest": "absent",
+      "nestNote": "the worker has none of the caller's context (use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand)",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The caller's credential never crosses into a worker: the main thread verifies the caller and the worker gets only what was proved",
+      "leyyo": "exists",
+      "leyyoNote": "`AUTH_TOKEN` stays on the main thread (common-t1688)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "An area hands its side in the worker plain data made at each start, for what is no config",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.$leyyo.defineHandover(name, make)`, `handoverOf(name)`; `leyyo.core.isolated.handover-taken`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A DTO passed as an argument or a result is rebuilt as its class on the other side, with its server-set fields kept",
+      "leyyo": "exists",
+      "leyyoNote": "structured clone plus `cast` with `trusted: true` (common-t1649, t1650)",
+      "nest": "absent",
+      "nestNote": "structured clone gives plain objects",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A DTO that arrives where its class is not loaded comes as plain data with a developer warning",
+      "leyyo": "exists",
+      "leyyoNote": "warning `leyyo.core.isolated.dto.unknown`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "An abort is a message to the worker; no memory is shared with the main thread",
+      "leyyo": "exists",
+      "leyyoNote": "common-t1517",
+      "nest": "unknown",
+      "nestNote": "by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The worker reads the config the main thread hands over, memory to memory, never the environment or the config files on its own",
+      "leyyo": "exists",
+      "leyyoNote": "config in workers (common-t1515, t1518)",
+      "nest": "absent",
+      "nestNote": "the team passes the config through `workerData` or the environment (use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand)",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "The worker's environment leaves out secret keys, keys cleared after the load and the task keys, so a secret never returns to `process.env`",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret`, `@ClearEnv` keys removed (common-t1701)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A config change on the main thread reaches the workers alive, and their change listeners run",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnConfigChange` in the worker",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "Code in a worker cannot change the config",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.read-only`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A log line of a worker is built and masked in the worker and written by the one writer of the process, with the call's correlation and trace ids",
+      "leyyo": "exists",
+      "leyyoNote": "logs across the boundary",
+      "nest": "absent",
+      "nestNote": "the worker has no logger of the application; the team writes its own messages for logs (use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand)",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A metric measured in a worker is counted in the metrics of the main thread, so the process has one `/metrics`; measurements cross batched per turn of the event loop",
+      "leyyo": "exists",
+      "leyyoNote": "metrics across the boundary",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A worker starts no hub, takes no shutdown signals and logs its own start and stop only at debug",
+      "leyyo": "exists",
+      "leyyoNote": "common-t1702",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "A class marked for isolation that is loaded on the main thread is warned about, since its imports stay in memory",
+      "leyyo": "exists",
+      "leyyoNote": "warning `leyyo.core.isolated.loaded.in.main`",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers",
+      "feature": "Tests give workers the loaders of the test process, and one reset ends the workers alive and removes the relay handlers",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.$testUseExecArgv`, `isolated.$testReset()` via `testResets.$testRun()` (common-t1666)",
+      "nest": "absent",
+      "nestNote": "use-cases.md, \"A heavy report runs in a worker\": Nest has no isolated calls; the team starts `worker_threads` or piscina by hand",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "A worker publishes messages and adds jobs on the main thread's open connections instead of opening its own",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.relay`; relayed `publish`, `add`, `addMany`, `addFlow` and the others of broker, queue, pub/sub and MQTT",
+      "nest": "absent",
+      "nestNote": "the team creates new clients in the worker or invents messages and a dispatcher on the main thread (use-cases.md, \"A job in a worker publishes on the main thread's connections\")",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "Decorated producer methods work unchanged in a worker",
+      "leyyo": "exists",
+      "leyyoNote": "`@Publish`, `@Enqueue`, `@Emit`, `@PublishTopic`",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "Asking for a connection by name in a worker answers a stand-in that relays; what cannot be relayed is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`brokers.get`, `queues.get`, `pubsubs.get`, `mqtts.get`",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "In a worker the messaging hosts open no connection, mount no consumer and listen on no port",
+      "leyyo": "exists",
+      "leyyoNote": "hosts idle in a worker (mqtt-t254)",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "A relayed publish carries the worker's correlation id, trace and propagated fields, and the main thread writes the headers, counts the metrics and checks the topic policies",
+      "leyyo": "exists",
+      "leyyoNote": "relay runs in the worker call's context",
+      "nest": "absent",
+      "nestNote": "carried by hand (same source)",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "Relayed data crosses as the JSON that would be sent, so a class's `toJSON` is honoured",
+      "leyyo": "exists",
+      "leyyoNote": "JSON crossing",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "The worker gets the answer of the relayed call, or the main thread's error revived as its class",
+      "leyyo": "exists",
+      "leyyoNote": "relay answers",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "The relayed calls of one worker start on the main thread in the order the worker made them",
+      "leyyo": "exists",
+      "leyyoNote": "ordered relay",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "An abort rejects the relayed calls still waiting and aborts the handlers running for the worker, but never stops a publish already begun, so no message is left half sent",
+      "leyyo": "exists",
+      "leyyoNote": "decided 2026-12-02 (broker-t377)",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "The application registers its own named handler on the main thread that workers call and get an answer from",
+      "leyyo": "exists",
+      "leyyoNote": "`isolated.relay.register(name, handler)`, `has`, `call(name, payload, { signal })`",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "A relay name taken by another handler, an unknown name, a call from the main thread or a payload that cannot be cloned is each a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.isolated.relay.taken`, `unknown`, `not-a-worker`, `not-cloneable`",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "A worker that starts a worker of its own passes the inner worker's relayed calls on to the main thread",
+      "leyyo": "exists",
+      "leyyoNote": "nested relay",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "A lazy class marked for isolation is started from its record and each use runs in a worker, so the main thread never imports it",
+      "leyyo": "exists",
+      "leyyoNote": "`@Lazy() @Isolated()`; record `url`, `isolated: true` (common-t1697)",
+      "nest": "absent",
+      "nestNote": "nothing to compare (use-cases.md, \"A lazy class that runs in a worker, started from its record\")",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "Jobs of the scheduler, queue jobs, controller calls, broker messages and pub/sub and MQTT messages can each run in a worker per use",
+      "leyyo": "exists",
+      "leyyoNote": "areas of scheduler, queue, server, broker, pubsub, mqtt (common-1463, common-1682)",
+      "nest": "absent",
+      "nestNote": "same source",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "An isolated lazy record without its module URL is refused when it registers, not at its first monthly run",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.lazy.isolated-without-url` (common-t1527)",
+      "nest": "absent",
+      "nestNote": "no records",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "Areas whose handlers are not methods of a base class run them in workers through a named invoker; an unknown or taken name is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`IsolatedRunOptions.invoker`, `isolated.$leyyo.defineInvoker`; `leyyo.core.isolated.unknown-invoker`, `invoker-taken`",
+      "nest": "absent",
+      "nestNote": "no isolated calls",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    },
+    {
+      "group": "Isolated workers: publishing through the main thread",
+      "feature": "A generator writes a typed handle for every plain isolated class",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo extract` writes `src/leyyo/gen/isolated.ts`",
+      "nest": "absent",
+      "nestNote": "no isolated calls",
+      "source": "common-mono/workspaces/core/README.md, Isolated workers"
+    }
+  ]
+}

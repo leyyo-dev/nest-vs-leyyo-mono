@@ -2,7 +2,7 @@ import { Inject, Input, NotFoundError, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import type { BikeRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { BikeRecord } from '@leyyo/vs-nest-shared';
 import { BikeDto, BikeIdDto, BikeQuery } from './bike.dto.ts';
 import { ShopStore } from './shop-store.ts';
 

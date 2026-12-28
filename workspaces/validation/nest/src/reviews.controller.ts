@@ -1,5 +1,5 @@
 import { Body, Controller, Post } from '@nestjs/common';
-import type { ReviewRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { ReviewRecord } from '@leyyo/vs-nest-shared';
 import { NewReviewDto } from './review.dto.ts';
 import { ShopStore } from './shop-store.ts';
 

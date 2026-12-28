@@ -114,8 +114,8 @@ export default defineConfig(
     },
   },
   {
-    // The records of the @Lazy() classes, written by `leyyo gen` and never edited by hand.
-    files: ['**/src/leyyo.lazy.gen.ts', '**/src/leyyo.isolated.gen.ts'],
+    // The records of the @Lazy() classes, written by `leyyo extract` and never edited by hand.
+    files: ['**/src/leyyo/gen/lazy.ts', '**/src/leyyo/gen/isolated.ts'],
     rules: { 'jsdoc/require-jsdoc': 'off' },
   },
   {

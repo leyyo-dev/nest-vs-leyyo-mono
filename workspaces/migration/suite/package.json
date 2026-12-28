@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-migration",
-  "version": "1.0.6",
+  "name": "@leyyo/vs-nest-migration",
+  "version": "1.0.7",
   "private": true,
   "description": "A migration after a schema change, NestJS next to Leyyo: a required column, a renamed column and a dropped one on a table with rows",
   "keywords": [
@@ -14,13 +14,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/migration/suite"
   },
   "license": "ISC",
@@ -37,8 +37,8 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/cli-runner": "^2.0.66",
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/cli-runner": "^2.0.120",
+    "@leyyo/vs-nest-shared": "*",
     "@types/pg": "^8.23.1",
     "pg": "^8.23.1"
   }

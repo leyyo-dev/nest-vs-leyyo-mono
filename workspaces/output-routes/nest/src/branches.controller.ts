@@ -1,5 +1,5 @@
 import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
-import type { BranchRecord } from '@leyyo/nest-vs-leyyo-shared';
+import type { BranchRecord } from '@leyyo/vs-nest-shared';
 import { ShopStore } from './shop-store.ts';
 
 /** The branches of Velo; the store gives each bike a link back to its branch. */

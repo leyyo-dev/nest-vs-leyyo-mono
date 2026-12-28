@@ -1,0 +1,1661 @@
+{
+  "area": "Texts and locales (i18n)",
+  "summary": "The contract of a text server and the side of the services: reading its texts through a cache, following its changes by broker or webhook, sending record texts, and locales with regions, scripts and custom tags. The in-process text files are in common-mono.",
+  "features": [
+    {
+      "group": "Model of the texts (@leyyo/i18n)",
+      "feature": "Texts of a model or a project are a catalog with a name, a type and values, each value a text in its languages, so a service loads them whole",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nCatalog` `{ name, type, values }`",
+      "nest": "absent",
+      "nestNote": "a catalog is one object per locale (`I18nCatalogs`); no model of a catalog with a type and a name shared with a server (@nestjs/i18n 1.0.1, `I18nCatalog`)",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Model of the texts (@leyyo/i18n)",
+      "feature": "Text fields of single records (the names of 100,000 products) are a kind of their own, read record by record instead of loaded whole",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nResource` `{ entity, key, values }`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Model of the texts (@leyyo/i18n)",
+      "feature": "The key of a record's texts stays in the company's own format and is never parsed",
+      "leyyo": "exists",
+      "leyyoNote": "`key` of `I18nResource` (`3425678|03`)",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Model of the texts (@leyyo/i18n)",
+      "feature": "A bundle names the catalogs an application reads together, so a front end or a service asks for one name",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nBundle` `{ name, catalogs }`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Model of the texts (@leyyo/i18n)",
+      "feature": "Six catalog types tell what the keys of a catalog are: enum values, error class names, entity meta, property names, action names, a project's own texts",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nCatalogTypeItems`: `enum`, `errors`, `entity`, `properties`, `actions`, `catalog`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 2"
+    },
+    {
+      "group": "Model of the texts (@leyyo/i18n)",
+      "feature": "A catalog name is a fully qualified name with an optional part, so the texts of an entity's properties and of its actions never share a catalog",
+      "leyyo": "exists",
+      "leyyoNote": "`company.project.Task#properties`, `#meta`, `#actions`, `{project}#errors`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 2"
+    },
+    {
+      "group": "Model of the texts (@leyyo/i18n)",
+      "feature": "Authoring constructs of a text server (inheritance, references, variations inside a text) are refused in produced texts, so a service never has to resolve them",
+      "leyyo": "exists",
+      "leyyoNote": "`inherits`, `$ref`, `variations` refused by `i18nCheck`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Model of the texts (@leyyo/i18n)",
+      "feature": "A text in every language or in one language are two typed shapes, so a reader states which one it wants",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nDoc`, `I18nPlain`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 4"
+    },
+    {
+      "group": "Checks of incoming texts (@leyyo/i18n)",
+      "feature": "A catalog from outside is checked against the model before use, and the error names the path and the reason",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCheck.catalog`, `InvalidI18nError` (422)",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Checks of incoming texts (@leyyo/i18n)",
+      "feature": "A bundle from outside is checked the same way",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCheck.bundle`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Checks of incoming texts (@leyyo/i18n)",
+      "feature": "A resource from outside is checked the same way",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCheck.resource`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Checks of incoming texts (@leyyo/i18n)",
+      "feature": "A change notice of catalogs is checked before it touches the cache",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCheck.catalogsChange`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.3"
+    },
+    {
+      "group": "Checks of incoming texts (@leyyo/i18n)",
+      "feature": "A change notice of resources is checked before it touches the cache",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCheck.resourcesChange`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.3"
+    },
+    {
+      "group": "Checks of incoming texts (@leyyo/i18n)",
+      "feature": "A change notice of a bundle is checked before it touches the cache",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCheck.bundleChange`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.3"
+    },
+    {
+      "group": "Checks of incoming texts (@leyyo/i18n)",
+      "feature": "A text key named `__proto__`, `constructor` or `prototype` is refused, so hostile texts cannot pollute object prototypes",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCheck`; the client also builds the texts of `source(...)` in objects without a prototype",
+      "nest": "unknown",
+      "nestNote": "unknown for the loaders; no documented check (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/docs/design.md, 5.3"
+    },
+    {
+      "group": "Checks of incoming texts (@leyyo/i18n)",
+      "feature": "Catalog names, language codes and keys of a change must follow their rules, or the change is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCheck.*Change`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.3"
+    },
+    {
+      "group": "Checks of incoming texts (@leyyo/i18n)",
+      "feature": "The variations of a read are taken from the query with the reserved keys left out, so `lang`, `language`, `names`, `limit` and `offset` are never a dimension",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCheck.variations(query)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 3"
+    },
+    {
+      "group": "Checks of incoming texts (@leyyo/i18n)",
+      "feature": "One language is picked out of a text with all languages, falling back to a given default",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nResolver.plain(doc, language, fallback)`",
+      "nest": "partial",
+      "nestNote": "inside the process `I18nService.t()` falls back to `defaultLocale`; no function over a document of a server",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Catalog files (@leyyo/i18n)",
+      "feature": "Every export and import of a catalog is one file shape, so tools and translators exchange one format",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nCatalogFile` `{ version, name, type, data }`",
+      "nest": "absent",
+      "nestNote": "files are `<path>/<locale>/<namespace>.json`, a loading layout, not an exchange format with a version (@nestjs/i18n 1.0.1, `JsonI18nLoader`)",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Catalog files (@leyyo/i18n)",
+      "feature": "A catalog file written by another major or minor version of the contract is refused instead of read wrongly",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nFileVersionError` (422)",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Catalog files (@leyyo/i18n)",
+      "feature": "A catalog is written as a file",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCatalogFiles.of(catalog)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Catalog files (@leyyo/i18n)",
+      "feature": "A catalog file is read and checked, and texts left empty count as not written yet",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCatalogFiles.read(json)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Catalog files (@leyyo/i18n)",
+      "feature": "Merging a file into a catalog adds only the texts the catalog lacks and never overwrites a translator's text, and it answers what it added",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCatalogFiles.merge(current, incoming)`",
+      "nest": "absent",
+      "nestNote": "`MultiSourceI18nLoader` merges loaders with the later one winning; no add-only merge (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Catalog files (@leyyo/i18n)",
+      "feature": "The catalog files of a project are generated from its code: error classes, literals and enums, entity fields and its own text files",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo sync i18n --out <dir> --languages en,tr`",
+      "nest": "absent",
+      "nestNote": "nestjs-i18n has a CLI that generates types from the files, not files from the code",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Catalog files (@leyyo/i18n)",
+      "feature": "The texts a text server lacks are sent to it once per release by a developer or a pipeline, never by a service at start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo sync i18n --url <text server>`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "The read routes of a text server are a ready contract a server extends: bundles, catalogs, resources by key, a page of resources, the languages",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nReadApi`, `/leyyo/i18n/read`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "The write routes of catalogs are a ready contract: list, read, write, remove",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nCatalogApi`, `/leyyo/i18n/catalogs`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "The write routes of bundles are a ready contract",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nBundleApi`, `/leyyo/i18n/bundles`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "The write routes of the resources of an entity are a ready contract",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nResourceApi`, `/leyyo/i18n/resources`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "The route a service opens for change notices is a ready contract",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nChangeApi`, `POST /leyyo/i18n/changes`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "The inputs of every route are typed models, so a server and a client validate the same shapes",
+      "leyyo": "exists",
+      "leyyoNote": "`NamesQuery`, `LanguageNamesQuery`, `PickTextsInput`, `PickDocsInput`, `PutCatalogInput`, `PutBundleInput`, `PutResourceInput`, `ResourceDocsQuery`, `ResourceTextsQuery`, `EntityResourcesQuery`, `BundlePath`, `CatalogPath`, `ResourcePath`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "A read takes several names at once, so a service fetches its catalogs in one call",
+      "leyyo": "exists",
+      "leyyoNote": "`?names=a&names=b`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 4"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "Every read exists in two forms: all languages, or one language as plain texts",
+      "leyyo": "exists",
+      "leyyoNote": "`/read/catalogs` and `/read/{language}/catalogs`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 4"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "The catalogs of several bundles are flattened, so a catalog in two bundles comes once",
+      "leyyo": "exists",
+      "leyyoNote": "`GET /leyyo/i18n/read/bundles`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 4"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "A name that does not exist is left out of the answer instead of failing the whole read",
+      "leyyo": "exists",
+      "leyyoNote": "the client caches it as missing",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 4"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "The texts of many records are read by their keys in one call",
+      "leyyo": "exists",
+      "leyyoNote": "`POST /leyyo/i18n/read/resources/{entity}/pick`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 4"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "The texts of the records of an entity are read page by page",
+      "leyyo": "exists",
+      "leyyoNote": "`GET /leyyo/i18n/read/resources/{entity}`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 4"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "A text server of any namespace serves the contract with a thin controller, and the routes stay under the framework's reserved prefix",
+      "leyyo": "exists",
+      "leyyoNote": "`class ReadController extends I18nReadApi`; `/leyyo/i18n/`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "A route a controller adds by itself under the reserved prefix is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.http.reserved-path`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "Two writers never lose each other's texts: a read answers a version and a write names it, and a write on another version is refused with 412",
+      "leyyo": "exists",
+      "leyyoNote": "strong `ETag`, `If-Match`, `I18nChangedError`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "A write can state that it only creates, so it never replaces an existing catalog",
+      "leyyo": "exists",
+      "leyyoNote": "`If-None-Match: *`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "The conditions of a write are a typed part of the contract",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nWriteConditions`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "HTTP contract of a text server (@leyyo/i18n)",
+      "feature": "A catalog, bundle or resource that does not exist has its own error class",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nNotFoundError` (404)",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Variations of a read",
+      "feature": "A read can ask for the texts of a tenant, a device or any other dimension the application names, and no package fixes the dimensions",
+      "leyyo": "exists",
+      "leyyoNote": "every query key but the reserved ones; `I18nVariations`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 3"
+    },
+    {
+      "group": "Variations of a read",
+      "feature": "A variation dimension is bound to a typed field of the call context, read once per call",
+      "leyyo": "exists",
+      "leyyoNote": "`variations: { tenant: 'tenant', device: 'client.device' }` of `i18nClient.configure`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Variations of a read",
+      "feature": "A variation field that is unknown, personal data, a secret or unbounded (an id) fails the setup, since its value goes into a URL and a cache key",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.i18n.client.invalid-variation-field`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Variations of a read",
+      "feature": "A call without the field reads without that dimension instead of failing",
+      "leyyo": "exists",
+      "leyyoNote": "`variations` of `i18nClient.configure`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Variations of a read",
+      "feature": "A function gives the variations that no context field holds",
+      "leyyo": "exists",
+      "leyyoNote": "`variations: () => ({ tenant: [currentTenant()] })`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Variations of a read",
+      "feature": "One read can give its own variations, which replace the configured ones",
+      "leyyo": "exists",
+      "leyyoNote": "last argument of `resourcePlain`, `catalogPlain`, ...",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Variations of a read",
+      "feature": "The project check warns when a variation field is not propagated, since the next service would read other texts for the same call",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo doctor`, `leyyo.i18n.variation-local`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Languages of a text server (@leyyo/i18n)",
+      "feature": "A text server states which languages can be written, which are published, the default and aliases, and settings that break the rules stop the start",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nLanguages.check(settings)`, `leyyo.i18n.languages.*`",
+      "nest": "partial",
+      "nestNote": "`supportedLocales`, `defaultLocale` and `fallbacks` of the module; no split between written and published languages (@nestjs/i18n 1.0.1, `I18nModuleOptions`)",
+      "source": "i18n-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Languages of a text server (@leyyo/i18n)",
+      "feature": "A text written in a language that is no ISO 639-1 code is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`UnknownLanguageError` (422)",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Languages of a text server (@leyyo/i18n)",
+      "feature": "A text written in a known language the server does not take is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`LanguageNotEditableError` (422)",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Languages of a text server (@leyyo/i18n)",
+      "feature": "The default language always has a text: a write without it takes the first filled language",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nLanguages.write`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Languages of a text server (@leyyo/i18n)",
+      "feature": "A read never fails on its language: a published one is itself, else its alias, else the default",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nLanguages.resolve`",
+      "nest": "exists",
+      "nestNote": "an unsupported locale gets `defaultLocale` (@nestjs/i18n 1.0.1, `I18nTranslateOptions.locale`)",
+      "source": "i18n-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Languages of a text server (@leyyo/i18n)",
+      "feature": "A language without texts of its own is served with the texts of another language",
+      "leyyo": "exists",
+      "leyyoNote": "`aliases: { az: 'tr' }` of `I18nLanguages`",
+      "nest": "exists",
+      "nestNote": "`fallbacks: { 'de-AT': 'de' }` (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Languages of a text server (@leyyo/i18n)",
+      "feature": "A language taken out of the published list keeps its texts, and reads stop giving them",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nLanguages.publish(doc, settings)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Languages of a text server (@leyyo/i18n)",
+      "feature": "A service asks the server for its languages and resolves a language before a read, so an alias and its target share one cache entry",
+      "leyyo": "exists",
+      "leyyoNote": "`GET /leyyo/i18n/read/languages`; `i18nLanguages.map`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 6"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "A service reads the texts of a text server through one client that knows no transport, so HTTP, broker and cache are chosen by the application",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.configure({ mode, reader, sender, cache })`",
+      "nest": "partial",
+      "nestNote": "a custom `I18nLoader` can fetch all catalogs at start and push new ones through `watch(onChange)`; reads by name, resources, caching and channels are the team's (@nestjs/i18n 1.0.1, `I18nLoader`)",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "A service states whether the text server owns the texts of its records or the service owns and sends them",
+      "leyyo": "exists",
+      "leyyoNote": "`mode: 'server' | 'app'`, `I18nSourceModeItems`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.1"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "Reading resources in the mode where the service owns them, or sending in the other mode, is a developer error instead of a silent mix",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.sendResource`, `resourcePlain`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.1"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "The catalogs of bundles are read in every language",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.bundleValues(names)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "The catalogs of bundles are read in one language as plain texts",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.bundlePlain(names, language)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "Catalogs are read by name in every language",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.catalogValues(names)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "Catalogs are read by name in one language",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.catalogPlain(names, language)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/src/i18n-client.ts"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "The texts of records are read by their keys in every language",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.resourceValues(entity, keys)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/src/i18n-client.ts"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "The texts of records are read by their keys in one language",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.resourcePlain(entity, keys, language, variations)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "A service that owns the texts of its records sends them to the text server",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.sendResource`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "The catalogs a bundle holds can be asked",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.bundleCatalogs(bundle)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/src/i18n-client.ts"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "The texts of the text server become a layer over the text files of the packages, so errors and labels are written with the translators' texts",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.useRemote(i18nClient.source(bundles))`",
+      "nest": "partial",
+      "nestNote": "a custom `I18nLoader` inside `MultiSourceI18nLoader` gives the layering; the loader itself is the team's (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "A live source reloads the process texts when one of its catalogs or bundles changes on the server, with no deploy",
+      "leyyo": "exists",
+      "leyyoNote": "`source(bundles, { isLive: true })`",
+      "nest": "partial",
+      "nestNote": "`I18nLoader.watch(onChange)` is the hook; what calls it for a remote server is the team's (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "A catalog of the server lands under the root the text rule gives it: a project's errors become a text per error class, an entity's meta, properties and actions go under the entity",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.source`: `company.project#errors` → `company.project.error`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Text client of a service (@leyyo/i18n-client)",
+      "feature": "Code can listen to the names of the catalogs and bundles that changed",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.onChange(listener)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "Every read goes through a local cache, then a shared cache, then the server",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient`",
+      "nest": "absent",
+      "nestNote": "catalogs are held whole in memory, so there is no remote read to cache",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "A found text is kept 10 minutes",
+      "leyyo": "exists",
+      "leyyoNote": "`I18N_CLIENT_FOUND_TTL_SECONDS` (600)",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "A missing name is cached for 5 minutes, so an unknown key does not hit the text server on every call",
+      "leyyo": "exists",
+      "leyyoNote": "`I18N_CLIENT_MISSING_TTL_SECONDS` (300)",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "Concurrent reads of one key go to the server once and share the answer",
+      "leyyo": "exists",
+      "leyyoNote": "single flight per key",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "The variations and the language of a read are part of its cache key, so two tenants never get each other's texts",
+      "leyyo": "exists",
+      "leyyoNote": "cache keys of `i18nClient`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "The local cache has a size limit with least recently read out first, so record keys taken from requests cannot grow memory without limit",
+      "leyyo": "exists",
+      "leyyoNote": "`maxLocalEntries` (50,000), `I18N_CLIENT_MAX_LOCAL_ENTRIES`, `I18N_CACHE_MAX_LOCAL_ENTRIES`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "An expired entry is deleted when it is found",
+      "leyyo": "exists",
+      "leyyoNote": "local cache of `i18nClient`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "The first eviction of the local cache is a warning and each one a debug line, so an operator knows when to raise the limit",
+      "leyyo": "exists",
+      "leyyoNote": "`the local text cache is full`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "The cache times and limits come from the environment, a value in code wins, and a value that is not a whole number of 1 or more fails the config load",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nClientConfig`, `I18N_CLIENT_*`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "While the text server is down the languages read last keep serving, and the server is asked again every 30 seconds, so a cached text is still given",
+      "leyyo": "exists",
+      "leyyoNote": "`I18N_CLIENT_LANGUAGES_TTL_MS` (600,000)",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "A failing server read caches nothing, so an outage is never remembered as \"not found\"",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.2"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "A shared cache that cannot be read counts as a miss and one that cannot be written leaves the texts in the local cache, both logged as warnings, so a cache outage never fails a text the server answers",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nSharedCache`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.2"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "A change that carries its texts is kept as the entry without variations and clears the other variations and languages of that catalog",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.applyCatalogs`, `applyResources`, `applyBundle`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "A change by name only clears, and the texts are read again on next use, so a late notice never brings back older texts",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nClient.forget({ catalogs, bundles, resources })`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Cache of the text client",
+      "feature": "A removed catalog or resource is sent as an empty object and clears the cached one",
+      "leyyo": "exists",
+      "leyyoNote": "`{}` in a change",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.3"
+    },
+    {
+      "group": "Shared cache (@leyyo/i18n-cache)",
+      "feature": "The pods of a service share one cache of texts, so a text is read from the server once for all of them",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCacheOf('main')` over `@leyyo/cache` (Redis, Valkey, Memcached, ...)",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "Shared cache (@leyyo/i18n-cache)",
+      "feature": "The cache is given as itself or by the name it was attached under, found on first use",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nCacheOf(name)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "Shared cache (@leyyo/i18n-cache)",
+      "feature": "Every key of a catalog or a resource is listed under it, so one change clears all its variations and languages",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n:...` and `i18n-keys:...` under the cache's prefix",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/cache/README.md"
+    },
+    {
+      "group": "HTTP channel (@leyyo/i18n-http)",
+      "feature": "The text server is read over HTTP through the framework's HTTP client, with its time limits, retries and correlation",
+      "leyyo": "exists",
+      "leyyoNote": "`httpI18nReader('texts')`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP channel (@leyyo/i18n-http)",
+      "feature": "A service sends the texts of its records over HTTP",
+      "leyyo": "exists",
+      "leyyoNote": "`httpI18nSender('texts', { headers })`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP channel (@leyyo/i18n-http)",
+      "feature": "A token is made for every request, so a rotated or expired one is never reused",
+      "leyyo": "exists",
+      "leyyoNote": "`tokenProvider` of `HttpClient`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP channel (@leyyo/i18n-http)",
+      "feature": "An API key is put in a header and read again for every request",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nHttpAuth.apiKey(() => key, header?)`, `Api-Key`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP channel (@leyyo/i18n-http)",
+      "feature": "Own headers (a signature) are made for every request by a function",
+      "leyyo": "exists",
+      "leyyoNote": "`headers` option, `I18nHttpOptions`, `I18nHttpHeaders`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP channel (@leyyo/i18n-http)",
+      "feature": "A header the channel or the HTTP client writes itself cannot be overridden by the application",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nHttpAuth.resolve`, `leyyo.i18n.http.reserved-header` (`Content-Type`, `Content-Length`, `Host`; `Authorization` and the correlation header)",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "HTTP channel (@leyyo/i18n-http)",
+      "feature": "An answer of the text server that is not a record of texts fails with a 502 error of the HTTP client, never a native error later in the code",
+      "leyyo": "exists",
+      "leyyoNote": "`HttpClientBodyError`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "A text server publishes every change on a broker, one topic per catalog, entity and bundle, so a service hears only what it listens to",
+      "leyyo": "exists",
+      "leyyoNote": "`brokerI18nNotifier('main')` of `@leyyo/i18n-broker/server`; `i18nTopics`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/broker/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "Topic names are derived from catalog names in one place for the server and the services",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nTopics.catalog`, `.resource`, `.bundle`; `CATALOG_EVENT`, `RESOURCES_EVENT`, `BUNDLE_EVENT`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/broker/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "When two names meet on one topic, the message key carries the full name and the client drops the others",
+      "leyyo": "exists",
+      "leyyoNote": "key of the topic",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.4"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "Every pod of a service hears every change, so no pod serves old texts after another one was told",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nHub` over the hub of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/broker/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "A service listens to the bundles it uses and gets the changed catalogs",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nHub.listenBundles(names, listener)`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/broker/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "A service listens to single catalogs",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nHub.listenCatalogs`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "A service listens to the texts of an entity's records",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nHub.listenResources`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "A catalog listened to alone and through a bundle is one subscription, updates the cache once and calls each listener once",
+      "leyyo": "exists",
+      "leyyoNote": "need counting of `i18nHub`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.4"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "When a bundle drops a catalog, a direct listener keeps it, and the subscription ends with the last listener",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nListening`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.4"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "A change of a bundle subscribes to its new catalogs and drops the ones it no longer has",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nHub`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.4"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "A malformed change message is logged and dropped, since delivering it again never makes it valid",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nHub`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 5.3"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "Resource changes go at most 100 per message, so a mass update does not make one huge message",
+      "leyyo": "exists",
+      "leyyoNote": "`{entity}.i18n-resources-changed`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/broker/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "A service sends the texts of its records over the broker",
+      "leyyo": "exists",
+      "leyyoNote": "`brokerI18nSender('main')`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/broker/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "A text server takes the resources services send over the broker",
+      "leyyo": "exists",
+      "leyyoNote": "`serveI18nPuts('main', store)`, topic `leyyo.i18n.put-resource`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/broker/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "On an optional broker that is down the start does not fail: it logs once, looks again every second and serves once the broker is back",
+      "leyyo": "exists",
+      "leyyoNote": "`serveI18nPuts` on `.optional()`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/broker/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "On a required broker that is down the start fails with a typed error",
+      "leyyo": "exists",
+      "leyyoNote": "`BrokerUnavailableError`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/broker/README.md"
+    },
+    {
+      "group": "Changes over a broker (@leyyo/i18n-broker)",
+      "feature": "The entity text listener of the entity package takes the hub as its channel, so record texts follow changes",
+      "leyyo": "exists",
+      "leyyoNote": "`new EntityTextListener({ channel: i18nHub })`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "A text server tells a service what changed over a signed webhook that is kept and retried until the service answers",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookI18nNotifier({ owner, bundles })` of `@leyyo/i18n-webhook/notifier`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/webhooks` is a general webhook package, with no text notices",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "A service opens one signed route for text changes with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nWebhookApi({ secrets, onChange })`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "A notice names what changed and carries no texts, so a late or repeated notice never brings back older texts",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nChangeNotice`, `I18N_CHANGE_TYPES`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "Three notice types cover catalogs, resources and bundles",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.catalogs-changed`, `i18n.resources-changed`, `i18n.bundle-changed`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "A catalog wanted alone and through a bundle is named once in a notice",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookI18nNotifier`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "Resource keys go at most 1,000 per notice",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.resources-changed`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "The webhook does not open without a secret",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.i18n.webhook.no-secrets`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "A call without a valid signature is answered with 401 before its body is read, so an outsider never learns the shape of a change from a validation error",
+      "leyyo": "exists",
+      "leyyoNote": "`@VerifyWebhook` of `@leyyo/webhook-receiver`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "A notice whose data breaks the model is answered with 422",
+      "leyyo": "exists",
+      "leyyoNote": "`I18nChangeNoticeInput`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "A notice of a type the service does not know is accepted and ignored, so a newer text server never fails an older service",
+      "leyyo": "exists",
+      "leyyoNote": "204",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "A repeated notice needs no store of handled ids, since it only clears caches",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nWebhookApi` without `ids`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "A store of handled ids can be named, so a repeated notice runs once",
+      "leyyo": "exists",
+      "leyyoNote": "`ids: 'main'`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "The webhook is opened once per process, and a second call throws instead of replacing the secrets of the first",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.i18n.webhook.opened-twice`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "Signatures with a public key are checked as well as shared secrets",
+      "leyyo": "exists",
+      "leyyoNote": "`endpointId` and a `whpk_` key, `v2a`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "Several secrets are accepted at once, so a secret is rotated without a missed notice",
+      "leyyo": "exists",
+      "leyyoNote": "`secrets: () => [...]`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "The service hears each notice in its own code",
+      "leyyo": "exists",
+      "leyyoNote": "`onChange: (notice) => ...`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Changes over webhooks (@leyyo/i18n-webhook)",
+      "feature": "A notice that reached one pod is relayed on the broker topics, so every pod clears at once",
+      "leyyo": "exists",
+      "leyyoNote": "`brokerI18nNotifier` in `onChange`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/webhook/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "Standard locale tags with region and script are accepted without registering",
+      "leyyo": "exists",
+      "leyyoNote": "BCP 47 by `Intl.Locale` (`pt-BR`, `zh-Hant`, `sr-Latn-RS`)",
+      "nest": "exists",
+      "nestNote": "`supportedLocales` as BCP 47 tags (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A tag in any spelling is matched and written in one canonical form",
+      "leyyo": "exists",
+      "leyyoNote": "`pt-br` → `pt-BR`; `_` taken as `-`",
+      "nest": "exists",
+      "nestNote": "matched lower-cased, answered in the configured spelling; `DE_at` taken (@nestjs/i18n 1.0.1, `matchLocale`)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A company registers its own locales (a legal variant, a brand voice) with a parent",
+      "leyyo": "exists",
+      "leyyoNote": "`locales.register('en-x-foo-bar', { parent, aliases })`",
+      "nest": "unknown",
+      "nestNote": "any tag with a catalog is a locale; whether a private-use tag passes its tag check was not checked",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A custom locale in a non-standard form is refused, and the fix names the standard private-use form",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.i18n.invalid-locale`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A locale is registered once in any spelling, never overwritten",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.i18n.duplicate-locale`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "Nothing is registered or configured after the first call, so two calls of one process never negotiate the same header differently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.i18n.locale-late`",
+      "nest": "absent",
+      "nestNote": "catalogs and their locales may be swapped while running (`I18nLoader.watch`); no freeze",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A tag callers send is mapped to another locale inside the service",
+      "leyyo": "exists",
+      "leyyoNote": "`locales.alias('zh-TW', 'zh-Hant-TW')`, `register(..., { aliases })`",
+      "nest": "partial",
+      "nestNote": "`fallbacks: { 'zh-TW': 'zh-Hant' }` serves the other locale's texts; the locale of the call stays the key (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "An alias is unique, never a registered tag and never its own target",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.i18n.duplicate-locale-alias`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "An alias to a locale that is neither standard nor registered is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.i18n.unknown-locale`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "The locales the application speaks are stated once",
+      "leyyo": "exists",
+      "leyyoNote": "`locales.configure({ allowed })`, `LocaleSettings`",
+      "nest": "exists",
+      "nestNote": "`supportedLocales`; defaults to the locales the loader returned (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "One call puts the locales in place for every transport: HTTP, GraphQL, gRPC, WebSocket",
+      "leyyo": "exists",
+      "leyyoNote": "`locales.attach()` sets the `languagePolicy` of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "`I18nModule.forRoot` mounts a middleware and a global interceptor for microservices, gateways and GraphQL (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A second language policy in one process is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.language-policy.repeated`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/docs/design.md, 7"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "The caller's language header is matched by weight, then by order",
+      "leyyo": "exists",
+      "leyyoNote": "`locales.negotiate(header)`, RFC 9110",
+      "nest": "exists",
+      "nestNote": "`AcceptLanguageLocaleResolver`, `parseAcceptLanguage` (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A tag with weight zero, the wildcard and entries with a malformed weight are left out",
+      "leyyo": "exists",
+      "leyyoNote": "`q=0`, `*`, `q=2`, `q=abc`, more than three decimals",
+      "nest": "exists",
+      "nestNote": "\"without `*` and `q=0`. A malformed weight counts as 0\" (@nestjs/i18n 1.0.1, `parseAcceptLanguage`)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A caller's tag falls back to its shorter forms",
+      "leyyo": "exists",
+      "leyyoNote": "RFC 4647 lookup: `pt-BR-x-legal` → `pt-BR` → `pt`",
+      "nest": "exists",
+      "nestNote": "`zh-Hant-TW` → `zh-Hant` → `zh` (@nestjs/i18n 1.0.1, `matchLocale`)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A caller of a regional variant gets another allowed variant of the same language and script when the plain language is not offered",
+      "leyyo": "exists",
+      "leyyoNote": "third step of `locales.negotiate`",
+      "nest": "absent",
+      "nestNote": "the match is exact, a `fallbacks` key or a shorter prefix; a sibling region needs a `fallbacks` entry per tag (@nestjs/i18n 1.0.1, `matchLocale`)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A locale written in another script is never chosen: a Traditional Chinese caller does not get Simplified texts",
+      "leyyo": "exists",
+      "leyyoNote": "`zh-TW` is `zh-Hant`; `zh` and `zh-Hans` do not match",
+      "nest": "absent",
+      "nestNote": "prefix shortening gives `zh-TW` → `zh` whatever its script (@nestjs/i18n 1.0.1, `matchLocale`)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "Unicode extensions of a tag (calendar, numbering) are dropped for texts, and a registered private-use part is kept",
+      "leyyo": "exists",
+      "leyyoNote": "`en-US-u-ca-buddhist` → `en-US`",
+      "nest": "unknown",
+      "nestNote": "not stated in the declarations",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "When nothing the caller asks for is offered, the call runs in the default language",
+      "leyyo": "exists",
+      "leyyoNote": "`negotiate` answers `undefined`; `callLanguage.default`",
+      "nest": "exists",
+      "nestNote": "`defaultLocale` (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "The answer names the language of its texts in a header",
+      "leyyo": "exists",
+      "leyyoNote": "`Content-Language` from `callLanguage.locale`, written only when the answer carries such texts",
+      "nest": "exists",
+      "nestNote": "`responseHeaders` (default on) writes `Content-Language` and `Vary` (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "The call holds both the full locale and its language, so code that knows only languages keeps working",
+      "leyyo": "exists",
+      "leyyoNote": "`callLanguage.locale` (`zh-Hant-TW`) and `callLanguage.value` (`zh`)",
+      "nest": "partial",
+      "nestNote": "`I18nContext.locale` is the one matched locale; the language part is cut by the team",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A text is looked up along a fallback chain from the most specific locale to the default language",
+      "leyyo": "exists",
+      "leyyoNote": "`locales.chain('pt-BR-x-legal')` → `pt-BR-x-legal`, `pt-BR`, `pt`, `en`",
+      "nest": "exists",
+      "nestNote": "the locale, its `fallbacks`, the supported prefixes, then `defaultLocale` (@nestjs/i18n 1.0.1, `I18nService`)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A parent given at registration replaces the shorter forms in a custom locale's chain",
+      "leyyo": "exists",
+      "leyyoNote": "`parent` of `LocaleOptions`",
+      "nest": "partial",
+      "nestNote": "`fallbacks` names one fallback per locale (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A locale's texts are a file of its own that holds only what differs from its language",
+      "leyyo": "exists",
+      "leyyoNote": "`assets/i18n/pt-BR.json` next to `pt.json`",
+      "nest": "exists",
+      "nestNote": "`<path>/pt-BR/*.json` with the chain to `pt` (@nestjs/i18n 1.0.1, `JsonI18nLoader`)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A text file whose name is no canonical tag, or a custom locale that is not registered, stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.i18n.locale-file`",
+      "nest": "partial",
+      "nestNote": "a malformed locale fails the first load; canonical spelling of the folder is not required (@nestjs/i18n 1.0.1, `I18nLoader.watch` note)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A text server sends locale texts as further keys of a text's languages, and the checks take the private-use form",
+      "leyyo": "exists",
+      "leyyoNote": "`{ \"pt\": \"…\", \"pt-BR\": \"…\" }`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "Numbers and dates are formatted with the full locale of the call",
+      "leyyo": "partial",
+      "leyyoNote": "`callLanguage.locale` is handed to `Intl` by the team's code; `locales.format(tag)` gives the tag `Intl` should get for a custom locale",
+      "nest": "exists",
+      "nestNote": "`i18n.formatNumber`, `i18n.formatDate` take the locale of the call by themselves (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Locales (@leyyo/i18n-locale)",
+      "feature": "A tag is accepted and cut to its closest allowed form by code, for a language saved in a profile",
+      "leyyo": "exists",
+      "leyyoNote": "`locales.accept(tag)`, `languagePolicy.accept`",
+      "nest": "exists",
+      "nestNote": "`i18n.matchLocale(candidate)` (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/locale/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "A test configures the text client with a reader that answers fixed texts instead of a server",
+      "leyyo": "exists",
+      "leyyoNote": "`i18nReaderOf(overrides?)` of `@leyyo/i18n-client/testing`",
+      "nest": "exists",
+      "nestNote": "`overrideProvider(I18nLoader).useValue(new InMemoryI18nLoader({...}))` (@nestjs/i18n 1.0.1)",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "A test applies a server's changes to the client of the same process, with no broker or webhook",
+      "leyyo": "exists",
+      "leyyoNote": "`clientI18nNotifier()`",
+      "nest": "absent",
+      "nestNote": "the team writes it; `@nestjs/i18n` and nestjs-i18n read catalogs inside the process and know no text server (common-mono/docs/use-cases.md, \"Texts in layers\")",
+      "source": "i18n-mono/workspaces/client/README.md"
+    },
+    {
+      "group": "Tests",
+      "feature": "Every package runs one shared test that proves a second loaded copy of it fails",
+      "leyyo": "exists",
+      "leyyoNote": "`guardSuite` of `@leyyo/i18n-testing`, `leyyo.core.package.duplicate`",
+      "nest": "absent",
+      "nestNote": "a duplicate copy of a package is not detected",
+      "source": "i18n-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "Text keys are checked by the compiler: a key in no file does not compile",
+      "leyyo": "partial",
+      "leyyoNote": "no typed keys; the editor plugin completes roots and keys and names an error class with no English text (`@leyyo/common-i18n/editor`). Left so on purpose: a text server may bring the key",
+      "nest": "exists",
+      "nestNote": "`I18nTypes`, `I18nKey`, `t()` (@nestjs/i18n 1.0.1); nestjs-i18n generates the types",
+      "source": "vs-nest-mono/workspaces/texts/README.md, Where NestJS is ahead"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "A plural text asked without a count does not compile",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`I18nTranslateArgs` requires `args.count` for plural keys (@nestjs/i18n 1.0.1)",
+      "source": "vs-nest-mono/workspaces/texts/README.md, nvl-t838"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "A count picks the plural form of a text by the rules of the language",
+      "leyyo": "exists",
+      "leyyoNote": "`key#one`, `key#other`, `params.count` of `i18n.find` and `i18n.show`; a text of the text server has no forms",
+      "nest": "exists",
+      "nestNote": "`{ one, other, ... }` and `args.count` (@nestjs/i18n 1.0.1, `I18nPluralForms`)",
+      "source": "common-mono/workspaces/i18n/README.md, Plurals"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "A key that is in no file is logged",
+      "leyyo": "partial",
+      "leyyoNote": "a text missing in the caller's language is warned once per text and language (`i18n.show`); an error with no text anywhere answers the message of its class, quietly on purpose",
+      "nest": "exists",
+      "nestNote": "`logMissingKeys: 'once' | 'always' | 'never'` (@nestjs/i18n 1.0.1)",
+      "source": "vs-nest-mono/workspaces/texts/README.md, Where NestJS is ahead"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "The policy for a missing key is chosen: fall back, the key, empty, throw or a function",
+      "leyyo": "partial",
+      "leyyoNote": "`i18n.find` answers `undefined`, `i18n.show` the default language's text or the key; no option",
+      "nest": "exists",
+      "nestNote": "`missingKey` (@nestjs/i18n 1.0.1, `I18nMissingKeyPolicy`)",
+      "source": "common-mono/workspaces/i18n/README.md"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "Numbers and dates are formatted by the text service in the locale of the call",
+      "leyyo": "absent",
+      "leyyoNote": "the team calls `Intl` with `callLanguage.locale`",
+      "nest": "exists",
+      "nestNote": "`i18n.formatNumber`, `i18n.formatDate` (@nestjs/i18n 1.0.1)",
+      "source": "vs-nest-mono/workspaces/texts/README.md, nvl-t835"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "The message syntax can be replaced, for example by ICU MessageFormat",
+      "leyyo": "absent",
+      "leyyoNote": "texts are filled as `{{name}}` placeholders",
+      "nest": "exists",
+      "nestNote": "`formatter` option, `I18nMessageFormatter` (@nestjs/i18n 1.0.1)",
+      "source": "@nestjs/i18n 1.0.1, I18nMessageFormatter"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "The caller's language can come from a cookie",
+      "leyyo": "partial",
+      "leyyoNote": "no ready reader; a middleware calls `callLanguage.set`",
+      "nest": "exists",
+      "nestNote": "`CookieLocaleResolver` (@nestjs/i18n 1.0.1)",
+      "source": "caller-mono/workspaces/language/README.md"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "The caller's language can come from a query parameter",
+      "leyyo": "partial",
+      "leyyoNote": "no ready reader; a middleware calls `callLanguage.set`",
+      "nest": "exists",
+      "nestNote": "`QueryLocaleResolver` (@nestjs/i18n 1.0.1)",
+      "source": "caller-mono/workspaces/language/README.md"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "The caller's language can come from another header",
+      "leyyo": "exists",
+      "leyyoNote": "`CALLER_LANGUAGE_HEADER`",
+      "nest": "exists",
+      "nestNote": "`HeaderLocaleResolver` (@nestjs/i18n 1.0.1)",
+      "source": "caller-mono/workspaces/language/README.md"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "Several language sources are tried in a stated order, and one can run after the guards to use the language saved on the signed-in user",
+      "leyyo": "partial",
+      "leyyoNote": "one header reader; code sets the language with `callLanguage.set` after sign-in",
+      "nest": "exists",
+      "nestNote": "`resolvers` in order, `afterGuards` of `LocaleResolver` (@nestjs/i18n 1.0.1)",
+      "source": "@nestjs/i18n 1.0.1, LocaleResolver"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "The answer says in `Vary` which request headers chose the language, so HTTP caches keep answers apart",
+      "leyyo": "exists",
+      "leyyoNote": "measured equal in the texts scenario (nvl-t827)",
+      "nest": "exists",
+      "nestNote": "`varyHeaders` of the resolvers (@nestjs/i18n 1.0.1)",
+      "source": "vs-nest-mono/workspaces/texts/README.md, Where NestJS is ahead"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "Validation messages are translated from the text files, one line per rule, with nothing on the DTO",
+      "leyyo": "exists",
+      "leyyoNote": "texts of the root `leyyo.core.error`",
+      "nest": "exists",
+      "nestNote": "`I18nValidationPipe`, `I18nStandardSchemaValidationPipe`, `validation.json` (@nestjs/i18n 1.0.1)",
+      "source": "vs-nest-mono/workspaces/texts/README.md, nvl-t828"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "A translated error still carries its name and params beside the message, so a front end tells errors apart without parsing a sentence",
+      "leyyo": "exists",
+      "leyyoNote": "`name` and `params` of the error answer",
+      "nest": "absent",
+      "nestNote": "the answer is `{ message, error, statusCode }` with the translated sentence (vs-nest-mono/workspaces/texts/README.md, nvl-t833)",
+      "source": "vs-nest-mono/workspaces/texts/README.md, Where @nestjs/i18n is behind"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "An error with a text in no file answers a readable message instead of a raw key",
+      "leyyo": "exists",
+      "leyyoNote": "the message of `@ErrorDef`, filled",
+      "nest": "absent",
+      "nestNote": "the raw key reaches the caller, with a warning line (vs-nest-mono/workspaces/texts/README.md, nvl-t831)",
+      "source": "vs-nest-mono/workspaces/texts/README.md, Texts that are missing or wrong"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "Text files are read again when they change while running",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.watch()` (a Kubernetes ConfigMap update)",
+      "nest": "exists",
+      "nestNote": "`watch` of `JsonI18nLoader`, marked development only (@nestjs/i18n 1.0.1)",
+      "source": "common-mono/workspaces/i18n/README.md"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "Texts are changed while running by code, with the actor recorded",
+      "leyyo": "exists",
+      "leyyoNote": "`i18n.ota.apply(language, entries, { actor })`",
+      "nest": "absent",
+      "nestNote": "a custom loader's `watch` callback replaces whole catalogs; no single-text change",
+      "source": "common-mono/workspaces/i18n/README.md"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "Text files are split in namespaces by file and folder",
+      "leyyo": "partial",
+      "leyyoNote": "one file per language and package (`assets/i18n/{language}.json`) with one root per kind inside",
+      "nest": "exists",
+      "nestNote": "`<path>/<locale>/**/*.json`, a file is a namespace (@nestjs/i18n 1.0.1, `JsonI18nLoader`)",
+      "source": "common-mono/workspaces/i18n/README.md"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "Code outside a request (a job, a consumer) runs with a chosen locale",
+      "leyyo": "exists",
+      "leyyoNote": "`callLanguage.set` in the call context; propagated with the baggage to messages and jobs",
+      "nest": "exists",
+      "nestNote": "`I18nContext.run(locale, fn)` (@nestjs/i18n 1.0.1)",
+      "source": "common-mono/docs/use-cases.md, The call's language on every transport"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "The language of a call travels to the next service and to broker messages without code",
+      "leyyo": "exists",
+      "leyyoNote": "`callLanguage` in the propagated context",
+      "nest": "absent",
+      "nestNote": "the team forwards a header and writes a resolver per transport",
+      "source": "common-mono/docs/use-cases.md, The call's language on every transport"
+    },
+    {
+      "group": "In-process texts next to this area (given by @leyyo/common-i18n and @leyyo/caller-language, listed here for the NestJS packages)",
+      "feature": "Templates of server-rendered views get a translation helper",
+      "leyyo": "exists",
+      "leyyoNote": "the `t` helper of `@leyyo/template`",
+      "nest": "package",
+      "nestNote": "nestjs-i18n: helpers for hbs, pug and ejs views; `@nestjs/i18n` has none",
+      "source": "vs-nest-mono/node_modules/nestjs-i18n/README.md"
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-shared",
-  "version": "1.0.3",
+  "name": "@leyyo/vs-nest-shared",
+  "version": "1.0.4",
   "private": true,
-  "description": "What the topics of nest-vs-leyyo-mono share: the Velo shop data, the NestJS bootstrap and the process helpers of the scenario suites",
+  "description": "What the topics of vs-nest-mono share: the Velo shop data, the NestJS bootstrap and the process helpers of the scenario suites",
   "keywords": [
     "leyyo",
     "velo",
@@ -12,13 +12,13 @@
     "x-be-component",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/shared"
   },
   "license": "ISC",
@@ -28,17 +28,17 @@
   "type": "module",
   "exports": {
     ".": {
-      "@leyyo/nest-vs-leyyo-mono": "./src/index.ts",
+      "@leyyo/vs-nest-mono": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./nest": {
-      "@leyyo/nest-vs-leyyo-mono": "./src/nest.ts",
+      "@leyyo/vs-nest-mono": "./src/nest.ts",
       "types": "./dist/nest.d.ts",
       "default": "./dist/nest.js"
     },
     "./testing": {
-      "@leyyo/nest-vs-leyyo-mono": "./src/testing/index.ts",
+      "@leyyo/vs-nest-mono": "./src/testing/index.ts",
       "types": "./dist/testing/index.d.ts",
       "default": "./dist/testing/index.js"
     }

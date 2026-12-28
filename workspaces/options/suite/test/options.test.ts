@@ -4,7 +4,7 @@
 // writes it. Leyyo: the package reads its own `@Config` (`PRICES_*`); the application imports it.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 const SETUP_TIMEOUT_MS = 60_000;
@@ -149,11 +149,11 @@ describe('the options of a package', () => {
       assert.notEqual(leyyoExit.code, 0);
       assert.match(
         leyyoExit.output,
-        /No provider for Token\(nest-vs-leyyo\.prices\.PriceRounding\), required by the @Inject accessor RoundedPrices\._round/,
+        /No provider for Token\(vs-nest\.prices\.PriceRounding\), required by the @Inject accessor RoundedPrices\._round/,
       );
       assert.match(
         leyyoExit.output,
-        /container\.provide\(Token\(nest-vs-leyyo\.prices\.PriceRounding\), \{ useValue: \.\.\. \}\)/,
+        /container\.provide\(Token\(vs-nest\.prices\.PriceRounding\), \{ useValue: \.\.\. \}\)/,
       );
       assert.doesNotMatch(leyyoExit.output, /PRICES_CURRENCY: required/);
     },

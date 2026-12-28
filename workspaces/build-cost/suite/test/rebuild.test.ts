@@ -1,7 +1,7 @@
 // A second build after one changed file, and a build whose generated files are out of date.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework } from '@leyyo/vs-nest-shared/testing';
 import { Copy, TEST_TIMEOUT_MS } from './copies.ts';
 
 const LEYYO_SERVICE = 'src/areas/bike/bike.service.ts';
@@ -14,14 +14,14 @@ const INCREMENTAL = [
   '.tsbuildinfo',
 ];
 
-/** A lazy controller, as a developer adds one: mounted from its record of `leyyo gen`. */
+/** A lazy controller, as a developer adds one: mounted from its record of `leyyo extract`. */
 const STOCK_CONTROLLER = `import { Fqn, Lazy, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
-import { FQN } from '../../namespace.ts';
+import { FQN } from '../../leyyo/namespace.ts';
 
-/** \`GET /bike-stock\`: lazy, mounted from its record of \`leyyo gen\`. */
+/** \`GET /bike-stock\`: lazy, mounted from its record of \`leyyo extract\`. */
 @Controller({ path: '/bike-stock' })
 @Fqn(FQN)
 @Lazy()
@@ -138,7 +138,7 @@ describe('a second build', () => {
   );
 
   test(
-    '[nvl-t981] a forgotten leyyo gen: tsc alone builds a new @Lazy() controller whose route is a 404 with no warning; leyyo gen --check names the two files out of date, and npm run build runs leyyo gen itself',
+    '[nvl-t981] a forgotten leyyo extract: tsc alone builds a new @Lazy() controller whose route is a 404 with no warning; leyyo extract --check names the two files out of date, and npm run build runs leyyo extract itself',
     async () => {
       assert.equal((await stale.npm('leyyo', 'build')).code, 0);
       stale.write('leyyo', 'src/areas/bike/bike-stock.controller.ts', STOCK_CONTROLLER);
@@ -157,22 +157,22 @@ describe('a second build', () => {
         await app.stop();
       }
 
-      const check = await stale.tool('leyyo', 'leyyo', ['gen', '--check']);
+      const check = await stale.tool('leyyo', 'leyyo', ['extract', '--check']);
       assert.notEqual(check.code, 0);
       assert.match(
         check.output,
         /out of date {2}workspace=\. file=src\/assets\/leyyo\/types\.json/,
       );
-      assert.match(check.output, /out of date {2}workspace=\. file=src\/leyyo\.lazy\.gen\.ts/);
+      assert.match(check.output, /out of date {2}workspace=\. file=src\/leyyo\/gen\/lazy\.ts/);
       assert.match(
         check.output,
-        /leyyo\.core\.DeveloperError \[leyyo\.cli\.gen\.open, developer\]: 2 generated files are out of date, 0 types cannot be written/,
+        /leyyo\.core\.DeveloperError \[leyyo\.cli\.extract\.open, developer\]: 2 generated files are out of date, 0 problems found/,
       );
-      assert.match(check.output, /fix: {3}Run leyyo gen and commit/);
+      assert.match(check.output, /fix: {3}Run leyyo extract and commit/);
 
       const build = await stale.npm('leyyo', 'build');
       assert.equal(build.code, 0, build.output);
-      assert.match(build.output, /written {2}workspace=\. file=src\/leyyo\.lazy\.gen\.ts/);
+      assert.match(build.output, /written: src\/leyyo\/gen\/lazy\.ts/);
       app = await stale.apps.start('leyyo');
       try {
         assert.deepEqual(await app.send({ method: 'GET', path: '/bike-stock' }), {

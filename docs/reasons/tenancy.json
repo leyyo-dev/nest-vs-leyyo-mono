@@ -1,0 +1,39 @@
+{
+  "tenancy-cache-key": {
+    "kind": "same",
+    "why": "Neither cache knows that the method under it reads tenant data: `@Cacheable` of Leyyo without `context` and the `CacheInterceptor` of NestJS without a tenant in its key both hand north's answer to south, 200, with no warning. The safe form is one option on Leyyo and a 10-line interceptor on NestJS. It is an open finding against Leyyo as much as against NestJS.",
+    "verdict": "equal",
+    "source": "workspaces/tenancy/README.md, Where NestJS is ahead or equal; Findings against Leyyo; nvl-t249, nvl-t251, nvl-t252"
+  },
+  "tenancy-orm-filter": {
+    "kind": "same",
+    "why": "The NestJS side of this row is the MikroORM filter (a community package the NestJS documentation has a recipe for): like Leyyo's isolation it is declared once on the entity, so a read added later gets the condition and a job that set no tenant is refused by name.",
+    "verdict": "equal",
+    "source": "workspaces/tenancy/README.md, nvl-t247, nvl-t258"
+  },
+  "tenancy-forged-tenant-dto": {
+    "kind": "more-work",
+    "why": "Both drop a field the DTO does not declare, so the forged tenant never reaches the store (`whitelist: true` on NestJS, the strip mode on Leyyo). Leyyo also logs a `warn` line that names the dropped key; NestJS's pipe is silent, and `forbidNonWhitelisted: true` would refuse the body with a 400.",
+    "buys": "The log shows that a caller sent a tenant in its body.",
+    "verdict": "equal",
+    "source": "workspaces/tenancy/README.md, nvl-t253, nvl-t254"
+  },
+  "tenancy-read-added-later": {
+    "kind": "design",
+    "why": "On Leyyo the isolation is an option of the entity and the repository reads the tenant from the call's context, so a new read has no tenant step to forget. On the hand-written NestJS row every repository method passes the tenant itself; the one that forgot answers 200 with the other shop's bike and no log line. With the MikroORM filter NestJS is as safe as Leyyo on reads (tenancy-orm-filter).",
+    "verdict": "leyyo",
+    "source": "workspaces/tenancy/README.md, Results; nvl-t245, nvl-t246, nvl-t247"
+  },
+  "tenancy-body-passed-on": {
+    "kind": "design",
+    "why": "Leyyo's repository sets the tenant of an insert from the call's context and replaces whatever the body says (without a log line, a finding). On both NestJS rows the handler sets the tenant by hand; the import that passed the body on wrote into the other shop, since a filter covers no insert.",
+    "verdict": "leyyo",
+    "source": "workspaces/tenancy/README.md, Results; Findings against Leyyo; nvl-t253, nvl-t254, nvl-t255"
+  },
+  "tenancy-request-no-shop": {
+    "kind": "design",
+    "why": "Leyyo's isolation refuses a read without a tenant: 403 `IsolationMissingError` on every read, the later ones too. On the hand-written NestJS row the method that forgot its check answers 200 with the bikes of both shops. On the MikroORM filter row nothing crosses either: it answers an empty 200 and tells the caller nothing.",
+    "verdict": "leyyo",
+    "source": "workspaces/tenancy/README.md, Results; nvl-t259, nvl-t260, nvl-t261"
+  }
+}

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** The size of what a row writes. */

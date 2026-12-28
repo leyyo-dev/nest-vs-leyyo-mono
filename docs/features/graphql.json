@@ -1,0 +1,94 @@
+[
+  {
+    "feature": "Resolvers for queries, mutations and fields, the schema made from the code",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@nestjs/graphql` with `@nestjs/apollo`",
+    "source": "graphql-mono/workspaces/base/README.md, Resolvers; Schema"
+  },
+  {
+    "feature": "A field resolved once for all its parents (no N+1)",
+    "leyyo": "exists",
+    "leyyoNote": "`isBatch: true` on the field",
+    "nest": "package",
+    "nestNote": "the `dataloader` library; the loader and its wiring into the context are the application's",
+    "source": "workspaces/graphql/README.md, nvl-t1, nvl-t2"
+  },
+  {
+    "feature": "Who may see a field, declared on the DTO, also under a public root",
+    "leyyo": "exists",
+    "leyyoNote": "`@CanView`, `@DenyView`: `null` with no error",
+    "nest": "partial",
+    "nestNote": "a guard on the field resolver, run only with `fieldResolverEnhancers: ['guards']`; one error per parent",
+    "source": "workspaces/graphql/README.md, nvl-t3, nvl-t4"
+  },
+  {
+    "feature": "The same field rules on the events of a subscription",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "not found in `@nestjs/graphql`; not run",
+    "source": "graphql-mono/workspaces/base/README.md, Field rules (graphql-t230)"
+  },
+  {
+    "feature": "A not-found and an outage answered by their own names and logged at their levels",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "both answer `INTERNAL_SERVER_ERROR`; a `formatError` function of the application maps them",
+    "source": "workspaces/graphql/README.md, nvl-t5, nvl-t1108"
+  },
+  {
+    "feature": "Limits on the depth, the fields, the tokens and the cost of an operation, on by default",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a `complexity` value per field; the rule that enforces it and a depth limit are validation rules the application adds",
+    "source": "graphql-mono/workspaces/base/README.md, Limits; @nestjs/graphql field.decorator.d.ts (`complexity`)"
+  },
+  {
+    "feature": "Introspection off outside development",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "graphql-mono/workspaces/base/README.md, Limits; @nestjs/graphql gql-module-options (`introspection`)"
+  },
+  {
+    "feature": "Resolvers without a security rule closed in production",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "guards are opt-in",
+    "source": "graphql-mono/workspaces/base/README.md, Resolvers without security"
+  },
+  {
+    "feature": "Automatic persisted queries, bounded in number and bytes",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "Apollo Server has them; its bounds are the cache the application gives it",
+    "source": "graphql-mono/workspaces/base/README.md, Persisted queries"
+  },
+  {
+    "feature": "Subscriptions over WebSocket",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "graphql-mono/workspaces/ws; @nestjs/graphql"
+  },
+  {
+    "feature": "Federation: a subgraph and a gateway",
+    "leyyo": "exists",
+    "leyyoNote": "not measured",
+    "nest": "exists",
+    "nestNote": "not measured",
+    "source": "graphql-mono/workspaces/federation, federation-compose; @nestjs/apollo apollo-gateway-driver-config"
+  },
+  {
+    "feature": "A property the output DTO does not declare is dropped before a field resolver reads the parent",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "not found; not run",
+    "source": "graphql-mono/workspaces/base/README.md, Field rules (graphql-t236)"
+  },
+  {
+    "feature": "Schema first: the schema written as SDL, the types generated from it",
+    "leyyo": "absent",
+    "leyyoNote": "the schema comes from the code only",
+    "nest": "exists",
+    "source": "@nestjs/graphql (`typePaths`, `definitions`); graphql-mono/workspaces/base/README.md, Schema"
+  }
+]

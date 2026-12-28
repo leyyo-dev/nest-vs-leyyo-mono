@@ -50,13 +50,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-cycles-nest
+# @leyyo/vs-nest-cycles-nest
 
 Circular dependencies: the NestJS application of the topic: NestJS 12 on Express, in the setup its documentation gives, one entry point per case and variant.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-cycles-nest
-npm start -w @leyyo/nest-vs-leyyo-cycles-nest   # dist/two-services.wrapper.main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-cycles-nest
+npm start -w @leyyo/vs-nest-cycles-nest   # dist/two-services.wrapper.main.js; PORT, 7262 by default
 node dist/eager.naive.main.js                   # in this folder: any other variant
 ```
 

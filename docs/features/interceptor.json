@@ -1,0 +1,61 @@
+[
+  {
+    "feature": "An interceptor that wraps the handler",
+    "leyyo": "exists",
+    "leyyoNote": "`defineInterceptor`",
+    "nest": "exists",
+    "nestNote": "`NestInterceptor`",
+    "source": "workspaces/interceptor/README.md"
+  },
+  {
+    "feature": "An interceptor that also sees the errors of authentication, authorization and input checks",
+    "leyyo": "exists",
+    "leyyoNote": "`wraps: 'call'`",
+    "nest": "absent",
+    "nestNote": "guards run before interceptors; an exception filter sees those errors",
+    "source": "workspaces/interceptor/README.md, samples-t20"
+  },
+  {
+    "feature": "One place that sees every error of a call and may replace it",
+    "leyyo": "exists",
+    "leyyoNote": "`pipeline.mapError`",
+    "nest": "exists",
+    "nestNote": "exception filters",
+    "source": "common-mono/workspaces/core/README.md, Mapping errors"
+  },
+  {
+    "feature": "The same middleware on HTTP, WebSocket, gRPC, GraphQL and broker messages",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "guards, pipes and interceptors on HTTP, WebSocket, microservices and GraphQL, each with its context; middleware is HTTP only; not on scheduled jobs or queue processors",
+    "source": "common-mono/docs/use-cases.md, One middleware model on every transport; ~/.claude/orgs/leyyo/notes/nvl-1070-nestjs-none-2026-12-26.md, item 20"
+  },
+  {
+    "feature": "Middleware for the application, a class or a method, the scopes adding up",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "global, controller and method scope",
+    "source": "common-mono/docs/use-cases.md, One middleware model on every transport"
+  },
+  {
+    "feature": "Middleware of a transport the handler does not serve refused at compile time",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, One middleware model on every transport"
+  },
+  {
+    "feature": "An interceptor on a method of any service, not only on handlers",
+    "leyyo": "exists",
+    "leyyoNote": "`defineMethodInterceptor`",
+    "nest": "absent",
+    "nestNote": "interceptors bind to handlers",
+    "source": "common-mono/workspaces/core/README.md (`defineMethodInterceptor`)"
+  },
+  {
+    "feature": "An interceptor that changes the answer as a stream of values (rxjs operators)",
+    "leyyo": "absent",
+    "leyyoNote": "an interceptor awaits the call it wraps",
+    "nest": "exists",
+    "source": "workspaces/interceptor/nest/src/audit.interceptor.ts; workspaces/interceptor/leyyo/src/audit.ts"
+  }
+]

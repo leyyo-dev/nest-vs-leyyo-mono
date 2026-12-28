@@ -1,0 +1,124 @@
+[
+  {
+    "feature": "A file of a multipart form in memory by default, on disk as it arrives with one line",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`FileInterceptor` with multer's `memoryStorage` and `diskStorage` (Express adapter)",
+    "source": "workspaces/upload/README.md, nvl-t802, nvl-t803, nvl-t812, nvl-t813"
+  },
+  {
+    "feature": "In memory up to a size, then on disk (`spillBytes`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/upload/README.md, nvl-t804"
+  },
+  {
+    "feature": "The same handler code for every storage (`moveTo`, `stream()`)",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`buffer` on the memory storage, `path` on the disk storage; the handler changes with the storage",
+    "source": "workspaces/upload/README.md, What each side writes"
+  },
+  {
+    "feature": "The half-written file apart from the destination folder, mode 0600, moved by one rename",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "multer writes into the destination with the default mode; another folder and the move are written by hand",
+    "source": "workspaces/upload/README.md, nvl-t803, nvl-t813"
+  },
+  {
+    "feature": "The file and the text fields in one DTO, every wrong field and a missing file in one answer",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`ParseFilePipe` for the file and the `ValidationPipe` for the fields: two answers",
+    "source": "workspaces/upload/README.md, nvl-t808, nvl-t1107"
+  },
+  {
+    "feature": "Size limit of the whole form and of one field, checked on the stream",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`limits.fileSize` acts on the stream; `MaxFileSizeValidator` after the file is written whole",
+    "source": "workspaces/upload/README.md, nvl-t806, nvl-t815, nvl-t816"
+  },
+  {
+    "feature": "Allowed media types of a field",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`FileTypeValidator` or a `fileFilter` function",
+    "source": "workspaces/upload/README.md, nvl-t807, nvl-t817"
+  },
+  {
+    "feature": "The content of a file checked against its declared type (magic bytes)",
+    "leyyo": "exists",
+    "leyyoNote": "once the application imports `@leyyo/file-probe`; a warning at mount without it",
+    "nest": "partial",
+    "nestNote": "`FileTypeValidator`, on the memory storage only; it fails every file next to `diskStorage`",
+    "source": "server-mono/workspaces/base/README.md, The content of a file of `types` (server-t551); workspaces/upload/README.md, nvl-t814, nvl-t817"
+  },
+  {
+    "feature": "Image size and video duration read from the content; rules on the file name, allowed and banned types",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "file-mono/workspaces/probe/README.md; file-mono/workspaces/upload/README.md; @nestjs/common pipes/file (two validators: size, type)"
+  },
+  {
+    "feature": "A validator of one's own for an uploaded file",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "a class that extends `FileValidator`",
+    "source": "file-mono/workspaces/upload/README.md; @nestjs/common pipes/file/file-validator.interface.d.ts"
+  },
+  {
+    "feature": "Several files in a field, files in several fields, a count per field",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`FilesInterceptor`, `FileFieldsInterceptor`, `AnyFilesInterceptor`",
+    "source": "server-mono/workspaces/base/README.md, The form reader (maxCount); @nestjs/platform-express multer/interceptors"
+  },
+  {
+    "feature": "A count limit of text fields per route",
+    "leyyo": "absent",
+    "nest": "exists",
+    "nestNote": "`limits.fields`",
+    "source": "workspaces/upload/README.md, Where NestJS is ahead or equal; nvl-t808, nvl-t818"
+  },
+  {
+    "feature": "The 413 of a form far past its limit before the client sent all of it, and a bound on reading the rest (5 s)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/upload/README.md, nvl-t805, nvl-t815"
+  },
+  {
+    "feature": "No file left after a refusal or a client that leaves",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/upload/README.md, nvl-t805 to nvl-t810, nvl-t814 to nvl-t820"
+  },
+  {
+    "feature": "Uploads on every HTTP adapter of the framework",
+    "leyyo": "exists",
+    "leyyoNote": "one form reader for the providers of `@leyyo/server`, function platforms included",
+    "nest": "partial",
+    "nestNote": "`FileInterceptor` is the Express adapter's; on Fastify `@fastify/multipart` is set up by hand",
+    "source": "server-mono/workspaces/base/README.md, On function platforms; workspaces/upload/README.md, Not measured"
+  },
+  {
+    "feature": "Resumable uploads in chunks (tus protocol), with a durable store",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "file-mono/workspaces/chunked/README.md, chunked-files, chunked-records; no @nestjs package"
+  },
+  {
+    "feature": "Uploads straight to a bucket by a signed link, checked when they end",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "file-mono/workspaces/direct/README.md; no @nestjs package"
+  },
+  {
+    "feature": "The upload form in the OpenAPI document",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`@ApiConsumes('multipart/form-data')` and `@ApiBody` written per route",
+    "source": "doc-mono/workspaces/openapi/README.md (an `@Upload` field makes the body multipart); @nestjs/swagger decorators"
+  }
+]

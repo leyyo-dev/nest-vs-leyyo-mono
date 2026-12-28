@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-config
+# @leyyo/vs-nest-config
 
 Config, NestJS next to Leyyo: a typed value with a default, a secret added, and what each side checks at the start.
 
@@ -52,7 +52,7 @@ each entry point from its build in a process of its own on a free port with the 
 the row, and assert what the process answered, what it wrote and how it ended.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-config
+npm test -w @leyyo/vs-nest-config
 ```
 
 It needs no container.

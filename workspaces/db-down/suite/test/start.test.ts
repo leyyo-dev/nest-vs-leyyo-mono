@@ -5,7 +5,7 @@
 // with the probes of `@leyyo/app-infra`.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { until, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { createSchema, dropSchema, HOST, newProxy, through } from './database.ts';
 import { countOf, listensWithin, probe, sleep, spawnApp, type Probe } from './processes.ts';
 

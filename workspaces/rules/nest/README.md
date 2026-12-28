@@ -41,13 +41,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-rules-nest
+# @leyyo/vs-nest-rules-nest
 
 Rules (parametric bases): the NestJS application of the topic: NestJS 12 on Express, in the setup its documentation gives, three entities on one hand-written mixin (`src/mixin/crud.controller.ts`) and on the community CRUD packages, one entry point per variant.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-rules-nest
-npm start -w @leyyo/nest-vs-leyyo-rules-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-rules-nest
+npm start -w @leyyo/vs-nest-rules-nest   # dist/main.js; PORT, 7262 by default
 node dist/dataui.main.js                       # in this folder: any other variant
 ```
 

@@ -41,12 +41,12 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-trace
+# @leyyo/vs-nest-trace
 
 A 500 in production, NestJS next to Leyyo: the scenarios of the topic.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-trace
+npm test -w @leyyo/vs-nest-trace
 ```
 
 | File                    | What                                                                                     | Scenarios            |

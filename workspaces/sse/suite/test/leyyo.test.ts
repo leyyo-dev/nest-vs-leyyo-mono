@@ -5,7 +5,7 @@
 // server reads it ahead into a queue of 1 MiB. `leyyo-queue-off.test.ts` has the ticker with
 // that queue turned off.
 import { strict as assert } from 'node:assert';
-import { runName, until, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName, until, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import {
   BEHIND_WARNING,

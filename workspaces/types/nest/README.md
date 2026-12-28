@@ -50,14 +50,14 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-types-nest
+# @leyyo/vs-nest-types-nest
 
 Generics and interfaces as DTOs: the NestJS application of the topic: NestJS 12 on Express, in the
 setup its documentation gives, and the same routes written with typia and nestia.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-types-nest   # tsc into dist/, then ttsc into dist/ttsc/
-npm start -w @leyyo/nest-vs-leyyo-types-nest       # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-types-nest   # tsc into dist/, then ttsc into dist/ttsc/
+npm start -w @leyyo/vs-nest-types-nest       # dist/main.js; PORT, 7262 by default
 node dist/ttsc/typia.main.js                       # in this folder: the typia and nestia row
 ```
 

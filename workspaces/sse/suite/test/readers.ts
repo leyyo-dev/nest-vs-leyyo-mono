@@ -1,7 +1,7 @@
 // The helpers of the scenarios: a reader of an event stream that can stop reading, read again
 // and leave, and what the applications tell about their producers and their memory.
 import { get, type ClientRequest, type IncomingMessage } from 'node:http';
-import { until, type Framework, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until, type Framework, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** The length of the text of one event in the scenarios: 16 KiB. */

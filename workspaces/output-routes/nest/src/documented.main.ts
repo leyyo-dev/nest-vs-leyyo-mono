@@ -2,7 +2,7 @@
 // page) registers `/bikes/featured` before `/bikes/:id` whatever their order, and the global
 // `StandardSchemaSerializerInterceptor` ("Serialization" page) answers what the schema of a route
 // allows.
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { StandardSchemaSerializerInterceptor } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AppModule } from './documented/app.module.ts';

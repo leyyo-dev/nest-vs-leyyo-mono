@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-idempotency
+# @leyyo/vs-nest-idempotency
 
 Idempotency, NestJS next to Leyyo: the same POST twice with one `Idempotency-Key`.
 
@@ -53,7 +53,7 @@ each variant from its build in a process of its own on a free port, send `POST /
 booked.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-idempotency
+npm test -w @leyyo/vs-nest-idempotency
 ```
 
 It needs no container: every row keeps its keys in the memory of its process.

@@ -51,14 +51,14 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-conflict-nest
+# @leyyo/vs-nest-conflict-nest
 
 A unique conflict: the NestJS applications of the topic: NestJS 12 on Express, with TypeORM and
 with Prisma, one entry point per row.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-conflict-nest   # prisma generate, then tsc
-npm start -w @leyyo/nest-vs-leyyo-conflict-nest   # dist/main.js; PORT, 7262 by default; DATABASE_*
+npm run build -w @leyyo/vs-nest-conflict-nest   # prisma generate, then tsc
+npm start -w @leyyo/vs-nest-conflict-nest   # dist/main.js; PORT, 7262 by default; DATABASE_*
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                                                |

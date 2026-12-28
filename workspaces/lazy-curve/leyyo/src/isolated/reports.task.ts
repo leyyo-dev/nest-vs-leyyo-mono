@@ -1,6 +1,6 @@
 import { Fqn, inject, Isolated } from '@leyyo/core';
 import { ReportsService } from '../areas/reports.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /**
  * The monthly report as a PDF, run in a worker of its own (`@Isolated()`): each call starts a

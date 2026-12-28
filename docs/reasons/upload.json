@@ -1,0 +1,83 @@
+{
+  "upload-storage": {
+    "kind": "same",
+    "why": "Both keep a file in memory by default and write it to disk as it arrives with one line, under a random name of their own, with flat memory and the file intact. The frameworks do this work themselves; nothing outside them sets the result.",
+    "verdict": "equal",
+    "source": "workspaces/upload/README.md, Where the bytes are while the upload runs; nvl-t802, nvl-t803, nvl-t812, nvl-t813"
+  },
+  "upload-cleanup": {
+    "kind": "same",
+    "why": "Both remove what they stored when a form is refused or its client leaves: Leyyo its temp file, NestJS 12 the file multer wrote when a pipe rejects the request.",
+    "verdict": "equal",
+    "source": "workspaces/upload/README.md, What refuses a form; nvl-t805 to nvl-t810, nvl-t814 to nvl-t820"
+  },
+  "upload-hostile-name": {
+    "kind": "same",
+    "why": "Both hand the handler only the last segment of the client's file name and do not decode it, so a route that keeps the client's name writes inside its folder.",
+    "verdict": "equal",
+    "source": "workspaces/upload/README.md, The client leaves, and the name of the file; nvl-t811, nvl-t821"
+  },
+  "upload-route-limits": {
+    "kind": "same",
+    "why": "Both check a route's size limit on the stream and refuse a file in a field the route does not have before a byte of it is kept (`@Upload({ maxSizeBytes })` and the DTO; `limits.fileSize` and multer's `LIMIT_UNEXPECTED_FILE`).",
+    "verdict": "equal",
+    "source": "workspaces/upload/README.md, Where NestJS is ahead or equal; nvl-t806, nvl-t808, nvl-t815, nvl-t818"
+  },
+  "upload-far-past-limit": {
+    "kind": "chosen",
+    "why": "Every client gets the 413 on both. NestJS reads the rest of the refused form to its end, however long the client takes. Leyyo answers once 8 MiB past the limit were read, then reads and drops what still comes for at most 5 s (`BODY_LINGER_MS`) and cuts a client that still sends after that.",
+    "buys": "The client always reads its 413, and a refused body cannot hold the server longer than 5 s.",
+    "protects": "The time a refused form may occupy a connection is bounded; without the bound a client can keep the server reading a body it already refused for as long as it sends (128 MiB by hand on NestJS).",
+    "decision": "server-mono/workspaces/base/README.md, a lingering close; workspaces/upload/README.md, Where NestJS is ahead or equal",
+    "verdict": "equal",
+    "source": "workspaces/upload/README.md, finding 1; nvl-t805, nvl-t815"
+  },
+  "upload-content-check": {
+    "kind": "default",
+    "why": "The sample's NestJS route adds `FileTypeValidator`, which reads the magic numbers of a file held in memory; the Leyyo route declares `types` only, and that checked the declared type alone in the version measured. Since then `@leyyo/server` checks the content too once the application imports `@leyyo/file-probe` (422 `UploadContentMismatchError`), and warns once at mount for each route with `types` when it is not imported. NestJS's validator does not work next to `diskStorage` (nvl-t814).",
+    "verdict": "nest",
+    "verdictWhy": "As measured, the Leyyo route took the file and the NestJS route refused it. Leyyo has a content check since then (one import of `@leyyo/file-probe`), but the sample does not use it yet, so nothing measured says equal; the row stays NestJS's until it is run again.",
+    "pending": "Measured on `@leyyo/server` 2.0.101; the content check of `@leyyo/server` with `@leyyo/file-probe` (server-t551, server-t552) is in the code and the sample does not import it yet.",
+    "source": "workspaces/upload/README.md, finding 3; server-mono/workspaces/base/README.md, The content of a file of `types`; nvl-t807, nvl-t814, nvl-t817"
+  },
+  "upload-count-limits": {
+    "kind": "chosen",
+    "why": "For files the two are even: a second file in a field of one stops the read on both. For text fields NestJS has a count per route (`limits.fields`, 400 for an eleventh); Leyyo does not read an undeclared text field into the input, so it only counts every part against 1000 and the form against its body limit.",
+    "buys": "A form is not refused for a field the route ignores.",
+    "decision": "workspaces/upload/README.md, Where NestJS is ahead or equal (left on purpose 2026-12-26, nvl-1052)",
+    "verdict": "none",
+    "verdictWhy": "Two policies for a field the route does not read: NestJS refuses by a count the developer sets, Leyyo drops it within fixed bounds; NestJS has the per-route option, Leyyo has not.",
+    "source": "workspaces/upload/README.md; nvl-t808, nvl-t818"
+  },
+  "upload-temp-file": {
+    "kind": "design",
+    "why": "Leyyo writes the arriving file to a temp folder with mode 0600 and the handler moves it by one rename; multer's `diskStorage` writes the half-written file into the destination folder itself with the default mode of the process, unless the developer gives another folder and moves the file.",
+    "verdict": "leyyo",
+    "source": "workspaces/upload/README.md, Where the bytes are while the upload runs; nvl-t803, nvl-t813"
+  },
+  "upload-answer-while-sending": {
+    "kind": "design",
+    "why": "Leyyo's form reader stops keeping the file at the limit and answers once 8 MiB past it were read, then drops what the client still sends for at most 5 s. multer reads the whole refused form before the answer goes out. The price on Leyyo: a client that still sends 5 s after the answer is cut, where NestJS keeps its connection.",
+    "protects": "A refused upload costs the server 8 MiB and 5 s at most, not the whole body; a close while the client still writes would reset the connection and lose the 413, which is why the 5 s of reading stay.",
+    "verdict": "leyyo",
+    "source": "workspaces/upload/README.md, finding 1 and Where Leyyo is ahead; nvl-t805, nvl-t815"
+  },
+  "upload-spill": {
+    "kind": "design",
+    "why": "Leyyo's upload storage has a threshold (`@UploadStorage({ spillBytes })`): a small file stays in memory, a large one goes to a temp file. multer has memory or disk; a threshold needs a storage engine written by hand.",
+    "verdict": "leyyo",
+    "source": "workspaces/upload/README.md, What each side writes; nvl-t804"
+  },
+  "upload-one-dto": {
+    "kind": "design",
+    "why": "In Leyyo the file is a field of the same DTO as the text fields, so one 422 names every wrong field and a missing file. NestJS checks the file in `ParseFilePipe` and the fields in the `ValidationPipe`: a form with no file and bad fields gets a 400 for the file, then a second 400 for the fields.",
+    "verdict": "leyyo",
+    "source": "workspaces/upload/README.md, Where Leyyo is ahead; nvl-t808, nvl-t1107"
+  },
+  "upload-client-left-log": {
+    "kind": "design",
+    "why": "A client that closes mid-upload is no error of the server. Leyyo removes the temp file and logs nothing at `info` or above; NestJS removes the file too and its exception handler logs `ERROR ... Request aborted` with a stack for each such client.",
+    "verdict": "leyyo",
+    "source": "workspaces/upload/README.md, The client leaves; nvl-t809, nvl-t819"
+  }
+}

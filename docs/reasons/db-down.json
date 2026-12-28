@@ -1,0 +1,124 @@
+{
+  "db-down-readiness-defaults": {
+    "kind": "chosen",
+    "why": "Both sides ask the database on every readiness probe. Leyyo's default counts the check of a shared connection as not critical and answers 200 `DEGRADED`; the `pingCheck` of `@nestjs/terminus` answers 503. Each side has the other's way in one line: `INFRA_CRITICAL_REQUIRED=true` on Leyyo, `.degradedOnFailure()` on the NestJS check.",
+    "buys": "A database shared by every pod that goes down does not take every pod out of the service at once: routes without the database keep answering and the others answer a 503 that names the outage.",
+    "protects": "The service keeps an address while its shared database is down; without it every pod fails readiness together and the callers get no answer at all. The price is real: the status code a Kubernetes probe reads says ready, so a pod that alone cannot reach the database (a wrong password in a new release, a network fault of one node) keeps getting requests and a rollout goes on; only the body and one `warn` line say it.",
+    "nestProtects": "A pod that cannot reach the database gets no requests, and a rollout of a release with a wrong database setup stops at its first pod.",
+    "decision": "workspaces/db-down/README.md, Left as it is, on purpose",
+    "sameWork": "with `INFRA_CRITICAL_REQUIRED=true`: 503 `DOWN` from the first probe vs 503",
+    "sameWorkAhead": "equal",
+    "verdict": "none",
+    "verdictWhy": "The two defaults protect against different failures (every pod leaving at once against one broken pod staying in), and one line on either side gives the other's behaviour.",
+    "source": "workspaces/db-down/README.md, Where NestJS is ahead or equal; nvl-t687, nvl-t689, nvl-t692; @nestjs/terminus 12.2.1, health-check-attempt.d.ts"
+  },
+  "db-down-readiness-critical": {
+    "kind": "same",
+    "why": "With the config key Leyyo's check of a required connection is critical, and both sides answer 503 from the first probe while the database is down.",
+    "verdict": "equal",
+    "source": "workspaces/db-down/README.md, nvl-t689"
+  },
+  "db-down-recovery": {
+    "kind": "more-work",
+    "why": "Both ask the database again on a later probe. Leyyo also tries a connection that never opened again in the background (1 s, doubling up to 30 s, with a random part so pods do not come back to a server at the same moment), so readiness turns `UP` with no statement sent. The NestJS row with `manualInitialization` does not recover, as nobody calls `DataSource.initialize()`.",
+    "buys": "A pod that started without its database becomes ready by itself, also when no request ever comes.",
+    "verdict": "equal",
+    "source": "workspaces/db-down/README.md, The database comes up; nvl-t684, nvl-t688, nvl-t689, nvl-t700; common-mono/workspaces/core/README.md, Required and optional connections"
+  },
+  "db-down-wait-length": {
+    "kind": "default",
+    "why": "Both retry at start and listen once the database is there. NestJS makes 10 tries a fixed 3 s apart; Leyyo's eager connection makes 9 tries with waits that double up to 4 s and have a random part, so its full wait is not the same on every start. `retryAttempts` and `retryDelay` on NestJS, `CONNECTIONS_START_TRIES` and `CONNECTIONS_START_MAX_WAIT_MS` on Leyyo set it. The frameworks set these waits themselves; nothing outside them does.",
+    "verdict": "equal",
+    "source": "workspaces/db-down/README.md, Where NestJS is ahead or equal; nvl-t682, nvl-t690"
+  },
+  "db-down-wait-early": {
+    "kind": "design",
+    "why": "Leyyo's waits start at 0.5 to 1 s and double, so a database that is a moment late is found by the second try within a second; NestJS waits its fixed 3 s before the second try.",
+    "verdict": "leyyo",
+    "source": "workspaces/db-down/README.md, Where NestJS is ahead or equal; nvl-t690"
+  },
+  "db-down-wrong-setup": {
+    "kind": "chosen",
+    "why": "Leyyo's default opens a connection at its first use, so the process listens without having reached the database. What needs the database itself (a wrong password, a host that does not answer) shows on the first readiness probe as a `warn` line and `DEGRADED`. `TypeOrmModule` connects before `app.listen()`. `SQL_POSTGRES_EAGER=true` makes Leyyo do the same.",
+    "buys": "A process that never uses the connection opens nothing (a deploy task, a function invocation, a worker of other routes), and a database that is late or down at start does not keep every new pod from listening.",
+    "protects": "The config of every connection is still read and checked at the start, so a missing or malformed key stops it though nothing connects; and the start does not depend on the database being there. The price: a wrong password does not stop the start or the rollout on the defaults; it is one `warn` line and a 200 `DEGRADED` at the first probe.",
+    "nestProtects": "A release with a wrong password or host never listens, so a rollout stops before it takes requests.",
+    "decision": "workspaces/db-down/README.md, Left as it is, on purpose",
+    "sameWork": "with `SQL_POSTGRES_EAGER=true`: no listener before connected vs no listener before connected",
+    "sameWorkAhead": "equal",
+    "verdict": "none",
+    "verdictWhy": "This row and db-down-start-without-db are the two faces of one default: starting without the database is what hides a wrong setup until the first probe, and one config key gives the NestJS behaviour.",
+    "source": "workspaces/db-down/README.md, Where NestJS is ahead or equal; nvl-t682, nvl-t687, nvl-t690"
+  },
+  "db-down-start-without-db": {
+    "kind": "design",
+    "why": "Leyyo has both ways by a config key: the default listens without the database and opens the connection in the background, `SQL_POSTGRES_EAGER=true` waits for it. `TypeOrmModule` has only the wait; its `manualInitialization` starts the process but nobody connects later, so it does not recover without code. The NestJS Prisma row starts and recovers like Leyyo. The same default is what db-down-wrong-setup pays for.",
+    "verdict": "leyyo",
+    "source": "workspaces/db-down/README.md, The database down at start; nvl-t682, nvl-t686, nvl-t687, nvl-t691, nvl-t700"
+  },
+  "db-down-caller-status": {
+    "kind": "design",
+    "why": "Leyyo's SQL layer throws its own error for a database it cannot reach, and the server answers it as 503 `leyyo.core.ServiceUnavailableError`, so a client can tell an outage from a bug and retry. On NestJS the `QueryFailedError` of TypeORM reaches the default filter as an unknown error: 500, the same as a bug. Neither body says which dependency is down.",
+    "verdict": "leyyo",
+    "source": "workspaces/db-down/README.md, The database goes away under a running application; nvl-t687, nvl-t692, nvl-t693"
+  },
+  "db-down-probe-host": {
+    "kind": "design",
+    "why": "`@nestjs/terminus` puts the driver's message, with the host and the port of the database, into the body of the 503 for every caller of `/health`. Leyyo's probe answers the status alone and writes the error of the check to the log.",
+    "verdict": "leyyo",
+    "source": "workspaces/db-down/README.md, nvl-t692, nvl-t693; app-mono/workspaces/infra/README.md, Health checks"
+  },
+  "db-down-health-code": {
+    "kind": "design",
+    "why": "On Leyyo the data-source package registers the check of each connection and `@leyyo/app-infra` brings the probe routes, so health is one import. On NestJS the team writes a controller, a module and one indicator line per dependency; 5 of the 37 lines are the liveness route. Both give the same probes in this sample.",
+    "sameWork": "the same probes on both sides: 1 line vs 37 lines",
+    "sameWorkAhead": "leyyo",
+    "verdict": "leyyo",
+    "source": "workspaces/db-down/README.md, Code counted"
+  },
+  "db-down-wait-late": {
+    "kind": "default",
+    "why": "After its second wait Leyyo tries every 2 to 4 s (a doubling wait with a random part, capped by `CONNECTIONS_START_MAX_WAIT_MS`, 4000 by default); NestJS tries every 3 s to the end (`retryDelay`). A database that comes up late is found within 4 s against 3 s. NestJS's 27 s are the same on every start; Leyyo's sum is 13.5 to 27 s, so a database 20 s late always starts the NestJS process and the Leyyo one only when its waits add up to more.",
+    "verdict": "equal",
+    "verdictWhy": "The gap is one second in the worst case and one setting on either side closes it; the README itself scores the wait as equal in length with each side ahead on one part. No written reason for the random part of the start waits was found, so nothing is claimed for it.",
+    "source": "workspaces/db-down/README.md, Where NestJS is ahead or equal; nvl-t690; common-mono/workspaces/core/README.md, CONNECTIONS_START_TRIES"
+  },
+  "db-down-wait-settings": {
+    "kind": "same",
+    "why": "Each side has two settings for the wait at start: the number of tries, and the delay (NestJS) or the longest wait (Leyyo).",
+    "verdict": "equal",
+    "source": "workspaces/db-down/README.md, nvl-t683, nvl-t690"
+  },
+  "db-down-going-away": {
+    "kind": "same",
+    "why": "Both pools open new connections for the next statement, keep serving the routes that need no database and recover without a restart. What differs in the same scenario (503 against 500 for the caller, the host in the probe's body) has rows of its own.",
+    "verdict": "equal",
+    "source": "workspaces/db-down/README.md, nvl-t692, nvl-t693"
+  },
+  "db-down-slow": {
+    "kind": "same",
+    "why": "Both health checks have a time limit of their own by default (1 s on `pingCheck`, 2 s on Leyyo) and answer within it; on neither side does a check that ran out of time take the connection from the statements. The limits are the frameworks' own, not the database's.",
+    "verdict": "equal",
+    "source": "workspaces/db-down/README.md, A slow database; nvl-t695, nvl-t696"
+  },
+  "db-down-shutdown": {
+    "kind": "more-work",
+    "why": "Neither side waits for a database it cannot reach when it stops. Leyyo does more in the same stop: readiness answers 503 for the drain delay (5 s), the hooks run, `application stopped` is logged with `failed: 0` and the exit code is 0; the NestJS process logs nothing more and ends by the signal.",
+    "buys": "The load balancer has time to stop sending requests before the server closes, and the exit code says whether the stop was clean.",
+    "protects": "Requests that arrive while the pod is being taken out are not cut; without the drain delay they reach a server that is closing.",
+    "verdict": "equal",
+    "source": "workspaces/db-down/README.md, A shutdown while the database is down; nvl-t697, nvl-t698"
+  },
+  "db-down-unwired-probe": {
+    "kind": "same",
+    "why": "Without the health package neither side has a probe route, and the missing route is a 404 that Kubernetes reads as not ready.",
+    "verdict": "equal",
+    "source": "workspaces/db-down/README.md, nvl-t699"
+  },
+  "db-down-prisma": {
+    "kind": "same",
+    "why": "The Prisma client connects on its first query, as Leyyo's connection does, so both processes start without the database, report it on the probe and recover with no code.",
+    "verdict": "equal",
+    "source": "workspaces/db-down/README.md, nvl-t691, nvl-t700"
+  }
+}

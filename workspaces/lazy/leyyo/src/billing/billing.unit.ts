@@ -1,5 +1,5 @@
 import { defineUnit } from '@leyyo/core';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 // The billing area: its service and the Stripe SDK are imported by the first request that asks for them.
 defineUnit(FQN.of('BillingUnit'), {

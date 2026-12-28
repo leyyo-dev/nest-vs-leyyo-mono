@@ -3,6 +3,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "customConditions": ["sdk-renamed", "@leyyo/nest-vs-leyyo-mono"]
+    "customConditions": ["sdk-renamed", "@leyyo/vs-nest-mono"]
   }
 }

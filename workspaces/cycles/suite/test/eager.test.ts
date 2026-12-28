@@ -17,12 +17,12 @@ const LEYYO_FIX_IN_ORDERS =
 const NEST_CYCLE =
   /CircularDependencyException \[Error\]: A circular dependency has been detected inside "OrdersService"\. Please, make sure that each side of a bidirectional relationships are decorated with "forwardRef\(\)"\./;
 
-/** What `leyyo gen` prints when it wrote the records and has nothing to say about the code. */
+/** What `leyyo extract` prints when it wrote the records and has nothing to say about the code. */
 const GEN_WRITTEN =
   /^\S+ +INFO +leyyo\.cli\.Cli +written +workspace=\. file=src\/assets\/leyyo\/types\.json\n$/;
 
 /**
- * What `leyyo gen` prints for a class name that two classes without an FQN share in a package
+ * What `leyyo extract` prints for a class name that two classes without an FQN share in a package
  * (`@leyyo/cli-manifest` 2.0.82), here the `fixed` and the `naive` variant in one application.
  */
 const genShared = (name: string): string =>
@@ -31,7 +31,7 @@ const genShared = (name: string): string =>
 const file = (name: string): string => `${name.replace('Service', '').toLowerCase()}.service.ts`;
 
 /**
- * `leyyo gen`, then the build, both of which must end well; the records of the build. `leyyo gen`
+ * `leyyo extract`, then the build, both of which must end well; the records of the build. `leyyo extract`
  * prints nothing when the records it would write are the ones on disk.
  */
 const generated = async (
@@ -51,11 +51,15 @@ const generated = async (
 };
 
 /**
- * A build without `leyyo gen`, as a developer who took it out of the `build` script: the
+ * A build without `leyyo extract`, as a developer who took it out of the `build` script: the
  * application has no records.
  */
 const built = async (app: SingleApp): Promise<void> => {
-  app.edit('package.json', '"build": "leyyo gen && ', '"build": "');
+  app.edit(
+    'package.json',
+    '"build": "leyyo build',
+    '"build": "rimraf dist && tsc -p tsconfig.build.json',
+  );
   const build = await app.build();
   assert.equal(build.code, 0, build.output);
   assert.equal(app.text('src/assets/leyyo/types.json'), undefined);
@@ -81,11 +85,11 @@ const asDeployed = async <T>(run: () => Promise<T>): Promise<T> => {
 describe('a cycle through eager resolution', () => {
   // With classes in the constructors NestJS never sees this cycle on ES modules: it is case 1
   // (nvl-t89). By token it does, at the start. Leyyo creates a service on first use; its start
-  // reads what `leyyo gen` recorded, and on these versions that holds a class that is
+  // reads what `leyyo extract` recorded, and on these versions that holds a class that is
   // `@Injectable()` alone, as `leyyo generate service` writes one, by its class name, unless
   // another class without an FQN in the package has that name (`@leyyo/cli-manifest` 2.0.82).
   test(
-    '[nvl-t100] case 5 as first written: both fail the start. NestJS names one class and forwardRef; Leyyo, @Injectable() alone with the records of leyyo gen in its build, names the chain, the line of the inject() and a fix in class names, before the server listens',
+    '[nvl-t100] case 5 as first written: both fail the start. NestJS names one class and forwardRef; Leyyo, @Injectable() alone with the records of leyyo extract in its build, names the chain, the line of the inject() and a fix in class names, before the server listens',
     async () => {
       const single = new SingleApp('eager-naive', 'naive');
       try {
@@ -127,7 +131,7 @@ describe('a cycle through eager resolution', () => {
   );
 
   test(
-    '[nvl-t101] case 5 around the start check of Leyyo: a build without the records of leyyo gen fails the start in production with leyyo.core.di.records.missing; with DI_RECORDS_MISSING_REASON, and on a developer machine with the warning of the same key, it starts and every request is a 500 with the chain in the log; marked eager it fails the start without records; with @Fqn on both services the chain is in FQNs and the fix still in class names; in one package with a second OrdersService and PaymentsService (the fixed variant) leyyo gen warns about each shared name and records no inject() of them, so the variant without a cycle starts and answers (it failed its start with a cycle it does not have before @leyyo/cli-manifest 2.0.82) and the one with the cycle starts too and answers 500',
+    '[nvl-t101] case 5 around the start check of Leyyo: a build without the records of leyyo extract fails the start in production with leyyo.core.di.records.missing; with DI_RECORDS_MISSING_REASON, and on a developer machine with the warning of the same key, it starts and every request is a 500 with the chain in the log; marked eager it fails the start without records; with @Fqn on both services the chain is in FQNs and the fix still in class names; in one package with a second OrdersService and PaymentsService (the fixed variant) leyyo extract warns about each shared name and records no inject() of them, so the variant without a cycle starts and answers (it failed its start with a cycle it does not have before @leyyo/cli-manifest 2.0.82) and the one with the cycle starts too and answers 500',
     async () => {
       const bare = new SingleApp('eager-bare', 'naive');
       const named = new SingleApp('eager-named', 'named');
@@ -145,11 +149,11 @@ describe('a cycle through eager resolution', () => {
         assert.equal(refused.code, 1);
         assert.match(
           refused.output,
-          /"message":"application start failed".*"code":"leyyo\.core\.di\.records\.missing".*"message":"The application has no types\.json of leyyo gen and runs in production"/,
+          /"message":"application start failed".*"code":"leyyo\.core\.di\.records\.missing".*"message":"The application has no types\.json of leyyo extract and runs in production"/,
         );
         assert.ok(
           refused.output.includes(
-            `"fix":"DI_RECORDS_MISSING_REASON='no inject() cycles, every DTO declares its fields' lets it start without the file. Else build with leyyo gen (npm run build runs it) and ship dist/assets/leyyo/types.json with the application."`,
+            `"fix":"DI_RECORDS_MISSING_REASON='no inject() cycles, every DTO declares its fields' lets it start without the file. Else build with leyyo extract (npm run build runs it) and ship dist/assets/leyyo/types.json with the application."`,
           ),
         );
         assert.doesNotMatch(refused.output, /di\.cycle|"message":"application started"/);
@@ -170,7 +174,7 @@ describe('a cycle through eager resolution', () => {
         assert.match(plain.output, /"message":"application started"/);
         assert.equal(
           plain.output.match(
-            /"level":"warn","logger":"leyyo\.core\.InjectRecords","message":"the application runs without types\.json of leyyo gen","fields":\{"file":"assets\/leyyo\/types\.json","lookedIn":"[^"]*\/\.run-eager-bare\/leyyo\/dist\/assets","environment":"production","reason":"no inject\(\) cycles"\}/g,
+            /"level":"warn","logger":"leyyo\.core\.InjectRecords","message":"the application runs without types\.json of leyyo extract","fields":\{"file":"assets\/leyyo\/types\.json","lookedIn":"[^"]*\/\.run-eager-bare\/leyyo\/dist\/assets","environment":"production","reason":"no inject\(\) cycles"\}/g,
           )?.length,
           1,
         );
@@ -192,12 +196,12 @@ describe('a cycle through eager resolution', () => {
         await local.stop();
         assert.ok(
           local.output.includes(
-            'DeveloperWarning [leyyo.core.di.records.missing, developer]: The application has no types.json of leyyo gen, so the start cannot find a cycle of inject() reads; the first call that creates its classes fails instead',
+            'DeveloperWarning [leyyo.core.di.records.missing, developer]: The application has no types.json of leyyo extract, so the start cannot find a cycle of inject() reads; the first call that creates its classes fails instead',
           ),
         );
         assert.ok(
           local.output.includes(
-            'fix:   Run leyyo gen in the application (npm run dev and npm run build run it) and keep src/assets/leyyo/types.json; the build copies it to dist/assets/leyyo.',
+            'fix:   Run leyyo extract in the application (npm run dev and npm run build run it) and keep src/assets/leyyo/types.json; the build copies it to dist/assets/leyyo.',
           ),
         );
         assert.match(local.output, /application started/);
@@ -229,7 +233,7 @@ describe('a cycle through eager resolution', () => {
         assert.ok(exit.output.includes(`"fix":"${LEYYO_FIX_IN_ORDERS}"`));
 
         // Two variants in one package: each class name is shared by two classes without an FQN.
-        // `leyyo gen` says so and records neither, so the records hold no inject() at all.
+        // `leyyo extract` says so and records neither, so the records hold no inject() at all.
         assert.equal(sharedGen.code, 0, sharedGen.output);
         const genLines = sharedGen.output.split(/(?<=\n)/).map((l) => l.replace(/^\S+ +/, ''));
         // What it wrote to the standard output, then its warnings, of the standard error.
@@ -262,7 +266,7 @@ describe('a cycle through eager resolution', () => {
         assert.equal(late.status, 500);
         assert.match(unchecked.output, LEYYO_CYCLE);
         assert.equal(unchecked.output.match(/"code":"leyyo\.core\.di\.cycle"/g)?.length, 1);
-        // Only `leyyo gen` warned: the start says nothing, on a developer machine either, where
+        // Only `leyyo extract` warned: the start says nothing, on a developer machine either, where
         // an application without any records is warned.
         const quiet = await shared.apps.start('leyyo', shared.entry, { IS_LOCAL: 'true' });
         // The line may follow the port by a few milliseconds; stopping at once could cut it.

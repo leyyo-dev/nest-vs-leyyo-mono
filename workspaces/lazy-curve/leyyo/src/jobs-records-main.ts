@@ -1,5 +1,5 @@
-// The entry point of the jobs marked `@Lazy()`: `leyyo gen` writes their options into
-// `leyyo.lazy.gen.ts`, imported first; the scheduler times them from there and imports a job's file
+// The entry point of the jobs marked `@Lazy()`: `leyyo extract` writes their options into
+// `src/leyyo/gen/lazy.ts`, imported first; the scheduler times them from there and imports a job's file
 // on its first run. The jobs are timed by the manual provider of `@leyyo/scheduler/testing`, which
 // times nothing: the measuring command drives a compressed clock through `clock.ts`
 // (`scheduler.runDue` with the FQN of the job). The isolated weekly export of the records is timed
@@ -9,7 +9,7 @@ import { schedulers } from '@leyyo/scheduler';
 import { ManualSchedulerProvider } from '@leyyo/scheduler/testing';
 import { NodeHttpProvider } from '@leyyo/server-node';
 import { jobClock, MEMORY_REASON } from './clock.ts';
-import './leyyo.lazy.gen.ts';
+import './leyyo/gen/lazy.ts';
 import './ping.controller.ts';
 
 NodeHttpProvider.create().http({ host: '127.0.0.1' }).attach();

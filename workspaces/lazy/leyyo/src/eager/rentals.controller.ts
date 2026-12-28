@@ -3,7 +3,7 @@ import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { RentalsService } from '../rentals/rentals.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** `GET /eager/rentals`: the return date of a rental. Eager: imported at start with its service and the package. */
 @Controller({ path: '/eager/rentals' })

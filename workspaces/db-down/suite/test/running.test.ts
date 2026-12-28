@@ -4,7 +4,7 @@
 // closes the proxy (new connections refused, the open ones cut) or makes it slow.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { until, type Framework, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { until, type Framework, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { createSchema, dropSchema, HOST, newProxy, through } from './database.ts';
 import type { DatabaseProxy } from './database-proxy.ts';
 import { listensWithin, probe, sleep, spawnApp, type Probe } from './processes.ts';

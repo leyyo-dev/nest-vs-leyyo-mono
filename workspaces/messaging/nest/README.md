@@ -51,13 +51,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-messaging-nest
+# @leyyo/vs-nest-messaging-nest
 
 Messaging on Kafka: the NestJS application of the topic: NestJS 12 on Express, in the setup its documentation gives.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-messaging-nest
-npm start -w @leyyo/nest-vs-leyyo-messaging-nest   # PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-messaging-nest
+npm start -w @leyyo/vs-nest-messaging-nest   # PORT, 7262 by default
 ```
 
 The suite of the topic, `../suite`, runs it next to the other framework's application.

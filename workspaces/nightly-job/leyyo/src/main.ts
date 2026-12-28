@@ -2,7 +2,7 @@
 // nightly report, timed by croner, its runs claimed in the scheduler's store on the system records
 // of the entity store on PostgreSQL (`SQL_POSTGRES_*`), and the lock store on the same records,
 // which a job that must not overlap needs since `@leyyo/scheduler-records` 2.0.6.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './nightly-report.scheduler.ts';
 import { lifecycle } from '@leyyo/core';

@@ -1,0 +1,73 @@
+[
+  {
+    "feature": "A controller loaded with its service and packages by its first request",
+    "leyyo": "exists",
+    "leyyoNote": "`@Lazy()` on the class, mounted from the records of `leyyo extract`",
+    "nest": "exists",
+    "nestNote": "`LazyModuleLoader`, called in the controller that stays loaded",
+    "source": "workspaces/lazy-curve/README.md, The areas"
+  },
+  {
+    "feature": "A service loaded at its first use from a unit",
+    "leyyo": "exists",
+    "leyyoNote": "`lazyEntry`",
+    "nest": "exists",
+    "nestNote": "`LazyModuleLoader`",
+    "source": "workspaces/lazy-curve/README.md, The areas"
+  },
+  {
+    "feature": "A scheduled job whose file is imported by its first run",
+    "leyyo": "exists",
+    "leyyoNote": "`@Lazy() @Scheduler(...)`, `scheduler.lazy`",
+    "nest": "partial",
+    "nestNote": "the `@Cron` class is loaded at start and loads its module with `LazyModuleLoader`",
+    "source": "workspaces/lazy-curve/README.md, The jobs"
+  },
+  {
+    "feature": "A lazy route or job mounted and timed at start without importing its file",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/lazy-curve/README.md, The areas; The jobs; nvl-t85"
+  },
+  {
+    "feature": "A singleton built at its first use, not at the start",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/lazy-curve/README.md, Left as it is, on purpose"
+  },
+  {
+    "feature": "Every provider built before the server listens, so no first call or run builds anything",
+    "leyyo": "partial",
+    "leyyoNote": "the warm-up after `listen` builds the routes mounted at start (`SERVER_SHOULD_WARM_UP`), and the startup probe answers 503 until it is done; jobs and lazy routes are not warmed",
+    "nest": "exists",
+    "source": "workspaces/lazy-curve/README.md, Measured again alone (2026-12-27); workspaces/lazy-curve/README.md, Left as it is, on purpose"
+  },
+  {
+    "feature": "A call or a job run in a worker thread of its own, with injection, the call's context, the config and errors carried across",
+    "leyyo": "exists",
+    "leyyoNote": "`@Isolated()`",
+    "nest": "absent",
+    "source": "workspaces/lazy-curve/README.md, The code of the lazy jobs"
+  },
+  {
+    "feature": "A call or a job run in a worker thread at all",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "Piscina, or `worker_threads` by hand: the task file and the pool are written by the team, and the service is made with `new`, outside the container",
+    "source": "workspaces/lazy-curve/README.md, The areas"
+  },
+  {
+    "feature": "Cron jobs declared on a class",
+    "leyyo": "exists",
+    "leyyoNote": "`@Scheduler` of `@leyyo/scheduler` with a timing provider",
+    "nest": "exists",
+    "nestNote": "`@Cron` of `@nestjs/schedule`",
+    "source": "workspaces/lazy-curve/README.md, The jobs"
+  },
+  {
+    "feature": "A record of every run of a job (started, ended, failed)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/lazy-curve/README.md, Not measured, The run records of the memory store"
+  }
+]

@@ -1,0 +1,2256 @@
+{
+  "area": "Payment",
+  "summary": "One-off payments, hosted checkouts, refunds, disputes, saved methods, marketplace splits, subscriptions and payouts of 15 payment gateways as named connections with one request shape, one set of statuses and errors, verified webhooks and test doubles. No card number passes the application, and no call is retried by a driver.",
+  "features": [
+    {
+      "group": "Connections",
+      "feature": "Payment providers are set up as named connections, several side by side (one for local cards, one for cards abroad)",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentStripe.named(\"eu\").configure(...)`, `main` by default",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "The provider is changed in the setup, not in the code that takes the payment: every driver has the same operations and request shape",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentBase`, 15 payment drivers",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/docs/use-cases.md, Payment providers as named connections"
+    },
+    {
+      "group": "Connections",
+      "feature": "A connection is injected into a class by its name",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectPayment(\"eu\")`",
+      "nest": "partial",
+      "nestNote": "a custom provider with a token and `@Inject(token)`, written per provider (@nestjs/common)",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "All payment connections are in one pool that code can read by name",
+      "leyyo": "exists",
+      "leyyoNote": "`payments.get(\"eu\")`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "Each connection reads its settings from environment variables with its own prefix, also per name",
+      "leyyo": "exists",
+      "leyyoNote": "`PAYMENT_STRIPE_*`, `PAYMENT_STRIPE_EU_*`; `PAYMENT_STRIPE_CONFIG`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/config` reads the environment (`registerAs` namespaces); the keys and their mapping to a provider client are written by hand (@nestjs/config, ConfigModuleOptions)",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "The settings of every connection are read and checked when the application starts, so a missing or wrong value stops the start even for a connection that opens later",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentHost` at bootstrap",
+      "nest": "partial",
+      "nestNote": "`validate` or `validationSchema` of `@nestjs/config` checks what the team wrote a schema for; nothing knows the keys of a payment provider (nvl-1070 note, item 39)",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "A setup that names a config the driver cannot read is a developer error that names the area and the connection",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "A connection makes its client on its first operation, so a provider that is never used costs nothing at start",
+      "leyyo": "exists",
+      "leyyoNote": "the default; `eager` off",
+      "nest": "absent",
+      "nestNote": "the client is built in `onModuleInit` or a factory; deferring it is the application's code (payment-mono/docs/use-cases.md, Payment connections that open when first used)",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "Concurrent first operations share one open instead of opening twice",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "the guard against two first calls is written by hand (payment-mono/docs/use-cases.md)",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "A connection can be opened at start instead, and a required one that fails to open stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ eager: true })`, `PAYMENT_<DRIVER>_EAGER`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "One environment variable opens every payment connection at start, or none, over the settings of each",
+      "leyyo": "exists",
+      "leyyoNote": "`PAYMENT_EAGER`, `PaymentConfig`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "A connection can be marked optional so the application starts without its provider",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "A connection can be opened by hand",
+      "leyyo": "exists",
+      "leyyoNote": "`await connection.connect()`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "A connection attached later (inside a start hook, or while the application runs) is taken in: opened on first use, given a health check, closed at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentHost` watches the pool; `PaymentHost.connectLate`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle; payment-mono/docs/design.md, decision 25"
+    },
+    {
+      "group": "Connections",
+      "feature": "A late connection with a wrong key or an unreachable eager provider still stops the start; after the start the failure is logged and the operation fails",
+      "leyyo": "exists",
+      "leyyoNote": "`ready` and `verify` hooks of `PaymentHost`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "A first open that hangs ends at the open time limit, the next operation opens again, and a client that opens too late is closed",
+      "leyyo": "exists",
+      "leyyoNote": "`CONNECTIONS_OPEN_TIMEOUT_MS` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "All payment connections are closed when the application shuts down",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentHost`",
+      "nest": "partial",
+      "nestNote": "`OnApplicationShutdown` hooks exist (`enableShutdownHooks`); closing each provider client is written by hand (@nestjs/common)",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "After shutdown an operation fails as unavailable and never opens the connection again",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentUnavailableError`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "Reading the driver's own client before the connection is open is a named developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`.native`, `leyyo.payment.not-open`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "The driver's own HTTP client is reachable for what the common operations do not cover (files of evidence, a provider-only call)",
+      "leyyo": "exists",
+      "leyyoNote": "`.native`",
+      "nest": "exists",
+      "nestNote": "the vendor SDK client is used directly, so its whole API is there",
+      "source": "payment-mono/workspaces/base/README.md, Disputes"
+    },
+    {
+      "group": "Connections",
+      "feature": "A payment connection is marked outbound: mounting an inbound listener on it is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentBase.direction`, `leyyo.core.connections.inbound-on-outbound`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connections",
+      "feature": "Two connections with one name, an invalid name, a wrong class, or a setup without options are developer errors at setup",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.payment.duplicate-name`, `invalid-name`, `wrong-class`, `missing-options`, `not-found`",
+      "nest": "partial",
+      "nestNote": "Nest fails the start for a token it cannot resolve; a duplicate token overrides silently (nvl-1070 note, item 3)",
+      "source": "payment-mono/workspaces/base/src (developer error keys)"
+    },
+    {
+      "group": "Connections",
+      "feature": "Code can run when a connection opens and when it closes",
+      "leyyo": "exists",
+      "leyyoNote": "`payments.hook(...)`, `.hook(...)`: `payment.opened`, `payment.closed`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Connection scope and transport policy",
+      "feature": "A connection declares how long its client lives: one for the process, or one per request for runtimes that forbid reusing a socket",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope`: every driver runs `process` only today; `request` is declared and refused",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope and transport policy",
+      "feature": "Asking a driver for a scope it does not run is a developer error at attach or at start, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.payment.unsupported-scope`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope and transport policy",
+      "feature": "A per-request connection asked to open at start is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.payment.eager-request`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope and transport policy",
+      "feature": "A provider address without verified TLS that leaves the machine is refused at attach or at start, not on the first payment",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused`, `transportOf(options)`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Connection scope and transport policy",
+      "feature": "An exception from the TLS rule needs a stated reason, required in staging and production, is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }`, `PAYMENT_<DRIVER>_INSECURE_REASON`, `TRANSPORT_TRUSTED_HOSTS`, `transport-exceptions`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Connection scope and transport policy",
+      "feature": "A fake provider on loopback needs no exception",
+      "leyyo": "exists",
+      "leyyoNote": "loopback is exempt",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Operations",
+      "feature": "A hosted page of the provider takes the payment (cards, 3-D Secure, wallets, local methods); the application only sends the customer to a URL",
+      "leyyo": "exists",
+      "leyyoNote": "`checkout(request)` answers `url`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/base/README.md, Operations"
+    },
+    {
+      "group": "Operations",
+      "feature": "A payment is made on the server with a token the provider's browser component made",
+      "leyyo": "exists",
+      "leyyoNote": "`create(request)` with `paymentMethod`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/base/README.md, Operations"
+    },
+    {
+      "group": "Operations",
+      "feature": "A payment is read by its id, with one status, the captured and refunded amounts and its refunds",
+      "leyyo": "exists",
+      "leyyoNote": "`get(paymentId)`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/base/README.md, Operations"
+    },
+    {
+      "group": "Operations",
+      "feature": "Money is authorized now and taken later, all of it or a part",
+      "leyyo": "exists",
+      "leyyoNote": "`capture: \"manual\"`, then `capture({ paymentId, amount? })`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/base/README.md, Operations"
+    },
+    {
+      "group": "Operations",
+      "feature": "An authorized payment whose money was not taken is voided",
+      "leyyo": "exists",
+      "leyyoNote": "`cancel({ paymentId })`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/base/README.md, Operations"
+    },
+    {
+      "group": "Operations",
+      "feature": "Money is given back in full or in part, several times, with a reason and a reference",
+      "leyyo": "exists",
+      "leyyoNote": "`refund({ paymentId, amount?, reason?, reference? })`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/base/README.md, Operations"
+    },
+    {
+      "group": "Operations",
+      "feature": "Each driver lists what its provider can do and code can ask before calling",
+      "leyyo": "exists",
+      "leyyoNote": "`payment.features`, `payment.supports(feature)`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Operations"
+    },
+    {
+      "group": "Operations",
+      "feature": "An operation the provider does not have fails before any call, with a 501, instead of sending something else",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentUnsupportedError`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Operations"
+    },
+    {
+      "group": "Operations",
+      "feature": "A manual capture, a partial capture and a partial refund are features of their own, refused before the call where the provider lacks them",
+      "leyyo": "exists",
+      "leyyoNote": "`capture`, `partial-capture`, `partial-refund`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Operations"
+    },
+    {
+      "group": "Operations",
+      "feature": "A driver that lists a feature without implementing it is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.payment.missing-operation`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, The base"
+    },
+    {
+      "group": "Operations",
+      "feature": "A payment that needs a step of the customer says which: a redirect to a URL (3-D Secure) or a token for the provider's component",
+      "leyyo": "exists",
+      "leyyoNote": "`Payment.action`: `redirect` with `url`, `client` with `token`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Statuses"
+    },
+    {
+      "group": "Operations",
+      "feature": "A full refund or capture reads the amount first where the provider needs it, so the caller need not",
+      "leyyo": "exists",
+      "leyyoNote": "per driver (Square, Mollie, Checkout.com, Mercado Pago, PayTR, Razorpay)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 17"
+    },
+    {
+      "group": "Operations",
+      "feature": "A capture, void or refund the provider answers without the payment is followed by a read, so the answer is the payment as it stands",
+      "leyyo": "exists",
+      "leyyoNote": "Checkout.com, Mollie, Mercado Pago, WeChat Pay, Amazon Pay, PayPal",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 17"
+    },
+    {
+      "group": "Operations",
+      "feature": "A change the provider accepts without telling the payment is answered without an amount rather than with a guessed one",
+      "leyyo": "exists",
+      "leyyoNote": "`Payment.amount` optional (Adyen cancel and reversal)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 20"
+    },
+    {
+      "group": "No card numbers",
+      "feature": "No operation takes a card number or a security code, so the application stays in PCI DSS SAQ A",
+      "leyyo": "exists",
+      "leyyoNote": "only hosted pages, provider tokens and saved method ids",
+      "nest": "absent",
+      "nestNote": "nothing stops a controller from taking a card number in its body (payment-mono/docs/use-cases.md, A hosted page instead of a card form)",
+      "source": "payment-mono/workspaces/base/README.md, Operations"
+    },
+    {
+      "group": "No card numbers",
+      "feature": "Drivers refuse what looks like raw card data in the payment method before any call",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentInvalidError`, field `payment-method` (Adyen clear `number`/`cvc`, Checkout.com only `tok_`/`src_`, Square only `cnon:`/`ccof:`)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 4"
+    },
+    {
+      "group": "No card numbers",
+      "feature": "A wallet token (Apple Pay, Google Pay) is passed to the gateway as it is and never decrypted by the platform",
+      "leyyo": "exists",
+      "leyyoNote": "`create({ paymentMethod })`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/README.md, Apple Pay and Google Pay"
+    },
+    {
+      "group": "No card numbers",
+      "feature": "A saved card comes back with its kind, brand, last four digits and expiry only",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentSavedMethod`",
+      "nest": "absent",
+      "nestNote": "the SDK object is returned as the provider gives it; trimming it is the team's code",
+      "source": "payment-mono/workspaces/base/README.md, Saved customers and methods"
+    },
+    {
+      "group": "No card numbers",
+      "feature": "Provider keys and webhook secrets are marked secret and sealed in the config, so they are not printed with it",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret()`, `@Sealed()` on every driver config",
+      "nest": "absent",
+      "nestNote": "`@nestjs/config` has no secret marker (ConfigModuleOptions)",
+      "source": "payment-mono/workspaces/stripe/src/config/stripe.config.ts"
+    },
+    {
+      "group": "No card numbers",
+      "feature": "Nothing of the provider's answer or of the HTTP call (URL, status, body) reaches the caller of a failed operation; it stays in the cause for the log",
+      "leyyo": "exists",
+      "leyyoNote": "mapped errors carry `connection`, `driver`, `op`, `reason` only",
+      "nest": "absent",
+      "nestNote": "the SDK error is thrown as it is unless a filter maps it",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "Every request is checked before a driver gets it, so an invalid request never reaches a provider and never costs money; the error names the field",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentInvalidError` (400) with `field`",
+      "nest": "partial",
+      "nestNote": "`ValidationPipe` checks a DTO the team writes for its own route; nothing checks what goes to the provider (@nestjs/common)",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "An amount must be a safe integer above 0 in the minor unit, never a fraction",
+      "leyyo": "exists",
+      "leyyoNote": "field `amount`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "A currency must be an active ISO 4217 code in upper case",
+      "leyyo": "exists",
+      "leyyoNote": "field `currency`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "The order reference is limited to 1 to 64 characters without control characters",
+      "leyyo": "exists",
+      "leyyoNote": "field `reference`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "A description is limited to 500 characters",
+      "leyyo": "exists",
+      "leyyoNote": "field `description`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "Customer data is checked: an e-mail address, a phone in E.164, an IP address, an ISO 3166-1 country",
+      "leyyo": "exists",
+      "leyyoNote": "field `customer`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "Order lines are limited to 100 and their quantity times unit amount must add up to the amount",
+      "leyyo": "exists",
+      "leyyoNote": "field `items`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "Return and cancel addresses must be absolute https URLs without credentials; http only for localhost",
+      "leyyo": "exists",
+      "leyyoNote": "fields `return-url`, `cancel-url`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "Metadata is limited to 50 keys of a fixed alphabet and values of 500 characters",
+      "leyyo": "exists",
+      "leyyoNote": "field `metadata`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "The locale must be a BCP 47 tag",
+      "leyyo": "exists",
+      "leyyoNote": "field `locale`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "A payment id is refused when it has characters that would change the path of the provider call (`/`, `?`, `#`, `%`, space)",
+      "leyyo": "exists",
+      "leyyoNote": "field `payment-id`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "An expiry of a checkout must be in the future",
+      "leyyo": "exists",
+      "leyyoNote": "field `expires-at`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "The capture mode is `automatic` unless `manual` is asked",
+      "leyyo": "exists",
+      "leyyoNote": "field `capture`, `PaymentCaptureMode`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "A driver refuses, before the call, what its own provider cannot take the same way, and its README lists it",
+      "leyyo": "exists",
+      "leyyoNote": "per driver (`reference` rules of PayTR, Mercado Pago, Square, Razorpay)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 16"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "A driver gets every request in one wire form: the amount with exponent and decimal text, items always present, the idempotency key",
+      "leyyo": "exists",
+      "leyyoNote": "`WireCreate`, `WireCheckout`, `WireAmount`, ...",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Requests checked before they are sent",
+      "feature": "A wrong request, a missing feature, a currency mismatch and a forged notification never mark the connection down",
+      "leyyo": "exists",
+      "leyyoNote": "not reported to the connection state",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, The base"
+    },
+    {
+      "group": "Money",
+      "feature": "Amounts are integers of minor units with an ISO 4217 code; nothing is computed in floating point",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentAmount { value, currency }`",
+      "nest": "absent",
+      "nestNote": "each SDK takes its own form (cents, a decimal string, a number); converted by hand (payment-mono/docs/use-cases.md, Money without floating point)",
+      "source": "payment-mono/workspaces/base/README.md, Money"
+    },
+    {
+      "group": "Money",
+      "feature": "The number of decimals of every active currency is known (JPY 0, KWD 3, CLF 4)",
+      "leyyo": "exists",
+      "leyyoNote": "`paymentCurrencyTool.findExponent`, `isKnown`, `codes`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Money"
+    },
+    {
+      "group": "Money",
+      "feature": "Minor units are converted to exact decimal text and back",
+      "leyyo": "exists",
+      "leyyoNote": "`paymentCurrencyTool.toDecimal`, `toMinor`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Money"
+    },
+    {
+      "group": "Money",
+      "feature": "An amount is rescaled where a provider's digits differ from ISO 4217, and one that does not fit is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`paymentCurrencyTool.rescale`; Stripe ISK, Adyen CLP, PayPal HUF, Checkout.com CLP",
+      "nest": "absent",
+      "nestNote": "the application multiplies by hand (payment-mono/docs/use-cases.md, The provider's own digits)",
+      "source": "payment-mono/workspaces/base/README.md, Money"
+    },
+    {
+      "group": "Money",
+      "feature": "A provider that wants a JSON number gets one parsed from the exact decimal text, never computed",
+      "leyyo": "exists",
+      "leyyoNote": "Mercado Pago, Craftgate",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 5"
+    },
+    {
+      "group": "Money",
+      "feature": "Converting with an unknown currency or a fractional minor value is a developer error with a fix",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.payment.currency.unknown`, `leyyo.payment.currency.not-minor`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/src/payment-currency.tool.ts"
+    },
+    {
+      "group": "Money",
+      "feature": "A capture or a refund in another currency than the payment's fails before it is sent (10.00 EUR asked would be 1000 JPY given back)",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentCurrencyMismatchError` (422) with `currency`, `paymentCurrency`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Currency of a capture or a refund"
+    },
+    {
+      "group": "Money",
+      "feature": "The payment's currency for that check is read from the provider, or answered without a call where the account has one currency",
+      "leyyo": "exists",
+      "leyyoNote": "`paymentCurrencyOf`; Braintree, WeChat Pay without a call; Adyen not checked",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Currency of a capture or a refund"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "Every call that changes something carries an idempotency key: the caller's, else a generated UUID",
+      "leyyo": "exists",
+      "leyyoNote": "`idempotencyKey` on create, checkout, capture, cancel, refund, answerDispute, saveCustomer, saveMethod, releaseSplit, holdSplit",
+      "nest": "absent",
+      "nestNote": "outbound keys are an option of each SDK, passed by hand per call; `@nestjs/idempotency` guards the application's own handlers, not calls to a provider",
+      "source": "payment-mono/workspaces/base/README.md, Idempotency"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "The key is sent the way each provider takes it (a header, another header name, a body field, a GraphQL input)",
+      "leyyo": "exists",
+      "leyyoNote": "`Idempotency-Key`, `PayPal-Request-Id`, `Cko-Idempotency-Key`, `X-Idempotency-Key`, `idempotency_key`, `apiRequestKey`, `X-Refund-Idempotency`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 6"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "The key is limited to 1 to 64 characters of a fixed alphabet",
+      "leyyo": "exists",
+      "leyyoNote": "field `idempotency-key`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "A connection tells which operations its provider really takes a key for",
+      "leyyo": "exists",
+      "leyyoNote": "`idempotentOperations`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Idempotency"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "Only the error of an operation whose provider honours the key carries the key, so no error tells to repeat a call with a key the provider ignores",
+      "leyyo": "exists",
+      "leyyoNote": "`params.idempotencyKey`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Idempotency"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "Where a provider has no key nothing is faked; a unique order reference stands in where the provider has one",
+      "leyyo": "exists",
+      "leyyoNote": "Paddle, PayTR, iyzico; `merchant_oid`, `reference_id`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 6"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "A connection tells how long its provider keeps a key per operation",
+      "leyyo": "exists",
+      "leyyoNote": "`keyLifetimesMs`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Idempotency"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "A repeat that says when the call was first tried is not sent once the provider has forgotten the key, since it would do the work twice",
+      "leyyo": "exists",
+      "leyyoNote": "`firstTriedAt`; `PaymentOutcomeUnknownError` with `reason: \"key-expired\"`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Idempotency"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "A first-tried time without the key of the first try, or more than a minute in the future, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentInvalidError`, field `first-tried-at`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Idempotency"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "Where the provider keeps a mark, a repeat with the caller's own key finds the first refund, capture or subscription by a hash of the key instead of sending again",
+      "leyyo": "exists",
+      "leyyoNote": "`paymentKeyTool.markOf`, `secretMarkOf`, `sendOnce`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 6"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "What is found for a key is answered only when it is what the call asks for (amount, recipient, items); a key of another change sends nothing",
+      "leyyo": "exists",
+      "leyyoNote": "`reason: \"unknown-key\"`, `paymentKeyTool`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Idempotency"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "The key rules are one tool shared by payments, billing and payouts",
+      "leyyo": "exists",
+      "leyyoNote": "`paymentKeyTool` (`ageOf`, `markOf`)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Idempotency"
+    },
+    {
+      "group": "Idempotency of calls to the provider",
+      "feature": "A key used with another request, or a call in flight, is a conflict error of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentConflictError` (409)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "No driver retries a call: a payment that timed out may have been made",
+      "leyyo": "exists",
+      "leyyoNote": "`retry: false` on every call",
+      "nest": "partial",
+      "nestNote": "no default retry in a hand-written provider; `maxNetworkRetries` of the `stripe` SDK and `@Retry()` of `@nestjs/resilience` retry when turned on, and nothing refuses a retry of a charge without a key",
+      "source": "payment-mono/docs/design.md, decision 10"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "A failed call to a provider is retried automatically with backoff and jitter",
+      "leyyo": "absent",
+      "leyyoNote": "refused by design (decision 10): the caller repeats with the key of the error",
+      "nest": "partial",
+      "nestNote": "`@Retry()` and the retry policy of `@nestjs/resilience` wrap any call (3 attempts, 200 ms doubling, full jitter; 4xx not retried); the team must add an idempotency key itself (@nestjs/resilience, RetryOptions)",
+      "source": "payment-mono/docs/design.md, decision 10"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "A provider that keeps failing is cut off for a while (circuit breaker), with bulkheads and outbound rate limits",
+      "leyyo": "partial",
+      "leyyoNote": "the `HttpClient` of `@leyyo/http` that every driver calls through has a circuit per client; the payment packages add no setting or documentation of their own",
+      "nest": "exists",
+      "nestNote": "`@CircuitBreaker()`, `@Bulkhead()`, outbound rate limit policies of `@nestjs/resilience`",
+      "source": "http-mono/workspaces/base/README.md; payment-mono/docs/design.md"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "A change whose outcome is not certain has an error class of its own, apart from \"failed\" and \"not sent\"",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentOutcomeUnknownError` (502)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "A 500, 502 or 503 answer to a change is an unknown outcome whatever the driver mapped it to; to a read it keeps its class",
+      "leyyo": "exists",
+      "leyyoNote": "`mapError`, `classOfFailure(op, cls)`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "A connection failure is \"unavailable\" only when its code says the connection was never made; otherwise the request may have arrived and the outcome is unknown",
+      "leyyo": "exists",
+      "leyyoNote": "`classOfNetwork(e)`: `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `EHOSTUNREACH`, `UND_ERR_CONNECT_TIMEOUT`, a refused certificate",
+      "nest": "absent",
+      "nestNote": "`isTransportError` helpers of `@nestjs/resilience` tell network errors for retries; nothing tells sent from not sent for a payment",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "An answer to a change that cannot be read (a proxy page with a 200, half a JSON, no id, a redirect, an oversized answer) is an unknown outcome, not a failure",
+      "leyyo": "exists",
+      "leyyoNote": "`reason: \"unreadable-answer\"`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "A read made before a change (the amount for a full refund) is no part of the change: its failure is the read's own error and says nothing was sent",
+      "leyyo": "exists",
+      "leyyoNote": "`readFirst(op, read)`, `notSent(error, op)`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "When a change was taken and only the read after it failed, the error says so instead of \"not found\" or \"rate limit\"",
+      "leyyo": "exists",
+      "leyyoNote": "`readBack(op, read)`; `reason: \"not-read-back\"`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "A repeated full refund that finds nothing left answers the refund already made where the provider can tell it, else an unknown outcome that says so",
+      "leyyo": "exists",
+      "leyyoNote": "`nothingLeft(wire, refusal)`; `reason: \"nothing-left\"`; lookup on Checkout.com, Mollie, PayPal",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "A refund of a payment of which nothing was captured is refused with a reason",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentRejectedError`, `reason: \"not-captured\"`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "A repeat on a payment of several captures is not sent to the next open capture, so money never moves twice",
+      "leyyo": "exists",
+      "leyyoNote": "PayPal; `reason: \"unknown-key\"`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Retries and unknown outcomes",
+      "feature": "After an unknown outcome the documented path is to read the payment, then repeat only with the key the error carries",
+      "leyyo": "exists",
+      "leyyoNote": "`get`, `params.idempotencyKey`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Every operation has a time limit of 1 minute by default, per connection, and 0 turns it off",
+      "leyyo": "exists",
+      "leyyoNote": "`callTimeoutMs`, `PAYMENT_<DRIVER>_CALL_TIMEOUT_MS`",
+      "nest": "partial",
+      "nestNote": "`@Timeout()` or a timeout policy of `@nestjs/resilience`, or `timeout` of the `stripe` SDK, set by hand per call or client (nvl-1070 note, item 29)",
+      "source": "payment-mono/workspaces/base/README.md, Options"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A call that ran out of time has an error class that says the work may have been done, and carries the key to repeat with",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentTimeoutError` (504)",
+      "nest": "partial",
+      "nestNote": "`ResilienceTimeoutError` of `@nestjs/resilience` says the time ran out; nothing about the payment or a key",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Opening a connection has its own time limit where the driver calls at open",
+      "leyyo": "exists",
+      "leyyoNote": "`connectTimeoutMs`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Options"
+    },
+    {
+      "group": "Errors",
+      "feature": "One error class per kind for every provider, told apart by class, never by a code",
+      "leyyo": "exists",
+      "leyyoNote": "14 classes of `@leyyo/payment`",
+      "nest": "absent",
+      "nestNote": "each SDK throws its own errors; `HttpException` classes are for the application's routes",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A wrong request has its own error (400)",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentInvalidError`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A notification that cannot be verified has its own error (401)",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentSignatureError`",
+      "nest": "exists",
+      "nestNote": "`WebhookVerificationError` of `@nestjs/webhooks`, answered 401",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A decline by the issuer or the provider has its own error (402) with the provider's reason code, the same for every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentDeclinedError`, `reason` (`insufficient_funds`)",
+      "nest": "absent",
+      "nestNote": "the SDK error is parsed per provider (payment-mono/docs/use-cases.md, Why a card was declined)",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A provider that answers a declined payment as a payment gives status `failed` with the code, not an error",
+      "leyyo": "exists",
+      "leyyoNote": "Adyen, Mollie, Mercado Pago, Razorpay; `failure`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 9"
+    },
+    {
+      "group": "Errors",
+      "feature": "An unknown payment id has its own error (404)",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentNotFoundError`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A request refused for the payment's state or the provider's rules has its own error (422)",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentRejectedError`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A rate limit or a lock of the provider has its own error (429)",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentQuotaError`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Refused credentials are a 500 of the service, never a 401 passed on to the end user",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Any other provider failure has its own error (502)",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentProviderError`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A provider that cannot be reached has its own error (503), the only one that marks a connection down",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentUnavailableError`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every mapped error says the connection, the driver, the operation and the provider's own code of the failure",
+      "leyyo": "exists",
+      "leyyoNote": "`connection`, `driver`, `op`, `reason`; `errorReasonOf(e)`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Driver authors get helpers that map an HTTP status and a network failure to the right class after the provider's own codes",
+      "leyyo": "exists",
+      "leyyoNote": "`classOfStatus(status)`, `classOfNetwork(e)`, `errorClassOf`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "The error texts are message files of the package, not strings in code",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/i18n/en.json`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Errors"
+    },
+    {
+      "group": "Statuses",
+      "feature": "One set of nine payment statuses for every provider, with the provider's own word kept beside it",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentStatus`, `providerStatus`",
+      "nest": "absent",
+      "nestNote": "mapped by hand per provider in every screen (payment-mono/docs/use-cases.md, One set of statuses)",
+      "source": "payment-mono/workspaces/base/README.md, Statuses"
+    },
+    {
+      "group": "Statuses",
+      "feature": "An abandoned page that ran out is told apart from a void",
+      "leyyo": "exists",
+      "leyyoNote": "`expired` apart from `canceled`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 8"
+    },
+    {
+      "group": "Statuses",
+      "feature": "Refunds have their own four statuses",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentRefundStatus`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Statuses"
+    },
+    {
+      "group": "Statuses",
+      "feature": "The lists of statuses, features and modes are values code can iterate and validate against",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentStatusItems`, `PaymentFeatureItems`, `PaymentRefundStatusItems`, `PaymentDisputeStatusItems`, ...",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/src/index.ts"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "A notification is verified by the connection from its raw body and headers, with no dependency on a server",
+      "leyyo": "exists",
+      "leyyoNote": "`verify({ headers, body, query })`",
+      "nest": "partial",
+      "nestNote": "`@VerifyWebhook()` of `@nestjs/webhooks` verifies on an HTTP route; schemes for Standard Webhooks, Stripe and GitHub; any other provider needs a `WebhookSignatureScheme` written by hand (@nestjs/webhooks 1.0.1)",
+      "source": "payment-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "The raw body is used exactly as it came, before any JSON parsing, as a string or bytes",
+      "leyyo": "exists",
+      "leyyoNote": "`body` as string or `Uint8Array`",
+      "nest": "exists",
+      "nestNote": "`@VerifyWebhook()` reads the raw body; the application is created with `rawBody: true` (forgotten: 500 and an ERROR line that names the option; vs-nest-mono/workspaces/webhook)",
+      "source": "payment-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "Signatures are compared in constant time",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookHmac.isEqual` of `@leyyo/webhook-signature`",
+      "nest": "exists",
+      "nestNote": "`WebhookSignatureScheme.matches()`",
+      "source": "payment-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "A signed timestamp must be within a tolerance of now (5 minutes by default), so an old notification cannot be replayed",
+      "leyyo": "exists",
+      "leyyoNote": "`webhookToleranceMs`",
+      "nest": "exists",
+      "nestNote": "`tolerance`, default 5 minutes, for schemes that sign a time",
+      "source": "payment-mono/workspaces/base/README.md, Options"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "A verified notification is mapped into events of one shape for every provider: the ids, the status, the amount, the reference",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentEvent` (`type`, `paymentId`, `refundId`, `checkoutId`, `disputeId`, `status`, `amount`, `reference`)",
+      "nest": "absent",
+      "nestNote": "`@WebhookPayload()` gives the provider's JSON as it came; mapping is the team's code",
+      "source": "payment-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "Providers that sign nothing or cannot be verified offline are verified by asking the provider (a verification API, or reading the payment by the posted id)",
+      "leyyo": "exists",
+      "leyyoNote": "PayPal, Mollie classic, Mercado Pago, Amazon Pay",
+      "nest": "absent",
+      "nestNote": "a custom scheme of `@nestjs/webhooks` is a function of the request and keys; a call to the provider is written by hand",
+      "source": "payment-mono/docs/design.md, decision 7"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "A value of the notification URL's query is taken into the check where the provider signs it",
+      "leyyo": "exists",
+      "leyyoNote": "`query` of `verify` (Mercado Pago `data.id`)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "A driver that has no secret to verify with refuses the notification instead of trusting it",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentSignatureError`; `leyyo.payment.stripe.missing-webhook-secret`",
+      "nest": "partial",
+      "nestNote": "a receiver of `@nestjs/webhooks` needs a `secret`, checked at start, for the schemes it has",
+      "source": "payment-mono/docs/design.md, decision 7"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "Every signature of the header is checked while the provider rolls a secret",
+      "leyyo": "exists",
+      "leyyoNote": "Stripe every `v1`, Paddle every `h1`",
+      "nest": "exists",
+      "nestNote": "`StripeScheme` checks every `v1`",
+      "source": "payment-mono/workspaces/stripe/README.md, Webhooks"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "Several secrets can be configured for one receiver while a secret is rotated",
+      "leyyo": "partial",
+      "leyyoNote": "one `webhookSecret` per connection; the signatures of both secrets in one header are checked, a second configured secret is not there",
+      "nest": "exists",
+      "nestNote": "`secret: string | string[]` of a receiver, every one tried (@nestjs/webhooks, WebhookReceiverOptions)",
+      "source": "payment-mono/workspaces/stripe/README.md, Options"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "A notification delivered twice runs the handler once",
+      "leyyo": "absent",
+      "leyyoNote": "`@PaymentWebhook` hands over every verified delivery; the handler drops an event `id` it has seen (the generic `@leyyo/webhook-receiver` of another repository dedupes, this route does not use it)",
+      "nest": "partial",
+      "nestNote": "`@VerifyWebhook()` skips an id its inbox has (`dedupe`, stores for PostgreSQL and MySQL) for Stripe and Standard Webhooks; other providers need a custom scheme first",
+      "source": "payment-mono/workspaces/base/README.md, Notifications; payment-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Notifications (webhooks)",
+      "feature": "The driver gets a notification in one form: lower-case header names, the body as text and as bytes",
+      "leyyo": "exists",
+      "leyyoNote": "`WireNotification`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Webhook route (@leyyo/payment-http)",
+      "feature": "One decorator makes a route take the notifications of a named connection, verified by its driver before anything else reads the call",
+      "leyyo": "exists",
+      "leyyoNote": "`@PaymentWebhook(\"stripe\")`",
+      "nest": "partial",
+      "nestNote": "`@VerifyWebhook(\"payments\")` of `@nestjs/webhooks` for Stripe and Standard Webhooks; other providers by a custom scheme",
+      "source": "payment-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Webhook route (@leyyo/payment-http)",
+      "feature": "The handler reads the verified events from the call's context",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.get(PAYMENT_EVENTS)`",
+      "nest": "partial",
+      "nestNote": "`@WebhookPayload()` gives the verified JSON, not mapped events",
+      "source": "payment-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Webhook route (@leyyo/payment-http)",
+      "feature": "A forged or changed notification never reaches the handler and is answered 401",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentSignatureError`",
+      "nest": "exists",
+      "nestNote": "401 without the reason; the reason goes to the `verification-failed` event",
+      "source": "payment-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Webhook route (@leyyo/payment-http)",
+      "feature": "A call without raw bytes (not over HTTP, or multipart) is refused the same way",
+      "leyyo": "exists",
+      "leyyoNote": "`@PaymentWebhook`",
+      "nest": "partial",
+      "nestNote": "without `rawBody: true` the route answers 500 and logs the option (vs-nest-mono/workspaces/webhook, nvl-t1074)",
+      "source": "payment-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Webhook route (@leyyo/payment-http)",
+      "feature": "A provider that accepts one answer only (a plain `OK`) gets it after the handler ran, whatever the handler returned",
+      "leyyo": "exists",
+      "leyyoNote": "`notificationAnswer` of the driver (`PaymentNotificationAnswer`; PayTR)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Webhook route (@leyyo/payment-http)",
+      "feature": "The signature check counts as the route's security: an application that warns about unsecured routes does not warn about it",
+      "leyyo": "exists",
+      "leyyoNote": "tags `security`, `secures-itself`",
+      "nest": "absent",
+      "nestNote": "guards are opt-in and nothing warns about a route without one (nvl-1070 note, item 4)",
+      "source": "payment-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Webhook route (@leyyo/payment-http)",
+      "feature": "On an application that asks a user for every route, the route is opened for the provider without losing its signature check",
+      "leyyo": "exists",
+      "leyyoNote": "`@Public()` of `@leyyo/security` next to it",
+      "nest": "partial",
+      "nestNote": "a `@Public()` decorator and a global guard are a documented recipe written by the team; `@VerifyWebhook()` is independent of guards",
+      "source": "payment-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "Webhook route (@leyyo/payment-http)",
+      "feature": "Put on a controller, the signature check survives a method that is opened to the public",
+      "leyyo": "exists",
+      "leyyoNote": "since `@leyyo/core` 2.0.277",
+      "nest": "exists",
+      "nestNote": "`@VerifyWebhook()` on a controller applies to its methods; guards do not remove it",
+      "source": "payment-mono/workspaces/http/README.md; payment-mono/docs/design.md"
+    },
+    {
+      "group": "Webhook route (@leyyo/payment-http)",
+      "feature": "The same route decorator exists for subscription notifications",
+      "leyyo": "exists",
+      "leyyoNote": "`@BillingWebhook(\"stripe\")`, `BILLING_EVENTS` of `@leyyo/payment-http/billing`",
+      "nest": "partial",
+      "nestNote": "`@VerifyWebhook()` verifies Stripe; mapping is by hand",
+      "source": "payment-mono/workspaces/http/README.md, Subscriptions"
+    },
+    {
+      "group": "Webhook route (@leyyo/payment-http)",
+      "feature": "The billing entry is separate, so a payment route loads nothing of the billing package",
+      "leyyo": "exists",
+      "leyyoNote": "optional peer `@leyyo/billing`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/http/README.md, Subscriptions"
+    },
+    {
+      "group": "Disputes",
+      "feature": "A dispute (chargeback, claim, inquiry) arrives as an event with its id and one of five statuses, and never changes the payment's status",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentEvent.disputeId`, `disputeStatus` (`PaymentDisputeStatus`)",
+      "nest": "absent",
+      "nestNote": "event names and statuses mapped by hand; a dispute event read as a payment event marks a paid order wrongly (payment-mono/docs/use-cases.md, A chargeback arrives)",
+      "source": "payment-mono/workspaces/base/README.md, Disputes"
+    },
+    {
+      "group": "Disputes",
+      "feature": "A dispute is read by its id: status, the provider's own status, amount, reason code, the date to answer by",
+      "leyyo": "exists",
+      "leyyoNote": "`getDispute(disputeId)`, `PaymentDispute`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Disputes"
+    },
+    {
+      "group": "Disputes",
+      "feature": "A dispute is accepted, or contested with a text of evidence",
+      "leyyo": "exists",
+      "leyyoNote": "`answerDispute({ disputeId, action, evidence })`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Disputes"
+    },
+    {
+      "group": "Disputes",
+      "feature": "Contesting without evidence, accepting with evidence, and evidence over 5000 characters are refused before the call",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentInvalidError`, fields `evidence`, `action`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Disputes"
+    },
+    {
+      "group": "Disputes",
+      "feature": "A provider with a lower evidence limit refuses a longer text instead of cutting it; one that contests only with documents refuses `contest`",
+      "leyyo": "exists",
+      "leyyoNote": "Square and Checkout.com 500 characters; PayPal, Razorpay accept only",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 21"
+    },
+    {
+      "group": "Disputes",
+      "feature": "A dispute status the driver does not know reads as under review and is left out of an event",
+      "leyyo": "exists",
+      "leyyoNote": "`under-review`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 21"
+    },
+    {
+      "group": "Disputes",
+      "feature": "A contest that takes two provider calls reads the dispute first, so a repeat neither adds the text twice nor finalizes twice",
+      "leyyo": "exists",
+      "leyyoNote": "Braintree",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 21"
+    },
+    {
+      "group": "Disputes",
+      "feature": "A chargeback id too long for a JSON number is kept exact",
+      "leyyo": "exists",
+      "leyyoNote": "Mercado Pago",
+      "nest": "absent",
+      "nestNote": "`JSON.parse` rounds it unless the team reads the text (payment-mono/docs/use-cases.md, A dispute at Amazon Pay)",
+      "source": "payment-mono/docs/use-cases.md, A dispute at Amazon Pay, a chargeback at Mercado Pago"
+    },
+    {
+      "group": "Saved customers and methods",
+      "feature": "A customer is kept at the provider under the application's own id, and deleted with its saved methods",
+      "leyyo": "exists",
+      "leyyoNote": "`saveCustomer({ customer })`, `deleteCustomer(id)`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/base/README.md, Saved customers and methods"
+    },
+    {
+      "group": "Saved customers and methods",
+      "feature": "A payment method is saved from a browser token, listed and forgotten",
+      "leyyo": "exists",
+      "leyyoNote": "`saveMethod`, `listMethods`, `deleteMethod`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/base/README.md, Saved customers and methods"
+    },
+    {
+      "group": "Saved customers and methods",
+      "feature": "Paying again uses the saved method's id as the payment method and the provider's customer id",
+      "leyyo": "exists",
+      "leyyoNote": "`create({ customerId, paymentMethod })`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/base/README.md, Saved customers and methods"
+    },
+    {
+      "group": "Saved customers and methods",
+      "feature": "A customer id is refused on a payment for a driver that keeps no customers, and required on a save for one that does",
+      "leyyo": "exists",
+      "leyyoNote": "fields `customer-id`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Saved customers and methods"
+    },
+    {
+      "group": "Saved customers and methods",
+      "feature": "Deleting a customer removes its cards first where the provider would keep or refuse them",
+      "leyyo": "exists",
+      "leyyoNote": "Square, Braintree, Mercado Pago",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 22"
+    },
+    {
+      "group": "Saved customers and methods",
+      "feature": "A provider whose card-saving API takes the card number is not built rather than breaking the no-card rule",
+      "leyyo": "exists",
+      "leyyoNote": "Craftgate and iyzico card storage refused",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 22"
+    },
+    {
+      "group": "Marketplaces (splits)",
+      "feature": "A payment is shared among sellers and the platform, each share with the seller's amount and the platform's fee",
+      "leyyo": "exists",
+      "leyyoNote": "`splits` of `create` and `checkout` (`PaymentSplit`)",
+      "nest": "absent",
+      "nestNote": "each provider's marketplace request is built by hand (payment-mono/docs/use-cases.md, A payment shared among the shops)",
+      "source": "payment-mono/workspaces/base/README.md, Marketplaces"
+    },
+    {
+      "group": "Marketplaces (splits)",
+      "feature": "The shares and fees must add up to the amount, each seller once, in one currency, 1 to 100 shares, checked before the call",
+      "leyyo": "exists",
+      "leyyoNote": "field `splits`, `seller`",
+      "nest": "absent",
+      "nestNote": "a sum a cent off is found by the provider or booked to the wrong account (payment-mono/docs/use-cases.md)",
+      "source": "payment-mono/workspaces/base/README.md, Requests"
+    },
+    {
+      "group": "Marketplaces (splits)",
+      "feature": "A driver that cannot do the splits asked refuses them and never sends less than was asked",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentUnsupportedError`, field `splits`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Marketplaces"
+    },
+    {
+      "group": "Marketplaces (splits)",
+      "feature": "A capture or a refund can be divided among sellers; it then needs its amount",
+      "leyyo": "exists",
+      "leyyoNote": "`splits` of `capture` and `refund`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Marketplaces"
+    },
+    {
+      "group": "Marketplaces (splits)",
+      "feature": "A seller's share the provider holds is paid out on a call (after delivery), one seller a call so it is never half done",
+      "leyyo": "exists",
+      "leyyoNote": "`releaseSplit({ paymentId, seller })`, feature `release-split`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Marketplaces"
+    },
+    {
+      "group": "Marketplaces (splits)",
+      "feature": "A released share is held again before its payout",
+      "leyyo": "exists",
+      "leyyoNote": "`holdSplit({ paymentId, seller })`, feature `hold-split` (iyzico, Craftgate, Stripe)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Marketplaces"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Each connection has a health check of its own; a required one is opened by its check, so a provider that is down reads DOWN before the first payment",
+      "leyyo": "exists",
+      "leyyoNote": "`payment-<name>`, non-critical, then the driver's `ping`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/terminus` has `HttpHealthIndicator.pingCheck` and custom indicators; one per provider is written by hand (nvl-1070 note, item 37)",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "An optional connection that has not opened reads UP and idle instead of failing the probe",
+      "leyyo": "exists",
+      "leyyoNote": "`{ connection: \"idle\" }`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Operations are counted and timed per connection, operation and outcome",
+      "leyyo": "exists",
+      "leyyoNote": "`payment_operations_total`, `payment_operation_duration_seconds`; `paymentMetrics`",
+      "nest": "absent",
+      "nestNote": "no official metrics package (nvl-1070 note, item 37)",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Metrics are never labelled by an amount, a currency, an id or a customer",
+      "leyyo": "exists",
+      "leyyoNote": "labels `connection`, `op`, `outcome` only",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Testing",
+      "feature": "A payment connection without a provider, for tests, with every feature and the life of a real payment",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentMemory` of `@leyyo/payment/testing`",
+      "nest": "absent",
+      "nestNote": "tests mock each SDK by hand (payment-mono/docs/use-cases.md, Tests without an account)",
+      "source": "payment-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "In the test double a payment with a method succeeds or is authorized, and a checkout waits until the test says the customer paid",
+      "leyyo": "exists",
+      "leyyoNote": "`complete(id)`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test double follows the state and the amounts left for captures, voids and refunds",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentMemory`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test double answers the first result for the same idempotency key and a conflict for another request with it",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentConflictError`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test double makes a signed notification of a payment that `verify` accepts",
+      "leyyo": "exists",
+      "leyyoNote": "`notificationOf(id)`",
+      "nest": "partial",
+      "nestNote": "`signWebhook()` of `@nestjs/webhooks/testing` signs a payload as Stripe, Standard Webhooks or GitHub would; the payload is written by the test",
+      "source": "payment-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test signs a payload the way the real provider would and posts it to the real verifying route",
+      "leyyo": "partial",
+      "leyyoNote": "the memory driver signs its own notifications; a real driver is tested against a fake of its provider through the suite, with no exported signer per provider",
+      "nest": "exists",
+      "nestNote": "`signWebhook({ scheme: \"stripe\", secret, payload })`, with a movable timestamp to test the tolerance (@nestjs/webhooks/testing)",
+      "source": "payment-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test makes the next operation or the open fail with a chosen error",
+      "leyyo": "exists",
+      "leyyoNote": "`failNext(e)`, `failOpen(e)`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test cuts an open connection from its provider and restores it",
+      "leyyo": "exists",
+      "leyyoNote": "`$testDrop(e)`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test double opens, moves and resolves disputes and signs their notifications",
+      "leyyo": "exists",
+      "leyyoNote": "`dispute(paymentId)`, `disputeNotificationOf(id)`, `resolveDispute(id, \"won\" | \"lost\")`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test double keeps customers and saved methods, and a saved method pays only for its own customer",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentMemory`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test double keeps the shares of sellers, limits a refund to what a seller got, and tracks released and held shares",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentMemory`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test reads what was asked of the test double and clears it",
+      "leyyo": "exists",
+      "leyyoNote": "`records`, `last`, `clear()`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/src/testing/memory.ts"
+    },
+    {
+      "group": "Testing",
+      "feature": "The test double reads no environment variable and is ready right after the start",
+      "leyyo": "exists",
+      "leyyoNote": "eager by default (`static defaultEager`)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/base/README.md, Lifecycle"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared test suite states the behaviour every payment driver must have, run by each driver against a fake of its provider",
+      "leyyo": "exists",
+      "leyyoNote": "`paymentSuite(file, factory)` of `@leyyo/payment-testing`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The suite covers refusals before the driver, error mapping, tampered notifications, unknown outcomes, the same key on a repeat, disputes, saved methods, splits and an operation after close",
+      "leyyo": "exists",
+      "leyyoNote": "`PaymentSuiteTarget` (`refuses`, `failNext`, `calls`, `tampered`, `sellers`, ...)",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A test helper checks that a driver reports its address to the TLS policy",
+      "leyyo": "exists",
+      "leyyoNote": "`paymentTransportCheck`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The suite is a dev-only package, so production installs carry neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/payment-testing`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/testing` and `@nestjs/webhooks/testing` are dev-time entries too",
+      "source": "payment-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The same shared suite and transport check exist for billing drivers",
+      "leyyo": "exists",
+      "leyyoNote": "`billingSuite`, `billingTransportCheck` of `@leyyo/payment-testing/billing`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "Request signatures of providers with their own schemes are tested against the vendors' SDK examples and test vectors",
+      "leyyo": "exists",
+      "leyyoNote": "iyzipay-node, wechatpay-go vectors; Amazon Pay has none",
+      "nest": "absent",
+      "nestNote": "the vendor SDK signs itself, which needs no such test",
+      "source": "payment-mono/docs/design.md, decision 11"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "Subscriptions are an area of their own with named connections, pool, injection, lifecycle and health check",
+      "leyyo": "partial",
+      "leyyoNote": "`BillingBase`, `billings`, `@InjectBilling()`, `BillingHost`, `billing-<name>`; the package is marked experimental",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/billing/README.md"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "The provider owns prices, renewals, retries and invoices; the framework stores nothing",
+      "leyyo": "exists",
+      "leyyoNote": "by design",
+      "nest": "exists",
+      "nestNote": "the same when the team calls the vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "A customer whose payment method the provider has is subscribed on the server",
+      "leyyo": "exists",
+      "leyyoNote": "`subscribe(request)`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "The provider's page is opened for the customer to subscribe",
+      "leyyo": "exists",
+      "leyyoNote": "`checkout(request)` answers `id`, `url`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "A subscription is read, and the subscriptions of a customer are listed, up to 1000",
+      "leyyo": "exists",
+      "leyyoNote": "`get`, `list`",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "What is billed is changed by giving the whole list of items after the change, so the same call gives the same result",
+      "leyyo": "exists",
+      "leyyoNote": "`change(request)`",
+      "nest": "absent",
+      "nestNote": "a difference of items at one provider, the whole list at another, by hand (payment-mono/docs/use-cases.md, Selling a subscription)",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "How the rest of the period is billed on a change is chosen from three modes",
+      "leyyo": "exists",
+      "leyyoNote": "`proration`: `now`, `next-invoice`, `none`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "A subscription is canceled now or at the period's end, and the moment must always be said because \"now\" cannot be undone",
+      "leyyo": "exists",
+      "leyyoNote": "`cancel({ at })`, `BillingMoment`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "A subscription is paused now or at the period's end and resumed; a resume also takes back a scheduled cancel",
+      "leyyo": "exists",
+      "leyyoNote": "`pause`, `resume`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "The newest invoices of a subscription are read (1 to 100, 20 by default)",
+      "leyyo": "exists",
+      "leyyoNote": "`invoices(request)`, `BillingInvoice`, `BillingInvoiceStatus`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "A link to the provider's page where the customer manages cards, invoices and subscriptions",
+      "leyyo": "exists",
+      "leyyoNote": "`portal(request)`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "Usage is reported for a price billed by use, counted once per key",
+      "leyyo": "exists",
+      "leyyoNote": "`recordUsage({ customerId, meter, value, idempotencyKey })`; Stripe only",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "Usage values must be above 0 with at most 6 decimals, and a metered price takes no quantity",
+      "leyyo": "exists",
+      "leyyoNote": "`isMetered`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "What a provider lacks is a feature, down to parts of a request (trial, coupon, quantities, pause at period end), refused before any call and never dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`features`, `supports(\"pause\")`, `BillingUnsupportedError` with `feature`",
+      "nest": "absent",
+      "nestNote": "what a provider cannot do shows up in production (payment-mono/docs/use-cases.md)",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "Subscription requests are checked: 1 to 20 items, no price twice, trial of 1 to 730 days, https return addresses, a reference of 64 characters",
+      "leyyo": "exists",
+      "leyyoNote": "`BillingInvalidError` with `field`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "A plan can be given with the request for a provider without a catalog",
+      "leyyo": "exists",
+      "leyyoNote": "`{ plan: { name, amount, interval } }`, feature `inline-plans`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Operations"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "One set of eight subscription statuses for every provider, with a documented answer to \"give access?\"",
+      "leyyo": "exists",
+      "leyyoNote": "`BillingStatus`, `providerStatus`",
+      "nest": "absent",
+      "nestNote": "decided again per provider (payment-mono/docs/use-cases.md, Access that follows the subscription)",
+      "source": "payment-mono/workspaces/billing/README.md, Statuses"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "A status the driver does not know reads as one that gives no access",
+      "leyyo": "exists",
+      "leyyoNote": "`incomplete`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 27"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "The page where the customer pays what is open is in the answer where the provider has one",
+      "leyyo": "exists",
+      "leyyoNote": "`paymentUrl`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Statuses"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "Subscription notifications are verified and named with one literal over all providers",
+      "leyyo": "exists",
+      "leyyoNote": "`verify`, `BillingEvent.kind`: `created`, `changed`, `trial-ending`, `payment-failed`, `invoice-paid`, `canceled`",
+      "nest": "partial",
+      "nestNote": "`@VerifyWebhook()` verifies Stripe-style and Standard Webhooks signatures; event names are switched by hand per provider",
+      "source": "payment-mono/workspaces/billing/README.md, Notifications"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "Two provider events for one payment come out as one event",
+      "leyyo": "exists",
+      "leyyoNote": "Paddle `transaction.completed`, not `transaction.paid`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/docs/design.md, decision 27"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "Subscription changes are never retried by the driver, and the error of a keyed operation carries its key",
+      "leyyo": "exists",
+      "leyyoNote": "`idempotentOperations`, `params.idempotencyKey`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Billing once"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "A late repeat of a subscription call is refused once the provider has forgotten the key",
+      "leyyo": "exists",
+      "leyyoNote": "`firstTriedAt`, `keyLifetimesMs`, `BillingOutcomeUnknownError` `key-expired`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Billing once"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "Billing has the same error classes by kind as payments, including the unknown outcome and the unsupported feature",
+      "leyyo": "exists",
+      "leyyoNote": "13 `Billing*Error` classes",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Errors"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "The read a change makes before sending is not part of the change in billing either",
+      "leyyo": "exists",
+      "leyyoNote": "`readFirst(op, read)`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Billing once"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "Billing operations have a time limit, a webhook tolerance, eager opening and the TLS exception with a reason",
+      "leyyo": "exists",
+      "leyyoNote": "`callTimeoutMs`, `webhookToleranceMs`, `eager`, `BILLING_EAGER`, `insecure`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Options"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "Billing operations are counted and timed, never labelled by an amount, a reference or a customer",
+      "leyyo": "exists",
+      "leyyoNote": "`billing_operations_total`, `billing_operation_duration_seconds`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Options"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "A billing connection without a provider for tests: a test completes a checkout, moves a status, adds an invoice, signs a notification, fails the next call",
+      "leyyo": "exists",
+      "leyyoNote": "`BillingMemory`: `complete`, `move`, `bill`, `notificationOf`, `failNext`, `records`, `usages`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/billing/README.md, Testing"
+    },
+    {
+      "group": "Subscriptions (@leyyo/billing)",
+      "feature": "Subscription schedules, one-off charges on a subscription and metadata beyond the reference",
+      "leyyo": "absent",
+      "leyyoNote": "not built (decision 27, Not there); `native` reaches the provider",
+      "nest": "partial",
+      "nestNote": "the vendor SDK has them for its own provider; no NestJS package",
+      "source": "payment-mono/docs/design.md, decision 27"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "Payouts to third parties are an area of their own with named connections, pool, injection, lifecycle and health check",
+      "leyyo": "partial",
+      "leyyoNote": "`PayoutBase`, `payouts`, `@InjectPayout()`, `PayoutHost`, `payout-<name>`; the package is marked experimental",
+      "nest": "absent",
+      "nestNote": "no payment package; the team writes it over each vendor SDK (payment-mono/docs/use-cases.md, In NestJS; nvl-1070 note, item 38)",
+      "source": "payment-mono/workspaces/payout/README.md"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "One payout is sent to one recipient and answered with its status",
+      "leyyo": "exists",
+      "leyyoNote": "`create(request)`",
+      "nest": "absent",
+      "nestNote": "the batch and payout APIs are called by hand (payment-mono/docs/use-cases.md, Paying a vendor out)",
+      "source": "payment-mono/workspaces/payout/README.md, Operations"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "A payout is read by its id, with status, fee, reference and the reason of a failure",
+      "leyyo": "exists",
+      "leyyoNote": "`get(payoutId)`, `Payout`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/payout/README.md, Operations"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "Payout notifications are verified and mapped into events",
+      "leyyo": "exists",
+      "leyyoNote": "`verify(notification)`, `PayoutEvent`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/payout/README.md, Operations"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "The recipient is one of five kinds (e-mail, phone, account id, bank account, saved), and a kind the provider does not pay is refused before the call",
+      "leyyo": "exists",
+      "leyyoNote": "`PayoutRecipient`, `recipientKinds`, `PayoutRecipientKind`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/payout/README.md, Operations"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "Payout requests are checked: a reference of 1 to 40 characters, a note of 255, a key of 4 to 36 characters",
+      "leyyo": "exists",
+      "leyyoNote": "`PayoutInvalidError` with `field`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/payout/README.md, Operations"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "A payout is never retried by the driver, and every error of a create carries the key, so a repeat never pays twice",
+      "leyyo": "exists",
+      "leyyoNote": "`params.idempotencyKey`",
+      "nest": "absent",
+      "nestNote": "a timeout retried with a new key pays the vendor twice (payment-mono/docs/use-cases.md, Paying a vendor out)",
+      "source": "payment-mono/workspaces/payout/README.md, Paying once"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "A create that may have been made is an unknown outcome; \"unavailable\" on a create means nothing was sent",
+      "leyyo": "exists",
+      "leyyoNote": "`PayoutOutcomeUnknownError`, `PayoutTimeoutError`, `PayoutUnavailableError`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/payout/README.md, Paying once"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "A late repeat of a payout is refused once the provider has forgotten the key",
+      "leyyo": "exists",
+      "leyyoNote": "`firstTriedAt`, `keyLifetimesMs`, `reason: \"key-expired\"`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/payout/README.md, Paying once"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "Five payout statuses, with money that came back after it was sent as its own status",
+      "leyyo": "exists",
+      "leyyoNote": "`PayoutStatus`: `pending`, `succeeded`, `failed`, `canceled`, `returned`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/payout/README.md, Operations"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "Payout errors never carry the recipient",
+      "leyyo": "exists",
+      "leyyoNote": "11 `Payout*Error` classes",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/payout/README.md, Errors"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "Payout operations are counted and timed, never labelled by an amount, a reference or a recipient",
+      "leyyo": "exists",
+      "leyyoNote": "`payout_operations_total`, `payout_operation_duration_seconds`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/payout/README.md, Options"
+    },
+    {
+      "group": "Payouts (@leyyo/payment-payout)",
+      "feature": "A payout connection without a provider for tests: it pays a key once and a test moves a payout on and signs its notification",
+      "leyyo": "exists",
+      "leyyoNote": "`PayoutMemory`: `settle`, `notificationOf`, `failNext`, `records`",
+      "nest": "absent",
+      "nestNote": "no payment package; written by hand per vendor SDK",
+      "source": "payment-mono/workspaces/payout/README.md, Testing"
+    },
+    {
+      "group": "What the area does not give",
+      "feature": "The whole API of a provider typed, every resource, beyond the common operations",
+      "leyyo": "partial",
+      "leyyoNote": "`native` is the driver's `HttpClient`: any call can be made, without types of the provider",
+      "nest": "package",
+      "nestNote": "`stripe` 23.2.0 (the vendor's SDK, not a NestJS package) types the whole Stripe API; each other provider its own SDK",
+      "source": "payment-mono/README.md"
+    },
+    {
+      "group": "What the area does not give",
+      "feature": "Providers that need the card number on the server (bank virtual POS, direct card APIs)",
+      "leyyo": "absent",
+      "leyyoNote": "refused by decision 4",
+      "nest": "partial",
+      "nestNote": "a vendor SDK that takes card data can be called; the PCI scope is the team's",
+      "source": "payment-mono/docs/design.md, decision 4"
+    },
+    {
+      "group": "What the area does not give",
+      "feature": "A request-scoped (per request) payment client",
+      "leyyo": "absent",
+      "leyyoNote": "declared in `connectionScope`, refused on every driver today",
+      "nest": "partial",
+      "nestNote": "`Scope.REQUEST` providers build one instance per request (@nestjs/common)",
+      "source": "payment-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Stripe",
+      "leyyo": "exists",
+      "leyyoNote": "PaymentIntents, Checkout Sessions, Refunds; bearer key, `Idempotency-Key`; `Stripe-Signature` with tolerance; every operation, disputes, saved customers and methods, splits (Connect) with release and hold; a key that is not `sk_`/`rk_` stops the connect",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand (`stripe` 23.2.0 is installed in vs-nest-mono)",
+      "source": "payment-mono/workspaces/stripe/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Adyen",
+      "leyyo": "exists",
+      "leyyoNote": "Checkout API v72, hosted sessions; `X-API-Key`; HMAC notifications per item; no `get`; captures and refunds asynchronous; dispute events only; saved methods under the merchant's own shopper id; splits (for Platforms)",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/adyen/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: PayPal",
+      "leyyo": "exists",
+      "leyyoNote": "Orders v2 with an OAuth client-credentials token; `PayPal-Request-Id`; webhooks confirmed by PayPal's verification API; `create` only with a saved method; dispute accept only; one seller per split",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/paypal/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Checkout.com",
+      "leyyo": "exists",
+      "leyyoNote": "Payments and the Hosted Payments Page; only `tok_`/`src_`; `Cko-Idempotency-Key`; `Cko-Signature` without a timestamp (no replay check); previous-platform keys sent without Bearer; disputes, customers and instruments",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/checkoutcom/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Mollie",
+      "leyyo": "exists",
+      "leyyoNote": "Payments API v2, hosted checkout, Components card token; keys kept one hour; classic webhooks read the payment back, next-gen ones checked by HMAC; saved customers, no saved methods, no disputes",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/mollie/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Square",
+      "leyyo": "exists",
+      "leyyoNote": "Payments, payment links, refunds; only `cnon:`/`ccof:`; `idempotency_key` in the body; `Square-Version` pinned; HMAC over the URL and the body; no partial capture; disputes, customers, cards on file",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/square/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Braintree",
+      "leyyo": "exists",
+      "leyyoNote": "GraphQL API with Basic auth; a required merchant currency, one account per other currency; no hosted checkout; `bt_signature`/`bt_payload` webhooks (HMAC-SHA1, XML); disputes, vault customers and methods",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/braintree/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Razorpay",
+      "leyyo": "exists",
+      "leyyoNote": "Payment Links for checkout; Basic auth; a key only for refunds; `X-Razorpay-Signature` without a timestamp; no `create`, no void, full capture only; dispute accept only",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/razorpay/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Mercado Pago",
+      "leyyo": "exists",
+      "leyyoNote": "Checkout Pro preferences and payments with a card-form token; `X-Idempotency-Key`; `x-signature` over the id, then the payment is read; customers and cards (paid with a fresh token); chargeback events",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/mercadopago/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: PayTR",
+      "leyyo": "exists",
+      "leyyoNote": "the iFrame API; every form hashed with the store key and salt; no idempotency key; hashed callback answered with plain `OK`; checkout, get and refunds only; installment options",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/paytr/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Craftgate",
+      "leyyo": "exists",
+      "leyyoNote": "checkout form and stored-card payments; signed request headers; `x-idempotency-key`; webhooks sign four fields, so events carry no amount; sub-merchant splits with release and hold",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/craftgate/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Paddle",
+      "leyyo": "exists",
+      "leyyoNote": "merchant of record: one-off transactions on Paddle Checkout, refunds as adjustments; no idempotency key; `Paddle-Signature` with tolerance; no `create` or capture; chargeback events",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/paddle/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: iyzico",
+      "leyyo": "exists",
+      "leyyoNote": "Checkout Form; `IYZWSv2` request signature with a fresh random key per try; every signed answer checked; `X-IYZ-SIGNATURE-V3` webhooks; no `create` or capture, no idempotency key; sub-merchant splits with release and hold",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/iyzico/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: Amazon Pay",
+      "leyyo": "exists",
+      "leyyoNote": "API v2 Checkout Sessions; `AMZN-PAY-RSASSA-PSS-V2` signed requests and button payloads; notifications checked as SNS messages (certificate, topic) and the object read from the API; disputes read and answered; no hosted `checkout`",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/amazonpay/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Provider: WeChat Pay",
+      "leyyo": "exists",
+      "leyyoNote": "API v3 Native and H5 orders; `WECHATPAY2-SHA256-RSA2048` signed requests; every answer and notification checked with the platform key, the resource decrypted (AES-256-GCM); CNY only; a key only for refunds; no `create` or capture",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/wechatpay/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Billing provider: Stripe Billing",
+      "leyyo": "exists",
+      "leyyoNote": "everything but a pause at the period's end; the only one with usage records; `Stripe-Version` pinned; keys for subscribe, checkout, change, resume and usage; `trial-ending` event",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/billing-stripe/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Billing provider: Paddle Billing",
+      "leyyo": "exists",
+      "leyyoNote": "merchant of record: the customer subscribes on its checkout only (no `subscribe`), no trial days, no idempotency keys; pause at the period's end; transactions as invoices; portal",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/billing-paddle/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Billing provider: Mollie subscriptions",
+      "leyyo": "exists",
+      "leyyoNote": "one plan given with the request, charged on a mandate from a first payment; id `cst_...:sub_...`; unsigned webhooks read back from the API (two calls); no checkout, portal, pause, coupon or cancel at period end",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/billing-mollie/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Payout provider: PayPal Payouts",
+      "leyyo": "exists",
+      "leyyoNote": "Payouts v1 as a batch of one item; recipients by e-mail, phone or PayPal id; webhooks confirmed by PayPal's verification API",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/payout-paypal/README.md"
+    },
+    {
+      "group": "Providers",
+      "feature": "Payout provider: RazorpayX",
+      "leyyo": "exists",
+      "leyyoNote": "payouts to a fund account or a bank account; `X-Payout-Idempotency`; HMAC webhook without a timestamp (a replay verifies); a keyed repeat first looks for the payout of its reference",
+      "nest": "absent",
+      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "source": "payment-mono/workspaces/payout-razorpay/README.md"
+    }
+  ]
+}

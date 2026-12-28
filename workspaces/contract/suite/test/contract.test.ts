@@ -3,7 +3,7 @@
 // route costs.
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopReply } from '@leyyo/vs-nest-shared/testing';
 import {
   bikeAt,
   reserveAt,

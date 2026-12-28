@@ -6,18 +6,18 @@ error gives. Every variant is an entry point of its own (`src/{case}.{variant}.m
 with its application's compiler settings and started from `dist/` as a process of its own; the
 suite asserts what that process printed, how it ended and what it answered to
 `GET /orders/:id/receipt` (nvl-36). The Leyyo variants of case 5 that are judged by the records of
-`leyyo gen` run as applications of their own, copied by the suite (see "Case 5 as its own
+`leyyo extract` run as applications of their own, copied by the suite (see "Case 5 as its own
 application").
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-cycles
+npm test -w @leyyo/vs-nest-cycles
 ```
 
 It needs no container.
 
 Tested (2026-12-12): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, reflect-metadata 0.2.2; `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105 on
-`@leyyo/server-node` 2.0.27; the records of case 5 written by `leyyo gen` of `@leyyo/cli` 2.0.120
+`@leyyo/server-node` 2.0.27; the records of case 5 written by `leyyo extract` of `@leyyo/cli` 2.0.120
 (`@leyyo/cli-manifest` 2.0.82) while the suite runs. nvl-t101 ran again on 2026-12-25 with
 `@leyyo/core` 2.0.295 and `@leyyo/cli` 2.0.170; what changed is marked there.
 
@@ -189,18 +189,18 @@ is constructed, after every file has loaded.
 
 The Leyyo services of case 5 are `@Injectable()` alone, as `leyyo generate service` writes a
 service and as the "Services that need each other" section of the `@leyyo/core` README writes
-them. The start reads cycles of `inject()` from what `leyyo gen` recorded (`injects` of
+them. The start reads cycles of `inject()` from what `leyyo extract` recorded (`injects` of
 `types.json`); on these versions it records a class without an FQN too, by its class name
 (`#OrdersService`). The case has a second Leyyo variant, `eager.named`: the same two services
 with `@Fqn(FQN)` on both and nothing else changed (nvl-t101).
 
-| Case | Side                                                 | Starts?                                                                                                                                                           | Fails when                       | Who reports it, and how                                                                                                                | Fix                                                                                                                                                     | Code lines changed             | Test               |
-| ---- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ |
-| 5    | Leyyo, `leyyo gen` run                               | no, exit 1                                                                                                                                                        | start, before the server listens | Leyyo: `application start failed` with `leyyo.core.di.cycle`: the chain, the line of the `inject()` (`where`) and a fix in class names | the accessor the error names, in `OrdersService`, answers; in `PaymentsService` it stops the import (`ReferenceError`), with `lazyRef` there it answers | 1 file, +3 −2                  | nvl-t100, nvl-t102 |
-| 5    | Leyyo, no records (`leyyo gen` never run)            | no, exit 1, in production (`leyyo.core.di.records.missing`, core 2.0.295); **yes** with `DI_RECORDS_MISSING_REASON` and on a developer machine (with the warning) | first request                    | Leyyo: 500 `Internal error` to the client; the log has `leyyo.core.di.cycle` with the chain and a fix                                  | the `@Inject` accessor the error names, in `OrdersService`                                                                                              | 1 file, +3 −2                  | nvl-t101, nvl-t102 |
-| 5    | Leyyo, no records, `eager: true`                     | no, exit 1                                                                                                                                                        | start                            | Leyyo: `application start failed` with the error of the first request                                                                  | as above                                                                                                                                                | (+1 −1 to get it at the start) | nvl-t101           |
-| 5    | Leyyo, `@Fqn(FQN)` on both services, `leyyo gen` run | no, exit 1                                                                                                                                                        | start, before the server listens | Leyyo: as the first row; the chain in FQNs, the fix in class names                                                                     | not run                                                                                                                                                 | (2 files, +6 −2)               | nvl-t101           |
-| 5    | NestJS, by token                                     | no, exit 1                                                                                                                                                        | start                            | NestJS: `CircularDependencyException`, one of the two classes, `forwardRef()`                                                          | `forwardRef(() => TOKEN)` on both sides                                                                                                                 | 2 files, +10 −4                | nvl-t100, nvl-t102 |
+| Case | Side                                                     | Starts?                                                                                                                                                           | Fails when                       | Who reports it, and how                                                                                                                | Fix                                                                                                                                                     | Code lines changed             | Test               |
+| ---- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ |
+| 5    | Leyyo, `leyyo extract` run                               | no, exit 1                                                                                                                                                        | start, before the server listens | Leyyo: `application start failed` with `leyyo.core.di.cycle`: the chain, the line of the `inject()` (`where`) and a fix in class names | the accessor the error names, in `OrdersService`, answers; in `PaymentsService` it stops the import (`ReferenceError`), with `lazyRef` there it answers | 1 file, +3 −2                  | nvl-t100, nvl-t102 |
+| 5    | Leyyo, no records (`leyyo extract` never run)            | no, exit 1, in production (`leyyo.core.di.records.missing`, core 2.0.295); **yes** with `DI_RECORDS_MISSING_REASON` and on a developer machine (with the warning) | first request                    | Leyyo: 500 `Internal error` to the client; the log has `leyyo.core.di.cycle` with the chain and a fix                                  | the `@Inject` accessor the error names, in `OrdersService`                                                                                              | 1 file, +3 −2                  | nvl-t101, nvl-t102 |
+| 5    | Leyyo, no records, `eager: true`                         | no, exit 1                                                                                                                                                        | start                            | Leyyo: `application start failed` with the error of the first request                                                                  | as above                                                                                                                                                | (+1 −1 to get it at the start) | nvl-t101           |
+| 5    | Leyyo, `@Fqn(FQN)` on both services, `leyyo extract` run | no, exit 1                                                                                                                                                        | start, before the server listens | Leyyo: as the first row; the chain in FQNs, the fix in class names                                                                     | not run                                                                                                                                                 | (2 files, +6 −2)               | nvl-t101           |
+| 5    | NestJS, by token                                         | no, exit 1                                                                                                                                                        | start                            | NestJS: `CircularDependencyException`, one of the two classes, `forwardRef()`                                                          | `forwardRef(() => TOKEN)` on both sides                                                                                                                 | 2 files, +10 −4                | nvl-t100, nvl-t102 |
 
 NestJS, at the start (`node dist/eager.naive.main.js`):
 
@@ -208,7 +208,7 @@ NestJS, at the start (`node dist/eager.naive.main.js`):
 [Nest] 6812  - 12/03/2026, 5:11:36 PM   ERROR [ExceptionHandler] CircularDependencyException [Error]: A circular dependency has been detected inside "OrdersService". Please, make sure that each side of a bidirectional relationships are decorated with "forwardRef()". Note that circular relationships between custom providers (e.g., factories) are not supported since functions cannot be called more than once.
 ```
 
-Leyyo, as first written, as an application of its own. `leyyo gen` prints one line, `written
+Leyyo, as first written, as an application of its own. `leyyo extract` prints one line, `written
 ... file=src/assets/leyyo/types.json`, and the file holds
 
 ```json
@@ -262,24 +262,24 @@ ReferenceError: Cannot access 'OrdersService' before initialization
 with no line of Leyyo. The form the fix gives in brackets, there `@Inject(lazyRef(() =>
 OrdersService))`, in the payments alone, answers both receipts (nvl-t102).
 
-Without the records (a build without `leyyo gen`), deployed (no `NODE_ENV=test`, no
+Without the records (a build without `leyyo extract`), deployed (no `NODE_ENV=test`, no
 `IS_LOCAL`), Leyyo fails the start since `@leyyo/core` 2.0.295, before the server listens:
 `application start failed` with `leyyo.core.di.records.missing`, "The application has no
-types.json of leyyo gen and runs in production", and the fix
+types.json of leyyo extract and runs in production", and the fix
 `DI_RECORDS_MISSING_REASON='no inject() cycles, every DTO declares its fields' lets it start without
-the file. Else build with leyyo gen (npm run build runs it) and ship dist/assets/leyyo/types.json
+the file. Else build with leyyo extract (npm run build runs it) and ship dist/assets/leyyo/types.json
 with the application.` (nvl-t101). A process of a test runner (`NODE_ENV=test`) is not checked.
 With the reason set the start logs one `warn` line, `the application runs without types.json of
-leyyo gen`, with the file, the folder it looked in (`lookedIn`, since core 2.0.300), the environment
+leyyo extract`, with the file, the folder it looked in (`lookedIn`, since core 2.0.300), the environment
 and the reason, and listens; up to core 2.0.282 every
 such start listened without a word. On a developer machine (`IS_LOCAL=true`) it starts with one
 more block, also written to `.TODO.md`:
 
 ```text
 WARN   leyyo.core.DeveloperWarning  developer warning
-  DeveloperWarning [leyyo.core.di.records.missing, developer]: The application has no types.json of leyyo gen, so the start cannot find a cycle of inject() reads; the first call that creates its classes fails instead
-    hint:  The start reads which classes each class takes with inject() from the records of leyyo gen, without creating any; without the file it sees none of them.
-    fix:   Run leyyo gen in the application (npm run dev and npm run build run it) and keep src/assets/leyyo/types.json; the build copies it to dist/assets/leyyo.
+  DeveloperWarning [leyyo.core.di.records.missing, developer]: The application has no types.json of leyyo extract, so the start cannot find a cycle of inject() reads; the first call that creates its classes fails instead
+    hint:  The start reads which classes each class takes with inject() from the records of leyyo extract, without creating any; without the file it sees none of them.
+    fix:   Run leyyo extract in the application (npm run dev and npm run build run it) and keep src/assets/leyyo/types.json; the build copies it to dist/assets/leyyo.
     docs:  https://leyyo.dev/e-leyyo.core.di.records.missing/
 ```
 
@@ -313,7 +313,7 @@ The second request of the scenario gets the same 500 and a second such log line.
 (`application start failed`, exit 1; nvl-t101).
 
 With `@Fqn(FQN)` on both services (`eager.named`; `src/namespace.ts` holds the prefix
-`velo.shop`), `leyyo gen` writes the same records under `velo.shop.OrdersService` and
+`velo.shop`), `leyyo extract` writes the same records under `velo.shop.OrdersService` and
 `velo.shop.PaymentsService`, and the start fails as it does without the FQNs: `where` is
 `src/eager/named/orders.service.ts:10`, the message and the chain are in FQNs
 (`velo.shop.OrdersService → velo.shop.PaymentsService → velo.shop.OrdersService`) and the fix is
@@ -321,23 +321,23 @@ the one above, in class names (nvl-t101).
 
 Two things have to be true for the start to fail, each found by running:
 
-1. `leyyo gen` was run and its file is in the build (`dist/assets/leyyo/types.json`).
+1. `leyyo extract` was run and its file is in the build (`dist/assets/leyyo/types.json`).
 2. The package has one class of each name, or an `@Fqn` on each class that shares its name:
-   `leyyo gen` of `@leyyo/cli-manifest` 2.0.82 records no `inject()` of a name that two classes
+   `leyyo extract` of `@leyyo/cli-manifest` 2.0.82 records no `inject()` of a name that two classes
    without an FQN share and warns about it, and the cycle is then found at the first request
    (nvl-t101; see "Case 5 as its own application").
 
 The namespace of the package no longer has to be in `src/namespace.ts`: with it in
-`src/shop/namespace.ts`, `leyyo gen` 2.0.120 warns "the namespace is read from
+`src/shop/namespace.ts`, `leyyo extract` 2.0.120 warns "the namespace is read from
 src/shop/namespace.ts; move it to src/namespace.ts", ends with exit 0 and writes the `injects`
 (seen while writing nvl-t101; not kept as a test).
 
 #### Case 5 as its own application
 
-`leyyo gen` reads a package as one application, and the core matches a record such as
+`leyyo extract` reads a package as one application, and the core matches a record such as
 `#OrdersService` to the one `@Injectable()` class of that name the process has loaded. `leyyo/`
 holds an `OrdersService` and a `PaymentsService` per variant: eleven classes of each name, none
-with an FQN. Since `@leyyo/cli-manifest` 2.0.82 `leyyo gen` records no `inject()` of a name that
+with an FQN. Since `@leyyo/cli-manifest` 2.0.82 `leyyo extract` records no `inject()` of a name that
 two classes without an FQN share in a package, and says so once per name (two variants in one
 application, nvl-t101):
 
@@ -357,13 +357,13 @@ of one variant were taken for the classes of every other: those seven failed the
 
 What the warning costs: such classes get no start check. `eager.naive` next to `eager.fixed`
 starts and answers 500 from the first request, as with no records at all, until each class has an
-`@Fqn` (nvl-t101). So the `types.json` of `leyyo/` (its build runs `leyyo gen` since
+`@Fqn` (nvl-t101). So the `types.json` of `leyyo/` (its build runs `leyyo extract` since
 2026-12-25) holds no `inject()` of case 5, and to show the start check on services
 that are `@Injectable()` alone the suite copies one variant of case 5 (its entry point, its
 folder, `src/shop`, `src/namespace.ts`, the package.json and the compiler settings) into
-`.run-*/leyyo` of the topic, runs `leyyo gen` and `npm run build` there and starts it from its
+`.run-*/leyyo` of the topic, runs `leyyo extract` and `npm run build` there and starts it from its
 own `dist/` (`suite/test/single-app.ts`); the copy is removed after the scenario. The copy
-without records takes `leyyo gen` out of its `build` script, as a developer who drops it.
+without records takes `leyyo extract` out of its `build` script, as a developer who drops it.
 
 ### Case 6: two async factories
 
@@ -424,17 +424,17 @@ both sides, so its fix is the one that holds; Leyyo's holds when both accessors 
 
 - **Case 1 after a move.** The fix NestJS documents is on both sides and holds; the smallest Leyyo
   fix, one `lazyRef`, is a fix for one import order and breaks again (nvl-t91).
-- **Case 5 without the records of `leyyo gen`.** NestJS creates every provider at the start, so the
+- **Case 5 without the records of `leyyo extract`.** NestJS creates every provider at the start, so the
   cycle fails the start with nothing else needed. A Leyyo build without the generated file no
   longer starts in production since `@leyyo/core` 2.0.295 (`leyyo.core.di.records.missing`), so
   it can't ship unnoticed; started anyway, with `DI_RECORDS_MISSING_REASON` (logged once with the
   reason) or on a developer machine (a warning), it answers 500 from the first request on, with
   the right chain in the log (nvl-t101).
-- **Case 5, two classes of one name without an FQN.** `leyyo gen` of `@leyyo/cli-manifest` 2.0.82
+- **Case 5, two classes of one name without an FQN.** `leyyo extract` of `@leyyo/cli-manifest` 2.0.82
   records none of their `inject()` reads and warns ("2 classes without an FQN are named
   OrdersService (...)"), so they get no start check: the variant with the cycle starts and
   answers 500 from the first request until each class has an `@Fqn`. The warning is printed by
-  `leyyo gen` only; the start says nothing. Before 2.0.82 the records of one variant failed the
+  `leyyo extract` only; the start says nothing. Before 2.0.82 the records of one variant failed the
   start of the others with a cycle they don't have (nvl-t101; see "Case 5 as its own
   application").
 - **Cases 1, 3 and 4 on a CommonJS build.** There NestJS starts and reports them itself, case 4
@@ -446,8 +446,8 @@ both sides, so its fix is the one that holds; Leyyo's holds when both accessors 
 - **Cases 1, 2 and 3 as first written.** Both stop at the import with the same `ReferenceError` of
   Node.js, and neither framework adds a word: no `leyyo.core.` key, hint or mention of `lazyRef`
   on Leyyo, no `[Nest]` line on NestJS (nvl-t89, nvl-t93, nvl-t95).
-- **Case 5 as first written, once `leyyo gen` has run.** Both fail the start. Leyyo creates a
-  service on first use and finds the cycle at the start from the records of `leyyo gen`, also
+- **Case 5 as first written, once `leyyo extract` has run.** Both fail the start. Leyyo creates a
+  service on first use and finds the cycle at the start from the records of `leyyo extract`, also
   for services that are `@Injectable()` alone (nvl-t100; NestJS was ahead on `@leyyo/core`
   2.0.167, where only a class with `@Fqn` was recorded).
 - **Case 5, the fix as the message gives it.** `forwardRef()` on both sides, which NestJS's
@@ -464,7 +464,7 @@ point; for the NestJS fixes that use it, `wrapper-type.ts` too. Shared by every 
 counted in the rows: `src/shop/` and `src/namespace.ts` of Leyyo (6 files, 64 lines: the package
 guard, the HTTP server setup, the config, the namespace, the DTOs, the data), and the data of
 NestJS (`src/shop/order-data.ts`, 19 lines; its bootstrap is in `workspaces/shared`). The
-`types.json` that `leyyo gen` writes for case 5 is generated and not counted.
+`types.json` that `leyyo extract` writes for case 5 is generated and not counted.
 
 | Case | Leyyo, first written | Leyyo, fixed | NestJS, first written | NestJS, fixed                          |
 | ---- | -------------------- | ------------ | --------------------- | -------------------------------------- |
@@ -490,7 +490,7 @@ services (`eager.named`) is 4 files, 59 lines: an import and a decorator in each
 - `@Fqn` on one of the two services only, `inject(lazyRef(() => Class))`, `inject()` in a
   constructor, `inject(TOKEN)`, a cycle through a class of another package, and a build whose
   `types.json` is older than the code.
-- A project made by `leyyo new`: that its `npm run build` runs `leyyo gen` is what the warning of
+- A project made by `leyyo new`: that its `npm run build` runs `leyyo extract` is what the warning of
   the core says; the build script of this application does not.
 - The fixes of cases 3 and 4 on the CommonJS build.
 - Request-scoped and transient providers, property injection, barrel files (`index.ts`), which

@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-roles-official-nest",
-  "version": "1.0.2",
+  "name": "@leyyo/vs-nest-roles-official-nest",
+  "version": "1.0.3",
   "private": true,
   "description": "roles: the NestJS application on @nestjs/authentication, the official package (sign-in and bearer tokens)",
   "keywords": [
@@ -14,13 +14,13 @@
     "x-nest-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/roles/official/nest"
   },
   "license": "ISC",
@@ -38,7 +38,7 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@nestjs/authentication": "^1.1.0",
     "@nestjs/authorization": "^1.0.0",
     "@nestjs/common": "^12.7.6",

@@ -1,0 +1,14 @@
+{
+  "interceptor-guard-errors-default": {
+    "kind": "same",
+    "why": "On both an interceptor wraps the handler by default and the security checks run before it, so it sees neither the 401 nor the 403.",
+    "verdict": "equal",
+    "source": "workspaces/interceptor/README.md, samples-t20"
+  },
+  "interceptor-wraps-call": {
+    "kind": "design",
+    "why": "A Leyyo interceptor defined with `wraps: 'call'` wraps the whole call after the enrichers, so the errors of the request checks, the security and the input reach it. A NestJS interceptor always runs after the guards; there a 401 or 403 is seen by an exception filter or a middleware, a second construct beside the interceptor.",
+    "verdict": "leyyo",
+    "source": "workspaces/interceptor/README.md, What each answers; common-mono/workspaces/core/README.md, Mapping errors"
+  }
+}

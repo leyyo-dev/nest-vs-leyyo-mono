@@ -48,13 +48,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-mistakes-nest
+# @leyyo/vs-nest-mistakes-nest
 
 Everyday mistakes: the NestJS application of the topic: NestJS 12 on Express, in the setup its documentation gives, one entry point per mistake.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-mistakes-nest
-npm start -w @leyyo/nest-vs-leyyo-mistakes-nest   # dist/baseline.main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-mistakes-nest
+npm start -w @leyyo/vs-nest-mistakes-nest   # dist/baseline.main.js; PORT, 7262 by default
 node dist/duplicate-route.main.js                 # in this folder: any other entry point
 ```
 

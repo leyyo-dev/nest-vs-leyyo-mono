@@ -1,0 +1,105 @@
+[
+  {
+    "feature": "Event handlers and publishers as decorated classes",
+    "leyyo": "exists",
+    "leyyoNote": "`@Listener` / `@OnEvent`, `@Producer` / `@Publish`",
+    "nest": "exists",
+    "nestNote": "`@EventPattern`, `ClientProxy.emit` of `@nestjs/microservices`",
+    "source": "broker-mono/workspaces/base/README.md, Listeners and producers; @nestjs/microservices"
+  },
+  {
+    "feature": "Request and answer over a broker (`@MessagePattern`, `client.send`)",
+    "leyyo": "partial",
+    "leyyoNote": "only for the hub's hook channels; the application's own messages are events",
+    "nest": "exists",
+    "source": "broker-mono/workspaces/base/README.md, Hooks; @nestjs/microservices"
+  },
+  {
+    "feature": "One API over Kafka, RabbitMQ and NATS",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "broker-mono/workspaces/base/README.md, Drivers; nvl-1070 note, item 30"
+  },
+  {
+    "feature": "The same API over the cloud brokers (AWS SNS/SQS, Google Pub/Sub, Azure Service Bus)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "broker-mono/workspaces/base/README.md, Drivers; nvl-1070 note, item 30"
+  },
+  {
+    "feature": "Redis and gRPC as transports of the same handler classes",
+    "leyyo": "absent",
+    "leyyoNote": "gRPC and MQTT are packages of their own, not broker drivers",
+    "nest": "exists",
+    "source": "nvl-1070 note, item 30; broker-mono/workspaces/base/README.md, Drivers"
+  },
+  {
+    "feature": "An incoming event checked against its DTO before the handler runs",
+    "leyyo": "exists",
+    "leyyoNote": "`@Input`, on every listener",
+    "nest": "partial",
+    "nestNote": "a pipe on the handler, or `inheritAppConfig: true` in a hybrid application; off by default there",
+    "source": "workspaces/messaging/README.md, samples-t15"
+  },
+  {
+    "feature": "An outgoing event checked before it is sent",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "broker-mono/workspaces/base/README.md, Listeners and producers (a producer method checks its data with `@Input`)"
+  },
+  {
+    "feature": "The correlation id of the publishing request reaches the consumer's log lines",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "workspaces/messaging/README.md, samples-t16"
+  },
+  {
+    "feature": "Retries of a failed message with growing waits, set per listener",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "the retry options of kafkajs in the consumer config; after them the consumer crashes",
+    "source": "workspaces/messaging/README.md, samples-t17"
+  },
+  {
+    "feature": "A message that keeps failing goes to a dead-letter topic and the partition goes on",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "for Kafka; `@nestjs/outbox` has a dead-letter table for its relay",
+    "source": "workspaces/messaging/README.md, samples-t17; @nestjs/microservices (no dead letters in its Kafka types)"
+  },
+  {
+    "feature": "A slow or retried message holds only its own partition",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "with `run.partitionsConsumedConcurrently`",
+    "source": "workspaces/messaging/README.md, nvl-t993; broker-mono/workspaces/kafka/README.md, The partition reader"
+  },
+  {
+    "feature": "A message published if and only if the database write commits (outbox)",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/outbox`",
+    "nest": "exists",
+    "nestNote": "`@nestjs/outbox`",
+    "source": "broker-mono/workspaces/base/README.md, A publish that follows a database write; @nestjs/outbox README"
+  },
+  {
+    "feature": "A second copy of a relayed message is dropped by the consumer",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "the inbox of `@nestjs/outbox`",
+    "source": "broker-mono/workspaces/base/README.md, Second copies of a relayed message; @nestjs/outbox README"
+  },
+  {
+    "feature": "A token sent with a message is verified when the message is handled",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "guards run on microservice handlers; reading the token from the message is written by hand",
+    "source": "broker-mono/workspaces/base/README.md, Listeners and producers; nvl-1070 note, item 20"
+  },
+  {
+    "feature": "A deadline on a message: one past it is not run",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, A message that is not worth running late"
+  }
+]

@@ -1,0 +1,2721 @@
+{
+  "area": "File storage",
+  "summary": "One API for objects and signed links over fifteen storages (a folder, SFTP, S3 and nine S3 vendors, Google Cloud Storage, Azure Blob Storage, MongoDB GridFS): named connections that open on their first call, one set of key rules, errors, time limits, health checks and metrics, uploads in parts from any process, a memory bucket and a shared driver suite for tests.",
+  "features": [
+    {
+      "group": "Connections and setup",
+      "feature": "The same calls, key rules, errors and signed links on fifteen storages, so moving from one storage to another is a setup line",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket` and its drivers: a folder, SFTP, generic S3, AWS, MinIO, Ceph RGW, Garage, SeaweedFS, R2, B2, Wasabi, Spaces, GCS, Azure, GridFS",
+      "nest": "package",
+      "nestNote": "Flydrive (not installed in vs-nest-mono; named by use-cases.md): several disks behind one API, with fewer drivers and without the link and error rules",
+      "source": "bucket-mono/docs/use-cases.md, Fifteen storages behind one API"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A connection has a name, and an application may have several connections of several drivers at once",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketAws.create('avatars')`, `BucketS3.named('exports')`; `main` without a name (`BUCKET_DEFAULT_NAME`)",
+      "nest": "partial",
+      "nestNote": "Custom providers with a token per client, written by the team; `@Inject(token)` of `@nestjs/common`",
+      "source": "bucket-mono/docs/design.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A connection is set up with options in code, the same shared options for every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ name, prefix, linkTtlSeconds, ... })`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed); the team writes it on each vendor's SDK (bucket-mono docs/use-cases.md)",
+      "source": "bucket-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A connection is set up from the environment through a typed config of its driver",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(BUCKET_AWS_CONFIG)` reads `BUCKET_{DRIVER}_*`",
+      "nest": "partial",
+      "nestNote": "`ConfigModule` of `@nestjs/config` reads the environment; the team maps the values into the SDK client in a provider factory",
+      "source": "bucket-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A connection named other than the default reads its own set of environment keys, so two buckets of one driver never share keys",
+      "leyyo": "exists",
+      "leyyoNote": "`BUCKET_{DRIVER}_{NAME}_*`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Environment variables"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The config and options of every attached connection are read and checked at start, whether it opens then or not, so a missing or wrong value stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketHost` at bootstrap",
+      "nest": "partial",
+      "nestNote": "`validate` / `validationSchema` of `ConfigModuleOptions` (`@nestjs/config`) check the environment at start when the team writes the schema; nothing checks a storage client's options",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The library's own client options are given next to the shared ones, for anything the base does not set",
+      "leyyo": "exists",
+      "leyyoNote": "`.native({ maxAttempts: 5 })`",
+      "nest": "absent",
+      "nestNote": "Not needed as a feature: the team's own code builds the SDK client and gives it any option",
+      "source": "bucket-mono/docs/design.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "When a shared option and a library option set the same thing, the shared option wins and a warning says so",
+      "leyyo": "exists",
+      "leyyoNote": "`warnOverridden` of the base; e.g. `requestTimeoutMs` over a `requestHandler` of `.native(...)`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/s3/README.md, intro"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "An attached connection goes into one pool of the process and can be looked up by name",
+      "leyyo": "exists",
+      "leyyoNote": "`.attach()`, `buckets.get(name)`",
+      "nest": "partial",
+      "nestNote": "The DI container holds the providers the team registers; `ModuleRef.get(token)`",
+      "source": "bucket-mono/docs/design.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A lookup can ask for the driver's class and gets the connection typed by it",
+      "leyyo": "exists",
+      "leyyoNote": "`buckets.get(BucketMinio, name)`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A lookup of a name nobody attached is a developer error that names it, not an undefined client",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.not-found`",
+      "nest": "partial",
+      "nestNote": "Nest's DI fails the start for a token nobody provides (`@nestjs/core`); the team's own registry of clients has what it writes",
+      "source": "bucket-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A setup that was configured but never attached is attached at the start, so a forgotten `.attach()` loses no connection",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketHost`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A second connection of a name that is already attached is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.duplicate-name`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A connection name that is not kebab-case is refused when it is created",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.invalid-name`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A setup attached without options or a config is refused with a message that says what is missing",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.missing-options`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A wrong option value (a prefix that is not a key, a time that is not a whole number) is refused as a developer error, never used as it is",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.invalid-options`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A config reference the driver cannot read (another driver's config, or a class that is no config) is refused with the expected and the actual class",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.config.no-config`, `leyyo.core.config.wrong-config` with `area`, `name`, `expected`, `actual`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A service gets a connection injected by its name",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectBucket('avatars') accessor avatars!: BucketBase`",
+      "nest": "partial",
+      "nestNote": "`@Inject(token)` of `@nestjs/common` injects a provider the team registered for its SDK client",
+      "source": "bucket-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A service gets a connection injected with its driver's type, to reach the library's typed client",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectBucket(BucketAws, 'avatars')`",
+      "nest": "partial",
+      "nestNote": "The team types its own provider token; `@Inject(token)`",
+      "source": "bucket-mono/workspaces/base/README.md, intro"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "Injecting a connection as another driver's class than it is attached with is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.wrong-class`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The bucket of the storage (an S3 bucket, an Azure container, a folder) is one option of the same name on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`name`, `BUCKET_{DRIVER}_NAME`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed); the team writes it on each vendor's SDK (bucket-mono docs/use-cases.md)",
+      "source": "bucket-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A connection works under a folder of the bucket: every key is written under it and comes back without it, so tenants or services share one bucket without seeing each other",
+      "leyyo": "exists",
+      "leyyoNote": "`prefix`, `BUCKET_{DRIVER}_PREFIX`",
+      "nest": "absent",
+      "nestNote": "Each storage's own rules, learned when a migration fails (use-cases.md, \"One key rule\")",
+      "source": "bucket-mono/docs/use-cases.md, One key rule"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "Lists, links and errors show keys without the connection's prefix, so tenant code never sees it",
+      "leyyo": "exists",
+      "leyyoNote": "`prefix`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Keys and the prefix"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The bucket is created at start when it is missing, if the connection asks for it",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldCreate`, `BUCKET_{DRIVER}_SHOULD_CREATE`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed); the team writes it on each vendor's SDK (bucket-mono docs/use-cases.md)",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A missing bucket fails the open with its own error class instead of failing later on a write",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketNotFoundError`; `checkBucket` of every driver",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed); the team writes it on each vendor's SDK (bucket-mono docs/use-cases.md)",
+      "source": "bucket-mono/docs/design.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The client of the library is reachable for everything the base does not cover",
+      "leyyo": "exists",
+      "leyyoNote": "`bucket.native`",
+      "nest": "exists",
+      "nestNote": "The team holds the SDK client itself (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "Reading the library's client before the connection is open is a developer error that says how to open it, not an undefined value",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.not-open`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "Code can read what a connection is: its bucket, its prefix, whether it is open, its resolved options and whether it opens at start",
+      "leyyo": "exists",
+      "leyyoNote": "`bucketName`, `prefix`, `isConnected`, `$leyyo.options()`, `$leyyo.isEager()`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "The config fields every driver shares come from one class, so a driver of another repository has the same keys",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketCommonConfig`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Connections"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "A driver built on another repository's driver shares that repository's attached connection when the parameters are the same, instead of opening a second one",
+      "leyyo": "exists",
+      "leyyoNote": "`shareOf` of the base (SFTP on `@leyyo/legacy-sftp`, GridFS on `@leyyo/document-mongodb`)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connections and setup",
+      "feature": "When several attached connections match the parameters of a shared one, the start stops instead of picking one",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.ambiguous-share`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection opens on its first call, not at start, so a service that uses a bucket on some paths only does not pay for it at every start",
+      "leyyo": "exists",
+      "leyyoNote": "`direction` is `outbound`",
+      "nest": "partial",
+      "nestNote": "`LazyModuleLoader` of `@nestjs/core` loads a module late; which client is made late is decided per provider by hand (use-cases.md, \"A bucket that opens on its first call\")",
+      "source": "bucket-mono/docs/use-cases.md, A bucket that opens on its first call"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The driver loads its SDK only when its bucket opens, so importing a driver costs nothing at start or cold start",
+      "leyyo": "exists",
+      "leyyoNote": "`await import(...)` in the driver's open",
+      "nest": "absent",
+      "nestNote": "A client made in a provider's factory loads with its module; what opens late is decided per provider by hand (use-cases.md, \"A bucket that opens on its first call\")",
+      "source": "bucket-mono/docs/use-cases.md, A bucket that opens on its first call"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The SDKs are re-exported from the drivers' own entries, so an application never installs or pins a storage SDK itself",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-s3/sdk`, `@leyyo/bucket-gcs/sdk`, `@leyyo/bucket-azure/sdk`",
+      "nest": "absent",
+      "nestNote": "The team installs each SDK itself",
+      "source": "bucket-mono/README.md"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "First calls that arrive together share one open instead of opening the connection several times",
+      "leyyo": "exists",
+      "leyyoNote": "`connect()` of the base",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "One connection can be told in code to open at start",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure({ eager: true })`",
+      "nest": "absent",
+      "nestNote": "A client made in a provider's factory loads with its module; what opens late is decided per provider by hand (use-cases.md, \"A bucket that opens on its first call\")",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "One connection can be told by the environment to open at start, on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`BUCKET_{DRIVER}_EAGER`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Operations make every bucket of the process open at start, or none, with one key and no code change",
+      "leyyo": "exists",
+      "leyyoNote": "`BUCKET_EAGER` (`BucketConfig`, `BUCKET_CONFIG`); it wins over each connection's `eager`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Environment variables"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection that creates its bucket always opens at start, so a bucket that must exist is never left for the first request",
+      "leyyo": "exists",
+      "leyyoNote": "`shouldCreate` wins over `BUCKET_EAGER=false`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A required connection that opens at start and cannot open stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketHost`",
+      "nest": "absent",
+      "nestNote": "A client made in a provider factory fails the start only when the factory itself calls the storage; the team writes that",
+      "source": "bucket-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A first open that fails costs that call only: a required connection is not marked down and opens again on its next call",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A wrong secret, a missing bucket or a storage that is down shows on the first call with its own error class",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketAuthenticationError`, `BucketNotFoundError`, `BucketUnavailableError`",
+      "nest": "absent",
+      "nestNote": "A wrong key shows on the first call as the SDK's own error (use-cases.md, \"A bucket that opens on its first call\")",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection attached after the start began (inside a bootstrap or ready hook, a driver chosen by the config) joins with nothing to declare: its options are checked and an eager one opens before the application runs",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketHost.connectLate`, a hook of `ready` and `verify`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A connection attached while the application runs still gets its health check, opens on its first call and closes at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "`buckets.$leyyo.watch`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Connections"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A late connection that fails while the application runs is logged as an error and fails its call; the next call tries again",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Connections"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Code can open a connection itself and give up a running open with a signal",
+      "leyyo": "exists",
+      "leyyoNote": "`connect(signal?)`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "A close during an open waits for it and closes its client, so a shutdown during a health probe leaves no client behind",
+      "leyyo": "exists",
+      "leyyoNote": "`close()`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "Every connection is closed at shutdown; one that fails to close is logged with its name and the others still close",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketHost`",
+      "nest": "partial",
+      "nestNote": "`OnApplicationShutdown` / `OnModuleDestroy` hooks of `@nestjs/common`; the team calls the SDK client's `destroy()` in them",
+      "source": "bucket-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "When a connection opens",
+      "feature": "The health check of a connection that has not opened yet is up (idle), so readiness does not wait for a bucket nobody used",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, When a connection opens"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A connection says how long its client lives: one for the process, or one per request for runtimes that forbid reusing a socket across requests",
+      "leyyo": "partial",
+      "leyyoNote": "`connectionScope: 'process' | 'request'`, `bucket.connectionScope`, `BucketConnectionScopeItems`; the option and its checks exist, but every driver runs `process` only today",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "Asking for a client per request on a driver that cannot run so is refused at attach or at start, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.unsupported-scope`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A per-request connection that is also told to open at start is refused, also when the area-wide key asks for it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.eager-request`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "A per-request connection that is told to create its bucket is refused, with the advice to create it in a deploy step",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.create-request`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Connection scope",
+      "feature": "The scope is given in code only, since it follows the runtime and not the deployment",
+      "leyyo": "exists",
+      "leyyoNote": "no driver config reads `connectionScope`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "A connection the application can run without says so where it is defined, and then does not stop the start",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "An optional connection that is down is opened again in the background",
+      "leyyo": "exists",
+      "leyyoNote": "`connections` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Going down and coming back are each logged once, not on every failed call",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "While an optional connection is down its operations fail at once with a 503 class, without waiting for a timeout",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketUnavailableError`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "Only an unreachable storage marks a connection down; a timeout, a refused right, throttling or a full disk fail one call only",
+      "leyyo": "exists",
+      "leyyoNote": "only `BucketUnavailableError` marks down",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Optional connections",
+      "feature": "The health output shows that a connection is optional and which classes inject it",
+      "leyyo": "exists",
+      "leyyoNote": "`required: false`, `usedBy`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Optional connections"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "A storage address that leaves the machine without TLS is refused at attach or at start, so signatures and objects never cross a network in plain text by accident",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.core.transport.refused`; `transportOf(options)` of every driver",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "A plain-text address is allowed for one connection when the setup states the reason",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }`, `BUCKET_{DRIVER}_INSECURE_REASON`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "A network behind a mesh that does mTLS is declared trusted once for the deployment",
+      "leyyo": "exists",
+      "leyyoNote": "`TRANSPORT_TRUSTED_HOSTS`, `TRANSPORT_TRUSTED_REASON`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "The reason for plain text is required in staging and production",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "Every plain-text exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Transport policy",
+      "feature": "A storage on the same machine (a local container) needs no exception",
+      "leyyo": "exists",
+      "leyyoNote": "loopback addresses pass",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Transport policy"
+    },
+    {
+      "group": "Keys",
+      "feature": "One key rule on every storage, so an application moves between storages without renaming objects",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `field: 'key'` and a `reason`",
+      "nest": "absent",
+      "nestNote": "Each storage's own rules, learned when a migration fails (use-cases.md, \"One key rule\")",
+      "source": "bucket-mono/docs/use-cases.md, One key rule"
+    },
+    {
+      "group": "Keys",
+      "feature": "A key with a `.` or `..` segment is refused, so a key is never a path traversal on a folder",
+      "leyyo": "exists",
+      "leyyoNote": "`reason: 'dot-segment'`",
+      "nest": "absent",
+      "nestNote": "Each storage's own rules, learned when a migration fails (use-cases.md, \"One key rule\")",
+      "source": "bucket-mono/docs/design.md, Keys and the prefix"
+    },
+    {
+      "group": "Keys",
+      "feature": "A key longer than 1024 bytes with its prefix is refused before the storage is called",
+      "leyyo": "exists",
+      "leyyoNote": "`reason: 'too-long'`",
+      "nest": "absent",
+      "nestNote": "Each storage's own rules, learned when a migration fails (use-cases.md, \"One key rule\")",
+      "source": "bucket-mono/docs/design.md, Keys and the prefix"
+    },
+    {
+      "group": "Keys",
+      "feature": "An empty key, a leading or trailing `/` and an empty segment are refused",
+      "leyyo": "exists",
+      "leyyoNote": "`reason: 'empty'`, `'slash-at-end'`, `'empty-segment'`",
+      "nest": "absent",
+      "nestNote": "Each storage's own rules, learned when a migration fails (use-cases.md, \"One key rule\")",
+      "source": "bucket-mono/docs/design.md, Keys and the prefix"
+    },
+    {
+      "group": "Keys",
+      "feature": "A key with a backslash is refused, so Windows-style paths never reach a storage",
+      "leyyo": "exists",
+      "leyyoNote": "`reason: 'backslash'`",
+      "nest": "absent",
+      "nestNote": "Each storage's own rules, learned when a migration fails (use-cases.md, \"One key rule\")",
+      "source": "bucket-mono/docs/design.md, Keys and the prefix"
+    },
+    {
+      "group": "Keys",
+      "feature": "A key with a control character is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`reason: 'control-character'`",
+      "nest": "absent",
+      "nestNote": "Each storage's own rules, learned when a migration fails (use-cases.md, \"One key rule\")",
+      "source": "bucket-mono/docs/design.md, Keys and the prefix"
+    },
+    {
+      "group": "Keys",
+      "feature": "The prefix of a connection must itself be a valid key, checked at setup",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.invalid-options`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "Text is written as an object, encoded as UTF-8",
+      "leyyo": "exists",
+      "leyyoNote": "`put(key, 'hello')`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/workspaces/base/README.md, Bodies"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "Bytes are written as an object in one request",
+      "leyyo": "exists",
+      "leyyoNote": "`put(key, bytes)` with a `Uint8Array` or `Buffer`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/workspaces/base/README.md, Bodies"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "A web stream is written as an object, e.g. the body of a fetch request",
+      "leyyo": "exists",
+      "leyyoNote": "`put(key, request.body)`",
+      "nest": "absent",
+      "nestNote": "Each storage SDK gives its own body type and the service converts by hand; `StreamableFile` takes a Node.js `Readable` or a `Buffer` (use-cases.md, \"One body\")",
+      "source": "bucket-mono/docs/use-cases.md, One body for Node.js and web code"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "An async iterable of bytes is written as an object, e.g. a generator that yields as a socket delivers",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketBody`",
+      "nest": "absent",
+      "nestNote": "Each storage SDK gives its own body type and the service converts by hand; `StreamableFile` takes a Node.js `Readable` or a `Buffer` (use-cases.md, \"One body\")",
+      "source": "bucket-mono/workspaces/base/README.md, Bodies"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "A Node.js readable stream is written as an object, e.g. a file stream",
+      "leyyo": "exists",
+      "leyyoNote": "`put(key, createReadStream(path))`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/workspaces/base/README.md, Bodies"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "A text chunk in a stream is written as UTF-8, and a chunk that is neither bytes nor text fails the write with a 400 class instead of failing deep inside an SDK",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `field: 'body'`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Bodies"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "A write whose source stream fails says that the source failed and leaves the health of the connection alone",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `reason: 'source-failed'`, the stream's error as the cause",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "A source stream that was not written whole is closed, so its file or socket does not stay open after a failed write",
+      "leyyo": "exists",
+      "leyyoNote": "`BodyStream`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Bodies"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "An object is written with its media type; without one it is `application/octet-stream`",
+      "leyyo": "exists",
+      "leyyoNote": "`contentType`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/docs/design.md, Objects"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "An object is written with the disposition and cache headers a download answers with",
+      "leyyo": "exists",
+      "leyyoNote": "`contentDisposition`, `cacheControl`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/docs/design.md, Objects"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "User metadata is stored with an object, under one rule every storage keeps unchanged",
+      "leyyo": "exists",
+      "leyyoNote": "`metadata`: names of lowercase letters, digits and `_`, starting with a letter",
+      "nest": "absent",
+      "nestNote": "Each storage's own rules, learned when a migration fails (use-cases.md, \"One key rule\")",
+      "source": "bucket-mono/docs/design.md, Objects"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "Metadata that a storage would change or refuse (a wrong name, a value that is not printable ASCII, more than 2 KB in all) is refused before the call",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `field: 'metadata'`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Objects"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "A write answers with the key and the entity tag of the object, the tag without quotes on every storage",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketPutResult`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/docs/design.md, Objects"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "A write can refuse to replace an existing object, so two uploads of one invoice number never overwrite each other",
+      "leyyo": "exists",
+      "leyyoNote": "`canOverwrite: false` gives `BucketConflictError` (409)",
+      "nest": "absent",
+      "nestNote": "Check-then-write in service code, which races, or the storage's conditional headers set by hand per SDK (use-cases.md, \"Create-only writes\")",
+      "source": "bucket-mono/docs/use-cases.md, Create-only writes"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "The create-only write is atomic wherever the storage keeps a condition, with one option instead of three SDK-specific headers",
+      "leyyo": "exists",
+      "leyyoNote": "S3 `If-None-Match: *` (AWS, MinIO, SeaweedFS, R2), GCS `ifGenerationMatch: 0`, Azure `If-None-Match: *`",
+      "nest": "absent",
+      "nestNote": "Check-then-write in service code, which races, or the storage's conditional headers set by hand per SDK (use-cases.md, \"Create-only writes\")",
+      "source": "bucket-mono/docs/use-cases.md, Create-only writes"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "Code can ask whether a create-only write or copy is atomic on this storage",
+      "leyyo": "exists",
+      "leyyoNote": "`isPutCreateAtomic`, `isCopyCreateAtomic`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "Where a create-only write can only check the key first, the first such call logs a warning that says so",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "A create-only write of a stream is refused as a developer error, since a streamed upload has no condition",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.stream-create-only`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Bodies"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "A write can be stopped with a signal: it rejects at once with the signal's reason and the request to the storage is cut",
+      "leyyo": "exists",
+      "leyyoNote": "`put(key, body, { signal })`, `BucketCallOptions`",
+      "nest": "absent",
+      "nestNote": "The SDKs take an abort signal of their own, each under its own name; the team passes it",
+      "source": "bucket-mono/workspaces/base/README.md, signal"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "A call whose signal is aborted already never reaches the driver",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, signal"
+    },
+    {
+      "group": "Writing objects",
+      "feature": "A streamed write stopped by its signal never stores what came so far as if it were the whole object",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "A download gives the object's information and its body as a web stream, the same type on every driver and runtime",
+      "leyyo": "exists",
+      "leyyoNote": "`get(key)` gives `{ info, body, nodeStream() }`",
+      "nest": "absent",
+      "nestNote": "Each storage SDK gives its own body type and the service converts by hand; `StreamableFile` takes a Node.js `Readable` or a `Buffer` (use-cases.md, \"One body\")",
+      "source": "bucket-mono/docs/use-cases.md, One body for Node.js and web code"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "The same download is available as a Node.js stream for code that pipes",
+      "leyyo": "exists",
+      "leyyoNote": "`object.nodeStream()`; every call gives the same stream",
+      "nest": "absent",
+      "nestNote": "Each storage SDK gives its own body type and the service converts by hand; `StreamableFile` takes a Node.js `Readable` or a `Buffer` (use-cases.md, \"One body\")",
+      "source": "bucket-mono/workspaces/base/README.md, Bodies"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "A range of an object is read without downloading the rest",
+      "leyyo": "exists",
+      "leyyoNote": "`get(key, { range: { start, end } })`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "A range that is not whole numbers in order is refused before the call",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `field: 'range'`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "A range that starts after the end of the object is a 416 class on every storage",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketRangeError`",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "The size in the information is always the whole object's, also for a range",
+      "leyyo": "exists",
+      "leyyoNote": "`info.size`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Objects"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "The information of an object has the same fields on every storage: key, size, entity tag, time, media type, disposition, cache header and metadata",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketObjectInfo`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed); the team writes it on each vendor's SDK (bucket-mono docs/use-cases.md)",
+      "source": "bucket-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "A whole object is read into memory with a size bound, 64 MiB by default, so one large object cannot exhaust the process",
+      "leyyo": "exists",
+      "leyyoNote": "`read(key, { maxBytes })`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "An object larger than the bound is a 413 class, and the bytes really read count, also when the stated size was stale",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketObjectTooLargeError`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "What the storage knows of an object is read without its body",
+      "leyyo": "exists",
+      "leyyoNote": "`stat(key)`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "Whether an object exists is one call that answers yes or no, not an error to catch",
+      "leyyo": "exists",
+      "leyyoNote": "`exists(key)`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed); the team writes it on each vendor's SDK (bucket-mono docs/use-cases.md)",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "A missing object is the same 404 class on every storage",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketObjectNotFoundError`",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "A download that ends before its last byte fails with an error that tells the bytes received and expected, instead of passing a part of the object for the whole",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketStorageError` with `reason: 'cut-short'`, `receivedBytes`, `sizeBytes`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "Reading objects",
+      "feature": "A reader that stops early gives the connection back by cancelling the body",
+      "leyyo": "exists",
+      "leyyoNote": "`body.cancel()`, or `destroy()` of the Node.js stream",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Bodies"
+    },
+    {
+      "group": "Listing",
+      "feature": "Objects are listed in pages in key order under a key prefix",
+      "leyyo": "exists",
+      "leyyoNote": "`list({ prefix, limit, cursor })` gives `{ items, prefixes, cursor }`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Listing",
+      "feature": "A list groups keys under a delimiter, like the folders of a path",
+      "leyyo": "exists",
+      "leyyoNote": "`delimiter`; groups come as `prefixes`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Listing",
+      "feature": "A page size outside 1 to 1000 is corrected, not refused",
+      "leyyo": "exists",
+      "leyyoNote": "`limit`, 1000 by default",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Objects"
+    },
+    {
+      "group": "Listing",
+      "feature": "The next page is asked for with an opaque cursor",
+      "leyyo": "exists",
+      "leyyoNote": "`cursor`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Listing",
+      "feature": "A list prefix with a `.` or `..` segment and an empty delimiter are refused",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `field: 'prefix'` or `'delimiter'`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Listing",
+      "feature": "A list item has the same fields on every storage: key, size, entity tag and time",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketListItem`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed); the team writes it on each vendor's SDK (bucket-mono docs/use-cases.md)",
+      "source": "bucket-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "Listing",
+      "feature": "A driver that holds every key itself gets paging, grouping and cursors from one helper, and a group is never split between pages",
+      "leyyo": "exists",
+      "leyyoNote": "`bucketPager.page`, `.groupOf`, `.afterOf`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/src/pager.ts"
+    },
+    {
+      "group": "Copy and delete",
+      "feature": "An object is copied inside the bucket with its media type and metadata",
+      "leyyo": "exists",
+      "leyyoNote": "`copy(from, to)`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Copy and delete",
+      "feature": "A copy can refuse to replace an existing target",
+      "leyyo": "exists",
+      "leyyoNote": "`copy(from, to, { canOverwrite: false })` gives `BucketConflictError`",
+      "nest": "absent",
+      "nestNote": "Check-then-write in service code, which races, or the storage's conditional headers set by hand per SDK (use-cases.md, \"Create-only writes\")",
+      "source": "bucket-mono/docs/design.md, Objects"
+    },
+    {
+      "group": "Copy and delete",
+      "feature": "A copy can be stopped with a signal",
+      "leyyo": "exists",
+      "leyyoNote": "`copy(from, to, { signal })`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, signal"
+    },
+    {
+      "group": "Copy and delete",
+      "feature": "Deleting an object that is not there is not an error",
+      "leyyo": "exists",
+      "leyyoNote": "`delete(key)`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed); the team writes it on each vendor's SDK (bucket-mono docs/use-cases.md)",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Copy and delete",
+      "feature": "Several objects are deleted in one call; repeated keys are sent once and an empty list makes no call",
+      "leyyo": "exists",
+      "leyyoNote": "`deleteMany(keys)`",
+      "nest": "absent",
+      "nestNote": "The vendor's SDK has the call for its own storage, in its own shape; nothing in `@nestjs/*` wraps it (use-cases.md, \"At parity with NestJS\")",
+      "source": "bucket-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "Signed links",
+      "feature": "A link lets its holder download one object without credentials, so the browser reads from the storage and the service only signs",
+      "leyyo": "exists",
+      "leyyoNote": "`signUrl(key)` (`method: 'get'`)",
+      "nest": "absent",
+      "nestNote": "The SDK presigners sign whatever the code asks for; the team has to know this detail per storage (use-cases.md, \"Signed links\")",
+      "source": "bucket-mono/docs/use-cases.md, Signed links that cannot carry stored XSS"
+    },
+    {
+      "group": "Signed links",
+      "feature": "A link lets its holder upload one object without credentials",
+      "leyyo": "exists",
+      "leyyoNote": "`signUrl(key, { method: 'put' })`",
+      "nest": "absent",
+      "nestNote": "The SDK presigners sign whatever the code asks for; the team has to know this detail per storage (use-cases.md, \"Signed links\")",
+      "source": "bucket-mono/docs/use-cases.md, Signed links that cannot carry stored XSS"
+    },
+    {
+      "group": "Signed links",
+      "feature": "A link lives 1 second to 7 days; a time outside is refused before the storage is asked",
+      "leyyo": "exists",
+      "leyyoNote": "`expiresInSeconds`; `BucketInputError` with `field: 'expiresInSeconds'`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Links"
+    },
+    {
+      "group": "Signed links",
+      "feature": "Each connection has a default life of its links, one hour unless set",
+      "leyyo": "exists",
+      "leyyoNote": "`linkTtlSeconds`, `BUCKET_{DRIVER}_LINK_TTL_SECONDS`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Signed links",
+      "feature": "A link can be signed for an object that does not exist yet",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "The SDK presigners sign whatever the code asks for; the team has to know this detail per storage (use-cases.md, \"Signed links\")",
+      "source": "bucket-mono/docs/design.md, Links"
+    },
+    {
+      "group": "Signed links",
+      "feature": "An upload link binds the media type of the upload, so its holder cannot store an HTML or SVG file under another type",
+      "leyyo": "partial",
+      "leyyoNote": "`contentType`, `application/octet-stream` when none is given; Azure's SAS cannot bind the type, there the download side is the guard",
+      "nest": "absent",
+      "nestNote": "The SDK presigners sign whatever the code asks for; the team has to know this detail per storage (use-cases.md, \"Signed links\")",
+      "source": "bucket-mono/docs/use-cases.md, Signed links that cannot carry stored XSS"
+    },
+    {
+      "group": "Signed links",
+      "feature": "A download link answers as an attachment by default, so an uploaded HTML or SVG file is downloaded and never rendered from the storage's domain",
+      "leyyo": "exists",
+      "leyyoNote": "`Content-Disposition: attachment`",
+      "nest": "absent",
+      "nestNote": "The SDK presigners sign whatever the code asks for; the team has to know this detail per storage (use-cases.md, \"Signed links\")",
+      "source": "bucket-mono/docs/use-cases.md, Signed links that cannot carry stored XSS"
+    },
+    {
+      "group": "Signed links",
+      "feature": "A download link shows the object inline only when the caller asks for it",
+      "leyyo": "exists",
+      "leyyoNote": "`contentDisposition` of `signUrl`",
+      "nest": "absent",
+      "nestNote": "The SDK presigners sign whatever the code asks for; the team has to know this detail per storage (use-cases.md, \"Signed links\")",
+      "source": "bucket-mono/workspaces/base/README.md, links"
+    },
+    {
+      "group": "Signed links",
+      "feature": "An upload link binds the exact size of the upload, so a browser cannot write more or less than it declared",
+      "leyyo": "partial",
+      "leyyoNote": "`contentLengthBytes`; S3 and its vendors, GCS, the folder and SFTP drivers bind it; Azure cannot",
+      "nest": "absent",
+      "nestNote": "The SDK presigners sign whatever the code asks for; the team has to know this detail per storage (use-cases.md, \"Signed links\")",
+      "source": "bucket-mono/workspaces/base/README.md, links"
+    },
+    {
+      "group": "Signed links",
+      "feature": "A size on a download link, or a size that is not a whole number from 0, is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `field: 'contentLengthBytes'`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, links"
+    },
+    {
+      "group": "Signed links",
+      "feature": "A driver that cannot bind the size refuses the option instead of signing a link without the bound, and code can ask first",
+      "leyyo": "exists",
+      "leyyoNote": "`canBindSize`; `leyyo.bucket.no-size-binding`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, links"
+    },
+    {
+      "group": "Signed links",
+      "feature": "Code can ask whether a connection signs links at all, and asking a driver without links is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`hasLinks`; `leyyo.bucket.no-links`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "An object is written in parts that may come from different processes, so the chunks of a resumable upload reach any pod",
+      "leyyo": "partial",
+      "leyyoNote": "`startMultipart`, `putPart`, `completeMultipart`, `abortMultipart`; every driver but GridFS",
+      "nest": "absent",
+      "nestNote": "The AWS SDK's multipart calls are made by hand; Azure blocks are another API and a folder has none (use-cases.md, \"An object written in parts\")",
+      "source": "bucket-mono/docs/use-cases.md, An object written in parts from any pod"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "Starting an upload gives its key and an upload id as plain text, to keep in a store and go on from another pod",
+      "leyyo": "exists",
+      "leyyoNote": "`startMultipart(key, options?)` gives `{ key, uploadId }`",
+      "nest": "absent",
+      "nestNote": "The AWS SDK's multipart calls are made by hand; Azure blocks are another API and a folder has none (use-cases.md, \"An object written in parts\")",
+      "source": "bucket-mono/docs/design.md, Multipart uploads"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "An upload in parts carries the media type, disposition, cache header and metadata of its object from the start",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketMultipartOptions`",
+      "nest": "absent",
+      "nestNote": "The AWS SDK's multipart calls are made by hand; Azure blocks are another API and a folder has none (use-cases.md, \"An object written in parts\")",
+      "source": "bucket-mono/docs/design.md, Multipart uploads"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "Writing a part gives its number, entity tag and size to keep; writing a number again replaces that part",
+      "leyyo": "exists",
+      "leyyoNote": "`putPart(upload, partNumber, bytes)` gives `BucketPart`",
+      "nest": "absent",
+      "nestNote": "The AWS SDK's multipart calls are made by hand; Azure blocks are another API and a folder has none (use-cases.md, \"An object written in parts\")",
+      "source": "bucket-mono/docs/design.md, Multipart uploads"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "The object appears only when the parts are put together, in the order of their numbers",
+      "leyyo": "exists",
+      "leyyoNote": "`completeMultipart(upload, parts)`",
+      "nest": "absent",
+      "nestNote": "The AWS SDK's multipart calls are made by hand; Azure blocks are another API and a folder has none (use-cases.md, \"An object written in parts\")",
+      "source": "bucket-mono/docs/design.md, Multipart uploads"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "An upload is given up and its parts removed; giving up one that is gone is not an error",
+      "leyyo": "exists",
+      "leyyoNote": "`abortMultipart(upload)`",
+      "nest": "absent",
+      "nestNote": "The AWS SDK's multipart calls are made by hand; Azure blocks are another API and a folder has none (use-cases.md, \"An object written in parts\")",
+      "source": "bucket-mono/docs/design.md, Multipart uploads"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "Code can ask whether a driver has uploads in parts and fall back to a streamed write; calling them on a driver without is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`hasMultipart`; `leyyo.bucket.no-multipart`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, multipart"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "Each driver tells its smallest part, largest part and most parts, so a caller sizes its chunks without learning them from a failed call",
+      "leyyo": "exists",
+      "leyyoNote": "`partLimits` (S3: 5 MiB, 5 GiB, 10000; Azure: 1 byte, 4000 MiB, 50000; GCS: 1 byte, 5 TiB, 10000)",
+      "nest": "absent",
+      "nestNote": "The part limits of each storage are learned when a call fails (use-cases.md, \"An object written in parts\")",
+      "source": "bucket-mono/workspaces/base/README.md, multipart"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "A part number outside the limits or an empty or oversized part is refused before the storage is called",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `field: 'partNumber'` or `'bytes'`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Multipart uploads"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "An empty upload id is refused before the storage is called",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `field: 'uploadId'`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Multipart uploads"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "A completion with no parts, with numbers out of order or with a part but the last under the smallest size is refused before the storage is called",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `field: 'parts'`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Multipart uploads"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "A part the storage does not have (never written, or the tag of another write) is one error on every storage",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `reason: 'unknown-part'`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Multipart uploads"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "A part or a completion for an upload that is gone is the 404 class on every storage",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketObjectNotFoundError`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Multipart uploads"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "No driver reads the bytes of a part after the call settles, so a caller fills one buffer again for every part instead of allocating one per part",
+      "leyyo": "exists",
+      "leyyoNote": "tested in the suite of every driver (bucket-t339)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, multipart"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "Starting, writing a part and completing can each be stopped with a signal, e.g. a deadline",
+      "leyyo": "exists",
+      "leyyoNote": "`{ signal }` of `startMultipart`, `putPart`, `completeMultipart`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, signal"
+    },
+    {
+      "group": "Multipart uploads",
+      "feature": "The upload id never carries the headers of the object, so a client that holds the id cannot change the media type or the metadata",
+      "leyyo": "exists",
+      "leyyoNote": "Azure and GCS keep them in `upload.json` in the storage",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/azure/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Every request to a storage has a time limit, 5 minutes by default (5 seconds on a folder and SFTP), and fails with a 504 class",
+      "leyyo": "exists",
+      "leyyoNote": "`requestTimeoutMs`, `BUCKET_{DRIVER}_REQUEST_TIMEOUT_MS`; `BucketTimeoutError`",
+      "nest": "absent",
+      "nestNote": "The SDKs have their own timeout options, each under its own name; the team sets them",
+      "source": "bucket-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Time limits",
+      "feature": "The limit fails a transfer only where the storage stalls that long; a large transfer that keeps moving is never cut",
+      "leyyo": "exists",
+      "leyyoNote": "`idleRead`, `idleWrite` of the base",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A download nobody reads for 60 seconds is ended and gives back its connection, file or cursor, so vanished clients cannot exhaust the pool",
+      "leyyo": "exists",
+      "leyyoNote": "`downloadIdleTimeoutMs`, `BUCKET_{DRIVER}_DOWNLOAD_IDLE_TIMEOUT_MS`",
+      "nest": "absent",
+      "nestNote": "Usually nothing gives up (use-cases.md, \"Downloads that cannot hold a connection forever\")",
+      "source": "bucket-mono/docs/use-cases.md, Downloads that cannot hold a connection forever"
+    },
+    {
+      "group": "Time limits",
+      "feature": "The unread timer starts when the download is returned, so a body nobody starts to read is ended too",
+      "leyyo": "exists",
+      "leyyoNote": "`UnreadGuard`",
+      "nest": "absent",
+      "nestNote": "Usually nothing gives up (use-cases.md, \"Downloads that cannot hold a connection forever\")",
+      "source": "bucket-mono/workspaces/base/README.md, Bodies"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A reader that keeps taking bytes, however slowly, is never cut by the unread timer",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Time limits",
+      "feature": "Either limit can be turned off with 0, and a value that is not a whole number of milliseconds up to 2147483647 is refused at setup",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.invalid-options`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, options"
+    },
+    {
+      "group": "Time limits",
+      "feature": "A timeout fails that call only and leaves the connection up",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketTimeoutError` never marks a connection down",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Time limits",
+      "feature": "The stall guards read a chunk only when the reader asks for one, with no buffer in between, so a stalled reader is never mistaken for a stalled storage",
+      "leyyo": "exists",
+      "leyyoNote": "pull-based streams with `highWaterMark: 0` (`IdleGuard`)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Bodies as web streams"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every library error comes out as one of one set of classes, so callers recognize an error by its class on fifteen storages",
+      "leyyo": "exists",
+      "leyyoNote": "`errorClassOf` of every driver, mapped in the base",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/use-cases.md, One error class set"
+    },
+    {
+      "group": "Errors",
+      "feature": "An error carries the connection, the driver, the operation and the key in its params and the library's error as its cause",
+      "leyyo": "exists",
+      "leyyoNote": "`connection`, `driver`, `op`, `key`",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "An unreachable storage or a closed connection is a 503 class",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketUnavailableError`",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A request that did not finish in time is a 504 class",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketTimeoutError`",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Throttling by the storage is a 429 class on every storage, never a 503 or 504",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketQuotaError` for S3 `SlowDown`, Azure `ServerBusy`, GCS `rateLimitExceeded` and any 429",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/use-cases.md, One error class set"
+    },
+    {
+      "group": "Errors",
+      "feature": "Refused credentials, a wrong signature or a missing right is a class of its own, a fault of the setup (500), not of the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A missing bucket is a fault of the setup (500), never a 404 for the user",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketNotFoundError`",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "An existing key on a create-only write is a 409 class",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketConflictError`",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A wrong value of a call is a 400 class that names the field and the reason",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `field` and `reason`",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A storage with no room left (a full disk or quota) is a 507 class and the connection stays up, so reads go on",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketFullError`",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Anything else a storage answers is one 500 class",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketStorageError`",
+      "nest": "absent",
+      "nestNote": "Each SDK's errors pass through and are mapped by hand; NestJS has the `HttpException` classes to map to (use-cases.md, \"One error class set\")",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A stall found by a driver's guard is reported with a class of its own before it is mapped",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketReportedError` (`kind`)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "Errors of calls made on the library's client directly are turned into the same classes",
+      "leyyo": "exists",
+      "leyyoNote": "`mapError(e, op?, key?)`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Errors",
+      "feature": "The socket codes that mean \"cannot be reached\" come from one table of the framework, the same in every area",
+      "leyyo": "exists",
+      "leyyoNote": "`networkErrors.codes` of `@leyyo/core`; `isNetworkCode`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "The messages of the errors are texts of a language file, with the connection and operation filled in",
+      "leyyo": "exists",
+      "leyyoNote": "`assets/i18n/en.json`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Errors"
+    },
+    {
+      "group": "Errors",
+      "feature": "A mistake in the code or setup is a developer error with a code of its own, never a runtime failure",
+      "leyyo": "exists",
+      "leyyoNote": "fifteen `leyyo.bucket.*` codes",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Developer error codes"
+    },
+    {
+      "group": "Hooks",
+      "feature": "An application learns which bucket connections the service opens and closes",
+      "leyyo": "exists",
+      "leyyoNote": "`buckets.hook({ opened, closed })` (`BucketHook`)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The same events go to a transport, on channels of their own",
+      "leyyo": "exists",
+      "leyyoNote": "`buckets.hook(transport, options)`; `bucket.opened`, `bucket.closed`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The opened event tells the driver, its class, the name, the config section and where each key came from, never a value",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceOpened` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Secrets leave in the event only as HMAC-SHA256 digests, and are left out without a digest key",
+      "leyyo": "exists",
+      "leyyoNote": "`digestKey`; every `@Secret()` field of the driver's config",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The event names the connection of another area that a bucket shares",
+      "leyyo": "exists",
+      "leyyoNote": "`sharedWith`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "The closed event tells how long the connection was open",
+      "leyyo": "exists",
+      "leyyoNote": "`SourceClosed`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook is attached for every data source of the process, for every bucket, or for one connection, and a default can override",
+      "leyyo": "exists",
+      "leyyoNote": "`sourceHooks.hook`, `buckets.hook`, `.hook(...)` of a setup, `{ override: true }`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "A hook is never awaited by the work, and one that fails is logged and dropped, so it never fails an open or a close",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Hooks",
+      "feature": "Nothing is built for the events while no hook is attached",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Hooks"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Every connection gets a health check of its own, non-critical, without a line of code",
+      "leyyo": "exists",
+      "leyyoNote": "`bucket-<name>` through `healthChecks` of `@leyyo/core`; reaches the endpoint with `@leyyo/app-infra`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/terminus` runs indicators; it ships database, disk, http, memory and microservice ones (folder listed), none for object storage, so the team writes a custom one",
+      "source": "bucket-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The health call checks that the bucket itself exists, not only that the server answers",
+      "leyyo": "exists",
+      "leyyoNote": "`ping()`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, member table"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Operations are counted by connection, operation and result on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`bucket_operations_total{connection, op, result}`",
+      "nest": "absent",
+      "nestNote": "No metrics package in `@nestjs/*` (the folder was listed); the team adds a metrics library and measures by hand",
+      "source": "bucket-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The duration of operations is measured by connection and operation on every driver",
+      "leyyo": "exists",
+      "leyyoNote": "`bucket_operation_duration_seconds{connection, op}`",
+      "nest": "absent",
+      "nestNote": "No metrics package in `@nestjs/*` (the folder was listed)",
+      "source": "bucket-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The result label tells a missing object and a conflict apart from a failure, so expected answers do not look like errors",
+      "leyyo": "exists",
+      "leyyoNote": "`result`: `ok`, `not-found`, `conflict`, `error`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The labels never hold a key, a prefix or metadata, so user data and unbounded values stay out of the metrics",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "A download is measured when its body ends: one that breaks halfway counts as an error, one the caller stops early as ok",
+      "leyyo": "exists",
+      "leyyoNote": "`onSettle` of the guard",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "Calls of an upload in parts are measured as an operation of their own",
+      "leyyo": "exists",
+      "leyyoNote": "`op: 'multipart'` (in `metrics.ts`; the README's list of operations leaves it out)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/src/metrics.ts"
+    },
+    {
+      "group": "Health and metrics",
+      "feature": "The measuring is in the base and replaceable, so every driver has it and a third-party driver gets it for free",
+      "leyyo": "exists",
+      "leyyoNote": "`bucketMetrics` through `metricFactory` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Health and metrics"
+    },
+    {
+      "group": "Hashing off the event loop",
+      "feature": "A driver that names a part by its content hashes it on the thread pool, so a part of some MiB never holds the other requests of the process",
+      "leyyo": "exists",
+      "leyyoNote": "`bucketDigest.tagOf(bytes)`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, multipart"
+    },
+    {
+      "group": "Hashing off the event loop",
+      "feature": "Where a storage asks for MD5, the hash is fed in slices of 512 KiB with a turn of the event loop between them",
+      "leyyo": "exists",
+      "leyyoNote": "`bucketDigest.md5Of(bytes)`, `bucketDigest.update(hash, bytes)`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, multipart"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A driver for another storage is a subclass that fills twelve methods; setup, checks, errors, guards, hooks, health and metrics come from the base",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketBase`: `open`, `shut`, `checkBucket`, `createBucket`, `writeObject`, `readObject`, `statObject`, `listObjects`, `copyObject`, `deleteObjects`, `signLink`, `errorClassOf`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "The driver contract is on web streams, and a library's Node.js stream crosses with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketRead`, `BucketWrite`; `Readable.toWeb`, `Readable.fromWeb`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Writing a driver"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A driver gets its fluent setup from the base",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketSetup`, `BucketFactory`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/src/setup.ts"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A driver states its defaults: whether it opens at start and which connection scopes it runs",
+      "leyyo": "exists",
+      "leyyoNote": "`static defaultEager`, `connectionScopes`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Connection scope"
+    },
+    {
+      "group": "Writing a driver",
+      "feature": "A driver gets helpers for the usual failures and values, so every driver words them the same",
+      "leyyo": "exists",
+      "leyyoNote": "`failure`, `keyFailure`, `partFailure`, `fieldOf`, `etagOf`, `requestTimeoutOf`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/src/base.ts"
+    },
+    {
+      "group": "Testing",
+      "feature": "Tests of code that uses a bucket run on a memory bucket with the production rules, without a storage server",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketMemory` of `@leyyo/bucket/testing`",
+      "nest": "absent",
+      "nestNote": "Mocks of the SDK, or MinIO in a container for every test run (use-cases.md, \"A memory bucket\")",
+      "source": "bucket-mono/docs/use-cases.md, A memory bucket"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory bucket opens at bootstrap by default, so a test reads its content right after the start",
+      "leyyo": "exists",
+      "leyyoNote": "`defaultEager`; `avatars.native` holds the objects by full key",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "The memory bucket has uploads in parts and signed links of its own form, so code paths that use them run in a unit test",
+      "leyyo": "exists",
+      "leyyoNote": "`memory://<bucket>/<key>?method=...&expires=...`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "A fake replaces a real client in a test module",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketMemory.create(name)` under the same name as the real connection",
+      "nest": "exists",
+      "nestNote": "`Test.createTestingModule(...).overrideProvider(token)` of `@nestjs/testing`; the fake itself is the team's",
+      "source": "bucket-mono/workspaces/base/README.md, Testing"
+    },
+    {
+      "group": "Testing",
+      "feature": "One shared suite holds the behaviour every driver must have, so fifteen drivers do not drift apart; a third-party driver runs it too",
+      "leyyo": "exists",
+      "leyyoNote": "`bucketSuite(file, { attach, fetchLink })` of `@leyyo/bucket-testing`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/testing/README.md, intro"
+    },
+    {
+      "group": "Testing",
+      "feature": "A storage that differs in a way its driver cannot change skips a test of the suite by its id, with the reason written down",
+      "leyyo": "exists",
+      "leyyoNote": "`gaps: { 'bucket-t47': '...' }`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/testing/README.md, Exports"
+    },
+    {
+      "group": "Testing",
+      "feature": "A gap that names no test of the suite fails the test file, so a mistyped or outdated gap never goes unseen",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.unknown-gap`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/testing/README.md, Exports"
+    },
+    {
+      "group": "Testing",
+      "feature": "The suite sends the signed links it makes when the test gives it a way to, and skips the link tests otherwise",
+      "leyyo": "exists",
+      "leyyoNote": "`fetchLink` (`BucketSuiteFetch`)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/testing/README.md, Exports"
+    },
+    {
+      "group": "Testing",
+      "feature": "The suite works under a prefix of its own, deletes what it wrote and closes the bucket, so it runs on a shared bucket",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketSuiteTarget.attach(name, prefix)`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/testing/README.md, Exports"
+    },
+    {
+      "group": "Testing",
+      "feature": "The suite is a package of its own that only tests depend on, so production installs carry neither it nor the test runner",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-testing` as a dev dependency",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/testing/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: a folder on a disk or a network file system (NFS, SMB, a Kubernetes volume)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-fs` (`BucketFs`, `BUCKET_FS_*`): no library; objects at hashed paths, atomic writes, a sweep of leftovers, links through a route of the application, emulated parts",
+      "nest": "absent",
+      "nestNote": "`fs` calls in service code, or a storage library's local disk driver, which writes files at their key's path (use-cases.md, \"A folder that behaves like object storage\")",
+      "source": "bucket-mono/workspaces/fs/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: a folder of an SFTP server",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-sftp` (`BucketSftp`, `BUCKET_SFTP_*`): the folder driver's layout and rules over `@leyyo/legacy-sftp`; shares an attached SFTP connection",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/sftp/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: any S3-compatible storage that has no package of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-s3` (`BucketS3`, `BUCKET_S3_*`): AWS SDK v3; `endpoint` required, `us-east-1`, checksums only when required",
+      "nest": "absent",
+      "nestNote": "The AWS SDK used directly; it also reaches S3-compatible storages, with vendor quirks (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/s3/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: Amazon S3",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-aws` (`BucketAws`, `BUCKET_AWS_*`): profiles, roles and web identities of `@leyyo/cloud-aws`; atomic create-only `put` and `copy`; the only driver with the AWS SDK's own variables as aliases",
+      "nest": "absent",
+      "nestNote": "The AWS SDK used directly; it also reaches S3-compatible storages, with vendor quirks (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/aws/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: MinIO",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-minio` (`BucketMinio`, `BUCKET_MINIO_*`): path-style addresses, `us-east-1`; atomic create-only `put`",
+      "nest": "absent",
+      "nestNote": "The AWS SDK used directly; it also reaches S3-compatible storages, with vendor quirks (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/minio/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: Ceph Object Gateway (RGW)",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-ceph` (`BucketCeph`, `BUCKET_CEPH_*`): path-style, checksums when required; create-only `put` checks first; its 500 for a completed-after-abort upload is read as \"gone\"",
+      "nest": "absent",
+      "nestNote": "The AWS SDK used directly; it also reaches S3-compatible storages, with vendor quirks (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/ceph/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: Garage",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-garage` (`BucketGarage`, `BUCKET_GARAGE_*`): path-style, region `garage`, checksums when required; create-only `put` checks first; Garage drops the older of two open uploads of one key",
+      "nest": "absent",
+      "nestNote": "The AWS SDK used directly; it also reaches S3-compatible storages, with vendor quirks (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/garage/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: SeaweedFS",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-seaweedfs` (`BucketSeaweedfs`, `BUCKET_SEAWEEDFS_*`): path-style, checksums when required; atomic create-only `put` and `copy`; sniffs the type of an object written without one",
+      "nest": "absent",
+      "nestNote": "The AWS SDK used directly; it also reaches S3-compatible storages, with vendor quirks (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/seaweedfs/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: Cloudflare R2",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-r2` (`BucketR2`, `BUCKET_R2_*`): region `auto`, checksums when required; atomic create-only `put`; parts must be of one size but the last",
+      "nest": "absent",
+      "nestNote": "The AWS SDK used directly; it also reaches S3-compatible storages, with vendor quirks (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/r2/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: Backblaze B2",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-b2` (`BucketB2`, `BUCKET_B2_*`): checksums when required; create-only `put` checks first",
+      "nest": "absent",
+      "nestNote": "The AWS SDK used directly; it also reaches S3-compatible storages, with vendor quirks (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/b2/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: Wasabi",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-wasabi` (`BucketWasabi`, `BUCKET_WASABI_*`): checksums when required; create-only `put` checks first",
+      "nest": "absent",
+      "nestNote": "The AWS SDK used directly; it also reaches S3-compatible storages, with vendor quirks (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/wasabi/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: DigitalOcean Spaces",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-spaces` (`BucketSpaces`, `BUCKET_SPACES_*`): checksums when required; create-only `put` checks first",
+      "nest": "absent",
+      "nestNote": "The AWS SDK used directly; it also reaches S3-compatible storages, with vendor quirks (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/spaces/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: Google Cloud Storage",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-gcs` (`BucketGcs`, `BUCKET_GCS_*`): `@google-cloud/storage`; service account JSON, impersonation or the default chain; V4 signed URLs; parts by composing objects",
+      "nest": "absent",
+      "nestNote": "`@google-cloud/storage` in a custom provider (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/gcs/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: Azure Blob Storage",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-azure` (`BucketAzure`, `BUCKET_AZURE_*`): `@azure/storage-blob`; connection string, SAS URL or Entra ID; SAS links; parts as blocks; cannot bind the type or size of an upload link",
+      "nest": "absent",
+      "nestNote": "`@azure/storage-blob` in a custom provider (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/azure/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Provider: MongoDB GridFS, for installations that already run MongoDB and want no separate object storage",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/bucket-gridfs` (`BucketGridfs`, `BUCKET_GRIDFS_*`): shares the client of an attached `@leyyo/document-mongodb` store; no links, no parts, no atomic create",
+      "nest": "absent",
+      "nestNote": "`GridFSBucket` of the MongoDB driver used directly (use-cases.md, \"GridFS\")",
+      "source": "bucket-mono/workspaces/gridfs/README.md, intro"
+    },
+    {
+      "group": "Drivers",
+      "feature": "Each driver was run against a real or emulated server of its storage",
+      "leyyo": "partial",
+      "leyyoNote": "run on local MinIO, Garage, SeaweedFS, Ceph RGW, fake-gcs-server, Azurite, OpenSSH and MongoDB; the suites on real AWS, R2, B2, Wasabi, Spaces, GCS and Azure accounts are still to run",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/use-cases.md, Fifteen storages behind one API"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "Objects are spread over hashed folders, so no folder grows past 4096 entries whatever the keys look like and key names never reach the file system",
+      "leyyo": "exists",
+      "leyyoNote": "`<root>/<bucket>/<h[0..3]>/<h[3..6]>/<h>-<uuid>`, `h` the SHA-1 of the full key",
+      "nest": "absent",
+      "nestNote": "`fs` calls in service code, or a storage library's local disk driver, which writes files at their key's path (use-cases.md, \"A folder that behaves like object storage\")",
+      "source": "bucket-mono/workspaces/fs/README.md, Layout"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A write goes to a temporary file and is renamed into place, so a reader never sees half a file",
+      "leyyo": "exists",
+      "leyyoNote": "`.leyyo-tmp`, one file system so the rename is atomic",
+      "nest": "absent",
+      "nestNote": "`fs` calls in service code, or a storage library's local disk driver, which writes files at their key's path (use-cases.md, \"A folder that behaves like object storage\")",
+      "source": "bucket-mono/workspaces/fs/README.md, Layout"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "The rename of the metadata commits a write, so a failed write never pairs new bytes with an old size or entity tag",
+      "leyyo": "exists",
+      "leyyoNote": "`.leyyo-meta/<bucket>/<key>.json`",
+      "nest": "absent",
+      "nestNote": "`fs` calls in service code, or a storage library's local disk driver, which writes files at their key's path (use-cases.md, \"A folder that behaves like object storage\")",
+      "source": "bucket-mono/workspaces/fs/README.md, Layout"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A create-only write on a folder is atomic: the metadata is linked into place, which fails when the key exists",
+      "leyyo": "exists",
+      "leyyoNote": "`canOverwrite: false`",
+      "nest": "absent",
+      "nestNote": "Check-then-write in service code, which races, or the storage's conditional headers set by hand per SDK (use-cases.md, \"Create-only writes\")",
+      "source": "bucket-mono/workspaces/fs/README.md, Layout"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A list walks the metadata tree in key order by prefix, one folder at a time, and stops once its page is full",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "`fs` calls in service code, or a storage library's local disk driver, which writes files at their key's path (use-cases.md, \"A folder that behaves like object storage\")",
+      "source": "bucket-mono/docs/design.md, File system layout"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A key can be an object and a folder at once (`a` and `a/b`), as on an object storage",
+      "leyyo": "exists",
+      "leyyoNote": "a `~` is added to a folder segment that ends with `.json`",
+      "nest": "absent",
+      "nestNote": "`fs` calls in service code, or a storage library's local disk driver, which writes files at their key's path (use-cases.md, \"A folder that behaves like object storage\")",
+      "source": "bucket-mono/workspaces/fs/README.md, Layout"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "Every write, copy and delete records an intent that names the files it may leave behind, and settles it at its end",
+      "leyyo": "exists",
+      "leyyoNote": "`.leyyo-intents/<bucket>/<uuid>.json`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Leftovers and the sweep"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A sweep removes what a killed process or a dropped mount left: at connect in the background, then every hour, a bounded number a run",
+      "leyyo": "exists",
+      "leyyoNote": "`sweep.maxAgeMs` (24 h), `sweep.intervalMs` (1 h), `sweep.limit` (1000); `BUCKET_FS_SWEEP_*`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Leftovers and the sweep"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A sweep can be run by hand and tells what it removed and whether more is left",
+      "leyyo": "exists",
+      "leyyoNote": "`bucket.sweep()` gives `{ temporaryFiles, intents, dataFiles, migratedObjects, hasMore }`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Leftovers and the sweep"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A file that is being written keeps a fresh time and is never swept; a sweep that removes something logs the counts",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Leftovers and the sweep"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "Closing the bucket stops the sweep loop and waits for a running sweep, which stops early; the stop of the application waits for it too",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork` of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Leftovers and the sweep"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "The driver never creates the root folder; at open and on every health check the root must exist, be a directory and take a probe file",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketNotFoundError`, `BucketAuthenticationError`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, The root"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "With one option the root must be a mount point, so a lost mount fails the start and the health check instead of filling the node's disk",
+      "leyyo": "exists",
+      "leyyoNote": "`requireMount`, `BUCKET_FS_REQUIRE_MOUNT`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, The root"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "Every file call has a short time limit, so a hung NFS mount fails the call instead of blocking it",
+      "leyyo": "exists",
+      "leyyoNote": "`requestTimeoutMs`, 5 seconds; `BucketTimeoutError`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, intro"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A timer that ran out only because the process was busy does not count: the request waits again, and an answer that came in wins, so a busy process never turns a done write into a false timeout",
+      "leyyo": "exists",
+      "leyyoNote": "up to three waits (bucket-t321)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, intro"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "Once two file requests hang, no other is sent and every call fails at once, so a dead mount cannot take all threads of the process and stop its DNS lookups",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketUnavailableError` (bucket-t376)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, intro"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A delete works on a full disk, so objects can be removed to make room",
+      "leyyo": "exists",
+      "leyyoNote": "the metadata is moved to the intents when no intent can be written",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Behaviour change (2026-12-24)"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "Too many open files is a storage error that leaves the connection up, not an outage",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketStorageError`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A read or copy whose object is replaced between its metadata and its data starts again with the new metadata, up to 5 times, instead of reporting a key as missing that exists all the time",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "On a file system that ignores case, a new key that differs from an existing one only in case is refused, instead of replacing the other object",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketInputError` with `reason: 'case-twin'`; checked when the bucket opens",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A folder has signed links: they point at a route of the application and carry an HMAC signature, so the front end is the same for a folder and a cloud storage",
+      "leyyo": "exists",
+      "leyyoNote": "`link.baseUrl`, `link.secret`; `BUCKET_FS_LINK_BASE_URL`, `_SECRET`",
+      "nest": "absent",
+      "nestNote": "A download route with its own token scheme, written per project (use-cases.md, \"Signed links on a plain folder\")",
+      "source": "bucket-mono/docs/use-cases.md, Signed links on a plain folder"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "The route checks a link with one call that gives the key and what the link allows, or nothing when the path, method, signature or time is wrong",
+      "leyyo": "exists",
+      "leyyoNote": "`checkLink(url, method, contentLengthBytes?)`",
+      "nest": "absent",
+      "nestNote": "A download route with its own token scheme, written per project (use-cases.md)",
+      "source": "bucket-mono/workspaces/fs/README.md, Links"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "The check gives the headers to answer a download with, with content sniffing turned off",
+      "leyyo": "exists",
+      "leyyoNote": "`Content-Disposition` and `X-Content-Type-Options: nosniff`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Links"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "The signature covers the full key with the prefix and the route's path, so a link of one tenant never opens another's objects, even with a shared secret",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/use-cases.md, Signed links on a plain folder"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A link secret under 32 characters or a link address that is not absolute stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.invalid-options`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Developer error codes"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "An upload link with a bound size is refused unless the request's length is that size; a chunked request without a length is refused too",
+      "leyyo": "exists",
+      "leyyoNote": "third argument of `checkLink`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Links"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "Uploads in parts work on a folder with S3's limits, so code written for a storage with parts runs here too",
+      "leyyo": "exists",
+      "leyyoNote": "parts in `.leyyo-tmp`, written as one object at the completion",
+      "nest": "absent",
+      "nestNote": "A folder has no multipart upload (use-cases.md, \"An object written in parts\")",
+      "source": "bucket-mono/workspaces/fs/README.md, Links"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A completion on a folder writes the object whole or not at all, and one that fails leaves the parts for another try",
+      "leyyo": "exists",
+      "leyyoNote": "one buffer of 1 MiB, each request within `requestTimeoutMs`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Links"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A part that ends after its upload was aborted or completed is removed and fails, and parts sent side by side never read half of the upload's record",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketObjectNotFoundError` (bucket-t375)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "An upload in parts that was left alone is swept with the other temporary files",
+      "leyyo": "exists",
+      "leyyoNote": "older than `sweep.maxAgeMs`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Links"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "Objects of the driver's older on-disk layout are read as they are and moved to the new layout by the sweep, with no downtime and no migration step",
+      "leyyo": "exists",
+      "leyyoNote": "`.leyyo-moves`, `.leyyo-layout` marker",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Leftovers and the sweep"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "The layout runs on another file system by giving its file operations",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketFsFiles`, `bucketFsLocalFiles`, `openFiles()`, optional `concat`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Other file systems"
+    },
+    {
+      "group": "Driver: folder (file system)",
+      "feature": "A bucket folder name outside a-z, 0-9, `.`, `_` and `-` is refused at setup",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.invalid-options`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/fs/README.md, Developer error codes"
+    },
+    {
+      "group": "Driver: SFTP",
+      "feature": "A config key that is not set falls back to the SFTP connection's key of the same field, so one set of keys serves the connection and the bucket on it",
+      "leyyo": "exists",
+      "leyyoNote": "`BUCKET_SFTP_*` falls back to `LEGACY_SFTP_*`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/sftp/README.md, options"
+    },
+    {
+      "group": "Driver: SFTP",
+      "feature": "Secrets never fall back to another section's keys",
+      "leyyo": "exists",
+      "leyyoNote": "password, private key, passphrase and link secret are `BUCKET_SFTP_*` only",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/sftp/README.md, options"
+    },
+    {
+      "group": "Driver: SFTP",
+      "feature": "The server's host key fingerprint is required; a connection without it is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`hostFingerprint`, `BUCKET_SFTP_HOST_FINGERPRINT` (`@leyyo/legacy-ssh`)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/sftp/README.md, options"
+    },
+    {
+      "group": "Driver: SFTP",
+      "feature": "A shared SFTP connection stays its owner's: the bucket never closes it, logs once which one it shares, and never writes its values to a log or an error",
+      "leyyo": "exists",
+      "leyyoNote": "`bucket.sftp` gives the connection",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/sftp/README.md, Sharing the connection"
+    },
+    {
+      "group": "Driver: SFTP",
+      "feature": "Replacing a file is atomic where the server has the OpenSSH rename extension",
+      "leyyo": "exists",
+      "leyyoNote": "`posix-rename@openssh.com`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/sftp/README.md, Layout"
+    },
+    {
+      "group": "Driver: SFTP",
+      "feature": "On a server without an atomic replace, an overwrite cut off halfway loses no object: the old file put aside is named in the intent, read at once and moved back by the sweep",
+      "leyyo": "exists",
+      "leyyoNote": "(bucket-t370, bucket-t379)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/sftp/README.md, Behaviour change (2026-12-25)"
+    },
+    {
+      "group": "Driver: SFTP",
+      "feature": "The bucket tries once at open whether the server's plain rename replaces files, and where it does a create-only write checks the key first and says so",
+      "leyyo": "exists",
+      "leyyoNote": "`isPutCreateAtomic` is `false` there, with a warning",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/sftp/README.md, Layout"
+    },
+    {
+      "group": "Driver: SFTP",
+      "feature": "A server that never answers the close of a written file fails the write in time instead of hanging it",
+      "leyyo": "exists",
+      "leyyoNote": "`BucketTimeoutError` within `requestTimeoutMs`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/sftp/README.md, Layout"
+    },
+    {
+      "group": "Driver: SFTP",
+      "feature": "When the SFTP connection drops, the next operation connects again",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/legacy-sftp`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/sftp/README.md, Sharing the connection"
+    },
+    {
+      "group": "Driver: SFTP",
+      "feature": "A range read over SFTP reads only the asked bytes",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/sftp/README.md, Layout"
+    },
+    {
+      "group": "Driver: GridFS",
+      "feature": "A write uploads a new revision and then deletes the older ones, so a reader sees the old object or the new one, never a mix",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "`GridFSBucket` of the MongoDB driver used directly (use-cases.md, \"GridFS\")",
+      "source": "bucket-mono/workspaces/gridfs/README.md, How it stores"
+    },
+    {
+      "group": "Driver: GridFS",
+      "feature": "A stream that fails or is stopped leaves no chunks behind",
+      "leyyo": "exists",
+      "leyyoNote": "the upload is aborted",
+      "nest": "absent",
+      "nestNote": "`GridFSBucket` of the MongoDB driver used directly (use-cases.md, \"GridFS\")",
+      "source": "bucket-mono/workspaces/gridfs/README.md, How it stores"
+    },
+    {
+      "group": "Driver: GridFS",
+      "feature": "Config keys fall back to the document store's keys, the secrets do not",
+      "leyyo": "exists",
+      "leyyoNote": "`BUCKET_GRIDFS_*` falls back to `DOCUMENT_MONGODB_*`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/gridfs/README.md, intro"
+    },
+    {
+      "group": "Driver: GridFS",
+      "feature": "One page of a list reads a bounded number of file documents and ends early with a cursor when they run out",
+      "leyyo": "exists",
+      "leyyoNote": "`maxListScan` (100000), `BUCKET_GRIDFS_MAX_LIST_SCAN`; `leyyo.bucket.invalid-max-list-scan` for a wrong value",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/gridfs/README.md, How it stores"
+    },
+    {
+      "group": "Driver: GridFS",
+      "feature": "A list with a delimiter never reads through a group: the next query starts past every key under it",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/gridfs/README.md, How it stores"
+    },
+    {
+      "group": "Driver: GridFS",
+      "feature": "The chunk size is an option",
+      "leyyo": "exists",
+      "leyyoNote": "`chunkSizeBytes` (255 KB), `BUCKET_GRIDFS_CHUNK_SIZE_BYTES`",
+      "nest": "absent",
+      "nestNote": "`GridFSBucket` of the MongoDB driver used directly (use-cases.md, \"GridFS\")",
+      "source": "bucket-mono/workspaces/gridfs/README.md, intro"
+    },
+    {
+      "group": "Driver: GridFS",
+      "feature": "The chunks that killed uploads left without a file are removed by one call, bounded by age and count, and an upload under way is never touched",
+      "leyyo": "partial",
+      "leyyoNote": "`sweep({ maxAgeMs, limit })` gives `{ orphanFiles, chunks, hasMore }`; `leyyo.bucket.invalid-sweep`; the bucket never sweeps on its own, a scheduled job calls it",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/gridfs/README.md, Sweeping the chunks of killed uploads"
+    },
+    {
+      "group": "Driver: GridFS",
+      "feature": "A create-only write on GridFS checks the key before and after the write and undoes its own write when it lost",
+      "leyyo": "partial",
+      "leyyoNote": "not atomic: two writes at the same moment may both win",
+      "nest": "absent",
+      "nestNote": "`GridFSBucket` of the MongoDB driver used directly (use-cases.md, \"GridFS\")",
+      "source": "bucket-mono/workspaces/gridfs/README.md, What it refuses"
+    },
+    {
+      "group": "Driver: GridFS",
+      "feature": "The time limit is the driver's limit of every call, never of a whole upload or download",
+      "leyyo": "exists",
+      "leyyoNote": "`requestTimeoutMs` as `timeoutMS`",
+      "nest": "absent",
+      "nestNote": "`GridFSBucket` of the MongoDB driver used directly (use-cases.md, \"GridFS\")",
+      "source": "bucket-mono/workspaces/gridfs/README.md, How it stores"
+    },
+    {
+      "group": "Driver: GridFS",
+      "feature": "The store the bucket runs on and the GridFS bucket with its collections are reachable",
+      "leyyo": "exists",
+      "leyyoNote": "`bucket.store`, `bucket.native`",
+      "nest": "absent",
+      "nestNote": "`GridFSBucket` of the MongoDB driver used directly (use-cases.md, \"GridFS\")",
+      "source": "bucket-mono/workspaces/gridfs/README.md, Sharing the MongoDB connection"
+    },
+    {
+      "group": "Driver: S3 and its vendors",
+      "feature": "Each S3 vendor has a package with the preset its storage needs, so SDK defaults that break MinIO or Garage are handled once",
+      "leyyo": "exists",
+      "leyyoNote": "path-style addresses, the region, checksums only when required",
+      "nest": "absent",
+      "nestNote": "The AWS SDK used directly; it also reaches S3-compatible storages, with vendor quirks (use-cases.md, \"Fifteen storages\")",
+      "source": "bucket-mono/workspaces/s3/README.md, vendor table"
+    },
+    {
+      "group": "Driver: S3 and its vendors",
+      "feature": "A stream is uploaded in parts and bytes in one request, chosen by the driver",
+      "leyyo": "exists",
+      "leyyoNote": "`Upload` of the SDK for a stream",
+      "nest": "absent",
+      "nestNote": "`Upload` of `@aws-sdk/lib-storage`, called by hand",
+      "source": "bucket-mono/workspaces/s3/README.md, intro"
+    },
+    {
+      "group": "Driver: S3 and its vendors",
+      "feature": "Half a key pair or credential options that do not fit together fail at connect with a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.cloud.aws.partial-credentials` (`@leyyo/cloud-aws`)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/s3/README.md, intro"
+    },
+    {
+      "group": "Driver: S3 and its vendors",
+      "feature": "A create-only write whose answer was lost and that the SDK sent again counts as done, known by a random token of the call and not by its content",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo-write` in the object's metadata, left out of `stat` and `get` (S3, GCS; `_leyyo_write` on Azure)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/s3/README.md, intro"
+    },
+    {
+      "group": "Driver: S3 and its vendors",
+      "feature": "The time limit is also the total limit of every small call, so a storage that trickles an answer fails in time",
+      "leyyo": "exists",
+      "leyyoNote": "`requestTimeoutMs` on head, list, copy, delete, a put of bytes, a get up to its headers",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/s3/README.md, intro"
+    },
+    {
+      "group": "Driver: S3 and its vendors",
+      "feature": "The body is taken as it comes on an edge runtime, where the SDK answers with a web stream or a `Blob`",
+      "leyyo": "exists",
+      "nest": "absent",
+      "nestNote": "Each storage SDK gives its own body type and the service converts by hand; `StreamableFile` takes a Node.js `Readable` or a `Buffer` (use-cases.md, \"One body\")",
+      "source": "bucket-mono/workspaces/s3/README.md, intro"
+    },
+    {
+      "group": "Driver: S3 and its vendors",
+      "feature": "An S3 driver for one more vendor is a subclass with three getters",
+      "leyyo": "exists",
+      "leyyoNote": "`preset`, `hasConditionalPut`, `isEndpointRequired`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/s3/README.md, intro"
+    },
+    {
+      "group": "Driver: S3 and its vendors",
+      "feature": "A generic S3 connection without an endpoint is refused at setup",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.invalid-options`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/s3/README.md, Developer error codes"
+    },
+    {
+      "group": "Driver: S3 and its vendors",
+      "feature": "On AWS a connection takes a profile, an assumed role with an external id, or a web identity token file",
+      "leyyo": "exists",
+      "leyyoNote": "`profile`, `roleArn`, `roleSessionName`, `externalId`, `webIdentityTokenFile`, `sessionToken`; `BUCKET_AWS_*`",
+      "nest": "absent",
+      "nestNote": "The AWS SDK's credential providers, wired by hand",
+      "source": "bucket-mono/workspaces/aws/README.md, intro"
+    },
+    {
+      "group": "Driver: S3 and its vendors",
+      "feature": "The completion of an upload that Ceph answers with a 500 is checked once and read as an upload that is gone, also on the generic driver",
+      "leyyo": "exists",
+      "leyyoNote": "`ListParts` after `InternalError` (bucket-t331)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/docs/design.md, Multipart uploads"
+    },
+    {
+      "group": "Driver: Azure Blob Storage",
+      "feature": "The account is reached one of five ways: a connection string, a URL with a SAS, the Entra ID options, the default credential chain, or a credential object in code",
+      "leyyo": "exists",
+      "leyyoNote": "`connectionString`, `url`, `BUCKET_AZURE_TENANT_ID` ..., `DefaultAzureCredential`, `credential`",
+      "nest": "absent",
+      "nestNote": "`@azure/storage-blob` and `@azure/identity`, wired by hand",
+      "source": "bucket-mono/workspaces/azure/README.md, intro"
+    },
+    {
+      "group": "Driver: Azure Blob Storage",
+      "feature": "More than one way to authenticate, or none, is refused with a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.bucket.azure.repeated-credential`, `leyyo.bucket.azure.missing-account`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/azure/README.md, Developer error codes"
+    },
+    {
+      "group": "Driver: Azure Blob Storage",
+      "feature": "Links are signed with the account key when the client has one, else with a user delegation key",
+      "leyyo": "exists",
+      "leyyoNote": "SAS URLs",
+      "nest": "absent",
+      "nestNote": "The SDK presigners sign whatever the code asks for; the team has to know this detail per storage (use-cases.md, \"Signed links\")",
+      "source": "bucket-mono/workspaces/azure/README.md, intro"
+    },
+    {
+      "group": "Driver: Azure Blob Storage",
+      "feature": "Each upload in parts has a blob of its own, so two uploads of one key never drop each other's parts and a write of the key does not fail while an upload is open",
+      "leyyo": "exists",
+      "leyyoNote": "`.leyyo-parts/<uuid>/`, copied to the key at the completion; never shown by `list`",
+      "nest": "absent",
+      "nestNote": "The AWS SDK's multipart calls are made by hand; Azure blocks are another API and a folder has none (use-cases.md, \"An object written in parts\")",
+      "source": "bucket-mono/workspaces/azure/README.md, multipart"
+    },
+    {
+      "group": "Driver: Azure Blob Storage",
+      "feature": "Azure checks every block against its MD5",
+      "leyyo": "exists",
+      "leyyoNote": "`Content-MD5` of each part",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/azure/README.md, multipart"
+    },
+    {
+      "group": "Driver: Google Cloud Storage",
+      "feature": "The login is a service account JSON, a Workload Identity Federation configuration, an impersonated service account, or the default chain",
+      "leyyo": "exists",
+      "leyyoNote": "`credentialsJson`, `impersonateServiceAccount` (`@leyyo/cloud-gcp`); `leyyo.cloud.gcp.invalid-credentials`",
+      "nest": "absent",
+      "nestNote": "`@google-cloud/storage` options, wired by hand",
+      "source": "bucket-mono/workspaces/gcs/README.md, intro"
+    },
+    {
+      "group": "Driver: Google Cloud Storage",
+      "feature": "The library's own environment variables work as aliases, and an emulator host without a scheme is reached over plain HTTP",
+      "leyyo": "exists",
+      "leyyoNote": "`GOOGLE_CLOUD_PROJECT`, `STORAGE_EMULATOR_HOST`",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/gcs/README.md, intro"
+    },
+    {
+      "group": "Driver: Google Cloud Storage",
+      "feature": "A download reads the bytes of the generation its information came from, so an overwrite in between never pairs the old size with the new bytes",
+      "leyyo": "exists",
+      "leyyoNote": "(bucket-t157)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/gcs/README.md, intro"
+    },
+    {
+      "group": "Driver: Google Cloud Storage",
+      "feature": "The time limit works on GCS, where the library drops its own on Node.js, so a storage that does not answer cannot hold a call for ever",
+      "leyyo": "exists",
+      "leyyoNote": "`requestTimeoutMs` (bucket-t353, bucket-t354)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/gcs/README.md, Behaviour change (2026-12-24)"
+    },
+    {
+      "group": "Driver: Google Cloud Storage",
+      "feature": "Uploads in parts work on GCS in any order and from any process by composing part objects, 32 a request and chained",
+      "leyyo": "exists",
+      "leyyoNote": "`.leyyo-parts/<uuid>/`; the compose request carries the headers of the object",
+      "nest": "absent",
+      "nestNote": "The AWS SDK's multipart calls are made by hand; Azure blocks are another API and a folder has none (use-cases.md, \"An object written in parts\")",
+      "source": "bucket-mono/workspaces/gcs/README.md, multipart"
+    },
+    {
+      "group": "Driver: Google Cloud Storage",
+      "feature": "The folder that holds open uploads is never shown by a list, neither its objects nor the prefix",
+      "leyyo": "exists",
+      "leyyoNote": "`.leyyo-parts/` (GCS and Azure)",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/gcs/README.md, multipart"
+    },
+    {
+      "group": "Driver: Google Cloud Storage",
+      "feature": "The parts of an upload nobody completed or aborted are removed by the driver",
+      "leyyo": "partial",
+      "leyyoNote": "left to a lifecycle rule of the bucket on S3, GCS and Azure; swept on a folder and SFTP",
+      "nest": "absent",
+      "nestNote": "No storage package in `@nestjs/*` (the folder was listed), so there is nothing that does this; the team writes it",
+      "source": "bucket-mono/workspaces/gcs/README.md, multipart"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "The files of a multipart form are stored in a local folder by the framework's upload interceptor",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository: the bucket takes a body the application hands it; receiving uploads is the file repository's area (see its map)",
+      "nest": "exists",
+      "nestNote": "`dest` or a disk storage; `MulterOptions` of `@nestjs/platform-express` (multer/interfaces/multer-options.interface.d.ts)",
+      "source": "vs-nest-mono/node_modules/@nestjs/platform-express"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "The upload interceptor takes a storage engine, so uploads can go straight to another store",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository (see the file map)",
+      "nest": "exists",
+      "nestNote": "`storage` takes any multer engine; the engine for a cloud storage is the team's or a community one (none installed); `MulterOptions` of `@nestjs/platform-express` (multer/interfaces/multer-options.interface.d.ts)",
+      "source": "vs-nest-mono/node_modules/@nestjs/platform-express"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "The same upload storage (disk, memory, a custom engine) exists on the Fastify platform",
+      "leyyo": "absent",
+      "leyyoNote": "not in this repository (see the file map)",
+      "nest": "exists",
+      "nestNote": "`@nestjs/platform-fastify/multipart` (`storage/disk.storage`, `memory.storage`; `dest`, `storage`)",
+      "source": "vs-nest-mono/node_modules/@nestjs/platform-fastify/multipart"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "A health check fails when a disk path is filled past a threshold in bytes or percent",
+      "leyyo": "absent",
+      "leyyoNote": "the folder driver checks that the root exists, takes a file and is a mount, and a full disk is `BucketFullError`; no threshold of free space",
+      "nest": "exists",
+      "nestNote": "`DiskHealthIndicator.checkStorage(key, { path, threshold | thresholdPercent })` of `@nestjs/terminus`",
+      "source": "vs-nest-mono/node_modules/@nestjs/terminus/dist/health-indicator/disk"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "A controller answers a download by returning the stream with its type, disposition and length",
+      "leyyo": "partial",
+      "leyyoNote": "`get` gives the stream and the information; writing the response is the route's (`object.nodeStream().pipe(res)`, `new Response(object.body)`)",
+      "nest": "exists",
+      "nestNote": "`StreamableFile` of `@nestjs/common` (`type`, `disposition`, `length`, `setErrorHandler`)",
+      "source": "vs-nest-mono/node_modules/@nestjs/common/file-stream"
+    },
+    {
+      "group": "What NestJS gives in this area",
+      "feature": "A resumable upload protocol stores its chunks in a local folder and expires unfinished uploads",
+      "leyyo": "partial",
+      "leyyoNote": "the bucket has the parts to build it on; the protocol is not in this repository (see the file map)",
+      "nest": "package",
+      "nestNote": "`@tus/server` with `@tus/file-store` (`directory`, `expirationPeriodInMilliseconds`), installed in vs-nest-mono; a local folder only, wired into a controller by hand",
+      "source": "vs-nest-mono/node_modules/@tus/file-store"
+    }
+  ]
+}

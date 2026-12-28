@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import pg from 'pg';
-import { runName, type Framework, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName, type Framework, type ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps, official } from './apps.ts';
 
 /** A row a run of the report wrote: who ran which night, and whether it ended. */

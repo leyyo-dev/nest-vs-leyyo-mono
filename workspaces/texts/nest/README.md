@@ -49,14 +49,14 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-texts-nest
+# @leyyo/vs-nest-texts-nest
 
 Texts in the caller's language: the NestJS applications of the topic: NestJS 12 on Express, one
 entry point per row, the same routes as the Leyyo application.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-texts-nest
-npm start -w @leyyo/nest-vs-leyyo-texts-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-texts-nest
+npm start -w @leyyo/vs-nest-texts-nest   # dist/main.js; PORT, 7262 by default
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                                                                                                                                                                            |

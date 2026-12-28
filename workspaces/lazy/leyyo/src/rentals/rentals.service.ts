@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import { DateTime } from 'luxon';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The rental desk: when a bike is due back, with Luxon. */
 @Fqn(FQN)

@@ -1,0 +1,117 @@
+{
+  "ide-handler-to-service": {
+    "kind": "same",
+    "why": "Both type the dependency with its class (a constructor parameter, an `@Inject` accessor), so tsserver lands on the method. Plain TypeScript does this on both sides; the language service answers, not a framework, so the row says nothing about either.",
+    "verdict": "equal",
+    "source": "workspaces/ide/README.md, Go to definition, nvl-t522"
+  },
+  "ide-method-behind-token": {
+    "kind": "same",
+    "why": "Behind an interface both land on the interface member, and \"go to implementation\" answers the class. Plain TypeScript does this on both sides; the language service answers, not a framework, so the row says nothing about either.",
+    "verdict": "equal",
+    "source": "workspaces/ide/README.md, nvl-t523"
+  },
+  "ide-token-definition": {
+    "kind": "same",
+    "why": "NestJS with the token as the constant its \"Custom providers\" page recommends and Leyyo with `token<T>(fqn)` are both constants, so definition and references work. A string token, as first written on NestJS, has neither.",
+    "verdict": "equal",
+    "source": "workspaces/ide/README.md, nvl-t524, nvl-t1109"
+  },
+  "ide-address-to-handler": {
+    "kind": "same",
+    "why": "The route is a string on both sides, so no editor leads from an address to its handler; the handler is found by its name.",
+    "verdict": "equal",
+    "source": "workspaces/ide/README.md, nvl-t525"
+  },
+  "ide-references": {
+    "kind": "same",
+    "why": "A DTO class, a field and a method are TypeScript symbols on both sides. Plain TypeScript does this on both sides; the language service answers, not a framework, so the row says nothing about either.",
+    "verdict": "equal",
+    "source": "workspaces/ide/README.md, nvl-t526, nvl-t528"
+  },
+  "ide-nested-dto-references": {
+    "kind": "chosen",
+    "why": "Leyyo names the type of a field as a type expression in a string, `@Field('velo.shop.Extra[]')`; a string is no reference for tsserver. NestJS names the class three times as a value (`@Type`, `@ApiProperty`, the property type), and each is a reference. With the tsserver plugin `@leyyo/cli-ts` (one dev dependency, `leyyo editor`) the string is a reference too; the scaffold does not add the plugin.",
+    "buys": "One decorator holds the whole type of the field (an array, a union, a generic), readable while running and the same name as in the contract; NestJS writes it in three decorators.",
+    "protects": "The type named in the string is resolved for every mounted handler at the start, so a name that no class has stops the start instead of answering a wrong shape.",
+    "decision": "workspaces/ide/README.md, Left as it is, on purpose",
+    "verdict": "nest",
+    "source": "workspaces/ide/README.md, Find all references; Left as it is, on purpose; nvl-t527"
+  },
+  "ide-rename-nested-dto": {
+    "kind": "chosen",
+    "why": "A rename of the class moves its FQN, and the string `'velo.shop.Extra[]'` keeps the old one; tsserver does not rename inside strings. The build passes and the start is refused, naming the handler, the field and the stale FQN. NestJS names the class as a value, so the rename is complete. With `@leyyo/cli-ts` 2.0.49 the rename follows the string and the application answers as before.",
+    "buys": "The type expression of a field in one decorator, which is also the name in the contract.",
+    "protects": "The start resolves every type name of every mounted handler and stops with `leyyo.core.handler.unknown-type` (handler, field, FQN, fix); before that check the first request was a 500 and the OpenAPI document said `\"items\": {}`.",
+    "decision": "workspaces/ide/README.md, Left as it is, on purpose",
+    "verdict": "nest",
+    "source": "workspaces/ide/README.md, Rename symbol; finding 1; nvl-t531"
+  },
+  "ide-rename-path-param": {
+    "kind": "chosen",
+    "why": "Leyyo reads the path parameter into a `@Path()` field of the input DTO, linked to `:bikeId` of the route by its name; a rename of the field leaves the route string behind, the start warns and the route answers 500. NestJS keeps `@Param('bikeId')` and the handler parameter apart, so a rename breaks nothing. With `@leyyo/cli-ts` the editor underlines the route as an error before the start. NestJS with `@Param() params: Dto` would be linked by name the same way; that form was not measured.",
+    "buys": "The path parameter is a field of the one input DTO, checked and documented with the rest of the input.",
+    "protects": "A route whose parameter no longer matches is closed and named in a warning at the start (`leyyo.server.route.param.unknown`) instead of handing the handler `undefined`.",
+    "decision": "workspaces/ide/README.md, Left as it is, on purpose",
+    "verdict": "nest",
+    "source": "workspaces/ide/README.md, The path parameter; finding 4; Not measured; nvl-t533"
+  },
+  "ide-rename-token": {
+    "kind": "same",
+    "why": "Both tokens are constants (the documented form on NestJS), renamed in their five places; the string inside the constant stays on both.",
+    "verdict": "equal",
+    "source": "workspaces/ide/README.md, nvl-t534, nvl-t1109"
+  },
+  "ide-import-type": {
+    "kind": "chosen",
+    "why": "On NestJS the class is a value in its decorators, so `import type` is a TypeScript error in the editor (TS1361). On Leyyo the class is named by a string, nothing needs its value, the file compiles, and the start is refused because nothing loaded the module. With `@leyyo/cli-ts` the editor warns at the type name.",
+    "buys": "The type expression of a field in one decorator.",
+    "protects": "The start refuses a type no loaded module defines and its fix says to import the module as a value; it used to be the first request.",
+    "decision": "workspaces/ide/README.md, Left as it is, on purpose",
+    "verdict": "nest",
+    "source": "workspaces/ide/README.md, import type; finding 2; nvl-t535"
+  },
+  "ide-tsserver-plugin": {
+    "kind": "design",
+    "why": "Leyyo ships a tsserver plugin that completes and checks what its decorators take as strings: the prefix of a config section, FQNs, the type names of `@Field`, the path parameter. NestJS documents none; its strings (a config key, `@Param`, a string token) are neither completed nor checked. Part of what the plugin does only brings Leyyo's strings to where NestJS's classes already are (the three rows above).",
+    "verdict": "leyyo",
+    "source": "workspaces/ide/README.md, Completion; nvl-t538; cli-mono/workspaces/ts/README.md"
+  },
+  "ide-wrong-target": {
+    "kind": "same",
+    "why": "Both type their own decorators by target, so TypeScript underlines a wrong one: all seven of Leyyo's, all five of NestJS's own. The sixth NestJS case is `@IsInt()` of class-validator, a `PropertyDecorator` that a method satisfies; it is not a decorator of NestJS.",
+    "verdict": "equal",
+    "verdictWhy": "The one case NestJS misses is class-validator's decorator, not its own; on their own decorators both underline every case.",
+    "source": "workspaces/ide/README.md, Underlined before a build; nvl-t539"
+  },
+  "ide-token-mismatch": {
+    "kind": "design",
+    "why": "Leyyo's `token<PriceList>(fqn)` carries the type, so a provider or an accessor that does not fit is a TypeScript error (TS2322, TS1270). A NestJS token, a string or a constant, has no type to compare with.",
+    "verdict": "leyyo",
+    "source": "workspaces/ide/README.md, nvl-t540"
+  },
+  "ide-completion-options": {
+    "kind": "same",
+    "why": "Options objects are typed on both sides. Plain TypeScript does this on both sides; the language service answers, not a framework, so the row says nothing about either.",
+    "verdict": "equal",
+    "source": "workspaces/ide/README.md, nvl-t536"
+  },
+  "ide-completion-strings": {
+    "kind": "same",
+    "why": "Without a plugin tsserver completes and checks nothing inside a string, on either side.",
+    "verdict": "equal",
+    "source": "workspaces/ide/README.md, nvl-t537"
+  },
+  "ide-rename-dto-field": {
+    "kind": "same",
+    "why": "Both follow every use, and on both the field is the name on the wire: the old body is refused (422 on Leyyo, 400 on NestJS) and neither build says a word.",
+    "verdict": "equal",
+    "source": "workspaces/ide/README.md, nvl-t530"
+  },
+  "ide-rename-method": {
+    "kind": "same",
+    "why": "A method is a TypeScript symbol. Plain TypeScript does this on both sides; the language service answers, not a framework, so the row says nothing about either.",
+    "verdict": "equal",
+    "source": "workspaces/ide/README.md, nvl-t529"
+  }
+}

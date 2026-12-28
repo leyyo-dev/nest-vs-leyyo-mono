@@ -60,7 +60,12 @@ describe('completion', { timeout: TEST_TIMEOUT_MS }, () => {
       '{ useClass: StaticPriceList }',
       '{ | }',
     );
-    assert.deepEqual([...leyyoController].sort(), ['isCaseInsensitive', 'isInternal', 'path']);
+    assert.deepEqual([...leyyoController].sort(), [
+      'hasOwnSecurity',
+      'isCaseInsensitive',
+      'isInternal',
+      'path',
+    ]);
     assert.deepEqual([...leyyoConfig].sort(), [
       'fallback',
       'keyCase',

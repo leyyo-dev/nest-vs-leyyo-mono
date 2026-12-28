@@ -48,13 +48,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-secrets-nest
+# @leyyo/vs-nest-secrets-nest
 
 Personal data and secrets: the NestJS application of the topic: NestJS 12 on Express, one entry point per row.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-secrets-nest
-npm start -w @leyyo/nest-vs-leyyo-secrets-nest   # dist/pii.main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-secrets-nest
+npm start -w @leyyo/vs-nest-secrets-nest   # dist/pii.main.js; PORT, 7262 by default
 STORE_DB_PASSWORD='Foobar123!!' STORE_API_KEY='Foobar123!!-key' node dist/env.main.js   # in this folder
 ```
 

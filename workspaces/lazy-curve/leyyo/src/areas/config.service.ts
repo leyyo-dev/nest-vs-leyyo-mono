@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import { stringify } from 'yaml';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The public config of the shop, as YAML with yaml. */
 @Fqn(FQN)

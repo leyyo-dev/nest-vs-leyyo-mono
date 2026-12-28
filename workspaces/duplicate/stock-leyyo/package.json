@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-duplicate-stock-leyyo",
-  "version": "1.0.0",
+  "name": "@leyyo/vs-nest-duplicate-stock-leyyo",
+  "version": "1.0.1",
   "private": true,
   "description": "Two framework copies: the stock package of another team on @leyyo/core",
   "keywords": [
@@ -11,13 +11,13 @@
     "x-be-component",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/duplicate/stock-leyyo"
   },
   "license": "ISC",
@@ -29,18 +29,21 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json",
+    "build": "leyyo build",
     "clean": "rimraf dist",
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/core": "^2.0.103"
+    "@leyyo/core": "^2.0.323"
   },
   "exports": {
     ".": {
-      "@leyyo/nest-vs-leyyo-mono": "./src/index.ts",
+      "@leyyo/vs-nest-mono": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
+  },
+  "devDependencies": {
+    "@leyyo/cli-runner": "^2.0.120"
   }
 }

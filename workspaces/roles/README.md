@@ -11,7 +11,7 @@ built processes (nvl-42):
    timer, in an event handler and in a scheduled job, and what it costs in instances per request.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-roles
+npm test -w @leyyo/vs-nest-roles
 ```
 
 It needs no container.
@@ -26,7 +26,7 @@ on Express, `@nestjs/jwt` 12.0.5 (jsonwebtoken 9.0.3), `@nestjs/event-emitter` 1
 The row of the official packages (2026-12-25, nvl-1065): Node.js 24.22.1; `@nestjs/core` and
 `@nestjs/common` 12.7.6 on Express, `@nestjs/authentication` 1.1.0, `@nestjs/authorization`
 1.0.0, `@nestjs/event-emitter` 12.0.4, `@nestjs/schedule` 12.0.5; the other rows of the topic ran
-again on the same NestJS and held. `npm test -w @leyyo/nest-vs-leyyo-roles`: 31 tests, 31 passed.
+again on the same NestJS and held. `npm test -w @leyyo/vs-nest-roles`: 31 tests, 31 passed.
 
 ## The rows
 
@@ -211,7 +211,7 @@ Leyyo, no token (nvl-t402), status 401 with `WWW-Authenticate: Bearer`:
 ```
 
 and `time` and `correlation`. Up to `@leyyo/core` 2.0.164 the body also carried
-`"services": ["nest-vs-leyyo-roles-leyyo"]`; since 2.0.165 a caller outside the platform, which a
+`"services": ["vs-nest-roles-leyyo"]`; since 2.0.165 a caller outside the platform, which a
 plain HTTP caller is by default, no longer gets it, on any error body of the topic (nvl-t402 to
 nvl-t405, nvl-t408).
 

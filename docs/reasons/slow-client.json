@@ -1,0 +1,186 @@
+{
+  "slow-client-header-and-silent": {
+    "kind": "same",
+    "why": "Both run on `node:http` with the same two limits: Leyyo sets 60 s for the headers itself, both NestJS adapters keep Node.js's default of 60 s.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, What each server is set to; nvl-t919, nvl-t924, nvl-t929"
+  },
+  "slow-client-idle": {
+    "kind": "chosen",
+    "why": "Leyyo keeps an idle connection 72 s, longer than a load balancer does (60 s), so the balancer never sends a request into a connection the server is closing. Express under NestJS keeps Node.js's default of 5 s; NestJS on Fastify keeps 72 s too.",
+    "buys": "No 502 for a caller behind a load balancer. The price: an idle client holds its socket 72 s where Express frees it after 5 s; `keepAliveTimeoutMs` lowers it.",
+    "decision": "workspaces/slow-client/README.md, Left as it is, on purpose",
+    "sameWork": "against NestJS on Fastify: 72 s vs 72 s",
+    "sameWorkAhead": "equal",
+    "verdict": "equal",
+    "verdictWhy": "The shorter time alone puts nobody ahead: the 72 s prevent a 502 behind a load balancer (not measured here), and NestJS on Fastify chose the same number.",
+    "source": "workspaces/slow-client/README.md, Left as it is, on purpose; What each server is set to; nvl-t924, nvl-t919; server-mono/workspaces/base/README.md (server-536)"
+  },
+  "slow-client-socket-timeout": {
+    "kind": "same",
+    "why": "Both pass the value to the socket timeout of `node:http`: Leyyo as `socketTimeoutMs` of `.http(...)`, the Fastify adapter as `connectionTimeout`. On the Express adapter it is `server.setTimeout(...)` by hand.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, Tightening it; Where NestJS is ahead or equal; nvl-t922, nvl-t932, nvl-t927"
+  },
+  "slow-client-catalog-loop": {
+    "kind": "more-work",
+    "why": "All three turn 100 000 objects into one JSON text of 11 MB in one piece; most of the time is V8's `JSON.stringify`. In the same time Leyyo also passes every object through the plan of its `@Output` type; NestJS hands the array over unchecked. The ranges of the three overlap in a reading by hand.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, finding 12; The same catalog with a changed field",
+    "buys": "An answer that holds only the fields its DTO declares.",
+    "protects": "The answer is written through the plan of its `@Output` type on every call: only the fields the DTO declares go out, and a field it does not name is dropped and reported. Without it a field added to the stored object (a cost price, an internal flag) leaves the service unnoticed.",
+    "verdictWhy": "Equal time, with the declared-type check of every object done inside it on Leyyo."
+  },
+  "slow-client-six-at-once": {
+    "kind": "more-work",
+    "why": "Leyyo writes every object of the answer through the plan of its `@Output` type and reads the keys of each object (`Object.keys`), which allocates about 51 MB for one answer where NestJS allocates about 40 MB: NestJS hands the controller's array to `JSON.stringify` unchecked. With six answers in flight that extra garbage costs time. Against Express the ranges overlap; only Fastify is ahead, 1.17 times.",
+    "buys": "An answer holds only the fields its DTO declares: a field the DTO does not name is dropped and reported, never sent.",
+    "sameWork": "with the answer shaped by its class on both sides (`GET /parts/labeled`, six at once): 235 ms vs 705 ms and 685 ms",
+    "sameWorkAhead": "leyyo",
+    "verdict": "none",
+    "verdictWhy": "The two sides do different work on this route: Leyyo checks each object against its declared type and NestJS sends the array as it is; against Express the ranges overlap, against Fastify Leyyo is 1.17 times slower.",
+    "source": "workspaces/slow-client/README.md, What an answer of `/parts` allocates; The same catalog with a changed field (reading of 2026-12-27, nvl-1059); common-mono/workspaces/core/README.md, Undeclared fields",
+    "protects": "The answer is written through the plan of its `@Output` type on every call: only the fields the DTO declares go out, and a field it does not name is dropped and reported. Without it a field added to the stored object (a cost price, an internal flag) leaves the service unnoticed."
+  },
+  "slow-client-small-request": {
+    "kind": "more-work",
+    "why": "Leyyo takes 0.06 to 0.09 ms more for a small request on a kept-alive connection in every reading by hand. In that request Leyyo opens a call context with a correlation id, sends the id in the head of the answer and writes the answer through the plan of its `@Output` type; the NestJS sample returns the array as it is. No profile splits the difference between these steps, and the reading is a median of 300 without a range.",
+    "verdict": "nest",
+    "source": "workspaces/slow-client/README.md, finding 12; finding 11 (the id in the head of the answer); The same catalog with a changed field; workspaces/slow-client/leyyo/src/catalog/parts.controller.ts",
+    "buys": "A correlation id on every answer and log line, and an answer that holds only its declared fields.",
+    "protects": "Every request runs in a call context with a correlation id that is also sent in the head of the answer, and its answer is written through the plan of its `@Output` type (only declared fields go out). Without them a log line cannot be tied to its request and an undeclared field leaves the service."
+  },
+  "slow-client-labeled-catalog": {
+    "kind": "design",
+    "why": "Leyyo writes the answer through a plan compiled once for the DTO class, and a changed field is one pipe in that plan. NestJS runs class-transformer under `ClassSerializerInterceptor` over each of the 100 000 instances at every request.",
+    "verdict": "leyyo",
+    "source": "workspaces/slow-client/README.md, The same catalog with a changed field; nvl-t987, nvl-t988"
+  },
+  "slow-client-short-limits": {
+    "kind": "design",
+    "why": "Leyyo sets how often `node:http` looks for a request past its limits to a quarter of the smaller limit (500 ms here). Both NestJS adapters keep Node.js's check of every 30 s, so a limit of 2 s is taken without a word and acts at the next 30 s check. One more setting makes NestJS alike: `http: { connectionsCheckingInterval }` on Fastify, the same property by hand and without a type on Express.",
+    "verdict": "leyyo",
+    "source": "workspaces/slow-client/README.md, Tightening it; finding 1; nvl-t921, nvl-t926, nvl-t931"
+  },
+  "slow-client-stalled-answer": {
+    "kind": "design",
+    "why": "Leyyo watches the write side of every answer: when the client takes no byte for `streamWriteStallMs` (60 s by default) the socket is destroyed and one warning is logged. Neither NestJS adapter has such a limit, so the 11 MB stay in the process for as long as the client keeps its connection, until a socket timeout is set. The cost on Leyyo: a client that pauses its reading for more than 60 s loses the rest of its answer.",
+    "verdict": "leyyo",
+    "source": "workspaces/slow-client/README.md, How long a slow connection is kept; finding 2; nvl-t922, nvl-t927, nvl-t932"
+  },
+  "slow-client-max-connections": {
+    "kind": "design",
+    "why": "Leyyo has the number of connections as an option of `.http(...)` and logs the first connection it closes. NestJS has no option on either adapter: the developer sets `maxConnections` of Node.js on `getHttpServer()` by hand, and nothing is logged. The NestJS side was not run.",
+    "verdict": "leyyo",
+    "source": "workspaces/slow-client/README.md, How many connections a process holds; finding 4; nvl-t920"
+  },
+  "slow-client-fastify-slow-body": {
+    "kind": "default",
+    "why": "Only the default differs: Fastify sets the limit of the whole request to `0` (none), so a body sent one byte a second holds its connection without an end; Leyyo sets 300 s. One setting makes them alike: `requestTimeout` in the options of `new FastifyAdapter(...)`, `requestTimeoutMs` of `.http(...)` on Leyyo. Nothing on the Fastify adapter says that the limit is off.",
+    "verdict": "leyyo",
+    "source": "workspaces/slow-client/README.md, What each server is set to; What is checked, and what breaks silently; nvl-t919, nvl-t929"
+  },
+  "slow-client-default-times": {
+    "kind": "design",
+    "why": "The limits are the same on both sides, 60 s and 300 s. Leyyo looks for a request past them every 15 s (a quarter of the smaller limit), Node.js under NestJS every 30 s, so Leyyo's cut comes 15 s sooner.",
+    "verdict": "equal",
+    "verdictWhy": "The limits are the same; a cut 15 s sooner on limits of 60 s and 300 s protects nothing more, and fewer seconds alone put nobody ahead (`prd.10.13`).",
+    "source": "workspaces/slow-client/README.md, How long a slow connection is kept, with the defaults; finding 1"
+  },
+  "slow-client-start-rss": {
+    "kind": "unknown",
+    "why": "Leyyo's process is the smallest right after it listens, with ranges apart in all three runs of the day. The sources do not say which modules or structures make the 8 to 14 MB of difference; no breakdown of the start memory was taken.",
+    "verdict": "leyyo",
+    "source": "workspaces/slow-client/README.md, How many connections a process holds, and what they cost; finding 6"
+  },
+  "slow-client-retained-heap": {
+    "kind": "unknown",
+    "why": "After the clients left and two forced collections Leyyo keeps the smallest heap on every row and in both runs that read it. The sources do not say what the NestJS adapters keep in the 4 to 10 MB more; no heap snapshot was compared.",
+    "verdict": "leyyo",
+    "source": "workspaces/slow-client/README.md, What the process keeps, after two forced collections; finding 6"
+  },
+  "slow-client-unread-answer-rss-fastify": {
+    "kind": "behind",
+    "why": "While a client reads nothing of an 11 MB answer, Leyyo's process holds more RSS per client. The buffers are the same and Leyyo's heap is the smaller one, so the difference lies elsewhere in the process, and where is not looked into. A heap profile of the same route shows that Leyyo's output plan allocates about 51 MB for one answer against about 40 MB on NestJS, and RSS keeps the peak. Leyyo holds this memory 60 s, then cuts the client; NestJS holds it for as long as the client stays. Against Fastify the side changed between the runs of 2026-12-12 (Leyyo ahead in one of three).",
+    "verdict": "nest",
+    "source": "workspaces/slow-client/README.md, finding 5; Where NestJS is ahead or equal (run of 2026-12-27, nvl-1059); What an answer of `/parts` allocates"
+  },
+  "slow-client-headers-rss-fastify": {
+    "kind": "same",
+    "why": "A connection that never ends its headers is a socket and a parser of `node:http` on both, about 10 kB, and neither framework holds anything for it. The figures move by a kilobyte between runs of the same packages. The row says nothing about the frameworks.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, How many connections a process holds, and what they cost; Across today's three runs",
+    "dominatedBy": "node"
+  },
+  "slow-client-5000-connections": {
+    "kind": "same",
+    "why": "A held connection is a socket waiting in `node:http` on all three; no framework code runs for it, so the event loop stays free for normal requests. That all 5000 are held is Node.js's doing on each side.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, How many connections a process holds, and what they cost",
+    "dominatedBy": "node"
+  },
+  "slow-client-normal-request": {
+    "kind": "more-work",
+    "why": "The medians lie within 0.04 to 0.15 ms of each other, and on how many of the sixteen comparisons NestJS's range is the lower one moves from none to eleven between runs of the same packages. Each request opens a new connection, so the connect of Node.js is part of every figure. In that time Leyyo also opens a call context with a correlation id and writes the answer through its `@Output` plan; the NestJS sample does neither.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, finding 6; Across today's three runs",
+    "buys": "A correlation id on every answer and log line, and an answer that holds only its declared fields.",
+    "protects": "Every request runs in a call context with a correlation id that is also sent in the head of the answer, and its answer is written through the plan of its `@Output` type (only declared fields go out). Without them a log line cannot be tied to its request and an undeclared field leaves the service.",
+    "verdictWhy": "Equal within the noise of the runs, with the call context and the output check done inside it on Leyyo."
+  },
+  "slow-client-slow-body-express": {
+    "kind": "same",
+    "why": "Both keep 300 s for the whole request on `node:http`: Leyyo sets it, the Express adapter keeps Node.js's default.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, What each server is set to; nvl-t920, nvl-t925"
+  },
+  "slow-client-connections-default": {
+    "kind": "same",
+    "why": "None of the three sets `maxConnections` of `node:http` when the developer names nothing, so each holds what Node.js and the process can. The row shows Node.js's default, not a framework.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, How many connections a process holds; nvl-t920, nvl-t925, nvl-t930",
+    "dominatedBy": "node"
+  },
+  "slow-client-check-interval": {
+    "kind": "same",
+    "why": "Both pass an interval to the check of `node:http`: `timeoutCheckMs` of `.http(...)` on Leyyo, `http: { connectionsCheckingInterval }` on the Fastify adapter. On the Express adapter it is a property set by hand that the types do not have.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, Tightening it; nvl-t923, nvl-t933, nvl-t928"
+  },
+  "slow-client-408-body": {
+    "kind": "more-work",
+    "why": "Leyyo and the Fastify adapter both answer a cut request with a 408 and a JSON body; the Express adapter sends Node.js's bare 408 without a body. Leyyo's body also has the error's name, `limitMs` and the correlation id, and each cut is logged once with the same id; the adapters log nothing.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, Tightening it; nvl-t921, nvl-t931, nvl-t926",
+    "buys": "A cut slow request can be found in the logs by the id its client got.",
+    "protects": "Each cut is logged once as a warning with its limit and, for a slow body, the method, path and correlation id of the request. Without the line an operator sees neither that slow clients are being cut nor which route they hit.",
+    "verdictWhy": "The body is JSON on both; Leyyo adds the name, the limit, the id and a log line, which the row does not score."
+  },
+  "slow-client-check-every-second": {
+    "kind": "same",
+    "why": "With the check of `node:http` set to one second on all three, the same limits act at the same check: the times are those of Node.js's timer on each side.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, Tightening it, the times of the tightened limits",
+    "dominatedBy": "node"
+  },
+  "slow-client-silent-rss-fastify": {
+    "kind": "same",
+    "why": "A silent connection is a socket of `node:http` on both, about 10 kB; neither framework holds anything for it, and the side with the lower figure changes between runs. The row says nothing about the frameworks.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, How many connections a process holds, and what they cost; Across today's three runs",
+    "dominatedBy": "node"
+  },
+  "slow-client-unread-answer-rss": {
+    "kind": "behind",
+    "why": "While a client reads nothing of an 11 MB answer, Leyyo's process holds more RSS per client. The buffers are the same and Leyyo's heap is the smaller one, so the difference lies elsewhere in the process, and where is not looked into. A heap profile of the same route shows that Leyyo's output plan allocates about 51 MB for one answer against about 40 MB on NestJS, and RSS keeps the peak. Leyyo holds this memory 60 s, then cuts the client; NestJS holds it for as long as the client stays. Against Express NestJS was ahead in every run.",
+    "verdict": "nest",
+    "source": "workspaces/slow-client/README.md, finding 5; Where NestJS is ahead or equal (run of 2026-12-27, nvl-1059); What an answer of `/parts` allocates"
+  },
+  "slow-client-unread-stream-rss": {
+    "kind": "same",
+    "why": "All three write a stream with backpressure, so an unread stream holds only what the socket takes, 4 MB of buffers for 20 clients. The RSS per client is the move of V8's heap between two readings, not what the clients hold. Leyyo stops such a stream after 60 s and the adapters hold it; that is another row.",
+    "verdict": "equal",
+    "source": "workspaces/slow-client/README.md, How many connections a process holds, and what they cost",
+    "dominatedBy": "node"
+  }
+}

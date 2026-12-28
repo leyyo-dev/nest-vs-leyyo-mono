@@ -1,7 +1,7 @@
 import { container, Fqn } from '@leyyo/core';
 import { BaseScheduler, Scheduler } from '@leyyo/scheduler';
 import { NotificationsService } from '../areas/notifications.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /**
  * Every ten minutes: the reminders of the bikes due back. A lazy job (`scheduler.lazy`, `units.ts`): this file, its service

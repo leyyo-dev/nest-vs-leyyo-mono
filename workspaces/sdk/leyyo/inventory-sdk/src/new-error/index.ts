@@ -1,5 +1,5 @@
 // The SDK after reservations gained a new error, `SkuRetiredError`; what did not change comes from v1.
-import '../guard.ts';
+import '../leyyo/guard.ts';
 
 export { OutOfStockError } from '../v1/out-of-stock.error.ts';
 export { ReservationDto, type Reservation } from '../v1/reservation.dto.ts';

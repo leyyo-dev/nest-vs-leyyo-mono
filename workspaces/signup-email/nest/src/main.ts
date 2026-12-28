@@ -3,7 +3,7 @@
 // renders the welcome e-mail in the customer's language and sends it by SMTP. `@nestjs/mail`,
 // `@nestjs/i18n` and `@nestjs/outbox` on PostgreSQL (`SQL_POSTGRES_*`), as the Mail chapter of the
 // documentation sets them up. A web pod that only adds messages runs it with `OUTBOX_RELAY=off`.
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { AppModule } from './app.module.ts';
 
 await bootstrap(AppModule);

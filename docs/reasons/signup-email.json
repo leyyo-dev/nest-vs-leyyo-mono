@@ -1,0 +1,150 @@
+{
+  "signup-email-default-language": {
+    "kind": "design",
+    "why": "Both mail the default language to a customer whose language has no texts. Leyyo's text layer warns once per text and language and names the file to add it to; `@nestjs/i18n` logs nothing for a locale it does not have. With `@leyyo/i18n-locale` attached Leyyo runs the job in an accepted language and logs nothing either.",
+    "verdict": "leyyo",
+    "source": "workspaces/signup-email/README.md, Sign-up and the mail; nvl-t606"
+  },
+  "signup-email-missing-translation-log": {
+    "kind": "more-work",
+    "why": "Both mail the default text and warn with the key and the language. Leyyo's line also carries the fix: the file and the key to add.",
+    "buys": "The developer reads where to add the text, not only that it is missing.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t605"
+  },
+  "signup-email-rejected-reason": {
+    "kind": "behind",
+    "why": "Leyyo's failed list keeps the name of the error's class (`leyyo.email.EmailRejectedError`) and no message; the SMTP answer (`550 5.1.1 No such user here`) is in the log line of the failed try only. NestJS keeps the last error's text in the list, next to the reason `rejected`. The queue README states the form of `reason` and gives no reason for leaving the text out.",
+    "verdict": "nest",
+    "source": "workspaces/signup-email/README.md, The SMTP server fails; nvl-t609, nvl-t610; queue-mono/workspaces/base/README.md, listFailed"
+  },
+  "signup-email-rejected-tries": {
+    "kind": "design",
+    "why": "Both stop at the first `550`. Leyyo's queue ends the tries of any error of a client status (4xx other than 408, 409, 423, 425, 429), and `EmailRejectedError` is a 422, so the sample has no line for it. On NestJS the handler of the documentation rethrows a permanent mail error as `NonRetryableMessageError`, five lines; without them it would be retried.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, The SMTP server fails; nvl-t610"
+  },
+  "signup-email-killed-worker": {
+    "kind": "same",
+    "why": "Both hand the job to another worker after 30 seconds on their defaults: Leyyo when the heartbeat is missed, NestJS when the lease ends. The 30 seconds are a setting of each framework's queue, not of the database.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t612"
+  },
+  "signup-email-outbox-table-start": {
+    "kind": "same",
+    "why": "Both make the outbox table during the start outside production, before the server listens.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, Findings against Leyyo, 11"
+  },
+  "signup-email-latency": {
+    "kind": "chosen",
+    "why": "One run of ten sign-ups on a machine that ran other suites; the figures are mostly PostgreSQL commits and a local SMTP connection. Leyyo's job makes one hop more: the commit wakes the relay, which adds the job to pg-boss, whose worker sends. NestJS's handler runs from the outbox row itself. Nine of Leyyo's ten were within 14 ms.",
+    "dominatedBy": "database",
+    "buys": "The tries, the failed list and the workers are the queue's, and the queue can be another one without a change to the code that signs up.",
+    "decision": "workspaces/signup-email/README.md, Left as it is, on purpose",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, A process is killed; nvl-t618; Not measured, Timings"
+  },
+  "signup-email-missing-table-production": {
+    "kind": "same",
+    "why": "Both refuse to start in production without the outbox table and name the command that makes it.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t620"
+  },
+  "signup-email-relay-duplicate": {
+    "kind": "chosen",
+    "why": "The customer gets one mail on both sides. On Leyyo the job can reach the queue twice (the relay died between its add and its delete), and the worker drops the copy by its `event-id` against a table of the queue, with no line of the sample. NestJS has no second store to cross, so this failure does not exist there.",
+    "buys": "An outbox that does not need the queue in the same database.",
+    "protects": "A job delivered twice with one event id is run once; without the check the customer got two mails (up to `@leyyo/queue` 2.0.72).",
+    "decision": "workspaces/signup-email/README.md, Left as it is, on purpose",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t619"
+  },
+  "signup-email-stores": {
+    "kind": "chosen",
+    "why": "NestJS runs the mail from the outbox row itself: one store. Leyyo's outbox only delivers the job and the queue runs it, so a job crosses the outbox table and pg-boss, and a third table (`leyyo_event`) lets the worker drop a copy. That is more parts and one failure NestJS does not have (the relay dying between add and delete); the outcome measured is the same, one mail.",
+    "buys": "The tries, the failed list and the workers are the queue's, the same as for a job added without an outbox; the queue can be another one (Kafka, NATS, SQS) without a change to the code that signs up, and it need not live in the database of the customer.",
+    "protects": "The worker claims the event id of a job before it runs it, so a copy from the relay is not run a second time.",
+    "decision": "workspaces/signup-email/README.md, Left as it is, on purpose",
+    "verdict": "none",
+    "verdictWhy": "Fewer parts is a real gain for NestJS when the queue is the application's own database; Leyyo's second hop is the written price of a queue that can be elsewhere, and the measured outcome is equal.",
+    "source": "workspaces/signup-email/README.md, Where NestJS is ahead or equal; nvl-t619"
+  },
+  "signup-email-message-id": {
+    "kind": "same",
+    "why": "Both pass an idempotency key to the mail so every try has one `Message-ID`, and both add a text part made from the HTML. SMTP itself gives no way to ask whether a message was taken, so two copies arrive on both sides.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t603, nvl-t613"
+  },
+  "signup-email-lines": {
+    "kind": "design",
+    "why": "Both applications do the same scenario. Leyyo has no module that wires the parts (55 lines on NestJS) and reads its connections from the packages' own environment keys (NestJS writes `env.ts`, 16 lines); its DTOs are longer (38 lines against 23 for the entity and the DTO).",
+    "sameWork": "the same scenario on both sides: 192 vs 215 lines",
+    "sameWorkAhead": "leyyo",
+    "verdict": "leyyo",
+    "source": "workspaces/signup-email/README.md, Code counted"
+  },
+  "signup-email-outbox-forgotten": {
+    "kind": "design",
+    "why": "Leyyo keeps a job added with `{ tx }` and no attached outbox in memory, warns once in development with the line to add, and refuses it in production (every sign-up 500, `leyyo.outbox.memory-refused`). The NestJS side of this mistake (a module without a store) was not run.",
+    "verdict": "none",
+    "verdictWhy": "Only the Leyyo side was run, so the row shows what Leyyo does and compares it with nothing.",
+    "source": "workspaces/signup-email/README.md, What is checked and what silently breaks; Not measured; nvl-t621"
+  },
+  "signup-email-not-waiting": {
+    "kind": "same",
+    "why": "Both answer after the commit of the customer and the outbox row; neither request touches the SMTP server.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t602"
+  },
+  "signup-email-languages": {
+    "kind": "same",
+    "why": "Both render the same template with the texts of the customer's language.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t603, nvl-t604"
+  },
+  "signup-email-escaped": {
+    "kind": "same",
+    "why": "Both template engines escape a value in HTML by default; they differ in one character (`&#x2F;` for the slash on Mustache).",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t607"
+  },
+  "signup-email-third-try": {
+    "kind": "same",
+    "why": "Both retry a temporary SMTP failure and log each failed try with its number.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t608"
+  },
+  "signup-email-given-up": {
+    "kind": "default",
+    "why": "Both stop after four tries, keep the job in a list of failed mails and log a final line. Four tries is Leyyo's default (`QUEUE_PGBOSS_RETRIES` 3); NestJS's default is 20 attempts with a backoff up to five minutes, and the sample sets `retry: { attempts: 4 }` to match.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, The rows; nvl-t609"
+  },
+  "signup-email-killed-web": {
+    "kind": "same",
+    "why": "The job is a row in PostgreSQL on both sides, so a worker started later finds it; the database keeps it, not the framework.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t611",
+    "dominatedBy": "database"
+  },
+  "signup-email-invalid-address": {
+    "kind": "same",
+    "why": "Both validate the DTO before anything is saved: 422 on Leyyo, 400 on NestJS with the `ValidationPipe` and the DTO's decorators.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t614"
+  },
+  "signup-email-wrong-port": {
+    "kind": "same",
+    "why": "Neither side opens the SMTP connection at start, so a wrong port shows at the first mail and the job ends in the failed list.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t615"
+  },
+  "signup-email-one-transaction": {
+    "kind": "same",
+    "why": "Both write the customer and the outbox row in one transaction of the database (`{ tx }` on Leyyo, the transaction's manager on NestJS); PostgreSQL takes both back when the write fails.",
+    "verdict": "equal",
+    "source": "workspaces/signup-email/README.md, nvl-t617",
+    "dominatedBy": "database"
+  }
+}

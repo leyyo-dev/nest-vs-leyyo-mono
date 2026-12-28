@@ -12,7 +12,7 @@ scrape, and what the developer wrote for the rest.
 export SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=leyyo_test
 export SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=...
 export BROKER_KAFKA_BROKERS=localhost:39095 CACHE_REDIS_URL=... QUEUE_BULLMQ_URL=...
-npm test -w @leyyo/nest-vs-leyyo-metrics
+npm test -w @leyyo/vs-nest-metrics
 ```
 
 It needs the containers `ly-postgres`, `ly-kafka-test` and `ly-redis` of the leyyo catalog; without
@@ -138,13 +138,13 @@ work deferred after an answer that has not settled yet; 0 here, no code of the s
   NestJS with the community module has the same four (nvl-t772): since `@leyyo/app-infra` 2.0.31
   both run on `@prometheus-io/client`. On 2.0.30 (prom-client) Leyyo had only the three gauges.
 - **Labels** (nvl-t764). Every series carries `service` (the name of the package,
-  `nest-vs-leyyo-metrics-leyyo`) and `env` (`DEPLOY_ENV`). The `route` label is the template: after
+  `vs-nest-metrics-leyyo`) and `env` (`DEPLOY_ENV`). The `route` label is the template: after
   six bike ids, an id that is no number and three made-up paths its values are `/bikes/:bikeId`,
   `/orders`, `/seen`, `/infra/metrics`, `/infra/ready` and the empty string for a request no route
   took. No label value of the whole scrape holds a bike id, an order id or a made-up path. `job` is
   the class name of the scheduler, `queue` the queue's name, `topic` the topic's name, `connection`
   the name of the connection (`main`), `group` the consumer group
-  (`nest-vs-leyyo-metrics-leyyo.stock`). `background_work_pending` has no label besides `service`
+  (`vs-nest-metrics-leyyo.stock`). `background_work_pending` has no label besides `service`
   and `env`.
 - **Series** (nvl-t765). 188 series of the shop: 92 for HTTP (6 routes with their statuses), 31
   for the cache, 17 each for the broker and the queue, 15 each for SQL and the scheduler, 1 for
@@ -161,7 +161,7 @@ work deferred after an answer that has not settled yet; 0 here, no code of the s
   histogram), since `@leyyo/server` 2.0.74; on 2.0.69 each was a `method` value of its own.
 - **The gauges of the readiness report** (nvl-t767). After a readiness report that read `"lag":0`
   for the consumer and `"waiting":0` for the worker, the scrape holds
-  `broker_consumer_lag_messages{connection="main",group="nest-vs-leyyo-metrics-leyyo.stock",…} 0`
+  `broker_consumer_lag_messages{connection="main",group="vs-nest-metrics-leyyo.stock",…} 0`
   and `queue_jobs_waiting{connection="main",queue="orders.send-receipt",…} 0`, since
   `@leyyo/broker` 2.0.66 and `@leyyo/queue` 2.0.66; before, the two families were declared and
   had no sample line.
@@ -169,7 +169,7 @@ work deferred after an answer that has not settled yet; 0 here, no code of the s
   answers `401 leyyo.infra.MetricsUnauthorizedError` with `WWW-Authenticate: Bearer` and
   `{"name":"leyyo.infra.MetricsUnauthorizedError","message":"The metrics require valid credentials","params":{},"status":401,…}`;
   (`time` and `correlation` after it; up to `@leyyo/core` 2.0.164 also
-  `"services":["nest-vs-leyyo-metrics-leyyo"]`, which a caller outside the platform no longer
+  `"services":["vs-nest-metrics-leyyo"]`, which a caller outside the platform no longer
   gets);
   with it, `200` and `text/plain; version=0.0.4; charset=utf-8`. With no `INFRA_METRICS_TOKEN` the
   endpoint is closed for every caller under `DEPLOY_ENV=production` and open under

@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import type { Framework, ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** How often a cell is measured: a fresh process each time. */

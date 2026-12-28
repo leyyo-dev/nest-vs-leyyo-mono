@@ -1,6 +1,6 @@
 // The entry point of a team that forgot the shared store: the timing provider alone, so the runs
 // are kept in the memory of each pod.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './nightly-report.scheduler.ts';
 import { lifecycle } from '@leyyo/core';

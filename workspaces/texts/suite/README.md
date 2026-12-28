@@ -42,14 +42,14 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-texts
+# @leyyo/vs-nest-texts
 
 Texts in the caller's language, NestJS next to Leyyo: the suite builds both applications, starts
 their four entry points and the application of `../official/nest` as processes and sends each
 the same requests.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-texts
+npm test -w @leyyo/vs-nest-texts
 ```
 
 It needs nothing: no container and no text server.

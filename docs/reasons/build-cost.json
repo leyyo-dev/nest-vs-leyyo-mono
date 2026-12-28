@@ -1,0 +1,103 @@
+{
+  "build-cost-wrong-target": {
+    "kind": "same",
+    "why": "Both builds stop it with the file and the line, by different means. NestJS's legacy decorators are typed by their target, so tsc refuses it. A standard decorator has one signature for every target, so on Leyyo `leyyo extract`, a step of the build, reads the allowed targets and refuses it.",
+    "verdict": "equal",
+    "source": "workspaces/build-cost/README.md, What each build checks, and what it lets through; nvl-t978, nvl-t979"
+  },
+  "build-cost-misspelt-name": {
+    "kind": "same",
+    "why": "Both builds fail and offer the name meant. NestJS's validators are imported functions, so tsc sees the wrong import. Leyyo names a built-in type in a string, and `leyyo extract` checks it against the names the packages define, within two edits. A name with no near one is left to the start on Leyyo, which fails before the server listens.",
+    "verdict": "equal",
+    "source": "workspaces/build-cost/README.md, What each build checks, and what it lets through; nvl-t980"
+  },
+  "build-cost-misspelt-name-swc": {
+    "kind": "default",
+    "why": "SWC alone does no type check, so the wrong import of class-validator passes the build and the process fails at its import. Leyyo's check is a step of its only build. On NestJS the flag `--type-check` of `nest build --builder swc` (or `typeCheck: true` in `nest-cli.json`) closes the gap; Leyyo has no build without the check.",
+    "verdict": "leyyo",
+    "source": "workspaces/build-cost/README.md, What each build checks, and what it lets through; nvl-t980, nvl-t976"
+  },
+  "build-cost-type-error": {
+    "kind": "more-work",
+    "why": "All three builds run the TypeScript type check and fail. Leyyo does more after the failure: it puts the last good `dist` back, where `nest build` on tsc leaves a `dist` that starts and answers the wrong value (SWC with `--type-check` leaves none).",
+    "verdict": "leyyo",
+    "source": "workspaces/build-cost/README.md, What each build checks, and what it lets through; nvl-t974, nvl-t975, nvl-t977",
+    "buys": "No broken output after a failed build.",
+    "protects": "A deploy step that runs after a failed build ships the last good output, not one that answers `\"price\":\"Gravel\"` with 201 (nvl-t974, nvl-t975).",
+    "verdictWhy": "The builds fail alike, and the README counts the `dist` left behind for Leyyo against the default builder of NestJS (nvl-t974, nvl-t975)."
+  },
+  "build-cost-rebuild-reuse": {
+    "kind": "same",
+    "why": "Both scaffolds delete `dist` before they compile. Leyyo has no incremental cache; `nest new` writes one, but `deleteOutDir: true` deletes it with `dist` before each build. Both reuse work only with a cache kept by hand.",
+    "verdict": "equal",
+    "source": "workspaces/build-cost/README.md, A second build; nvl-t972, nvl-t973"
+  },
+  "build-cost-steps": {
+    "kind": "behind",
+    "why": "The documented build is one command on both sides (`leyyo build`, `nest build`), and the Leyyo one runs the extraction itself. The gap is what happens off that script: a build that calls `tsc` alone after a `@Lazy()` controller was added passes, the route is a 404, and neither the build nor the start says that the generated file is old. Only `leyyo extract --check` says it. NestJS generates no file, so it has nothing to go stale.",
+    "verdict": "nest",
+    "source": "workspaces/build-cost/README.md, What silently breaks if a step is forgotten; Findings against Leyyo, 1; nvl-t981"
+  },
+  "build-cost-code-output": {
+    "kind": "chosen",
+    "why": "A Leyyo area is written twice on purpose: a contract class (`<name>.api.ts`, with its inputs, outputs and errors) and the controller that serves it; NestJS's controller is the only place of its routes. 14 of the lines are a paged list and declared 404s that the NestJS area does not have. The JavaScript is 4.6 times because tsc writes standard decorators out in full, where a legacy decorator is one helper call, and because the DTO and contract classes are kept for the runtime.",
+    "buys": "A contract a client or another service imports; the DTOs, inputs, outputs and errors readable at runtime for the input checks, the API document and the client; decorators of the language standard.",
+    "decision": "workspaces/build-cost/README.md, Left as it is, on purpose",
+    "sameWork": "160 lines against 96 (without the paged list and the declared 404s; the rest is the contract)",
+    "sameWorkAhead": "nest",
+    "verdict": "none",
+    "verdictWhy": "The extra lines and bytes are the contract and the runtime definitions, which the NestJS area does not have; on the same routes NestJS is still shorter (160 against 96) and that figure stands.",
+    "source": "workspaces/build-cost/README.md, Where NestJS is ahead or equal; Left as it is, on purpose; The output; nvl-t969, nvl-t971",
+    "protects": "The contract declares the input, the output and the errors of each route, and the running service checks them: a handler that returns a string where a number is declared answers 500 (`leyyo.core.handler.invalid-output`) instead of sending it, where the NestJS application answers 201 with the wrong value (nvl-t974, nvl-t975). Without the declarations a wrong value leaves the service."
+  },
+  "build-cost-times": {
+    "kind": "chosen",
+    "why": "The Leyyo build has two steps NestJS has none of: `leyyo extract` (the handler types and the lazy records, 0.87 s and 2.19 s) and the manifest (0.33 s and 0.93 s), 1.2 s and 3.1 s of the build. When measured the steps ran one after another, and the extraction reads every file on every run, with no cache. The compiler step also has 1.8 times the lines to compile.",
+    "buys": "Handler inputs and outputs known at runtime, the manifest of the package, the records of lazy classes, and a decorator on a wrong target or a misspelt type name stopped at the build.",
+    "decision": "~/.claude/orgs/leyyo/base/product.md, prd.10.7; workspaces/build-cost/README.md, Left as it is, on purpose",
+    "sameWork": "the compiler alone, `tsc` of Leyyo against `nest build` with the same emit options: 0.60 s against 0.74 s at 20 areas, 2.02 s against 1.53 s at 200; with declarations, as `nest new` sets it, `nest build` is 2.04 s at 200 areas against 2.02 s",
+    "sameWorkAhead": "equal",
+    "verdict": "none",
+    "verdictWhy": "The seconds above the compiler are the extraction and the manifest, steps NestJS does not have; the compiler alone is ahead on Leyyo at 20 areas, on NestJS at 200 with Leyyo's emit options, and equal with NestJS's own.",
+    "pending": "Measured before `leyyo build` ran the compiler beside the extraction, the manifest and the lazy records. On the 200-area project it now takes 2.9 to 3.3 s where it took 4.6 to 5.0 s, the compiler alone 2.2 s. These are not yet figures of the protocol; the row is being measured again.",
+    "source": "workspaces/build-cost/README.md, Reading the numbers; Findings against Leyyo, 3 and 4",
+    "protects": "The extraction step stops a decorator on the wrong target and a misspelt type name at the build (nvl-t978, nvl-t980); tsc cannot see either with standard decorators and names in strings, so without the step they would show at the start or at the first request. A build that fails puts the last good `dist` back (nvl-t974)."
+  },
+  "build-cost-type-check-20": {
+    "kind": "more-work",
+    "why": "The same `tsc --noEmit` on both sides. The Leyyo run checks 3,513 lines and the NestJS run 1,962 for the same routes, and the ranges still overlap; at this size the start of the compiler outweighs the lines. The extra lines are mostly the contract class of each area.",
+    "verdict": "equal",
+    "source": "workspaces/build-cost/README.md, Reading the numbers",
+    "buys": "A contract per area that a client or another service imports, type-checked with the rest.",
+    "verdictWhy": "The figures are equal while the Leyyo side checks 1.8 times the lines; at 200 areas the lines show (build-cost-type-check-200)."
+  },
+  "build-cost-type-check-200": {
+    "kind": "chosen",
+    "why": "The same `tsc --noEmit`, over 34,833 lines on Leyyo and 19,422 on NestJS for the same routes. The larger half of the difference is the contract class of each area, which NestJS does not write.",
+    "buys": "A contract per area that a client or another service imports.",
+    "decision": "workspaces/build-cost/README.md, Left as it is, on purpose",
+    "verdict": "none",
+    "verdictWhy": "The compiler checks 1.8 times the lines on Leyyo, and those lines are the contract; the README has no figure on the same lines.",
+    "source": "workspaces/build-cost/README.md, Reading the numbers; The application"
+  },
+  "build-cost-peak-memory": {
+    "kind": "chosen",
+    "why": "The figure is the peak of the largest process of the command. On Leyyo that is `leyyo extract` (479 MB alone at 20 areas), which parses every source; its `tsc` step peaks at 331 MB, where `nest build` on tsc peaks at 389 MB. SWC without a type check holds no type checker (274 MB); SWC with `--type-check` is 500 MB.",
+    "buys": "The extraction step: handler types at runtime, lazy records, decorator and type-name mistakes stopped at the build.",
+    "decision": "~/.claude/orgs/leyyo/base/product.md, prd.10.7",
+    "verdict": "none",
+    "verdictWhy": "The higher peak belongs to the extraction step, which NestJS does not have; at 200 areas the Leyyo `tsc` step itself is higher too (627 against 540 MB), for 1.8 times the lines.",
+    "pending": "`leyyo build` now runs the compiler beside the extraction, so the processes and their peaks changed; the row is being measured again.",
+    "source": "workspaces/build-cost/README.md, 20 areas: every command; 200 areas: every command; Reading the numbers, Memory",
+    "protects": "The extraction step stops a decorator on the wrong target and a misspelt type name at the build (nvl-t978, nvl-t980); tsc cannot see either with standard decorators and names in strings, so without the step they would show at the start or at the first request. A build that fails puts the last good `dist` back (nvl-t974)."
+  },
+  "build-cost-cached-compiler": {
+    "kind": "nest-work",
+    "why": "The two rows are not the same thing. The Leyyo row is `tsc --incremental` alone; the NestJS row is its whole build with the cache kept, which also writes the declarations of the files that import the changed one (7 of 45 files against 2 of 50). A Leyyo build also runs the extraction and the manifest, which no cache shortens; the three medians added are about 1.6 s and 3.7 s, above the NestJS row, and that sum was not run as one row.",
+    "buys": "The whole build of the application, with declarations.",
+    "verdict": "none",
+    "verdictWhy": "A compiler step is set against a whole build; the whole Leyyo build with a cache was not measured, and its steps added come out above NestJS.",
+    "pending": "`leyyo build` now runs the compiler beside the extraction; a whole build with a kept cache is not measured yet.",
+    "source": "workspaces/build-cost/README.md, Reading the numbers; A second build; nvl-t973"
+  }
+}

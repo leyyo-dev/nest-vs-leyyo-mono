@@ -1,7 +1,7 @@
 import { Config, Field, Inject, Injectable, OnBootstrap, config, token } from '@leyyo/core';
 
 /** What the application gives the price list (`PRICES_*`). */
-@Config('nest-vs-leyyo.prices.PricesConfig', { prefix: 'PRICES' })
+@Config('vs-nest.prices.PricesConfig', { prefix: 'PRICES' })
 export class PricesConfig {
   /** `PRICES_CURRENCY`: the currency of every price. */
   @Field('leyyo.core.PlainText')
@@ -28,9 +28,7 @@ export class PriceService {
 }
 
 /** A code value the application gives: how a price is rounded, e.g. `Math.ceil`. */
-export const PRICE_ROUNDING = token<(price: number) => number>(
-  'nest-vs-leyyo.prices.PriceRounding',
-);
+export const PRICE_ROUNDING = token<(price: number) => number>('vs-nest.prices.PriceRounding');
 
 /** Prices of a third of the list price, rounded by the function of the application. */
 @Injectable()

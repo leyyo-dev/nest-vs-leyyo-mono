@@ -1,0 +1,120 @@
+[
+  {
+    "feature": "Who created and who last changed a record, on the record itself, with no code: the user, the kind of call, the route",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`createdAt`, `updatedAt` and a version column of TypeORM; the user is a column, a subscriber and `nestjs-cls` written by the team",
+    "source": "workspaces/history/README.md, nvl-t642"
+  },
+  {
+    "feature": "A revision on every record, raised by every write",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`@VersionColumn`; `repository.update()` and a raw statement do not raise it",
+    "source": "workspaces/history/README.md, nvl-t650, nvl-t652"
+  },
+  {
+    "feature": "An event for every write of a record: who, when, which fields, the values before and after",
+    "leyyo": "exists",
+    "leyyoNote": "written only when a reader is attached to the entity hooks",
+    "nest": "partial",
+    "nestNote": "a TypeORM subscriber written by the team (72 lines in the sample)",
+    "source": "workspaces/history/README.md, The rows, Code counted; entity-mono/workspaces/base/README.md"
+  },
+  {
+    "feature": "Every way to write a record leaves its event: an update by id, a delete by id, a method added later",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a subscriber sees `save` and `remove`; `update(id)`, `update(criteria)` and `delete(id)` leave no entry, without a warning",
+    "source": "workspaces/history/README.md, What silently breaks, nvl-t649 to nvl-t651"
+  },
+  {
+    "feature": "A change that changes nothing writes nothing",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "workspaces/history/README.md, nvl-t659"
+  },
+  {
+    "feature": "A field kept out of the history by one mark (`@IgnoreHistory`): named, its values not kept",
+    "leyyo": "exists",
+    "nest": "package",
+    "nestNote": "`@nest-toolbox/typeorm-audit-log` has `@AuditMask()`, which masks `oldValues` and `newValues` and leaves the `diff` column in clear; in a hand-written subscriber it is more code",
+    "source": "workspaces/history/README.md, nvl-t645, nvl-t653"
+  },
+  {
+    "feature": "Personal data protected in the event and in the outbox (`@Pii` with a key ring)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the subscriber as written keeps every column in clear",
+    "source": "workspaces/history/README.md, Secrets and personal data, nvl-t653"
+  },
+  {
+    "feature": "The event of a change in the transaction of the change",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "the subscriber writes with the manager of the event; `@nestjs/outbox` for an outbox",
+    "source": "workspaces/history/README.md, nvl-t647, nvl-t648; @nestjs/outbox 1.0.1"
+  },
+  {
+    "feature": "The entry readable right after the write, in the same transaction",
+    "leyyo": "partial",
+    "leyyoNote": "the event is in the transaction; the entry is there when the relay of the outbox passes",
+    "nest": "exists",
+    "nestNote": "with a subscriber that writes the entry itself",
+    "source": "workspaces/history/README.md, nvl-t655"
+  },
+  {
+    "feature": "A history store that is down or slow never fails or slows the write of the record",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "not with the subscriber, whose entry is in the write's transaction; `@nestjs/outbox` gives the outbox, the history on it is written by hand (not measured)",
+    "source": "workspaces/history/README.md, Left as it is, on purpose; Not measured"
+  },
+  {
+    "feature": "A store that keeps the history (the table, its rows)",
+    "leyyo": "absent",
+    "leyyoNote": "by decision: the product attaches its own store to the hook; the sample writes a handler of 36 lines and a table",
+    "nest": "package",
+    "nestNote": "`@nest-toolbox/typeorm-audit-log` brings the table; set up as its README says it does not start (a patch of 8 lines), and it files a delete under the id `unknown`",
+    "source": "workspaces/history/README.md, The community package; product.md, prd.11.3"
+  },
+  {
+    "feature": "A reader of the history of a record",
+    "leyyo": "absent",
+    "leyyoNote": "by decision, the product's; the sample writes a route of 31 lines",
+    "nest": "package",
+    "nestNote": "`AuditLogService.findByEntity` of the same community package, with the same defects",
+    "source": "workspaces/history/README.md, The rows, Code counted"
+  },
+  {
+    "feature": "The writes of several records in one transaction, their events rolled back with them",
+    "leyyo": "exists",
+    "leyyoNote": "`repositories.transaction`; newer than the sample, which does not use it",
+    "nest": "exists",
+    "nestNote": "`manager.transaction` of TypeORM",
+    "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates; workspaces/history/README.md, nvl-t647"
+  },
+  {
+    "feature": "One call that changes many records, with an entry for each",
+    "leyyo": "exists",
+    "leyyoNote": "`repo.updateMany`, a full update per record; newer than the sample",
+    "nest": "partial",
+    "nestNote": "`repository.update(criteria)` changes them in one statement and leaves no entry",
+    "source": "entity-mono/workspaces/base/README.md, entity-t1000; workspaces/history/README.md, nvl-t649"
+  },
+  {
+    "feature": "The tables made by the set-up, with a dry run that shows the plan before a deploy",
+    "leyyo": "exists",
+    "leyyoNote": "`leyyo run entity.schema --dry-run`",
+    "nest": "partial",
+    "nestNote": "`synchronize` makes them at the start; no dry run of it in the sample",
+    "source": "workspaces/history/README.md, nvl-t657"
+  },
+  {
+    "feature": "An application that attaches no reader pays nothing: no event, no outbox row, no table",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "nothing is written until a subscriber is",
+    "source": "entity-mono/workspaces/base/README.md; product.md, prd.11.2"
+  }
+]

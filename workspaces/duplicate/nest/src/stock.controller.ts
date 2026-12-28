@@ -1,5 +1,5 @@
 import { Controller, Get, Module, Param } from '@nestjs/common';
-import { StockModule, StockService } from '@leyyo/nest-vs-leyyo-duplicate-stock-nest';
+import { StockModule, StockService } from '@leyyo/vs-nest-duplicate-stock-nest';
 
 /** `GET /stock/:model`: the stock of a model, read through the package of the other team. */
 @Controller('stock')

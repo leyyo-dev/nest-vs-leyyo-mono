@@ -1,11 +1,11 @@
 import { container, Fqn, Lazy } from '@leyyo/core';
 import { BaseScheduler, Scheduler } from '@leyyo/scheduler';
 import { AdminService } from '../areas/admin.service.ts';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /**
- * Every Monday at 03:00: the export of the bikes. A job marked `@Lazy()`: `leyyo gen` writes
- * its options into `leyyo.lazy.gen.ts`; this file, its service and the package load on its first
+ * Every Monday at 03:00: the export of the bikes. A job marked `@Lazy()`: `leyyo extract` writes
+ * its options into `src/leyyo/gen/lazy.ts`; this file, its service and the package load on its first
  * run.
  */
 @Fqn(FQN)

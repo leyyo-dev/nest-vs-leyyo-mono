@@ -1,0 +1,119 @@
+[
+  {
+    "feature": "A received webhook verified over its raw bytes before the handler runs",
+    "leyyo": "exists",
+    "leyyoNote": "`@VerifyWebhook` of `@leyyo/webhook-receiver`",
+    "nest": "exists",
+    "nestNote": "`@VerifyWebhook` of `@nestjs/webhooks`",
+    "source": "workspaces/webhook/README.md, nvl-t1074"
+  },
+  {
+    "feature": "The raw body kept without an option",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "`rawBody: true` of `NestFactory.create`; forgotten, the receiver answers 500 and the log names the option",
+    "source": "workspaces/webhook/README.md, nvl-t1074"
+  },
+  {
+    "feature": "Schemes built in: Standard Webhooks, Stripe, GitHub",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "webhook-mono/workspaces/signature/README.md, Provider schemes; @nestjs/webhooks 1.0.1, interfaces/webhook-receiver-options.interface.d.ts"
+  },
+  {
+    "feature": "Schemes built in: Slack, Shopify, Upstash QStash",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "written as a custom `WebhookSignatureScheme`",
+    "source": "webhook-mono/workspaces/signature/README.md, Provider schemes; @nestjs/webhooks 1.0.1, signing/"
+  },
+  {
+    "feature": "A scheme of your own plugged into the receiver",
+    "leyyo": "partial",
+    "leyyoNote": "`webhookHmac` helpers for a check written by hand; `@VerifyWebhook` takes the six named schemes only",
+    "nest": "exists",
+    "nestNote": "a `WebhookSignatureScheme` instance",
+    "source": "webhook-mono/workspaces/receiver/README.md, Options; @nestjs/webhooks 1.0.1, CustomWebhookReceiverOptions"
+  },
+  {
+    "feature": "Two secrets accepted during a rotation, and a tolerance for the signed timestamp",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "webhook-mono/workspaces/receiver/README.md, Options; @nestjs/webhooks 1.0.1, interfaces/webhook-receiver-options.interface.d.ts"
+  },
+  {
+    "feature": "A secret read on every call, so it changes without a restart",
+    "leyyo": "exists",
+    "leyyoNote": "`secrets` as a function",
+    "nest": "absent",
+    "nestNote": "`secret` is a text or a list in the module options",
+    "source": "webhook-mono/workspaces/receiver/README.md, Use; @nestjs/webhooks 1.0.1, interfaces/webhook-receiver-options.interface.d.ts"
+  },
+  {
+    "feature": "The cause of a refused webhook named in the 401 (no header, stale timestamp, wrong signature)",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "one message for every cause; the reason goes to the verification-failed event",
+    "source": "workspaces/webhook/README.md, nvl-t1075"
+  },
+  {
+    "feature": "A delivery sent twice runs the handler once",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "the inbox of `@nestjs/outbox`",
+    "source": "workspaces/webhook/README.md, nvl-t1118"
+  },
+  {
+    "feature": "A replay with a changed id header is still the same delivery",
+    "leyyo": "exists",
+    "leyyoNote": "the key is a value the signature fixes",
+    "nest": "partial",
+    "nestNote": "by default for Standard Webhooks and Stripe; for GitHub the default id is the unsigned header, and the `id` option read from the body closes it",
+    "source": "workspaces/webhook/README.md, nvl-t1118; @nestjs/webhooks 1.0.1, interfaces/webhook-receiver-options.interface.d.ts"
+  },
+  {
+    "feature": "Delivery ids in a store shared by every pod, and a memory store refused outside development unless the exception is stated",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/webhook-receiver-records`; `memory: { reason }`",
+    "nest": "exists",
+    "nestNote": "the stores of `@nestjs/outbox`; `allowInMemoryStorage: true`",
+    "source": "workspaces/webhook/README.md, nvl-t1119; webhook-mono/workspaces/receiver/README.md, Stores of ids"
+  },
+  {
+    "feature": "Sending webhooks: endpoints registered by owners, signed calls, retries on a schedule, replay",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/webhook`",
+    "nest": "exists",
+    "nestNote": "`@nestjs/webhooks` (`WebhookEndpoints`, `WebhookDeliveries`, `WebhookWorker`)",
+    "source": "webhook-mono/workspaces/base/README.md; @nestjs/webhooks 1.0.1, index.d.ts"
+  },
+  {
+    "feature": "A webhook that leaves in the same transaction as the record's change",
+    "leyyo": "partial",
+    "leyyoNote": "`emit` joins no transaction; it is emitted from the record's outbox event with a key",
+    "nest": "exists",
+    "nestNote": "sent through `@nestjs/outbox` after the transaction commits",
+    "source": "webhook-mono/workspaces/base/README.md, Emitting; @nestjs/webhooks 1.0.1, package.json description"
+  },
+  {
+    "feature": "A destination that is not a public address refused (SSRF)",
+    "leyyo": "exists",
+    "nest": "exists",
+    "nestNote": "`WebhookDestinationBlockedError`",
+    "source": "webhook-mono/workspaces/base/README.md, Endpoints; @nestjs/webhooks 1.0.1, errors/"
+  },
+  {
+    "feature": "Asymmetric signatures, so a receiver needs no shared secret (ed25519, `v2a`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "webhook-mono/workspaces/signature/README.md, Asymmetric signatures; @nestjs/webhooks 1.0.1, signing/ (no ed25519)"
+  },
+  {
+    "feature": "Ready routes for an owner to manage endpoints, read deliveries and replay",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/webhook-http`",
+    "nest": "absent",
+    "nestNote": "the services are there; the controllers are written by the team",
+    "source": "webhook-mono/workspaces/http/README.md, Routes; @nestjs/webhooks 1.0.1 (no controller)"
+  }
+]

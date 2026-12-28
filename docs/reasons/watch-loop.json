@@ -1,0 +1,70 @@
+{
+  "watch-loop-type-error": {
+    "kind": "chosen",
+    "why": "The Leyyo loop runs the code through tsx, which checks no types, and type-checks beside it: the wrong code is served and a warning names the file and `TS2322`. `nest start --watch` on tsc compiles before it restarts, so it prints the error and keeps the last good application. The SWC builder NestJS names for speed is the same trade as Leyyo's.",
+    "buys": "A restart does not wait for the type check.",
+    "nestProtects": "Code with a type error is never served in the loop; the application of before keeps answering.",
+    "decision": "workspaces/watch-loop/README.md, \"Refusing the restart, as the default NestJS loop does, is not taken\"",
+    "verdict": "nest",
+    "source": "workspaces/watch-loop/README.md, Where NestJS is ahead or equal, \"A type error\"; nvl-t893, nvl-t894"
+  },
+  "watch-loop-syntax-error": {
+    "kind": "same",
+    "why": "Both parse the saved file before they restart, print the error and keep the application of before answering.",
+    "verdict": "equal",
+    "source": "workspaces/watch-loop/README.md, nvl-t898, nvl-t899"
+  },
+  "watch-loop-generated-file": {
+    "kind": "chosen",
+    "why": "The Leyyo loop runs the generator before every restart; `leyyo extract` keeps `types.json` current: the return type of every handler that states no `@Output`, read from TypeScript, so the answer is checked against it while running. NestJS reads what it needs from the metadata the compiler emits, which holds the constructor of a type only, so it has no file to keep current and nothing to check an answer against. Skipped, the step is not silent: `leyyo extract --check` fails by name and the route answers 500 with the command to run.",
+    "buys": "Types readable while running without writing them twice: the answer of a handler is whitelisted against its return type.",
+    "protects": "An answer is cast to its declared type and a field the type does not declare is dropped with a warning (nvl-t896); a handler whose output type is unknown answers 500 instead of sending whatever it returned.",
+    "decision": "~/.claude/orgs/leyyo/base/product.md, prd.10.7 (the extraction step is the price of the design)",
+    "verdict": "none",
+    "verdictWhy": "A step that buys the runtime types; NestJS has no such step because it has no such check (prd.10.7).",
+    "source": "workspaces/watch-loop/README.md, leyyo extract in the loop; nvl-t890, nvl-t900, nvl-t901"
+  },
+  "watch-loop-lines": {
+    "kind": "chosen",
+    "why": "The extra lines are definitions: `@Field(...)` on the DTO field, `@Public()` and its import on the route, one import of the new file. A Leyyo route that says nothing of who may call it is closed in the built application; a NestJS route answers everyone with nothing written.",
+    "buys": "The field has a type that is readable while running; the open routes of an application are named.",
+    "protects": "`@Field` is what the input and the output are checked against; without `@Public()` or a security rule a route stays closed, so a new route is never open by oversight.",
+    "decision": "~/.claude/orgs/leyyo/base/product.md, prd.10.7; common-mono/docs/use-cases.md, The whole app closed once, the open routes named",
+    "verdict": "none",
+    "verdictWhy": "The lines pay for the field type and the closed-by-default route, which the NestJS lines do not hold (prd.10.11).",
+    "source": "workspaces/watch-loop/README.md, What a developer writes for each edit; nvl-t888 to nvl-t891"
+  },
+  "watch-loop-save-to-answer": {
+    "kind": "chosen",
+    "why": "The Leyyo loop runs `leyyo extract` before every restart, which adds 351 to 376 ms to a save on the scaffold (with the quarter of a second the watcher waits after the last change) and 459 to 477 ms with 30 more resources. Without that step the Leyyo project on tsx is equal to NestJS on the scaffold and 70 to 105 ms behind on the larger project (the restart of `node --watch` on tsx); that part buys nothing.",
+    "buys": "`leyyo extract` keeps `types.json` current: the return type of every handler that states no `@Output`, read from TypeScript, so the answer is checked against it while running.",
+    "protects": "The answer of every handler is checked against its return type; a route saved without the step answers 500 by name instead of an unchecked answer.",
+    "decision": "~/.claude/orgs/leyyo/base/product.md, prd.10.7",
+    "sameWork": "without the generator step, on the scaffold: 562 to 570 ms vs 537 to 574 ms",
+    "sameWorkAhead": "equal",
+    "verdict": "none",
+    "verdictWhy": "On the same work the scaffold is equal; the difference is the extraction step, a chosen price. The 70 to 105 ms of the larger project without the step are a plain lag.",
+    "pending": "`leyyo dev` now restarts first on a save that changes only bodies; the figure is from before it. The run of 2026-12-27 on `@leyyo/cli` 2.0.186 still shows 955 ms against 544.",
+    "source": "workspaces/watch-loop/README.md, What the numbers say; Measured again (2026-12-27)"
+  },
+  "watch-loop-start": {
+    "kind": "more-work",
+    "why": "The ranges overlap (Leyyo 1109 ms, NestJS 1191 ms on the scaffold). In its time Leyyo also runs the generator once, 781 ms of it; NestJS compiles the project with tsc first. The SWC builder of NestJS starts sooner than both (777 ms).",
+    "protects": "`types.json` is current before the first request, so the first answer is already checked against its type.",
+    "verdict": "equal",
+    "verdictWhy": "Equal figures from three starts each, with the extraction done on the Leyyo side; against the SWC builder NestJS is ahead.",
+    "source": "workspaces/watch-loop/README.md, What the numbers say, \"The start of the command\""
+  },
+  "watch-loop-plain-edits": {
+    "kind": "same",
+    "why": "Every loop restarts the process and serves the new behaviour with nothing typed.",
+    "verdict": "equal",
+    "source": "workspaces/watch-loop/README.md, nvl-t888 to nvl-t891"
+  },
+  "watch-loop-unregistered-file": {
+    "kind": "same",
+    "why": "A file imported nowhere is not loaded on either side; both restart, answer 404 and name nothing.",
+    "verdict": "equal",
+    "source": "workspaces/watch-loop/README.md, nvl-t892"
+  }
+}

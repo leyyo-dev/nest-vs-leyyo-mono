@@ -56,7 +56,7 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-cold-start-nest
+# @leyyo/vs-nest-cold-start-nest
 
 Cold start: the NestJS application of the topic, NestJS 12 on Express (the default of `nest new`)
 and on Fastify (`@nestjs/platform-fastify`). Forty resources of the bike shop (`src/<plural>/`),
@@ -65,11 +65,11 @@ service that keeps its rows in memory, two DTOs on class-validator and an entity
 beside them, and the global `ValidationPipe({ whitelist: true, transform: true })`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-cold-start-nest              # tsc into dist/, then the bundles into dist-bundle/
-npm start -w @leyyo/nest-vs-leyyo-cold-start-nest                  # dist/express-50.main.js; PORT, 7262 by default
-npm run start:200 -w @leyyo/nest-vs-leyyo-cold-start-nest          # dist/express-200.main.js
-npm run start:fastify -w @leyyo/nest-vs-leyyo-cold-start-nest      # dist/fastify-50.main.js
-npm run start:fastify-200 -w @leyyo/nest-vs-leyyo-cold-start-nest  # dist/fastify-200.main.js
+npm run build -w @leyyo/vs-nest-cold-start-nest              # tsc into dist/, then the bundles into dist-bundle/
+npm start -w @leyyo/vs-nest-cold-start-nest                  # dist/express-50.main.js; PORT, 7262 by default
+npm run start:200 -w @leyyo/vs-nest-cold-start-nest          # dist/express-200.main.js
+npm run start:fastify -w @leyyo/vs-nest-cold-start-nest      # dist/fastify-50.main.js
+npm run start:fastify-200 -w @leyyo/vs-nest-cold-start-nest  # dist/fastify-200.main.js
 ```
 
 | Entry                                   | What it loads at the start                                                             |

@@ -60,14 +60,14 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-lost-update-nest
+# @leyyo/vs-nest-lost-update-nest
 
 A lost update: the NestJS application of the topic: NestJS 12 on Express with `@nestjs/typeorm`
 and TypeORM, as the "Database" page sets it up. One entry point; each row has its own path.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-lost-update-nest
-npm start -w @leyyo/nest-vs-leyyo-lost-update-nest   # dist/main.js; PORT, 7262 by default; SQL_POSTGRES_*
+npm run build -w @leyyo/vs-nest-lost-update-nest
+npm start -w @leyyo/vs-nest-lost-update-nest   # dist/main.js; PORT, 7262 by default; SQL_POSTGRES_*
 ```
 
 | Path                             | Folder          | What it has                                                                                                               |

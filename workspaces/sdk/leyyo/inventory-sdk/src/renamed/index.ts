@@ -1,5 +1,5 @@
 // The SDK after `available` of the stock answer became `inStock`; what did not change comes from v1.
-import '../guard.ts';
+import '../leyyo/guard.ts';
 
 export { InventoryApi } from './inventory.api.ts';
 export { OutOfStockError } from '../v1/out-of-stock.error.ts';

@@ -1,0 +1,2361 @@
+{
+  "area": "ORM adapters",
+  "summary": "Thin adapters that let an application keep Prisma, TypeORM, MikroORM, Drizzle, Sequelize or Mongoose: one setup form, the settings and checks of the framework's database drivers, a pool shared with those drivers where the ORM allows it, time limits against silent servers, TLS by default, error classes, health checks, metrics, lookups and search.",
+  "features": [
+    {
+      "group": "Adapters and setup",
+      "feature": "A project keeps its ORM when it moves to the framework: Prisma, TypeORM, MikroORM, Drizzle, Sequelize and Mongoose each have an adapter",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/orm-prisma`, `-typeorm`, `-mikroorm`, `-drizzle`, `-sequelize`, `-mongoose`",
+      "nest": "partial",
+      "nestNote": "official `@nestjs/typeorm`, `@nestjs/mongoose`, `@nestjs/sequelize`; MikroORM through its own `@mikro-orm/nestjs`; Prisma through a hand-written `PrismaService` or the community `nestjs-prisma`; no official Drizzle module",
+      "source": "orm-mono/docs/use-cases.md, Keep your ORM"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "Every ORM is set up with the same steps and words, so a second ORM in a project is not a second way to wire things",
+      "leyyo": "exists",
+      "leyyoNote": "`Orm{Adapter}.create(name?).configure(...).native(...).attach()`",
+      "nest": "partial",
+      "nestNote": "each module has `forRoot` / `forRootAsync` / `forFeature`, but options, tokens and decorators differ per package (nvl-1070 note, row 32: one official module per store)",
+      "source": "orm-mono/docs/use-cases.md, Keep your ORM"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "Several instances of one ORM live side by side under names, with a default name when none is given",
+      "leyyo": "exists",
+      "leyyoNote": "`create('reports')`; `main` by default (`ORM_DEFAULT_NAME`)",
+      "nest": "exists",
+      "nestNote": "`name` of `TypeOrmModule.forRoot` (`default`), `contextName` of `@mikro-orm/nestjs`",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "An instance name that is not kebab-case is refused at attach",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.invalid-name`",
+      "nest": "absent",
+      "nestNote": "any string is a name (@nestjs/typeorm 12.0.4, TypeOrmModuleOptions, `name?: string`)",
+      "source": "orm-mono/workspaces/base/src/pool.ts"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "Two instances under one name are refused at attach, so one never silently replaces the other",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.duplicate-name`",
+      "nest": "partial",
+      "nestNote": "`DataSourceNameRegistry` only logs a warning; the second data source overrides the first (@nestjs/typeorm 12.0.4, data-source-name.registry.js)",
+      "source": "orm-mono/workspaces/base/src/pool.ts"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "An instance is read outside dependency injection by its name, and a missing one is an error that says how to fix it",
+      "leyyo": "exists",
+      "leyyoNote": "`typeorms.get(name?)`, `prismas.get()`, ...; `leyyo.orm.not-found` with a hint and a fix",
+      "nest": "exists",
+      "nestNote": "`app.get(getDataSourceToken(name))`; a missing one is Nest's unknown-provider error",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "An instance is looked up without an error when it may be missing",
+      "leyyo": "exists",
+      "leyyoNote": "`find(name?)` of the pool returns `undefined`",
+      "nest": "exists",
+      "nestNote": "`moduleRef.get(token, { strict: false })` in a try, or `@Optional()`",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "All instances of an ORM can be listed",
+      "leyyo": "exists",
+      "leyyoNote": "`list()` of the pool",
+      "nest": "partial",
+      "nestNote": "`@InjectMikroORMs()` for MikroORM; `@nestjs/typeorm` has no list of its data sources",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "A setup step written twice is refused instead of the last one winning silently",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.repeated-option`",
+      "nest": "exists",
+      "nestNote": "the options are one object literal; TypeScript refuses a key written twice",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "A required setup step that was left out is reported at attach, by name, before anything connects",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.missing-options`",
+      "nest": "partial",
+      "nestNote": "every key of `TypeOrmModuleOptions` is optional (`Partial<DataSourceOptions>`); a missing one shows when TypeORM opens",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "A setup is attached only once",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.attached`",
+      "nest": "unknown",
+      "nestNote": "not checked: what a second `forRoot` of the same options does",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "A setup the code forgot to attach is attached at the start, so the instance is not silently missing",
+      "leyyo": "exists",
+      "leyyoNote": "the pool tracks every created setup (orm-t46)",
+      "nest": "partial",
+      "nestNote": "nothing to forget in that form: a `forRoot` that is not imported fails the start where its token is injected",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "The connection settings come from the same environment keys as the framework's own database driver, so one set of keys serves both",
+      "leyyo": "exists",
+      "leyyoNote": "`SQL_POSTGRES_*`, `DOCUMENT_MONGODB_*` through `.configure(type)`",
+      "nest": "partial",
+      "nestNote": "`forRootAsync` with `ConfigService` of `@nestjs/config`; the keys and their mapping to options are written by the team",
+      "source": "orm-mono/docs/use-cases.md, Keep your ORM"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "A named instance reads its own set of environment keys without extra code",
+      "leyyo": "exists",
+      "leyyoNote": "the name adds itself: `SQL_POSTGRES_REPORTS_*`",
+      "nest": "absent",
+      "nestNote": "the team writes a config factory per data source",
+      "source": "orm-mono/workspaces/typeorm/README.md, Setup"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "The connection settings can be given in code instead of the environment",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure(type, options)`",
+      "nest": "exists",
+      "nestNote": "`TypeOrmModule.forRoot(options)`",
+      "source": "orm-mono/workspaces/prisma/README.md, Setup"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "The settings pass the checks of the framework's database driver before the ORM sees them",
+      "leyyo": "exists",
+      "leyyoNote": "the driver's config and checks build the settings",
+      "nest": "absent",
+      "nestNote": "the options go to the ORM as written; validation is the team's `@nestjs/config` schema",
+      "source": "orm-mono/docs/use-cases.md, Keep your ORM"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "The ORM's own options stay available unchanged",
+      "leyyo": "exists",
+      "leyyoNote": "`.native(options)`",
+      "nest": "exists",
+      "nestNote": "the module options are the ORM's own options plus a few (`Partial<DataSourceOptions>`)",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "The ORM library comes with the adapter and is imported from it, so a process never loads two copies of the ORM",
+      "leyyo": "exists",
+      "leyyoNote": "`import { typeorm } from '@leyyo/orm-typeorm'`, `mikroorm`, `sequelize`, `mongoose`, `drizzle`",
+      "nest": "absent",
+      "nestNote": "the ORM is a peer dependency the application installs (`@nestjs/typeorm` package.json: `typeorm` peer)",
+      "source": "orm-mono/workspaces/typeorm/README.md, Setup"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "A database type the adapter does not support is refused in the setup, by name",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.{kind}.unknown-type`",
+      "nest": "partial",
+      "nestNote": "TypeScript checks `type` of `DataSourceOptions`; at runtime the message is the ORM's",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "A missing database driver package is reported with the package to install",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.{kind}.missing-driver`",
+      "nest": "unknown",
+      "nestNote": "not checked: the message of each ORM for a missing driver",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "The instance is injected into a service with a decorator of the adapter",
+      "leyyo": "exists",
+      "leyyoNote": "`@InjectTypeorm()`, `@InjectPrisma()`, `@InjectMikroorm()`, `@InjectDrizzle()`, `@InjectSequelize()`, `@InjectMongoose()` on an `accessor`",
+      "nest": "exists",
+      "nestNote": "`@InjectDataSource(name?)`, `@InjectMikroORM(name)`; for Prisma the hand-written service is injected by its class",
+      "source": "orm-mono/docs/use-cases.md, Keep your ORM"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "Reading the ORM object before the application has started is a developer error with a key, not an `undefined` that fails later",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.not-resolved`",
+      "nest": "exists",
+      "nestNote": "the provider is awaited before it is injected, so an injected data source is open (unless `manualInitialization`)",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Adapters and setup",
+      "feature": "Setup mistakes are developer errors with a key, a hint and a fix line",
+      "leyyo": "exists",
+      "leyyoNote": "`DeveloperError` with `hint` and `fix` params",
+      "nest": "unknown",
+      "nestNote": "not checked: the wording of Nest's and each ORM's setup errors",
+      "source": "orm-mono/workspaces/base/src/pool.ts"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "Every instance is opened at bootstrap and closed at shutdown without code of the application",
+      "leyyo": "exists",
+      "leyyoNote": "`Orm{Adapter}Host` joins the application on import",
+      "nest": "exists",
+      "nestNote": "the modules open in `forRoot` and close in `onApplicationShutdown` (needs `app.enableShutdownHooks()`); Prisma: the hand-written service",
+      "source": "orm-mono/docs/use-cases.md, At parity with NestJS"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "A required connection that cannot open stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "the instances are connections of `connections` of `@leyyo/core`, area `orm-<kind>`",
+      "nest": "exists",
+      "nestNote": "after `retryAttempts` (10 by default, 3 s apart) the start fails (@nestjs/typeorm 12.0.4, TypeOrmModuleOptions)",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "An instance can be marked optional: the application starts without its database",
+      "leyyo": "exists",
+      "leyyoNote": "`.optional()`",
+      "nest": "partial",
+      "nestNote": "`manualInitialization: true` starts without connecting, but then the team opens and retries it by hand; `retryAttempts` holds the start, then fails it (nvl-1070 note, row 19)",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "An optional connection that is down is logged once and tried again in the background until it opens",
+      "leyyo": "exists",
+      "leyyoNote": "its `resolve`, then its `ping` when it has one",
+      "nest": "absent",
+      "nestNote": "retries happen only before the start ends (`retryAttempts`, `retryDelay`); none afterwards",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "An optional connection that is down is shown as not required by the readiness endpoint, so the pod stays in service",
+      "leyyo": "exists",
+      "leyyoNote": "`/infra/ready`",
+      "nest": "partial",
+      "nestNote": "the team decides in its `@nestjs/terminus` health controller which indicators count",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "A call on an optional instance that is down has its own error class with status 503",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmUnavailableError`",
+      "nest": "absent",
+      "nestNote": "the ORM's own error reaches the exception filter (500 unless mapped by hand)",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "An open that passes the start deadline is given up at once, and what the library still opens behind it is closed",
+      "leyyo": "exists",
+      "leyyoNote": "`resolve(signal)` with `CONNECTIONS_OPEN_TIMEOUT_MS`; orm-t280 to orm-t292",
+      "nest": "absent",
+      "nestNote": "no deadline of an open; `retryAttempts` x `retryDelay` bounds the tries only (@nestjs/typeorm 12.0.4, TypeOrmModuleOptions)",
+      "source": "orm-mono/workspaces/base/README.md, An open that is given up"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "After an open was given up, the next open starts over instead of waiting for the old one",
+      "leyyo": "exists",
+      "leyyoNote": "`createOrmOpening`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "orm-mono/workspaces/base/README.md, An open that is given up"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "Only one open of an instance runs at a time, and a close during an open closes what that open made",
+      "leyyo": "exists",
+      "leyyoNote": "`createOrmOpening` (single flight)",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "orm-mono/workspaces/base/src/opening.ts"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "Closing an instance at shutdown has a time limit, and passing it is logged once",
+      "leyyo": "exists",
+      "leyyoNote": "`ORM_CLOSE_TIMEOUT_MS` (8 s; `0` waits without a limit)",
+      "nest": "absent",
+      "nestNote": "`dataSource.destroy()` is awaited without a limit (@nestjs/typeorm 12.0.4, typeorm-core.module.js)",
+      "source": "orm-mono/workspaces/base/src/pool.ts"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "An instance that fails to close is logged as a warning and the other instances still close",
+      "leyyo": "exists",
+      "leyyoNote": "shutdown of the hosts (`ormHost.close`)",
+      "nest": "exists",
+      "nestNote": "`onApplicationShutdown` catches and logs the failure per data source (@nestjs/typeorm 12.0.4, typeorm-core.module.js)",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Start, optional connections and shutdown",
+      "feature": "The background tries of an optional connection stop at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "the connection contract of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "there are no background tries to stop",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "One pool shared with the framework's driver",
+      "feature": "An ORM and the framework's own driver on the same database use one connection pool instead of two",
+      "leyyo": "exists",
+      "leyyoNote": "`ormShare.find`: Prisma (PostgreSQL), MikroORM (PostgreSQL, MySQL, SQLite), Drizzle (all its types), Mongoose",
+      "nest": "absent",
+      "nestNote": "each ORM module opens its own pool; sharing one is hand work, when the ORM allows it (orm-mono/docs/use-cases.md, \"One connection pool shared\")",
+      "source": "orm-mono/docs/use-cases.md, One connection pool shared"
+    },
+    {
+      "group": "One pool shared with the framework's driver",
+      "feature": "When several attached connections match the instance, the start refuses to pick one",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.ambiguous-share`",
+      "nest": "absent",
+      "nestNote": "no sharing",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "One pool shared with the framework's driver",
+      "feature": "A connection is shared only when every option is the same; only the option that says when it opens is ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`eager` does not count (orm-t265)",
+      "nest": "absent",
+      "nestNote": "no sharing",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "One pool shared with the framework's driver",
+      "feature": "A connection to the same database and user that differs in one option is not shared, and a warning names the options that differ, never their values",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t266: the instance's writes are then outside the transactions of that connection",
+      "nest": "absent",
+      "nestNote": "no sharing",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "One pool shared with the framework's driver",
+      "feature": "A shared connection that nothing has used yet is opened together with the instance",
+      "leyyo": "exists",
+      "leyyoNote": "`ormShare.open(...)` (orm-t277)",
+      "nest": "absent",
+      "nestNote": "no sharing",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "One pool shared with the framework's driver",
+      "feature": "A shared connection belongs to its driver: the adapter never closes it",
+      "leyyo": "exists",
+      "leyyoNote": "`isOwned` of the instance; the owned ones close at shutdown",
+      "nest": "absent",
+      "nestNote": "no sharing",
+      "source": "orm-mono/docs/use-cases.md, One connection pool shared"
+    },
+    {
+      "group": "One pool shared with the framework's driver",
+      "feature": "A shared database has one health check and one set of pool settings, not one per library",
+      "leyyo": "exists",
+      "leyyoNote": "a shared instance has the check of its driver (`sql-<name>`)",
+      "nest": "absent",
+      "nestNote": "two pools, two indicators",
+      "source": "orm-mono/docs/use-cases.md, One connection pool shared"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "A pool the ORM opens itself gets the same default time limits as the framework's drivers: connect 10 s, acquire 15 s, statement 5 min",
+      "leyyo": "exists",
+      "leyyoNote": "`ormSqlType.timeoutsOf(settings)`, `SQL_TIMEOUT_DEFAULTS`",
+      "nest": "absent",
+      "nestNote": "the module adds no time limits; the library's defaults apply and each option is set by hand (@nestjs/typeorm 12.0.4, TypeOrmModuleOptions)",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "A time limit the developer gave, also `0` for none, is kept as it is",
+      "leyyo": "exists",
+      "leyyoNote": "`ormSqlType.timeoutsOf`",
+      "nest": "exists",
+      "nestNote": "the options are passed as written",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "On PostgreSQL a client whose statement got no answer in time is ended, so the pool never hands it out again and a ROLLBACK does not wait behind the lost statement",
+      "leyyo": "exists",
+      "leyyoNote": "`ormPgSilence.watchPool(pool)`",
+      "nest": "absent",
+      "nestNote": "pg's `query_timeout` can be passed through `extra` by hand; nothing ends the client afterwards",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "On PostgreSQL the client-side limit follows a `statement_timeout` a statement sets, so a transaction that lifts the limit for long work is not cut",
+      "leyyo": "exists",
+      "leyyoNote": "`SET LOCAL statement_timeout = 0` lifts it until the transaction ends; never below the pool's (orm-t293)",
+      "nest": "absent",
+      "nestNote": "no client-side watch",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "A rollback, also a COMMIT the server answers with ROLLBACK, brings the earlier limit back",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t312",
+      "nest": "absent",
+      "nestNote": "no client-side watch",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "A limit set with a bound value that cannot be read lifts the client-side limit instead of cutting a statement wrongly",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t307",
+      "nest": "absent",
+      "nestNote": "no client-side watch",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "A timeout setting that only appears inside a quoted value or a comment is not taken for a setting",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t311",
+      "nest": "absent",
+      "nestNote": "no client-side watch",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "On MySQL a connection whose statement got no answer in time is ended and the call fails, although mysql2 has no such limit for a pool",
+      "leyyo": "exists",
+      "leyyoNote": "`ormMysqlSilence.watchPool(pool, { limitMs, errorOf, connect })`",
+      "nest": "absent",
+      "nestNote": "the module adds no time limits; the library's defaults apply and each option is set by hand (@nestjs/typeorm 12.0.4, TypeOrmModuleOptions)",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "On MySQL the thread of a cut statement is ended on the server, a whole stored procedure too, so a cut write does not run on unseen",
+      "leyyo": "exists",
+      "leyyoNote": "`KILL CONNECTION` through a second connection (orm-t310, orm-t315)",
+      "nest": "absent",
+      "nestNote": "nothing kills the server thread",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "Only a thread of the same pool is killed, so after a failover the id of somebody else's session is never ended",
+      "leyyo": "exists",
+      "leyyoNote": "every connection tells its pool at login: `connectAttributes: ormMysqlSilence.attributesOf(own)` (`leyyo_pool`)",
+      "nest": "absent",
+      "nestNote": "nothing kills the server thread",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "Where the server keeps no connection attributes, the thread is ended only when it runs a statement of the same user for as long",
+      "leyyo": "exists",
+      "leyyoNote": "performance schema off, MariaDB's default (orm-t316, orm-t317, orm-t321)",
+      "nest": "absent",
+      "nestNote": "nothing kills the server thread",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "When the thread cannot be found or the kill fails, a warning says that the outcome of the statement is unknown",
+      "leyyo": "exists",
+      "leyyoNote": "behind a proxy with its own ids nothing is ended",
+      "nest": "absent",
+      "nestNote": "nothing kills the server thread",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "On MySQL schema work such as ALTER TABLE is never cut by the client-side limit",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t294",
+      "nest": "absent",
+      "nestNote": "no client-side watch",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "On MySQL the client-side limit rises with a longer execution time the session or a hint sets",
+      "leyyo": "exists",
+      "leyyoNote": "`max_execution_time`, MariaDB's `max_statement_time`; `= DEFAULT` counts as none (orm-t309)",
+      "nest": "absent",
+      "nestNote": "no client-side watch",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "On Oracle a statement that waits for a locked row fails a second after its call timeout and its connection is dropped, instead of waiting as long as the lock lasts",
+      "leyyo": "exists",
+      "leyyoNote": "`ormOracleStall.watchPool(pool, timeoutMs, errorOf)` (orm-t295)",
+      "nest": "absent",
+      "nestNote": "node-oracledb's `callTimeout` alone does not end a lock wait (orm-mono/workspaces/base/README.md)",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "On Oracle the limit covers the whole statement with the fetch of its rows, as the statement timeout means on PostgreSQL",
+      "leyyo": "exists",
+      "leyyoNote": "`ormOracleStall`",
+      "nest": "absent",
+      "nestNote": "the `callTimeout` alone counts each round trip",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Time limits and servers that fall silent",
+      "feature": "Long work such as a migration runs without the client-side limits when the code says so",
+      "leyyo": "exists",
+      "leyyoNote": "`ormLimitLift.run(() => migrator.up())`, on PostgreSQL and MySQL",
+      "nest": "absent",
+      "nestNote": "no client-side limits to lift",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Off the local machine an ORM connection uses TLS with the server certificate verified by default, in every environment",
+      "leyyo": "exists",
+      "leyyoNote": "the transport policy of `@leyyo/core`; TypeORM, Sequelize, Prisma (`mysql`, `mssql`), MikroORM (`mssql`, `oracle`); the shared pools follow their driver",
+      "nest": "absent",
+      "nestNote": "the module passes the driver options through; TLS is on only where the team sets `ssl` (@nestjs/typeorm 12.0.4, TypeOrmModuleOptions)",
+      "source": "orm-mono/workspaces/typeorm/README.md, Behaviour change 2026-12-02"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Turning TLS off for a remote host is refused at attach or when the instance opens",
+      "leyyo": "exists",
+      "leyyoNote": "`ssl: false` off loopback: `leyyo.core.transport.refused`",
+      "nest": "absent",
+      "nestNote": "the module passes the driver options through; TLS is on only where the team sets `ssl` (@nestjs/typeorm 12.0.4, TypeOrmModuleOptions)",
+      "source": "orm-mono/workspaces/prisma/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Accepting any server certificate for a remote host is refused through the ORM's own options too",
+      "leyyo": "exists",
+      "leyyoNote": "`rejectUnauthorized: false`, `trustServerCertificate: true` of `.native(...)` (orm-t207, orm-t210)",
+      "nest": "absent",
+      "nestNote": "the module passes the driver options through; TLS is on only where the team sets `ssl` (@nestjs/typeorm 12.0.4, TypeOrmModuleOptions)",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "A connection without TLS is allowed with a stated reason, for a path something else protects",
+      "leyyo": "exists",
+      "leyyoNote": "`insecure: { reason }` or `SQL_<TYPE>_INSECURE_REASON`",
+      "nest": "absent",
+      "nestNote": "nothing to refuse, so nothing to except",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "The reason of such an exception is required in staging and production",
+      "leyyo": "exists",
+      "leyyoNote": "transport policy of `@leyyo/core`",
+      "nest": "absent",
+      "nestNote": "no such check",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "Every transport exception is warned about once and listed in the health output",
+      "leyyo": "exists",
+      "leyyoNote": "`transport-exceptions`",
+      "nest": "absent",
+      "nestNote": "no such list",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "Transport security",
+      "feature": "On loopback nothing is forced, so a local database without TLS works as before",
+      "leyyo": "exists",
+      "leyyoNote": "`localhost`, `127.0.0.1`, `::1`",
+      "nest": "exists",
+      "nestNote": "no TLS unless set",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "Models from the fields of a DTO class",
+      "feature": "One class is the DTO, the validation and the ORM model, for five ORMs",
+      "leyyo": "exists",
+      "leyyoNote": "`ormModel.fields(Class)` read by the TypeORM, MikroORM, Sequelize, Mongoose and Drizzle adapters",
+      "nest": "partial",
+      "nestNote": "a class is written once as a DTO (`class-validator`) and again as a model; `@nestjs/swagger` mapped types bridge them partly (orm-mono/docs/use-cases.md, \"One @Field class\")",
+      "source": "orm-mono/docs/use-cases.md, One @Field class"
+    },
+    {
+      "group": "Models from the fields of a DTO class",
+      "feature": "ORM models work with standard decorators: no legacy decorators and no `reflect-metadata`",
+      "leyyo": "exists",
+      "leyyoNote": "the schemas are built through `EntitySchema`, `define()`, `Schema`",
+      "nest": "absent",
+      "nestNote": "the ORM decorators (`@Entity`, `@Column`, `@Prop`) need legacy decorators, the default of a Nest project (orm-mono/docs/use-cases.md)",
+      "source": "orm-mono/docs/use-cases.md, One @Field class"
+    },
+    {
+      "group": "Models from the fields of a DTO class",
+      "feature": "The model of a field tells its kind, whether it is required or nullable, the values of a literal union, the item of a collection and the class of an embedded DTO",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmFieldModel`, `OrmFieldKind`",
+      "nest": "absent",
+      "nestNote": "each ORM reads its own decorators",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Models from the fields of a DTO class",
+      "feature": "The limits of the validators reach the schema, so a maximum length is written once",
+      "leyyo": "exists",
+      "leyyoNote": "`minLength`, `maxLength`, `minimum`, `maximum`, `pattern` of `OrmFieldLimits`; `@MaxLength(100)` is `varchar(100)`",
+      "nest": "absent",
+      "nestNote": "`@MaxLength` of class-validator and `length` of `@Column` are two lines",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Models from the fields of a DTO class",
+      "feature": "A field type that is a database word and no type of the platform is a developer error, never a silent JSON column",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.unknown-field-type` (orm-t221)",
+      "nest": "absent",
+      "nestNote": "not applicable to ORM decorators; nothing equal",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Models from the fields of a DTO class",
+      "feature": "A model class without any field is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.no-fields`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "orm-mono/workspaces/mongoose/README.md, Errors"
+    },
+    {
+      "group": "Models from the fields of a DTO class",
+      "feature": "The actions of a foreign key on delete are spelled the same way for every ORM",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmOnDelete`: `CASCADE`, `SET NULL`, `RESTRICT`, `NO ACTION`",
+      "nest": "absent",
+      "nestNote": "each ORM has its own spelling",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Models from the fields of a DTO class",
+      "feature": "The primary key, index and relation decorators are the same code for TypeORM and MikroORM, under each adapter's names",
+      "leyyo": "exists",
+      "leyyoNote": "`ormRelational.create(...)`, `OrmRelationKind`",
+      "nest": "absent",
+      "nestNote": "each ORM has its own decorators",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "A model fills the lookup a combo box needs (id, name, icon, colors, url) by marking its fields",
+      "leyyo": "exists",
+      "leyyoNote": "`@InLookup(key)`; `DisplayLookup` of `@leyyo/entity-types`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "A model's fields go into a search index by marking them with a level",
+      "leyyo": "exists",
+      "leyyoNote": "`@Search('high' | 'middle', { type? })`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "The search index of a model is named by a decorator, else it is the class name in snake_case",
+      "leyyo": "exists",
+      "leyyoNote": "`@SearchIndex(name)`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/typeorm/README.md, Lookups and search"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "A page of lookups is answered in the shape of the list endpoints, and a query text goes to the index",
+      "leyyo": "exists",
+      "leyyoNote": "`lookups(model, { query, offset, limit })`: `{ items, pagination }`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "The lookups of given ids are answered in the order asked",
+      "leyyo": "exists",
+      "leyyoNote": "`lookupsOf(model, ids)`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/typeorm/README.md, Lookups and search"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "Ids the key type cannot hold are left out before the query, so a wrong id never reaches the database as an error",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmIdType`: `number`, `bigint`, `uuid`, `object-id` (orm-t31, orm-t32)",
+      "nest": "absent",
+      "nestNote": "the ORM's cast error unless a pipe checks the id",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "A model is searched with a query text, filters and sorting on its marked fields",
+      "leyyo": "exists",
+      "leyyoNote": "`search(model, { query, where, orderBy })`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/typeorm/README.md, Lookups and search"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "The lookup search looks only at the important texts, through a second index, while the full search sees every text of the model",
+      "leyyo": "exists",
+      "leyyoNote": "`{index}_suggest` holds `high` and `middle`; the other texts are `low`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/typeorm/README.md, Lookups and search"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "The index is kept current from the ORM's write hooks, without code in the services",
+      "leyyo": "exists",
+      "leyyoNote": "a subscriber, model hooks or the client's query hook, per adapter",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "Every row of a model can be written into the index again, which also brings back a missed write",
+      "leyyo": "exists",
+      "leyyoNote": "`reindex(model)`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "A secret field never goes into the index, also when marked for search",
+      "leyyo": "exists",
+      "leyyoNote": "`@Secret` (orm-t202)",
+      "nest": "absent",
+      "nestNote": "nothing knows which fields are secret",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "A field of personal data goes into the index only when the model marks it for search, never as free text",
+      "leyyo": "exists",
+      "leyyoNote": "`@Pii` with `@Search`; never a `low` text",
+      "nest": "absent",
+      "nestNote": "nothing knows which fields are personal data",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "The search engine is chosen by name or given as an object",
+      "leyyo": "exists",
+      "leyyoNote": "`.search(engine?)`: `main` by default; `ormSearchEngines.resolve(ref)`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "A lookup query or a search on an instance without a search engine is refused with its own error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.no-search`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/typeorm/README.md, Errors"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "A search field whose type no search field can hold is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.search-type`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/typeorm/README.md, Errors"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "Asking for search without the search package installed is a developer error that says so",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.missing-search`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/src/search.ts"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "A failure of the search engine on a write is logged and never thrown to the writer, whose row is already saved",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmListing.keepIndexed(work)` (orm-t213)",
+      "nest": "absent",
+      "nestNote": "the team decides in its own sync code",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "The index is written after the commit where the ORM tells it, and not at all after a rollback",
+      "leyyo": "exists",
+      "leyyoNote": "TypeORM `afterTransactionCommit`, Sequelize `transaction.afterCommit`, Prisma `$transaction`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "An optional search engine that is down at the start does not stop it: the indexes are made when the engine comes back",
+      "leyyo": "exists",
+      "leyyoNote": "`Connection.onRestore` of `@leyyo/core`, or before the first use that finds it up (orm-t203)",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "While that engine is down a search fails with a 503 error and an index write is logged for a later reindex",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchUnavailableError`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "A required search engine that fails stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`attachSearch`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Lookups and search",
+      "feature": "The adapters start after the search engines and stop before them, whatever the order of imports, so the engine is never opened by hand",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnBootstrap({ after: [ORM_SEARCH_HOST] })`, `@OnShutdown({ before: [ORM_SEARCH_HOST] })`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A duplicate key, a broken foreign key, a deadlock, a lost server and a timeout are each one error class, whichever ORM reported them",
+      "leyyo": "exists",
+      "leyyoNote": "`ormErrorMapper.map(e, classes, database?, params?)`; `OrmErrorKind`",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A taken unique key is answered as 409, not as a 500",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlDuplicateError`, `DocumentExistsError`",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/docs/use-cases.md, ORM errors as Leyyo error classes"
+    },
+    {
+      "group": "Errors",
+      "feature": "The codes and classes of each ORM are known: Prisma's P2002, Sequelize's and MikroORM's classes, MongoDB's 11000, better-sqlite3's codes",
+      "leyyo": "exists",
+      "leyyoNote": "`ormErrorMapper`",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "The driver error inside an ORM's wrapper error is found and mapped too",
+      "leyyo": "exists",
+      "leyyoNote": "through `SqlBase.mapError` of the leyyo connection (`QueryFailedError`, `DrizzleQueryError`)",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "An error that is none of these kinds is returned as it is",
+      "leyyo": "exists",
+      "leyyoNote": "`ormErrorMapper.map`",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "A duplicate-key error names the table and the fields of the key, never the values",
+      "leyyo": "exists",
+      "leyyoNote": "`table`, `fields` from Prisma's `meta.target`, Sequelize's `fields`, MongoDB's `keyPattern`, else the driver's text (orm-t194, orm-t195)",
+      "nest": "absent",
+      "nestNote": "each ORM reports it its own way, Sequelize with the values (orm-mono/docs/use-cases.md, \"This e-mail is taken\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "The mapped error carries what the database told: the failed constraint; for MongoDB the collection, index and key fields",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t191",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "\"This e-mail is taken\" is shown under its field from the database's own answer, with no query before the write and no race",
+      "leyyo": "exists",
+      "leyyoNote": "`e.fields.includes('email')` in the service",
+      "nest": "partial",
+      "nestNote": "an async class-validator constraint queries first (`useContainer`, an injectable constraint); it races with a parallel sign-up and the clash that still comes is parsed per ORM (orm-mono/docs/use-cases.md)",
+      "source": "orm-mono/docs/use-cases.md, This e-mail is taken"
+    },
+    {
+      "group": "Errors",
+      "feature": "Every adapter instance maps an error with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`mapError(e, op?)`; `op` is `execute` by default",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Errors",
+      "feature": "The mapper works with an older version of the SQL package by taking the newest error classes that are installed",
+      "leyyo": "exists",
+      "leyyoNote": "`sqlClassesOf(sql)`: `SqlDuplicateError`, else `SqlConstraintError`",
+      "nest": "absent",
+      "nestNote": "not applicable",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health, metrics and tests",
+      "feature": "Every instance that owns its connection gets a health check without wiring",
+      "leyyo": "exists",
+      "leyyoNote": "`orm-<tech>-<name>`, non-critical, through `ormInfra.attach` once the application imports `@leyyo/app-infra`",
+      "nest": "partial",
+      "nestNote": "`TypeOrmHealthIndicator`, `MikroOrmHealthIndicator`, `PrismaHealthIndicator`, `SequelizeHealthIndicator`, `MongooseHealthIndicator` of `@nestjs/terminus` 12.2.1 exist; the team writes the health controller and lists each connection",
+      "source": "orm-mono/docs/use-cases.md, Health, optional connections and metrics"
+    },
+    {
+      "group": "Health, metrics and tests",
+      "feature": "The operations or queries of every ORM are counted and timed without wiring",
+      "leyyo": "exists",
+      "leyyoNote": "a counter and a histogram per adapter (`OrmMetricsImpl`), made at first use",
+      "nest": "absent",
+      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health, metrics and tests",
+      "feature": "A metric never carries the query text: the statement label is the first keyword only",
+      "leyyo": "exists",
+      "leyyoNote": "`select`, `insert`, ...; `other` for the rest",
+      "nest": "absent",
+      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "source": "orm-mono/workspaces/sequelize/README.md, Lifecycle and health"
+    },
+    {
+      "group": "Health, metrics and tests",
+      "feature": "A test brings the pool of instances back to its start",
+      "leyyo": "exists",
+      "leyyoNote": "`$testReset()` of the pool; registered in `testResets` of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "every `Test.createTestingModule` of `@nestjs/testing` is a new container",
+      "source": "orm-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "Health, metrics and tests",
+      "feature": "A test brings the metrics of an adapter back to their start",
+      "leyyo": "exists",
+      "leyyoNote": "`$testReset()` of `OrmMetricsImpl`",
+      "nest": "absent",
+      "nestNote": "no ORM metrics",
+      "source": "orm-mono/workspaces/base/src/metrics.ts"
+    },
+    {
+      "group": "Health, metrics and tests",
+      "feature": "The tests of the adapters against a real server run when its keys are set and are skipped otherwise",
+      "leyyo": "exists",
+      "leyyoNote": "`SQL_POSTGRES_*`, `DOCUMENT_MONGODB_*`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "orm-mono/README.md, Commands"
+    },
+    {
+      "group": "Transactions of the framework's connection",
+      "feature": "A service method marked transactional covers the writes of the ORM and of the plain connection together, with nothing passed around",
+      "leyyo": "exists",
+      "leyyoNote": "`@Transactional` of `@leyyo/sql`: Drizzle (PostgreSQL, MySQL, SQLite), Prisma (PostgreSQL), MikroORM (PostgreSQL, MySQL, SQLite)",
+      "nest": "package",
+      "nestNote": "the community package `@nestjs-cls/transactional` has an adapter per library; the code reads the transaction from `txHost.tx` instead of the injected object (orm-mono/docs/use-cases.md)",
+      "source": "orm-mono/README.md, Transactions of the leyyo connection"
+    },
+    {
+      "group": "Transactions of the framework's connection",
+      "feature": "TypeORM and Sequelize statements join a transaction of the framework's connection",
+      "leyyo": "absent",
+      "leyyoNote": "they open a pool of their own on every type and commit on their own; the READMEs say to keep such writes on one side",
+      "nest": "package",
+      "nestNote": "`@nestjs-cls/transactional` has TypeORM and Sequelize adapters (not installed here; named in orm-mono/docs/use-cases.md only for Drizzle, Prisma and MikroORM, so the two adapters were not checked)",
+      "source": "orm-mono/README.md, Transactions of the leyyo connection"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "TypeORM entities are built from the fields of a DTO class, without TypeORM's decorators",
+      "leyyo": "exists",
+      "leyyoNote": "`@TypeormEntity(table?, { schema, name })`; `typeormSchemas`",
+      "nest": "partial",
+      "nestNote": "entities are written with `@Entity` / `@Column` (legacy decorators) next to the DTO; `EntitySchema` is accepted by `forFeature` (`EntityClassOrSchema`)",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "TypeORM runs on PostgreSQL, MySQL, SQL Server, Oracle and SQLite with the settings of the matching driver",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure('postgres' | 'mysql' | 'mssql' | 'oracle' | 'sqlite')`; `TypeormDialect`",
+      "nest": "exists",
+      "nestNote": "every type of TypeORM through `DataSourceOptions`, more than these five",
+      "source": "orm-mono/workspaces/typeorm/README.md, Database types"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "The column type of a field follows the database: one text field is `text`, `nvarchar(MAX)` or `nvarchar2(2000)`",
+      "leyyo": "exists",
+      "leyyoNote": "the table \"From @Field to the columns\"",
+      "nest": "absent",
+      "nestNote": "the column type is written per `@Column`",
+      "source": "orm-mono/workspaces/typeorm/README.md, From @Field to the columns"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "A union of literals becomes an enum column in the form each database has",
+      "leyyo": "exists",
+      "leyyoNote": "`enum`, `simple-enum`, `nvarchar2` of the longest value on Oracle",
+      "nest": "partial",
+      "nestNote": "`@Column({ type: 'enum' })` by hand per database",
+      "source": "orm-mono/workspaces/typeorm/README.md, From @Field to the columns"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "Lists, maps, embedded DTOs and objects become JSON columns in the form each database has",
+      "leyyo": "exists",
+      "leyyoNote": "an array or `jsonb` on PostgreSQL, `json` on MySQL, `simple-json` elsewhere",
+      "nest": "partial",
+      "nestNote": "by hand per `@Column`",
+      "source": "orm-mono/workspaces/typeorm/README.md, From @Field to the columns"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "A TypeORM field without `undefined` or `null` in its type is not nullable, and the table name is the class name in snake_case",
+      "leyyo": "exists",
+      "leyyoNote": "entity schema builder",
+      "nest": "partial",
+      "nestNote": "TypeORM's own defaults; a naming strategy is set by hand",
+      "source": "orm-mono/workspaces/typeorm/README.md, From @Field to the columns"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "TypeORM primary keys, indexes (single, compound, unique) and the four relations are declared with small decorators on the DTO class",
+      "leyyo": "exists",
+      "leyyoNote": "`@PrimaryKey({ generated })`, `@Index({ isUnique, name, fields })`, `@ManyToOne`, `@OneToOne`, `@OneToMany`, `@ManyToMany` (`inverse`, `onDelete`, `isEager`, `isCascade`, `isOwner`)",
+      "nest": "exists",
+      "nestNote": "TypeORM's own decorators",
+      "source": "orm-mono/workspaces/typeorm/README.md, From @Field to the columns"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "TypeORM's own column options can be given per field and win over what was derived",
+      "leyyo": "exists",
+      "leyyoNote": "`@Column({ ... })` of the adapter",
+      "nest": "exists",
+      "nestNote": "TypeORM's `@Column`",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "A hand-written TypeORM `EntitySchema` is accepted next to the classes, and a hook can change a built schema",
+      "leyyo": "exists",
+      "leyyoNote": "`.entities(...)`, `.schema((options, cls) => options)`",
+      "nest": "exists",
+      "nestNote": "`forFeature([EntitySchema])`",
+      "source": "orm-mono/workspaces/typeorm/README.md, Setup"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "A TypeORM entity class without its decorator, without a primary key, or an empty entity list is refused at attach",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.typeorm.not-an-entity`, `.no-primary-key`, `.no-entities`",
+      "nest": "partial",
+      "nestNote": "TypeORM's own errors when the data source opens",
+      "source": "orm-mono/workspaces/typeorm/README.md, Errors"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "The TypeORM repository of an entity is read from the injected instance, and one of an unknown entity is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`repository(Class | name)`; `leyyo.orm.typeorm.unknown-entity`",
+      "nest": "exists",
+      "nestNote": "`@InjectRepository(Entity)`",
+      "source": "orm-mono/workspaces/typeorm/README.md, Use"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "Pods that start together with TypeORM migrations run each migration once: one takes a database lock, the others wait and find nothing left",
+      "leyyo": "exists",
+      "leyyoNote": "`pg_try_advisory_xact_lock`, `GET_LOCK`, `sp_getapplock`; PostgreSQL, MySQL, SQL Server, every `migrationsTransactionMode` (orm-t257 to orm-t259)",
+      "nest": "absent",
+      "nestNote": "TypeORM migrations take no lock across pods; all but one fail (nvl-1070 note, row 34)",
+      "source": "orm-mono/workspaces/typeorm/README.md, Several processes with migrations"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "The TypeORM migration lock needs a connection beside the pool only while something is pending",
+      "leyyo": "exists",
+      "leyyoNote": "with nothing pending none is opened",
+      "nest": "absent",
+      "nestNote": "no lock",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "A pod waits for the TypeORM migration lock at most 10 minutes, then its start fails with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmUnavailableError` (`migrations-lock`)",
+      "nest": "absent",
+      "nestNote": "no lock",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "TypeORM migrations and schema sync run in a start hook of 20 minutes, so a long migration is not ended by the short start limit",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t274; the connection itself opens under `CONNECTIONS_OPEN_TIMEOUT_MS`",
+      "nest": "exists",
+      "nestNote": "no limit on the start, so nothing cuts a migration",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "Calling TypeORM's `runMigrations()` by hand takes the same lock",
+      "leyyo": "exists",
+      "leyyoNote": "`native.runMigrations()`",
+      "nest": "absent",
+      "nestNote": "no lock",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "On Oracle the TypeORM migration lock is not offered",
+      "leyyo": "partial",
+      "leyyoNote": "TypeORM's own way is unchanged there (its locks need a grant, `DBMS_LOCK`): run migrations from one process",
+      "nest": "absent",
+      "nestNote": "no lock",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "Several processes with TypeORM migrations on one SQLite file run them once: the pending ones are read inside the transaction that holds the write lock",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t256; with `each` or `none` a lock database beside the file, `{file}-migrations-lock` (orm-t260)",
+      "nest": "absent",
+      "nestNote": "TypeORM alone reads them before the lock and the second process fails (orm-mono/workspaces/typeorm/README.md)",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "A TypeORM transaction on SQLite takes the write lock when it starts and waits for a busy file, instead of failing at the first write",
+      "leyyo": "exists",
+      "leyyoNote": "`BEGIN IMMEDIATE`, `busyTimeoutMs` of the driver (5 s); migrations and `synchronize` too (orm-t251)",
+      "nest": "absent",
+      "nestNote": "the ORM's plain `BEGIN` stays; nothing in the Nest modules changes it (the Nest ORM modules are thin: forRoot, the connection opened and closed, DI tokens (orm-mono/docs/use-cases.md, \"Keep your ORM\"))",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "A TypeORM instance on a SQLite file that another SQLite library of the process has open is refused, before two copies damage the file",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sql.sqlite.second-library` (orm-t253); two read-only ones run with a reason",
+      "nest": "absent",
+      "nestNote": "it shows as a corrupt file (orm-mono/docs/use-cases.md, \"Keep your ORM\")",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "TypeORM's own PostgreSQL pool has keep-alive and a client-side limit 10 s above the statement timeout, so a query to a silent server ends with a timeout error and leaves the pool",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlTimeoutError` through `mapError` (orm-t271, orm-t272, orm-t289)",
+      "nest": "absent",
+      "nestNote": "the module adds no time limits; the library's defaults apply and each option is set by hand (@nestjs/typeorm 12.0.4, TypeOrmModuleOptions)",
+      "source": "orm-mono/workspaces/typeorm/README.md, Database types"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "TypeORM's `extra` options reach the pool, and its own `query_timeout` and `keepAlive` win over the adapter's",
+      "leyyo": "exists",
+      "leyyoNote": "`.native({ extra })` on PostgreSQL and Oracle",
+      "nest": "exists",
+      "nestNote": "`extra` of `DataSourceOptions`",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "On TypeORM's MySQL pool a statement without an answer is ended on the client and its thread killed on the server",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t298, orm-t315, orm-t320; `leyyo_pool` next to `extra.connectAttributes`",
+      "nest": "absent",
+      "nestNote": "the module adds no time limits; the library's defaults apply and each option is set by hand (@nestjs/typeorm 12.0.4, TypeOrmModuleOptions)",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "The driver's statement timeout and TLS setting reach TypeORM on every server type",
+      "leyyo": "exists",
+      "leyyoNote": "`statement_timeout`, `max_execution_time` of every session, `callTimeout` and `tcps://` on Oracle",
+      "nest": "partial",
+      "nestNote": "each is a different option per driver, set by hand",
+      "source": "orm-mono/workspaces/typeorm/README.md, Database types"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "TypeORM migrations, `synchronize()` and `dropDatabase()` run without the client-side limit",
+      "leyyo": "exists",
+      "leyyoNote": "inside `ormLimitLift` (orm-t300)",
+      "nest": "absent",
+      "nestNote": "no client-side limit",
+      "source": "orm-mono/workspaces/typeorm/README.md"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "Inserted, saved and removed TypeORM entities are written into the search index by a subscriber, after the commit",
+      "leyyo": "exists",
+      "leyyoNote": "the query builder's `update` / `delete` and bulk writes are not seen; `reindex` covers them",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/typeorm/README.md, Lookups and search"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "Every TypeORM query is counted and timed by connection, first keyword and result",
+      "leyyo": "exists",
+      "leyyoNote": "`typeorm_queries_total`, `typeorm_query_duration_seconds` through `afterQuery` (orm-t185); `ormTypeormMetrics`",
+      "nest": "absent",
+      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "source": "orm-mono/workspaces/typeorm/README.md, Lifecycle, health and metrics"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "Every TypeORM instance has a health check that runs `SELECT 1`",
+      "leyyo": "exists",
+      "leyyoNote": "`orm-typeorm-<name>`",
+      "nest": "partial",
+      "nestNote": "`TypeOrmHealthIndicator.pingCheck(key, { connection })` of `@nestjs/terminus`, with a 1 s default limit (`.withTimeout`); wired in a controller by hand",
+      "source": "orm-mono/workspaces/typeorm/README.md, Lifecycle, health and metrics"
+    },
+    {
+      "group": "TypeORM adapter",
+      "feature": "A TypeORM error is mapped to the framework's error classes with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`item.mapError(e)`: `SqlDuplicateError` (409), `SqlIntegrityError`, `SqlDeadlockError`, `SqlUnavailableError`; TypeORM has no hook, so the application calls it",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/typeorm/README.md, Errors"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "Prisma is opened, closed and injected by the framework",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmPrisma.create().configure(type).client(PrismaClient).attach()`, `@InjectPrisma()`, `OrmPrismaHost`",
+      "nest": "package",
+      "nestNote": "no official `@nestjs/*` package: Nest's docs show a hand-written `PrismaService`; the community `nestjs-prisma` gives a module (orm-mono/docs/use-cases.md; neither is installed here)",
+      "source": "orm-mono/workspaces/prisma/README.md, Setup"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "Prisma runs on PostgreSQL, MySQL, SQL Server and SQLite with the settings of the matching driver",
+      "leyyo": "exists",
+      "leyyoNote": "`@prisma/adapter-pg`, `-mariadb`, `-mssql`, `-better-sqlite3`",
+      "nest": "package",
+      "nestNote": "Prisma's own driver adapters, wired by hand",
+      "source": "orm-mono/workspaces/prisma/README.md, Database types"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "On PostgreSQL Prisma runs on the pool of the framework's driver instead of opening a second one",
+      "leyyo": "exists",
+      "leyyoNote": "shared through `@prisma/adapter-pg`; `database`, `isOwned` of the instance",
+      "nest": "absent",
+      "nestNote": "each opens its own pool (orm-mono/docs/use-cases.md, \"One connection pool shared\")",
+      "source": "orm-mono/workspaces/prisma/README.md"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "Asking for the shared connection on a Prisma type that opens its own pool is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.prisma.own-pool`",
+      "nest": "absent",
+      "nestNote": "no sharing",
+      "source": "orm-mono/workspaces/prisma/README.md, Errors"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "Giving Prisma's `adapter` option by hand is refused, since the adapter builds it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.prisma.reserved-option`",
+      "nest": "absent",
+      "nestNote": "not applicable",
+      "source": "orm-mono/workspaces/prisma/README.md, Errors"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "The Prisma client is created on first use after bootstrap",
+      "leyyo": "exists",
+      "leyyoNote": "`native`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "orm-mono/workspaces/prisma/README.md, Use"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "A Prisma pool on MySQL, SQL Server or SQLite is asked `SELECT 1` at bootstrap, so a database that is down stops the start instead of failing the first request",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlUnavailableError`, or the instance is marked down when `.optional()` (orm-t275)",
+      "nest": "partial",
+      "nestNote": "the usual hand-written service calls `$connect()` in `onModuleInit`; what it does on failure is the team's code",
+      "source": "orm-mono/workspaces/prisma/README.md, Lifecycle, health and metrics"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "On PostgreSQL Prisma's statements run inside an open transaction of the framework's connection, and the injected client stays the object the code uses",
+      "leyyo": "exists",
+      "leyyoNote": "`@Transactional` of `@leyyo/sql` (orm-t239)",
+      "nest": "package",
+      "nestNote": "the community package `@nestjs-cls/transactional` has an adapter per library; the code reads the transaction from `txHost.tx` instead of the injected object (orm-mono/docs/use-cases.md)",
+      "source": "orm-mono/workspaces/prisma/README.md, @Transactional"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "A Prisma `$transaction` inside such a transaction is a savepoint: a throw undoes only its own writes",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t240",
+      "nest": "unknown",
+      "nestNote": "not checked for the community adapter",
+      "source": "orm-mono/workspaces/prisma/README.md, @Transactional"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "On MySQL, SQL Server and SQLite Prisma joins a transaction of the framework's connection",
+      "leyyo": "absent",
+      "leyyoNote": "Prisma opens a pool of its own there",
+      "nest": "package",
+      "nestNote": "the community package `@nestjs-cls/transactional` has an adapter per library; the code reads the transaction from `txHost.tx` instead of the injected object (orm-mono/docs/use-cases.md)",
+      "source": "orm-mono/workspaces/prisma/README.md, @Transactional"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "A failed Prisma operation is already an error class of the framework when it reaches the service, with no call in the service",
+      "leyyo": "exists",
+      "leyyoNote": "the client's query hook maps it: `P2002` is `SqlDuplicateError` (409), a foreign key `SqlIntegrityError`, `P2034` `SqlDeadlockError`",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/prisma/README.md, Errors"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "Lookups and search fields of Prisma models are declared in the setup, since the models are not classes",
+      "leyyo": "exists",
+      "leyyoNote": "`.listings({ note: { lookup, search, low, idType, id } })`; `leyyo.orm.prisma.unknown-listing`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/prisma/README.md, Lookups and search"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "Rows written through Prisma are indexed by the client's query hook, each read again in full first",
+      "leyyo": "exists",
+      "leyyoNote": "create, update, upsert, delete, `createManyAndReturn`, `updateManyAndReturn`; `createMany`, `updateMany`, `deleteMany` are not seen",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/prisma/README.md, Lookups and search"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "Rows written inside a Prisma `$transaction` are indexed after the commit and not at all after a rollback",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t136",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/prisma/README.md, Errors"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "Every Prisma operation is counted and timed by connection, model, operation and result, raw queries under their own label",
+      "leyyo": "exists",
+      "leyyoNote": "`prisma_operations_total`, `prisma_operation_duration_seconds` through `$extends`; `model` is `raw` for `$queryRaw`; `ormPrismaMetrics`",
+      "nest": "absent",
+      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "source": "orm-mono/workspaces/prisma/README.md, Lifecycle, health and metrics"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "A Prisma instance that owns its connection has a health check; a shared one uses the check of its driver",
+      "leyyo": "exists",
+      "leyyoNote": "`orm-prisma-<name>`",
+      "nest": "partial",
+      "nestNote": "`PrismaHealthIndicator.pingCheck(key, prismaClient)` of `@nestjs/terminus`, wired in a controller by hand",
+      "source": "orm-mono/workspaces/prisma/README.md, Lifecycle, health and metrics"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "A Prisma transaction on SQLite takes the write lock when it starts and waits for a busy file, instead of failing at the first write",
+      "leyyo": "exists",
+      "leyyoNote": "`BEGIN IMMEDIATE`, `busyTimeoutMs`; then Prisma's `P1008` (orm-t249)",
+      "nest": "absent",
+      "nestNote": "the plain `BEGIN` of Prisma's adapter stays (orm-mono/workspaces/prisma/README.md)",
+      "source": "orm-mono/workspaces/prisma/README.md"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "A Prisma instance on a SQLite file that another SQLite library of the process has open is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sql.sqlite.second-library` (orm-t252)",
+      "nest": "absent",
+      "nestNote": "it shows as a corrupt file (orm-mono/docs/use-cases.md, \"Keep your ORM\")",
+      "source": "orm-mono/workspaces/prisma/README.md"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "On Prisma's MySQL pool a connection that got no answer 10 s above the statement timeout is ended",
+      "leyyo": "exists",
+      "leyyoNote": "`socketTimeout` of `mariadb` (orm-t301)",
+      "nest": "absent",
+      "nestNote": "set by hand",
+      "source": "orm-mono/workspaces/prisma/README.md, Database types"
+    },
+    {
+      "group": "Prisma adapter",
+      "feature": "On PostgreSQL a Prisma client whose statement got no answer is ended, so a ROLLBACK does not wait and the pool never gives it out again",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t283",
+      "nest": "absent",
+      "nestNote": "no client-side watch",
+      "source": "orm-mono/workspaces/prisma/README.md, Use"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "MikroORM is opened, closed and injected by the framework",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmMikroorm.create().configure(type).entities(...).attach()`, `@InjectMikroorm()`, `OrmMikroormHost`",
+      "nest": "package",
+      "nestNote": "`@mikro-orm/nestjs` 7.1.0, MikroORM's own package, not `@nestjs/*`: `MikroOrmModule.forRoot` / `forRootAsync` / `forFeature`",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Setup"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "MikroORM entities are built from the fields of a DTO class, without MikroORM's decorators",
+      "leyyo": "exists",
+      "leyyoNote": "`@MikroormEntity(table?, { schema, name })`; `mikroormSchemas`",
+      "nest": "package",
+      "nestNote": "MikroORM's own decorators or `EntitySchema`, next to the DTO",
+      "source": "orm-mono/workspaces/mikroorm/README.md, From @Field to the properties"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "MikroORM runs on PostgreSQL, MySQL, SQLite, SQL Server and Oracle",
+      "leyyo": "exists",
+      "leyyoNote": "`.configure('postgres' | 'mysql' | 'sqlite' | 'mssql' | 'oracle')`",
+      "nest": "package",
+      "nestNote": "the drivers of MikroORM, chosen in the module options",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Database types"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "On PostgreSQL, MySQL and SQLite MikroORM runs on the connection of the framework's driver, and its `close()` never ends that shared pool",
+      "leyyo": "exists",
+      "leyyoNote": "through the Kysely dialects of `@leyyo/sql-kysely` (orm-t82, orm-t93)",
+      "nest": "absent",
+      "nestNote": "each opens its own pool (orm-mono/docs/use-cases.md)",
+      "source": "orm-mono/workspaces/mikroorm/README.md"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "Asking for the shared connection on a MikroORM type that opens its own pool is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.mikroorm.own-pool` on `mssql`, `oracle`",
+      "nest": "absent",
+      "nestNote": "no sharing",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Database types"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "MikroORM on Oracle reads the same settings as the framework's Oracle driver: service name, TLS, time limits",
+      "leyyo": "exists",
+      "leyyoNote": "`SQL_ORACLE_*`; `tcps` off loopback; `connectTimeoutMs`, `pool.acquireTimeoutMs` (`queueTimeout`) (orm-t223)",
+      "nest": "absent",
+      "nestNote": "the MikroORM options are written by the team",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Oracle"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "On Oracle the statement timeout is set on every MikroORM session, before the application's own connection hook runs",
+      "leyyo": "exists",
+      "leyyoNote": "`statementTimeoutMs` as call timeout; `onCreateConnection` of `.native(...)` runs after it (orm-t303)",
+      "nest": "absent",
+      "nestNote": "set by hand",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Oracle"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "The adapter never turns node-oracledb's thick mode on for MikroORM",
+      "leyyo": "exists",
+      "leyyoNote": "the Instant Client of a leyyo connection stays that connection's",
+      "nest": "absent",
+      "nestNote": "not applicable",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Oracle"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "MikroORM property types are the same on every driver: lists, maps, embedded DTOs and objects are JSON",
+      "leyyo": "exists",
+      "leyyoNote": "`text`, `string(n)`, `enum`, `integer`, `double`, `bigint`, `boolean`, `datetime`, `json`",
+      "nest": "package",
+      "nestNote": "MikroORM's own type inference from its decorators",
+      "source": "orm-mono/workspaces/mikroorm/README.md, From @Field to the properties"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "MikroORM primary keys, indexes and the four relations are declared with small decorators, and MikroORM's own property options win",
+      "leyyo": "exists",
+      "leyyoNote": "`@PrimaryKey`, `@Index`, `@ManyToOne`, `@OneToOne`, `@OneToMany`, `@ManyToMany`, `@Property({ ... })`",
+      "nest": "package",
+      "nestNote": "MikroORM's own decorators",
+      "source": "orm-mono/workspaces/mikroorm/README.md, From @Field to the properties"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "A hand-written MikroORM `EntitySchema` is accepted, and a hook can change a built schema",
+      "leyyo": "exists",
+      "leyyoNote": "`.entities(...)`, `.schema((metadata, cls) => metadata)`",
+      "nest": "package",
+      "nestNote": "`forFeature` takes `EntitySchema` (`EntityName`)",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Setup"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "A MikroORM entity class without its decorator, without a primary key, or an empty entity list is refused at attach",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.mikroorm.not-an-entity`, `.no-primary-key`, `.no-entities`",
+      "nest": "package",
+      "nestNote": "MikroORM's own discovery errors",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Errors"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "A new MikroORM entity manager per unit of work is taken from the injected instance",
+      "leyyo": "exists",
+      "leyyoNote": "`db.fork()`",
+      "nest": "package",
+      "nestNote": "`@mikro-orm/nestjs` forks one per request by itself (see \"What the NestJS packages give\")",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Use"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "A MikroORM flush inside a transactional service method is committed and rolled back with the plain connection's statements",
+      "leyyo": "exists",
+      "leyyoNote": "on `postgres`, `mysql`, `sqlite` (orm-t243 to orm-t245)",
+      "nest": "partial",
+      "nestNote": "MikroORM's own `@Transactional()` covers the entity manager only; a second client needs `em.getConnection()` passed around or `@nestjs-cls/transactional` (orm-mono/docs/use-cases.md)",
+      "source": "orm-mono/workspaces/mikroorm/README.md, @Transactional"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "A MikroORM transaction inside such a transaction is a savepoint: a throw undoes only its own writes",
+      "leyyo": "exists",
+      "leyyoNote": "`em.transactional(...)`, the one a `flush()` opens",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "orm-mono/workspaces/mikroorm/README.md, @Transactional"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "After a MySQL deadlock inside a transaction of the framework's connection, MikroORM's later statements are refused instead of being committed one by one",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/sql-kysely` refuses them, with a `@leyyo/sql-mysql` that supports it",
+      "nest": "absent",
+      "nestNote": "MikroORM does not end its own transaction on a deadlock (orm-mono/workspaces/mikroorm/README.md)",
+      "source": "orm-mono/workspaces/mikroorm/README.md, MySQL deadlocks"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "A MikroORM transaction on SQLite takes the write lock when it starts, and a read-only one runs beside a writer",
+      "leyyo": "exists",
+      "leyyoNote": "`begin immediate`, `busyTimeoutMs`; `em.transactional(work, { readOnly: true })` (orm-t248)",
+      "nest": "absent",
+      "nestNote": "the ORM's plain `BEGIN` stays; nothing in the Nest modules changes it (the Nest ORM modules are thin: forRoot, the connection opened and closed, DI tokens (orm-mono/docs/use-cases.md, \"Keep your ORM\"))",
+      "source": "orm-mono/workspaces/mikroorm/README.md"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "On PostgreSQL and MySQL a MikroORM client whose statement got no answer is ended, a migration's ALTER TABLE too on MySQL",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t285, orm-t304",
+      "nest": "absent",
+      "nestNote": "no client-side watch",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Use"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "MikroORM's own SQL Server and Oracle pools follow the TLS policy: verified TLS off loopback, `ssl: false` refused",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t261 to orm-t264",
+      "nest": "absent",
+      "nestNote": "the options are passed as written",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Database types"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "Created, updated and deleted MikroORM entities are written into the search index by a subscriber",
+      "leyyo": "exists",
+      "leyyoNote": "`nativeUpdate` / `nativeDelete` are not seen; the hooks run inside the flush's transaction, so a rolled-back row may reach the index",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Lookups and search"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "Every MikroORM query is counted and timed, on the shared types and on MikroORM's own SQL Server and Oracle pools",
+      "leyyo": "exists",
+      "leyyoNote": "`mikroorm_queries_total`, `mikroorm_query_duration_seconds`; through the Kysely connection, or MikroORM's logger whether debug logs or not (orm-t222); `ormMikroormMetrics`",
+      "nest": "absent",
+      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Lifecycle, health and metrics"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "An application's own MikroORM logger factory keeps working next to the metrics",
+      "leyyo": "exists",
+      "leyyoNote": "`loggerFactory` of `.native(...)`",
+      "nest": "absent",
+      "nestNote": "no metrics",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Lifecycle, health and metrics"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "A MikroORM instance that owns its connection has a health check",
+      "leyyo": "exists",
+      "leyyoNote": "`orm-mikroorm-<name>`",
+      "nest": "partial",
+      "nestNote": "`MikroOrmHealthIndicator.pingCheck` of `@nestjs/terminus`, wired in a controller by hand",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Lifecycle, health and metrics"
+    },
+    {
+      "group": "MikroORM adapter",
+      "feature": "A MikroORM exception is mapped to the framework's error classes with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`item.mapError(e)`: `UniqueConstraintViolationException` is `SqlDuplicateError` (409); on `mssql` and `oracle` only the errors MikroORM names itself",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/mikroorm/README.md, Errors"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "Drizzle is opened, closed and injected by the framework",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmDrizzle.create().configure(type).schema({...}).attach()`, `@InjectDrizzle()`, `OrmDrizzleHost`",
+      "nest": "unknown",
+      "nestNote": "no official `@nestjs/*` module for Drizzle; community modules were not checked",
+      "source": "orm-mono/workspaces/drizzle/README.md, Setup"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "Drizzle runs on PostgreSQL, MySQL and SQLite on the connection of the framework's driver",
+      "leyyo": "exists",
+      "leyyoNote": "`drizzle-orm/node-postgres`, `mysql2`, `sqlite-proxy` over `node:sqlite`; shared with an attached connection or opened by the instance",
+      "nest": "absent",
+      "nestNote": "each opens its own pool (orm-mono/docs/use-cases.md)",
+      "source": "orm-mono/workspaces/drizzle/README.md, Database types"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "The injected Drizzle object is typed by the database type and the schema, so every query is typed",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmDrizzle<typeof schema, 'mysql'>`; `native`",
+      "nest": "unknown",
+      "nestNote": "not checked",
+      "source": "orm-mono/workspaces/drizzle/README.md, Database types"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "Drizzle's operators and its column builders for each database are imported from the adapter",
+      "leyyo": "exists",
+      "leyyoNote": "`drizzle`, `pg`, `mysql`, `sqlite`",
+      "nest": "absent",
+      "nestNote": "imported from `drizzle-orm`",
+      "source": "orm-mono/workspaces/drizzle/README.md, Setup"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "A Drizzle table can be built from the fields of a DTO class, with primary key and indexes",
+      "leyyo": "exists",
+      "leyyoNote": "`@DrizzleTable`, `@PrimaryKey`, `@Index`, `drizzleTables.of(cls, type)`; untyped for Drizzle's queries; `leyyo.orm.drizzle.not-a-table`, `.no-primary-key`",
+      "nest": "absent",
+      "nestNote": "tables are written in Drizzle's own form",
+      "source": "orm-mono/workspaces/drizzle/README.md, Tables from @Field"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "Drizzle's statements run inside an open transaction of the framework's connection on every type, and the injected object stays the one the code uses",
+      "leyyo": "exists",
+      "leyyoNote": "`database.activeNative()` read at every statement (orm-t225, orm-t229, orm-t232)",
+      "nest": "package",
+      "nestNote": "the community package `@nestjs-cls/transactional` has an adapter per library; the code reads the transaction from `txHost.tx` instead of the injected object (orm-mono/docs/use-cases.md)",
+      "source": "orm-mono/workspaces/drizzle/README.md, @Transactional"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "A Drizzle transaction inside such a transaction is a savepoint: a throw or `tx.rollback()` undoes only its own statements",
+      "leyyo": "exists",
+      "leyyoNote": "`database.savepoint` (orm-t226, orm-t230, orm-t233)",
+      "nest": "unknown",
+      "nestNote": "not checked for the community adapter",
+      "source": "orm-mono/workspaces/drizzle/README.md, @Transactional"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "Outside a transaction of the connection, a Drizzle transaction is its own and gives its client back",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t231",
+      "nest": "exists",
+      "nestNote": "Drizzle's own behaviour",
+      "source": "orm-mono/workspaces/drizzle/README.md, @Transactional"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "On SQLite each Drizzle statement and each transaction holds the one connection in a queue, so another request's statement never runs inside somebody else's transaction",
+      "leyyo": "exists",
+      "leyyoNote": "`SqlSqlite.lease()` (orm-t214, orm-t227)",
+      "nest": "absent",
+      "nestNote": "nothing queues the one connection",
+      "source": "orm-mono/workspaces/drizzle/README.md, Database types"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "A Drizzle transaction on SQLite takes the write lock when it starts, and a deferred one runs beside a writer",
+      "leyyo": "exists",
+      "leyyoNote": "`begin immediate`; Drizzle's own `{ behavior: 'deferred' }` wins (orm-t247)",
+      "nest": "absent",
+      "nestNote": "Drizzle's default stays",
+      "source": "orm-mono/workspaces/drizzle/README.md, Database types"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "After a MySQL deadlock inside a transaction of the connection, nothing of Drizzle runs on: later statements and the commit fail with it",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t322, orm-t324; needs a `@leyyo/sql-mysql` with `noteDeadlock`",
+      "nest": "absent",
+      "nestNote": "code that catches the error commits its later statements one by one (orm-mono/workspaces/drizzle/README.md)",
+      "source": "orm-mono/workspaces/drizzle/README.md, MySQL deadlocks"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "A Drizzle iterator inside a transaction does not hand the transaction's connection back to the pool when it ends",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t326",
+      "nest": "absent",
+      "nestNote": "not applicable without the shared transaction",
+      "source": "orm-mono/workspaces/drizzle/README.md, MySQL deadlocks"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "On PostgreSQL and MySQL a Drizzle statement to a silent server is ended on the client, and on MySQL on the server too",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t281, orm-t302",
+      "nest": "absent",
+      "nestNote": "no client-side watch",
+      "source": "orm-mono/workspaces/drizzle/README.md, Database types"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "Lookups and search fields of Drizzle tables are declared in the setup",
+      "leyyo": "exists",
+      "leyyoNote": "`.listings({ notes: { lookup, search, low, idType } })`; `leyyo.orm.drizzle.unknown-listing`, `.unknown-table`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/drizzle/README.md, Lookups and search"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "Rows written through Drizzle reach the search index by themselves",
+      "leyyo": "partial",
+      "leyyoNote": "Drizzle has no hooks: the application hands rows to `written(table, rows)` and ids to `removed(table, ids)`, or runs `reindex(table)`",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/drizzle/README.md, Lookups and search"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "A Drizzle instance that owns its connection has a health check",
+      "leyyo": "exists",
+      "leyyoNote": "`orm-drizzle-<name>`",
+      "nest": "absent",
+      "nestNote": "`@nestjs/terminus` 12.2.1 has no Drizzle indicator (its database folder: MikroORM, Mongoose, Prisma, Sequelize, TypeORM); a custom indicator is written",
+      "source": "orm-mono/workspaces/drizzle/README.md, Lifecycle and health"
+    },
+    {
+      "group": "Drizzle adapter",
+      "feature": "A Drizzle error is mapped to the framework's error classes with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`item.mapError(e)` reads the driver error inside `DrizzleQueryError`",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/drizzle/README.md, Errors"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "Sequelize is opened, closed and injected by the framework",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmSequelize.create().configure(type).models(...).attach()`, `@InjectSequelize()`, `OrmSequelizeHost`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/sequelize`: a module with `forRoot`, open and close, DI tokens (orm-mono/docs/use-cases.md; the package is not installed here, so its options were not read)",
+      "source": "orm-mono/workspaces/sequelize/README.md, Setup"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "Sequelize models are defined from the fields of a DTO class, without `sequelize-typescript`",
+      "leyyo": "exists",
+      "leyyoNote": "`@SequelizeModel(table?, { name, model })`; `sequelizeModels`",
+      "nest": "unknown",
+      "nestNote": "`@nestjs/sequelize` is not installed here; how its models are declared was not read",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "Sequelize runs on PostgreSQL, MySQL, SQL Server, Oracle and SQLite, and only the driver of the type used is installed",
+      "leyyo": "exists",
+      "leyyoNote": "the others are optional peers; `tedious` and `sqlite3` come with the package",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "The validators' limits become Sequelize's own validations",
+      "leyyo": "exists",
+      "leyyoNote": "`len`, `min`, `max`, `is`, `isInt`",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/sequelize/README.md, From @Field to the attributes"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "Sequelize attributes follow the field types; a field without `undefined` or `null` does not allow null; timestamps are off unless asked",
+      "leyyo": "exists",
+      "leyyoNote": "`TEXT`, `STRING(n)`, `ENUM`, `INTEGER`, `DOUBLE`, `BIGINT`, `BOOLEAN`, `DATE`, `JSON`",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/sequelize/README.md, From @Field to the attributes"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "Sequelize primary keys, indexes and the four associations are declared with small decorators, and Sequelize's own attribute options win",
+      "leyyo": "exists",
+      "leyyoNote": "`@PrimaryKey`, `@Index`, `@BelongsTo`, `@HasOne`, `@HasMany`, `@BelongsToMany` (`foreignKey`, `onDelete`, `through`), `@Attribute({ ... })`; `SequelizeAssociationKind`",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/sequelize/README.md, From @Field to the attributes"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "A hook can change what Sequelize's `define()` gets for a model",
+      "leyyo": "exists",
+      "leyyoNote": "`.define((definition, cls) => definition)`",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/sequelize/README.md, Setup"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "A Sequelize model class without its decorator, without a primary key, an empty model list or an unknown model is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.sequelize.not-a-model`, `.no-primary-key`, `.no-models`, `.unknown-model`",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/sequelize/README.md, Errors"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "The Sequelize model of a class is read from the injected instance",
+      "leyyo": "exists",
+      "leyyoNote": "`db.model(Item)`",
+      "nest": "exists",
+      "nestNote": "`@InjectModel` (orm-mono/docs/use-cases.md)",
+      "source": "orm-mono/workspaces/sequelize/README.md, Use"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "Sequelize's own PostgreSQL pool has keep-alive and a client-side limit 10 s above the statement timeout, and a ROLLBACK does not wait behind a lost statement",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t273, orm-t287; `dialectOptions` of `.native(...)` win",
+      "nest": "unknown",
+      "nestNote": "not read; the Nest ORM modules are thin: forRoot, the connection opened and closed, DI tokens (orm-mono/docs/use-cases.md, \"Keep your ORM\")",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "On Sequelize's MySQL pool a statement without an answer is ended on the client and its thread killed on the server, only a thread of the same pool",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t296, orm-t315, orm-t319; `leyyo_pool` next to `dialectOptions.connectAttributes`",
+      "nest": "unknown",
+      "nestNote": "not read; the Nest ORM modules are thin: forRoot, the connection opened and closed, DI tokens (orm-mono/docs/use-cases.md, \"Keep your ORM\")",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "On Sequelize's Oracle pool a statement waiting for a locked row fails a second after its call timeout",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t297",
+      "nest": "unknown",
+      "nestNote": "not read; the Nest ORM modules are thin: forRoot, the connection opened and closed, DI tokens (orm-mono/docs/use-cases.md, \"Keep your ORM\")",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "Sequelize's `sync()` runs without the client-side limit",
+      "leyyo": "exists",
+      "leyyoNote": "inside `ormLimitLift` (orm-t306)",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "A Sequelize transaction on SQLite takes the write lock when it starts, and a read-only one runs beside a writer",
+      "leyyo": "exists",
+      "leyyoNote": "`BEGIN IMMEDIATE` instead of Sequelize's `DEFERRED`; `readOnly: true`; Sequelize's own `type` / `transactionType` win (orm-t250)",
+      "nest": "unknown",
+      "nestNote": "not read; the Nest ORM modules are thin: forRoot, the connection opened and closed, DI tokens (orm-mono/docs/use-cases.md, \"Keep your ORM\")",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "On SQLite the wait for a busy file does not block the event loop under Sequelize",
+      "leyyo": "exists",
+      "leyyoNote": "sqlite3 waits in a thread; `busyTimeoutMs` set through `dialectModule`",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "A Sequelize statement refused for a SQLite lock is not run again five times, each with the whole wait",
+      "leyyo": "exists",
+      "leyyoNote": "Sequelize's default retry is turned off; `retry` of `.native(...)` sets it back",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "Sequelize transactions of one process that take the SQLite write lock wait for each other in order, up to a limit",
+      "leyyo": "exists",
+      "leyyoNote": "`acquireTimeoutMs` of the driver (60 s by default)",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "A Sequelize instance on a SQLite file that another SQLite library of the process has open is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.sql.sqlite.second-library` (orm-t254)",
+      "nest": "absent",
+      "nestNote": "it shows as a corrupt file (orm-mono/docs/use-cases.md, \"Keep your ORM\")",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "A SQLite file can be opened for reading only through Sequelize: a write fails and a missing file is an error, not created",
+      "leyyo": "exists",
+      "leyyoNote": "`isReadOnly` of the driver's settings (orm-t255)",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/sequelize/README.md"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "Saved and destroyed Sequelize rows and the rows of `bulkCreate` are written into the search index by model hooks, after the commit",
+      "leyyo": "exists",
+      "leyyoNote": "`transaction.afterCommit` (orm-t157); `update` / `destroy` by a condition are not seen",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/sequelize/README.md, Lookups and search"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "Every Sequelize query, model operations included, is counted and timed",
+      "leyyo": "exists",
+      "leyyoNote": "`sequelize_queries_total`, `sequelize_query_duration_seconds`; `ormSequelizeMetrics`",
+      "nest": "absent",
+      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "source": "orm-mono/workspaces/sequelize/README.md, Lifecycle and health"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "Every Sequelize instance has a health check that runs `SELECT 1`, on Oracle `SELECT 1 FROM DUAL`",
+      "leyyo": "exists",
+      "leyyoNote": "`orm-sequelize-<name>`",
+      "nest": "partial",
+      "nestNote": "`SequelizeHealthIndicator.pingCheck(key, { connection })` of `@nestjs/terminus`, wired in a controller by hand",
+      "source": "orm-mono/workspaces/sequelize/README.md, Lifecycle and health"
+    },
+    {
+      "group": "Sequelize adapter",
+      "feature": "A Sequelize error is mapped to the framework's error classes with one call, without replacing the classes Sequelize's own code waits for",
+      "leyyo": "exists",
+      "leyyoNote": "`item.mapError(e)`: `SequelizeUniqueConstraintError` is `SqlDuplicateError` (409)",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/sequelize/README.md, Errors"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "Mongoose is opened, closed and injected by the framework",
+      "leyyo": "exists",
+      "leyyoNote": "`OrmMongoose.create().configure().models(...).attach()`, `@InjectMongoose()`, `OrmMongooseHost`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/mongoose`: a module with `forRoot`, open and close, DI tokens (orm-mono/docs/use-cases.md; the package is not installed here, so its options were not read)",
+      "source": "orm-mono/workspaces/mongoose/README.md, Setup"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "Mongoose schemas are built from the fields of a DTO class: one class is the DTO and the model",
+      "leyyo": "exists",
+      "leyyoNote": "`@MongooseModel(collection?, { name, schema })`; `mongooseSchemas`",
+      "nest": "partial",
+      "nestNote": "`@Prop` of `@nestjs/mongoose` builds a schema from a class, with legacy decorators; the DTO is a second class (orm-mono/docs/use-cases.md, \"One @Field class\")",
+      "source": "orm-mono/workspaces/mongoose/README.md, From @Field to the schema"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "The validators' limits and the field types become Mongoose's schema paths",
+      "leyyo": "exists",
+      "leyyoNote": "`String` with `@MinLength` / `@MaxLength` / `@Matches`, `Number` with `@Min` / `@Max`, an integer check, `enum`, arrays, `Map`, subdocuments without their own `_id`, `Mixed`",
+      "nest": "partial",
+      "nestNote": "written per `@Prop`",
+      "source": "orm-mono/workspaces/mongoose/README.md, From @Field to the schema"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "A Mongoose field without `undefined` or `null` in its type is required, and a field named `id` is Mongoose's id, not a path",
+      "leyyo": "exists",
+      "leyyoNote": "schema builder",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/mongoose/README.md, From @Field to the schema"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "Mongoose indexes (single, compound, unique, sparse, expiring) and references for `populate` are declared with small decorators, and Mongoose's own path options win",
+      "leyyo": "exists",
+      "leyyoNote": "`@Index({ isUnique, isSparse, expiresMs, fields })`, `@Ref(() => Target)`, `@Prop({ ... })`",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/mongoose/README.md, From @Field to the schema"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "The getters, methods and static methods of the class become Mongoose virtuals, methods and statics",
+      "leyyo": "exists",
+      "leyyoNote": "`loadClass`",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/mongoose/README.md, From @Field to the schema"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "A hand-written Mongoose schema is accepted next to the classes, and a hook adds Mongoose hooks and plugins before a model is compiled",
+      "leyyo": "exists",
+      "leyyoNote": "`.models({ name, schema })`, `.schema((schema, model) => void)`",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/mongoose/README.md, Setup"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "Mongoose shares the MongoDB client of the framework's document driver instead of opening a second one",
+      "leyyo": "exists",
+      "leyyoNote": "Mongoose's `setClient`; `store`, `isOwned` of the instance",
+      "nest": "absent",
+      "nestNote": "each opens its own client (orm-mono/docs/use-cases.md, \"One connection pool shared\")",
+      "source": "orm-mono/workspaces/mongoose/README.md"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "A shared MongoDB store that has not opened yet is opened by Mongoose and still belongs to its own host",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t199",
+      "nest": "absent",
+      "nestNote": "no sharing",
+      "source": "orm-mono/workspaces/mongoose/README.md"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "An optional Mongoose store that is down at the start is logged and tried again, and does not stop the start",
+      "leyyo": "exists",
+      "leyyoNote": "orm-t305",
+      "nest": "unknown",
+      "nestNote": "`@nestjs/mongoose` is not installed here; its retry options were not read",
+      "source": "orm-mono/workspaces/mongoose/README.md, Lifecycle, health and metrics"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "The Mongoose model of a class or name is read from the injected instance, and an unknown one is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`db.model(Class | name)`; `leyyo.orm.mongoose.unknown-model`",
+      "nest": "exists",
+      "nestNote": "`@InjectModel` (orm-mono/docs/use-cases.md)",
+      "source": "orm-mono/workspaces/mongoose/README.md, Use"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "A Mongoose model class without its decorator or an empty model list is refused at attach",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.orm.mongoose.not-a-model`, `.no-models`",
+      "nest": "unknown",
+      "nestNote": "not read",
+      "source": "orm-mono/workspaces/mongoose/README.md, Errors"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "A failed operation of a Mongoose model is already an error class of the framework, with no call in the service",
+      "leyyo": "exists",
+      "leyyoNote": "schema middleware: `11000` is `DocumentExistsError` (409), a lost server `DocumentUnavailableError`; `insertMany`, `bulkWrite` and the native driver through `mapError(e)`",
+      "nest": "absent",
+      "nestNote": "an exception filter per ORM maps the codes by hand (orm-mono/docs/use-cases.md, \"ORM errors as Leyyo error classes\")",
+      "source": "orm-mono/workspaces/mongoose/README.md, Errors"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "Saved, updated and deleted Mongoose documents are written into the search index by schema hooks",
+      "leyyo": "exists",
+      "leyyoNote": "`save`, `findOneAndUpdate`, `findOneAndReplace`, `deleteOne` of a document, `findOneAndDelete`; writes of many rows are not seen; inside a session's transaction the hooks run before its commit",
+      "nest": "absent",
+      "nestNote": "a lookup route per model and a hand-written sync to Elasticsearch with `@nestjs/elasticsearch` (orm-mono/docs/use-cases.md, \"Lookups and search on any ORM\")",
+      "source": "orm-mono/workspaces/mongoose/README.md, Lookups and search"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "Every operation of a Mongoose model is counted and timed by connection, model, operation and result, failed ones too",
+      "leyyo": "exists",
+      "leyyoNote": "`mongoose_operations_total`, `mongoose_operation_duration_seconds` through schema middleware (query, document, aggregate); `ormMongooseMetrics`",
+      "nest": "absent",
+      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "source": "orm-mono/workspaces/mongoose/README.md, Lifecycle, health and metrics"
+    },
+    {
+      "group": "Mongoose adapter",
+      "feature": "A Mongoose instance that owns its store has a health check; a shared one uses the check of its driver",
+      "leyyo": "exists",
+      "leyyoNote": "`orm-mongoose-<name>`",
+      "nest": "partial",
+      "nestNote": "`MongooseHealthIndicator.pingCheck(key, { connection })` of `@nestjs/terminus`, wired in a controller by hand",
+      "source": "orm-mono/workspaces/mongoose/README.md, Lifecycle, health and metrics"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "A required connection that fails at the start is tried again a set number of times with a set delay before the start fails",
+      "leyyo": "partial",
+      "leyyoNote": "a required instance stops the start when its open fails or passes `CONNECTIONS_OPEN_TIMEOUT_MS`; this package has no attempts or delay option (an `.optional()` one is retried in the background)",
+      "nest": "exists",
+      "nestNote": "`retryAttempts` (10), `retryDelay` (3000 ms) of `TypeOrmModuleOptions`",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "A function decides per error whether the start tries the connection again",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`toRetry: (err) => boolean`",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "Each failed try at the start can be logged in full",
+      "leyyo": "absent",
+      "leyyoNote": "an optional connection that is down is logged once",
+      "nest": "exists",
+      "nestNote": "`verboseRetryLog`",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "The module can be told not to open the connection, so the application opens it itself later",
+      "leyyo": "absent",
+      "leyyoNote": "`.optional()` starts without the database but the lifecycle still opens it",
+      "nest": "exists",
+      "nestNote": "`manualInitialization: true`",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "Entities are registered where they are used and collected into the connection automatically",
+      "leyyo": "absent",
+      "leyyoNote": "every entity is listed in `.entities(...)` of the setup",
+      "nest": "exists",
+      "nestNote": "`autoLoadEntities: true` with `forFeature([...])`; also in `@mikro-orm/nestjs`",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "A feature module declares which repositories it uses, and only those are injectable there",
+      "leyyo": "absent",
+      "leyyoNote": "the whole instance is injected; `repository(Class)` gives any entity's repository",
+      "nest": "exists",
+      "nestNote": "`TypeOrmModule.forFeature([Entity], dataSource?)`, `MikroOrmModule.forFeature`",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "The repository of one entity is injected directly into a constructor",
+      "leyyo": "partial",
+      "leyyoNote": "the instance is injected and `db.repository(Note)` / `db.model(Note)` reads it; no token per repository",
+      "nest": "exists",
+      "nestNote": "`@InjectRepository(Entity, dataSource?)`; `@InjectModel` in `@nestjs/mongoose` and `@nestjs/sequelize` (orm-mono/docs/use-cases.md)",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "The entity manager of a connection is injected directly",
+      "leyyo": "partial",
+      "leyyoNote": "`db.native.manager` for TypeORM, `db.fork()` for MikroORM; no decorator of its own",
+      "nest": "exists",
+      "nestNote": "`@InjectEntityManager(dataSource?)`",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "A test replaces one repository with a mock by its injection token",
+      "leyyo": "partial",
+      "leyyoNote": "the pools have `$testReset()`; this package documents no token or helper to swap one repository",
+      "nest": "exists",
+      "nestNote": "`getRepositoryToken(Entity)`, `getDataSourceToken()`, `getEntityManagerToken()` with `Test.createTestingModule(...).overrideProvider`",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "The connection options are built by a factory that injects other providers",
+      "leyyo": "partial",
+      "leyyoNote": "the settings come from the driver's environment config or from options in code; no factory with injected providers in this package",
+      "nest": "exists",
+      "nestNote": "`TypeOrmModule.forRootAsync({ imports, inject, useFactory | useClass | useExisting, extraProviders })`",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "The application supplies the function that creates the data source",
+      "leyyo": "absent",
+      "nest": "exists",
+      "nestNote": "`dataSourceFactory` of `forRootAsync`",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "The ORM's own decorators and entity listeners work as the ORM's docs show them",
+      "leyyo": "absent",
+      "leyyoNote": "legacy decorators are never on: entities go through `EntitySchema` and `@Field`; `@BeforeInsert` listeners are replaced by subscribers (stated in the TypeORM README)",
+      "nest": "exists",
+      "nestNote": "`@Entity`, `@Column`, `@BeforeInsert`, `@Prop`: legacy decorators are the default of a Nest project",
+      "source": "orm-mono/workspaces/typeorm/README.md, From @Field to the columns"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "TypeORM is offered on every database it supports",
+      "leyyo": "partial",
+      "leyyoNote": "five types: `postgres`, `mysql`, `mssql`, `oracle`, `sqlite`",
+      "nest": "exists",
+      "nestNote": "`Partial<DataSourceOptions>`: every TypeORM driver",
+      "source": "vs-nest-mono/node_modules/@nestjs/typeorm (12.0.4), .d.ts"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "Prisma is offered on every database it supports",
+      "leyyo": "partial",
+      "leyyoNote": "`postgres`, `mysql`, `mssql`, `sqlite`; the README says Oracle has no Prisma adapter, and other Prisma databases are not listed",
+      "nest": "package",
+      "nestNote": "the hand-written service takes any Prisma client",
+      "source": "orm-mono/workspaces/prisma/README.md, Database types"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "Every HTTP request gets its own MikroORM entity manager without a line in the handler",
+      "leyyo": "absent",
+      "leyyoNote": "`db.fork()` per unit of work, by hand",
+      "nest": "package",
+      "nestNote": "`registerRequestContext` (a middleware, on by default) of `@mikro-orm/nestjs`; `MikroOrmModule.forMiddleware({ forRoutesPath })` for several connections",
+      "source": "vs-nest-mono/node_modules/@mikro-orm/nestjs (7.1.0), typings.d.ts and README"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "The MikroORM entity manager can be a request-scoped provider with its fork options",
+      "leyyo": "absent",
+      "nest": "package",
+      "nestNote": "`scope: Scope.REQUEST`, `forkOptions` of `@mikro-orm/nestjs`",
+      "source": "vs-nest-mono/node_modules/@mikro-orm/nestjs (7.1.0), typings.d.ts and README"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "A queue handler or scheduled job gets its own MikroORM context with a decorator",
+      "leyyo": "absent",
+      "leyyoNote": "`db.fork()` by hand",
+      "nest": "package",
+      "nestNote": "`@CreateRequestContext()` of MikroORM, shown in the README of `@mikro-orm/nestjs`",
+      "source": "vs-nest-mono/node_modules/@mikro-orm/nestjs (7.1.0), typings.d.ts and README"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "A test clears the collected MikroORM entities between runs",
+      "leyyo": "absent",
+      "leyyoNote": "not needed in that form: entities are listed in the setup",
+      "nest": "package",
+      "nestNote": "`MikroOrmModule.clearStorage(contextName?)`",
+      "source": "vs-nest-mono/node_modules/@mikro-orm/nestjs (7.1.0), typings.d.ts and README"
+    },
+    {
+      "group": "What the NestJS packages give",
+      "feature": "A health check of a database can be given its own time limit and a chosen connection in one line",
+      "leyyo": "partial",
+      "leyyoNote": "the checks are registered by the adapter with no option per check in this package",
+      "nest": "exists",
+      "nestNote": "`pingCheck(key, { connection }).withTimeout(ms)` (1000 ms by default) of `@nestjs/terminus` 12.2.1",
+      "source": "vs-nest-mono/node_modules/@nestjs/terminus/dist/health-indicator/database"
+    }
+  ]
+}

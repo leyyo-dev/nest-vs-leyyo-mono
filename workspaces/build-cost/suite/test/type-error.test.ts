@@ -1,5 +1,6 @@
 // One deliberate type error, the price of a new bike taken from its name (a string where a
 // number is declared), through every build command of both sides.
+import { cpSync } from 'node:fs';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { Copy, TEST_TIMEOUT_MS } from './copies.ts';
@@ -33,7 +34,7 @@ describe('a type error', () => {
   });
 
   test(
-    '[nvl-t974] Leyyo: npm run build fails on the type error at tsc and stops before the manifest; tsc has emitted all the same, and the application left in dist answers 500 where the wrong value would leave: its output check refuses it',
+    '[nvl-t974] Leyyo: npm run build fails on the type error and leaves no dist; the one tsc alone emits beside its error answers 500 where the wrong value would leave: its output check refuses it',
     async () => {
       const build = await tsc.npm('leyyo', 'build');
       assert.notEqual(build.code, 0);
@@ -41,12 +42,18 @@ describe('a type error', () => {
         build.output,
         /src\/areas\/bike\/bike\.service\.ts\(32,47\): error TS2322: Type 'string' is not assignable to type 'number'\./,
       );
-      assert.equal(tsc.has('leyyo', 'dist/leyyo.manifest.json'), false);
-      assert.equal(tsc.has('leyyo', 'dist/main.js'), true);
+      // A build that fails puts the last `dist` back (`@leyyo/build` of 2026-12-28); here is none.
+      assert.equal(tsc.has('leyyo', 'dist'), false);
 
       const check = await tsc.npm('leyyo', 'x:type');
       assert.notEqual(check.code, 0);
       assert.match(check.output, /bike\.service\.ts\(32,47\): error TS2322/);
+
+      // The steps by hand, past the error: tsc emits all the same.
+      await tsc.tool('leyyo', 'leyyo', ['extract']);
+      assert.notEqual((await tsc.tool('leyyo', 'tsc', ['-p', 'tsconfig.build.json'])).code, 0);
+      const folder = tsc.folderOf('leyyo');
+      cpSync(`${folder}/src/assets`, `${folder}/dist/assets`, { recursive: true });
 
       const app = await tsc.apps.start('leyyo');
       try {

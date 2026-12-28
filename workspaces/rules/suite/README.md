@@ -42,7 +42,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-rules
+# @leyyo/vs-nest-rules
 
 Rules (parametric bases), NestJS next to Leyyo: one CRUD base for three entities, what stays the same across them and what one different rule costs.
 
@@ -51,7 +51,7 @@ each variant from its build in a process of its own on a free port, and assert w
 and what it printed.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-rules
+npm test -w @leyyo/vs-nest-rules
 ```
 
 It needs no container.

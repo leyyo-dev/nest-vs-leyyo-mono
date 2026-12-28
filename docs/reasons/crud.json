@@ -1,0 +1,99 @@
+{
+  "crud-code-size": {
+    "kind": "chosen",
+    "why": "The Leyyo endpoint has a contract class (50 lines) that the controller and the client both extend, and an answer DTO beside the stored record; NestJS has neither, and part of its 131 lines is what `nest g resource` wrote. With the document and the client counted, Leyyo's client is 8 lines against 54 written by hand on NestJS.",
+    "buys": "A client that stops compiling when the API changes and refuses a wrong answer at run time; the document, the 404 and the 422 from the same declaration; an answer that is checked against its type.",
+    "protects": "On every call the body is checked against its DTO and the answer against `@Output`, and the client checks what it receives against the contract; without them a stale client answers `NaN EUR` with a 200 and a field forgotten in the entity leaves a wrong document (both measured on the NestJS row).",
+    "decision": "workspaces/crud/README.md, Left as it is, on purpose (The endpoint has a contract)",
+    "sameWork": "232 vs 191 lines with document and client (179 with the Swagger plugin)",
+    "sameWorkAhead": "nest",
+    "verdict": "none",
+    "verdictWhy": "The extra lines are the contract, which pays for the checks of the rows crud-stored-vs-answer, crud-document-places and crud-stale-client-loud; lines alone give no verdict where one side checks more.",
+    "source": "workspaces/crud/README.md, What is written; Where NestJS is ahead or equal; nvl-t347"
+  },
+  "crud-generator": {
+    "kind": "chosen",
+    "why": "`nest g resource` writes handlers that answer a text (`This action adds a new bike`), empty DTOs and no validation, so its routes answer at once. `leyyo g resource` writes the contract, the DTOs with their fields, validation and a client; its handlers throw `not written yet` and its routes are closed until something says who may call them. One step is a gap: the generated client imports `@leyyo/http`, which a new project does not name as a dependency (the command says so).",
+    "buys": "An unfinished stub never reaches a client as a 200, and a new route is not open by oversight.",
+    "protects": "A route with no security and no `@Public()` is closed outside development, and a stub fails with its name; without them a generated route answers every caller before anyone wrote or secured it.",
+    "decision": "workspaces/crud/README.md, Left as it is, on purpose (A generated route answers 500 until it is written)",
+    "verdict": "none",
+    "verdictWhy": "The two commands leave different things: a running placeholder on NestJS, a checked but closed endpoint on Leyyo; \"answers\" alone does not say which is further.",
+    "source": "workspaces/crud/README.md, The generators; nvl-t342"
+  },
+  "crud-field-places": {
+    "kind": "more-work",
+    "why": "On Leyyo the answer DTO and the stored record are two declarations, so a new field is written in both; the NestJS entity is the answer and the stored class. NestJS has a place Leyyo has not: the client's copy of the types, written by hand, and `@ApiProperty()` on each field without the plugin.",
+    "buys": "What is stored cannot fall behind the answer (a compile error on each route), and a stored field leaves only when the answer DTO declares it.",
+    "protects": "The answer is cast to its DTO, apart from the stored record; without the second declaration every stored field (a password hash) is part of the answer.",
+    "sameWork": "server: 4 files, +7 −2 vs 3 files, +8 −2 (+6 −2 with the plugin); the client type: nothing vs 2 lines by hand",
+    "sameWorkAhead": "equal",
+    "verdict": "equal",
+    "verdictWhy": "The lines of the change are the same within a line, and each side has one place the other has not (the stored record on Leyyo, the client's types on NestJS).",
+    "source": "workspaces/crud/README.md, Part B, The places; nvl-t348"
+  },
+  "crud-forgotten-body-field": {
+    "kind": "same",
+    "why": "Both stop at the same line of the service with TS2345. The check is the team's own `insert(bike: Omit<..., 'id'>)` and TypeScript, not either framework.",
+    "verdict": "equal",
+    "source": "workspaces/crud/README.md, A place forgotten; nvl-t349"
+  },
+  "crud-front-end-types": {
+    "kind": "same",
+    "why": "Both write an OpenAPI document that feeds the same generator (`@hey-api/openapi-ts`), and the old front end stops compiling once the types are generated again. Neither tells anyone to generate them.",
+    "verdict": "equal",
+    "source": "workspaces/crud/README.md, nvl-t355, nvl-t357"
+  },
+  "crud-forgotten-decorator": {
+    "kind": "chosen",
+    "why": "A body field without its decorator is no input on either side. NestJS drops it, stores every new bike without a color and answers 201, with nothing logged. Leyyo drops it with a warning, and the answer then fails its output check: 500, with the field named in the log; `leyyo extract` warns at the build. Leyyo's check runs after the handler stored the record, so the bad record stays and the list answers 500 until it is removed.",
+    "buys": "The mistake shows at the first call and at the build, instead of as missing data found later.",
+    "protects": "Every answer is checked against `@Output`: a record without a required field never leaves as a valid bike. Without the check the data is lost quietly, as on the NestJS row. The cost is real: the record is already stored when the check fails.",
+    "decision": "workspaces/crud/README.md, Left as it is, on purpose (A body field without a decorator is a warning of `leyyo extract`)",
+    "verdict": "none",
+    "verdictWhy": "NestJS goes on by losing a value in every new record without a word; Leyyo stops loudly but leaves a record that breaks the list: two failures of different kinds, neither softer on one yardstick.",
+    "source": "workspaces/crud/README.md, A place forgotten; Where Leyyo is weaker than expected; nvl-t351"
+  },
+  "crud-stale-client-availability": {
+    "kind": "chosen",
+    "why": "Leyyo's client checks the whole answer against the contract it was built with, so after the rename a bike without `price` is refused and every read through the stale client is a 502, also a count that needs no price. The NestJS client casts the JSON, so the count answers; the label of the same client answers `NaN EUR` with a 200. This row is the other side of crud-stale-client-loud.",
+    "buys": "A stale client never hands a wrong value on.",
+    "protects": "The remote checks each answer against its DTO; without it a renamed field becomes `undefined` in the caller's code (`NaN EUR`, a price change answered `{}` with a 200). The cost: reads that did not need the field fail too, and the caller's 502 names no field.",
+    "decision": "workspaces/crud/README.md, Left as it is, on purpose (A stale client gets a 502, not a wrong value)",
+    "verdict": "none",
+    "verdictWhy": "The same check that takes the count down stops the wrong label; more reads answering is no gain when some of them answer wrong.",
+    "source": "workspaces/crud/README.md, What breaks in the client; nvl-t358"
+  },
+  "crud-client-contract": {
+    "kind": "same",
+    "why": "Leyyo's client extends the contract; a NestJS desk that takes the server's DTO classes from a shared library gets the same compile errors at the same calls. The hand-written client of the documentation shares nothing and is compared by nothing.",
+    "verdict": "equal",
+    "source": "workspaces/crud/README.md, A place forgotten; Where Leyyo is ahead; nvl-t353, nvl-t357, nvl-t1132"
+  },
+  "crud-stored-vs-answer": {
+    "kind": "design",
+    "why": "The Leyyo controller extends the contract, so its handlers must return what `@Output` names: a field missing from the stored record is TS2416 on each route. The NestJS entity is the stored class and the answer, so nothing can be compared and the document goes wrong.",
+    "verdict": "leyyo",
+    "source": "workspaces/crud/README.md, nvl-t349, nvl-t352"
+  },
+  "crud-document-places": {
+    "kind": "design",
+    "why": "Leyyo's document comes from the contract: fields, bodies, answers, 404 and 422. On the NestJS row of the documentation each field needs `@ApiProperty()`, and a forgotten one is missing from the document. The CLI plugin of `@nestjs/swagger` removes that place too.",
+    "sameWork": "with the CLI plugin of `@nestjs/swagger`: no such place on both",
+    "sameWorkAhead": "equal",
+    "verdict": "leyyo",
+    "source": "workspaces/crud/README.md, nvl-t346, nvl-t352"
+  },
+  "crud-stale-client-loud": {
+    "kind": "design",
+    "why": "Leyyo's remote checks the answer against the contract and fails the call; the log names the field. The NestJS client reads a property that is no longer there and answers `NaN EUR`, or `{}` for a price change that did not happen, with a 200. The price is crud-stale-client-availability.",
+    "verdict": "leyyo",
+    "source": "workspaces/crud/README.md, nvl-t358, nvl-t360"
+  },
+  "crud-dropped-fields-logged": {
+    "kind": "design",
+    "why": "Both drop a field the DTO does not declare. Leyyo writes a warning with the DTO and the field, once a minute per DTO; `whitelist` of NestJS's `ValidationPipe` drops without a word. The warning also fires in every unchanged client after a compatible change.",
+    "verdict": "leyyo",
+    "source": "workspaces/crud/README.md, nvl-t344, nvl-t354, nvl-t361"
+  }
+}

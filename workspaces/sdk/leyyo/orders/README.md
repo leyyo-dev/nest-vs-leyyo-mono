@@ -46,12 +46,12 @@
 
 🟥 x-bare-app x-mr-child
 
-# @leyyo/nest-vs-leyyo-sdk-leyyo-orders
+# @leyyo/vs-nest-sdk-leyyo-orders
 
 The Leyyo orders service of the Velo bike shop: it calls the inventory service through the SDK package that service publishes.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-sdk-leyyo-orders   # after the SDK package
+npm run build -w @leyyo/vs-nest-sdk-leyyo-orders   # after the SDK package
 PORT=7263 INVENTORY_REMOTE_BASE_URL=http://127.0.0.1:8040 node dist/main.js   # in this folder
 ```
 

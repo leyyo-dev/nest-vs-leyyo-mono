@@ -1,0 +1,37 @@
+{
+  "graphql-field-rule-public-root": {
+    "kind": "default",
+    "why": "With `fieldResolverEnhancers: ['guards']` set, the guard of the NestJS field resolver runs per order: the staff reads the note and a customer gets `null` with one `FORBIDDEN` error per order. Leyyo's field rule `@CanView` answers `null` with no error. Both keep the note from everyone but the staff.",
+    "verdict": "equal",
+    "source": "workspaces/graphql/README.md, What each answers; nvl-t4"
+  },
+  "graphql-n-plus-one": {
+    "kind": "default",
+    "why": "The Leyyo sample writes its field as a batch field (`@GraphqlField({ isBatch: true })`), called once with all the parents; the NestJS sample writes `@ResolveField`, called once per order. Both are what the developer chose to write: a plain Leyyo field resolver would run per order too, and NestJS with a DataLoader reads 1 + 1 (the next row).",
+    "sameWork": "with the DataLoader recipe on NestJS: 1 + 1 reads vs 1 + 1 reads",
+    "sameWorkAhead": "equal",
+    "verdict": "equal",
+    "verdictWhy": "The row sets a batched field against an unbatched one; batched on both the reads are equal, and what batching takes is the next row.",
+    "source": "workspaces/graphql/README.md, What each answers; nvl-t1, nvl-t2; graphql-mono/workspaces/base/README.md, Batch fields"
+  },
+  "graphql-dataloader": {
+    "kind": "design",
+    "why": "Batching is one option of the field on Leyyo, in the framework. On NestJS it is the `dataloader` library: a loader of two files of the application and its wiring into the GraphQL context, and the resolver still runs 50 times.",
+    "verdict": "leyyo",
+    "source": "workspaces/graphql/README.md, nvl-t1, nvl-t2"
+  },
+  "graphql-field-guard-default": {
+    "kind": "default",
+    "why": "On NestJS's defaults a guard on a field resolver never runs, so every caller reads the staff-only note, with or without a token (nvl-t3); the Scoreboard figure is that of the option `fieldResolverEnhancers: ['guards']`, not of the default. Leyyo's field rule holds with nothing set. NestJS's default risks a leak that no error shows; Leyyo's needs a security provider attached.",
+    "protects": "A field marked for the staff is `null` for everyone else, under a public root too.",
+    "verdict": "leyyo",
+    "verdictWhy": "The test of the default (nvl-t3) shows NestJS handing the note to anyone; equal only once the documented option is set, which is the row above.",
+    "source": "workspaces/graphql/README.md, What each answers, \"the guard of the field resolver never runs: every caller reads the note\"; nvl-t3, nvl-t4"
+  },
+  "graphql-resolver-errors": {
+    "kind": "design",
+    "why": "Leyyo errors are classes with a status: a not-found is logged at `debug` and answered as itself, an outage at `error` and answered as `ServiceUnavailableError` with its params hidden. NestJS's GraphQL answers both as `INTERNAL_SERVER_ERROR`; it logs the outage with its stack when the error is no `HttpException`, and nothing for the not-found.",
+    "verdict": "leyyo",
+    "source": "workspaces/graphql/README.md, nvl-t5, nvl-t1108"
+  }
+}

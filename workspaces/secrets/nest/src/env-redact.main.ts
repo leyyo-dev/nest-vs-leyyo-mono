@@ -1,6 +1,6 @@
 // Secrets of the environment with the `redact` option of the default logger (`ConsoleLogger`,
 // "Logger" page): the two fields of the namespace, masked at any depth.
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { ConsoleLogger } from '@nestjs/common';
 import { AppModule } from './env/app.module.ts';
 

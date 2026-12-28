@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import { Cron } from 'croner';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The maintenance plan of the bikes, its next slot found with croner. */
 @Fqn(FQN)

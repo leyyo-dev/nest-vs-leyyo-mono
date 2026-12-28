@@ -23,13 +23,13 @@ nothing of lazy-curve's `dist/`. The areas, their packages and their frequencies
 `workspaces/lazy-curve/README.md`: twenty areas, each with a controller, a service and a real npm
 package; `GET /ping` touches no area.
 
-| Row                          | Where                          | How the areas load                                                                                              |
-| ---------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Leyyo, eager controllers     | `leyyo/`, `dist/eager-main.js` | the twenty controllers are imported at start, each injecting its service; under `/eager/...`                    |
-| Leyyo, `@Lazy()` controllers | `leyyo/`, `dist/main.js`       | mounted from `leyyo.lazy.gen.ts` (`leyyo gen`); a controller, its service and package load on the first request |
-| Leyyo, units (`lazyEntry`)   | `leyyo/`, `dist/units-main.js` | the controllers are imported at start; each service is a unit, taken through `lazyEntry`; under `/units/...`    |
-| NestJS, eager modules        | `nest/`, `dist/eager-main.js`  | one module per area, imported by the application module                                                         |
-| NestJS, `LazyModuleLoader`   | `nest/`, `dist/lazy-main.js`   | the controllers sit in the application module and load their area's module with `LazyModuleLoader`              |
+| Row                          | Where                          | How the areas load                                                                                                      |
+| ---------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Leyyo, eager controllers     | `leyyo/`, `dist/eager-main.js` | the twenty controllers are imported at start, each injecting its service; under `/eager/...`                            |
+| Leyyo, `@Lazy()` controllers | `leyyo/`, `dist/main.js`       | mounted from `src/leyyo/gen/lazy.ts` (`leyyo extract`); a controller, its service and package load on the first request |
+| Leyyo, units (`lazyEntry`)   | `leyyo/`, `dist/units-main.js` | the controllers are imported at start; each service is a unit, taken through `lazyEntry`; under `/units/...`            |
+| NestJS, eager modules        | `nest/`, `dist/eager-main.js`  | one module per area, imported by the application module                                                                 |
+| NestJS, `LazyModuleLoader`   | `nest/`, `dist/lazy-main.js`   | the controllers sit in the application module and load their area's module with `LazyModuleLoader`                      |
 
 Each row in two builds: **plain** (`node dist/<entry>.js`, the output of `tsc`, ES modules) and
 **bundled** (`node dist-bundle/<entry>.mjs`, one file made by `commands/bundle.cjs` of the side);
@@ -43,8 +43,8 @@ console logger; the output is discarded by the measuring command.
 ## Run it
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-first-minute                    # nvl-t855 to nvl-t868, about 20 s
-NVL_FIRST_MINUTE_FULL=1 npm test -w @leyyo/nest-vs-leyyo-first-minute   # and nvl-t869, about 2
+npm test -w @leyyo/vs-nest-first-minute                    # nvl-t855 to nvl-t868, about 20 s
+NVL_FIRST_MINUTE_FULL=1 npm test -w @leyyo/vs-nest-first-minute   # and nvl-t869, about 2
 minutes
 node workspaces/first-minute/commands/measure.cjs                # the real run: builds, then measures
 node workspaces/first-minute/commands/measure.cjs --quick        # about 2 minutes, proves the command; its numbers mean nothing
@@ -70,7 +70,7 @@ these rows is plain JavaScript; esbuild is only needed for the build), the resul
 read-write:
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-first-minute-leyyo -w @leyyo/nest-vs-leyyo-first-minute-nest
+npm run build -w @leyyo/vs-nest-first-minute-leyyo -w @leyyo/vs-nest-first-minute-nest
 mkdir -p workspaces/first-minute/results
 docker run --rm --cpus=1 --memory=512m -v "$PWD":/repo:ro \
   -v "$PWD/workspaces/first-minute/results":/repo/workspaces/first-minute/results \
@@ -187,13 +187,13 @@ The application, counted in `../lazy-curve` (files and lines without blanks and 
 entry, `ping`, the area controllers, modules or unit list, and the twenty services, which are the
 same on both sides):
 
-| Row                          | Files | Lines | Generated                                              |
-| ---------------------------- | ----- | ----- | ------------------------------------------------------ |
-| Leyyo, eager controllers     | 43    | 659   |                                                        |
-| Leyyo, `@Lazy()` controllers | 43    | 660   | `leyyo.lazy.gen.ts`, 272 lines, written by `leyyo gen` |
-| Leyyo, units (`lazyEntry`)   | 44    | 722   |                                                        |
-| NestJS, eager modules        | 43    | 514   |                                                        |
-| NestJS, `LazyModuleLoader`   | 63    | 614   |                                                        |
+| Row                          | Files | Lines | Generated                                                      |
+| ---------------------------- | ----- | ----- | -------------------------------------------------------------- |
+| Leyyo, eager controllers     | 43    | 659   |                                                                |
+| Leyyo, `@Lazy()` controllers | 43    | 660   | `src/leyyo/gen/lazy.ts`, 272 lines, written by `leyyo extract` |
+| Leyyo, units (`lazyEntry`)   | 44    | 722   |                                                                |
+| NestJS, eager modules        | 43    | 514   |                                                                |
+| NestJS, `LazyModuleLoader`   | 63    | 614   |                                                                |
 
 To be bundled, each side writes one script and nothing in the application:
 
@@ -204,13 +204,13 @@ To be bundled, each side writes one script and nothing in the application:
 
 Since `@leyyo/core` 2.0.29x a Leyyo bundle carries one folder more beside it: `assets/`, written by
 `leyyo-build assets` ("Next to a bundle" in the README of `@leyyo/build`), with the records of
-`leyyo gen` (`assets/leyyo/types.json`) and the texts of the packages. The core reads the records
+`leyyo extract` (`assets/leyyo/types.json`) and the texts of the packages. The core reads the records
 beside its entry and, in production, does not start without them (`leyyo.core.di.records.missing`,
 nvl-t1112): it wants the cycles of `inject()` and the missing types found at the start, not at the
 first call. Before, a Leyyo bundle started from the one file and the data files of pdfkit, as the
 NestJS one does; so a function package of Leyyo now has one step more, five lines of the script
 (31 against 26). The records are those of `../lazy-curve/leyyo`, whose sources this topic builds:
-the build runs `leyyo gen` there and copies its `src/assets` into `dist/assets`.
+the build runs `leyyo extract` there and copies its `src/assets` into `dist/assets`.
 
 The split build adds 19 lines on the Leyyo side (50 in all) and 20 on the NestJS side (56): the
 same options with `splitting`, `outdir` and `chunkNames: '[name]-[hash]'`, which keeps the chunks

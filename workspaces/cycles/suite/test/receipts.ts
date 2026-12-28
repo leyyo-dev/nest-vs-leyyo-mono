@@ -1,4 +1,4 @@
-import type { Framework, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopReply } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 
 /** What `GET /orders/:id/receipt` answers for the two orders once a variant works. */

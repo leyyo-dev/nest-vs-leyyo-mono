@@ -1,0 +1,92 @@
+[
+  {
+    "feature": "Two services that need each other, with nothing extra written when their files do not import each other in a cycle",
+    "leyyo": "exists",
+    "leyyoNote": "an `@Inject` accessor resolves on its first read",
+    "nest": "partial",
+    "nestNote": "`forwardRef()` on both sides",
+    "source": "common-mono/docs/use-cases.md, Dependency injection without string tokens or `forwardRef`; nvl-1070 note, item 13"
+  },
+  {
+    "feature": "A fix for two files that import each other",
+    "leyyo": "exists",
+    "leyyoNote": "`lazyRef(() => X)`: one side for one load order, both sides for any",
+    "nest": "exists",
+    "nestNote": "`forwardRef()` on both sides, plus `WrapperType<T>` on an ES module build",
+    "source": "workspaces/cycles/README.md, Case 1, After a move, nvl-t90, nvl-t91"
+  },
+  {
+    "feature": "A constructor argument injected by its type alone, in one line",
+    "leyyo": "absent",
+    "leyyoNote": "an accessor with its decorator, two lines",
+    "nest": "exists",
+    "source": "common-mono/docs/use-cases.md, Dependency injection without string tokens or `forwardRef` (Why it is shaped this way); workspaces/cycles/README.md, Code"
+  },
+  {
+    "feature": "A CommonJS build, where the framework itself reports an import cycle",
+    "leyyo": "absent",
+    "leyyoNote": "ES modules only",
+    "nest": "exists",
+    "source": "workspaces/cycles/README.md, nvl-t92, nvl-t97, nvl-t98"
+  },
+  {
+    "feature": "No module declarations (`imports`, `exports`, `providers`), so no cycle between modules",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "by design: modules",
+    "source": "workspaces/cycles/README.md, Case 4; nvl-1070 note, item 15"
+  },
+  {
+    "feature": "Modules that say which provider another part may use",
+    "leyyo": "absent",
+    "nest": "exists",
+    "source": "workspaces/cycles/README.md, Case 4; nvl-1070 note, item 15"
+  },
+  {
+    "feature": "A cycle of constructor-time dependencies fails the start",
+    "leyyo": "exists",
+    "leyyoNote": "read from the records of `leyyo extract`; without them refused in production, found at the first request elsewhere",
+    "nest": "exists",
+    "source": "workspaces/cycles/README.md, Case 5, nvl-t100, nvl-t101"
+  },
+  {
+    "feature": "The cycle error names the whole chain, the source line and a fix in the application's class names",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "one class of the cycle and `forwardRef()`",
+    "source": "workspaces/cycles/README.md, nvl-t100"
+  },
+  {
+    "feature": "A cycle of async factories found before any runs, with the dep to drop named",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "found at the start; the message says factories are not supported, with no way out",
+    "source": "workspaces/cycles/README.md, Case 6, nvl-t103"
+  },
+  {
+    "feature": "Async factories run side by side, each with a time limit that names the one that hangs",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "resolved one by one, no time limit",
+    "source": "common-mono/docs/use-cases.md, Dependency injection without string tokens or `forwardRef`; nvl-1070 note, item 16"
+  },
+  {
+    "feature": "A missing provider fails the start and is named",
+    "leyyo": "exists",
+    "nest": "exists",
+    "source": "common-mono/docs/use-cases.md, Dependency injection without string tokens or `forwardRef`"
+  },
+  {
+    "feature": "Injection keys are classes or typed tokens; a string key is refused",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "string and symbol tokens are allowed and untyped",
+    "source": "common-mono/docs/use-cases.md, Dependency injection without string tokens or `forwardRef`"
+  },
+  {
+    "feature": "Works without metadata emitted by the compiler (`emitDecoratorMetadata`)",
+    "leyyo": "exists",
+    "nest": "absent",
+    "source": "common-mono/docs/use-cases.md, Dependency injection without string tokens or `forwardRef`; workspaces/cycles/README.md, Case 1"
+  }
+]

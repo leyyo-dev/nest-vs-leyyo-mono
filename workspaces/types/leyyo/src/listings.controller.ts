@@ -3,9 +3,9 @@ import { Post } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import type { BikeListing, CreateBike } from './listing.ts';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
-/** The used bikes customers offer; the types of the route are its signature, read by `leyyo gen`. */
+/** The used bikes customers offer; the types of the route are its signature, read by `leyyo extract`. */
 @Controller({ path: '/listings' })
 @Fqn(FQN.of('ListingsController'))
 @Public()

@@ -42,7 +42,7 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-roles-nest
+# @leyyo/vs-nest-roles-nest
 
 Roles and the current user: the NestJS applications of the topic: the staff routes of the Velo
 shop by role on NestJS 12, with the `AuthGuard` (on `@nestjs/jwt`), the `RolesGuard`, `@Roles()`
@@ -50,8 +50,8 @@ and `@Public()` of the authentication and authorization chapters, and the user o
 call read from a request-scoped provider or from the store of `nestjs-cls`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-roles-nest
-npm start -w @leyyo/nest-vs-leyyo-roles-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-roles-nest
+npm start -w @leyyo/vs-nest-roles-nest   # dist/main.js; PORT, 7262 by default
 node dist/cls.main.js                          # in this folder: the row with nestjs-cls
 node dist/local.main.js                        # in this folder: the guards on each controller
 ```

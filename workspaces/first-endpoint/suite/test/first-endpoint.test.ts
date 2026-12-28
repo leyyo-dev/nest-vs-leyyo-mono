@@ -55,7 +55,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.equal(createName.attemptWroteProject, false);
   });
 
-  test('[nvl-t503] Leyyo: `npm create @leyyo velo-shop` writes 24 files, installs the packages itself (26 with the lock and the records of `leyyo gen`) and prints the next three steps', () => {
+  test('[nvl-t503] Leyyo: `npm create @leyyo velo-shop` writes 24 files, installs the packages itself (26 with the lock and the records of `leyyo extract`) and prints the next three steps', () => {
     assert.equal(leyyo.create.code, 0, leyyo.create.output);
     // Since `@leyyo/create` 2.0.122 the command runs `npm install` after `git init`, as
     // `nest new` installs (nvl-1038); up to 2.0.121 `npm install` was the next step it printed.
@@ -95,8 +95,8 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
   });
 
   test('[nvl-t507] Leyyo: the first `npm run check` of the new project passes, because the `prepare` script of the scaffold writes the generated files during `npm install`; `npm test` passes too', () => {
-    // Up to `@leyyo/create` 2.0.48 this check failed with `leyyo.cli.gen.open` until `leyyo gen` ran.
-    assert.match(leyyo.install.output, /> leyyo gen && git config core\.hooksPath \.githooks/);
+    // Up to `@leyyo/create` 2.0.48 this check failed with `leyyo.cli.gen.open` until `leyyo extract` ran.
+    assert.match(leyyo.install.output, /> leyyo extract && git config core\.hooksPath \.githooks/);
     assert.match(
       leyyo.install.output,
       /written {2}workspace=\. file=src\/assets\/leyyo\/types\.json/,
@@ -144,18 +144,18 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.equal(leyyo.generatedController.match(/TODO/g)?.length, 1);
     // The route is there with nothing written by hand: no 404 (its answer is nvl-t511).
     assert.notEqual(leyyo.stub.status, 404);
-    // `npm run dev` (`leyyo gen --watch`) had written the generated files again.
+    // `npm run dev` (`leyyo extract --watch`) had written the generated files again.
     assert.equal(leyyo.generatedCheck.code, 0, leyyo.generatedCheck.output);
     assert.match(leyyo.generatedCheck.output, /Test Files {2}4 passed \(4\)/);
     // A second resource with no watcher running: the check passes at once. Up to `@leyyo/cli`
     // 2.0.110 it failed with `leyyo.cli.gen.open` (`1 generated files are out of date`) until
-    // `leyyo gen` ran.
+    // `leyyo extract` ran.
     assert.equal(leyyo.offlineGenerate.code, 0, leyyo.offlineGenerate.output);
     assert.match(leyyo.offlineGenerate.output, /changed {2}file=src\/main\.ts/);
     assert.equal(leyyo.offlineCheck.code, 0, leyyo.offlineCheck.output);
     assert.doesNotMatch(leyyo.offlineCheck.output, /leyyo\.cli\.gen\.open|out of date/);
     assert.match(leyyo.offlineCheck.output, /Test Files {2}7 passed \(7\)/);
-    // `leyyo gen` after it finds nothing to write.
+    // `leyyo extract` after it finds nothing to write.
     assert.equal(leyyo.offlineGen.code, 0, leyyo.offlineGen.output);
     assert.doesNotMatch(leyyo.offlineGen.output, /written/);
     assert.equal(leyyo.offlineCheckAfter.code, 0, leyyo.offlineCheckAfter.output);

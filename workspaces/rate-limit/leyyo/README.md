@@ -49,13 +49,13 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-rate-limit-leyyo
+# @leyyo/vs-nest-rate-limit-leyyo
 
 Rate limit: the Leyyo application of the topic: the stock of the Velo web shop on HTTP, GraphQL, WebSocket and gRPC, limited to 5 calls in 10 seconds per caller by `@leyyo/caller-limit`.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-rate-limit-leyyo
-npm start -w @leyyo/nest-vs-leyyo-rate-limit-leyyo   # dist/main.js; PORT 8040, PRJ_GRPC_PORT 7263 by default
+npm run build -w @leyyo/vs-nest-rate-limit-leyyo
+npm start -w @leyyo/vs-nest-rate-limit-leyyo   # dist/main.js; PORT 8040, PRJ_GRPC_PORT 7263 by default
 node dist/routes.main.js                             # in this folder: the other variant
 ```
 

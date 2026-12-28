@@ -43,7 +43,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-duplicate
+# @leyyo/vs-nest-duplicate
 
 Two framework copies, NestJS next to Leyyo: A3: a package of another team with its own copy of
 the framework. The shop reads its stock through `stock-nest` (on `@nestjs/common`) and
@@ -56,7 +56,7 @@ state by copying the installed framework under each stock package, starts the ap
 and removes the copies after it; the versions are the same, the instances are two.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-duplicate
+npm test -w @leyyo/vs-nest-duplicate
 ```
 
 It needs no container.

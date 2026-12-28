@@ -1,4 +1,4 @@
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 
 /** The loggers of the shop, by the name both applications give them. */
 export const LOGGERS = ['velo.billing', 'velo.reports', 'velo.orders'] as const;

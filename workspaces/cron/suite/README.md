@@ -40,7 +40,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-cron
+# @leyyo/vs-nest-cron
 
 Cron jobs, NestJS next to Leyyo: A25: a job on two replicas.
 
@@ -48,7 +48,7 @@ The scenarios of the topic: they build `../leyyo` and `../nest` (and the shared 
 each from its build in a process of its own on a free port, and send both the same requests.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-cron
+npm test -w @leyyo/vs-nest-cron
 ```
 
 It needs the container `ly-postgres` of the leyyo catalog and the `SQL_POSTGRES_*` keys; without `SQL_POSTGRES_HOST` the scenario is skipped.

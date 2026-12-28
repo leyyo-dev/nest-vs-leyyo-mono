@@ -1,0 +1,139 @@
+[
+  {
+    "feature": "A limit of calls per caller in a window, refused with 429 and `Retry-After`",
+    "leyyo": "exists",
+    "leyyoNote": "`@leyyo/caller-limit`",
+    "nest": "exists",
+    "nestNote": "`@nestjs/throttler`",
+    "source": "workspaces/rate-limit/README.md, nvl-t322"
+  },
+  {
+    "feature": "The same limit on GraphQL, WebSocket and gRPC with nothing more written",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a documented guard to write for GraphQL and for WebSocket (60 lines here); nothing for gRPC",
+    "source": "workspaces/rate-limit/README.md, Code; nvl-t323 to nvl-t325"
+  },
+  {
+    "feature": "A refusal the caller can read on every transport: status, error name and retry time",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "HTTP only; GraphQL answers 200 `INTERNAL_SERVER_ERROR`, WebSocket `Internal server error`",
+    "source": "workspaces/rate-limit/README.md, nvl-t323, nvl-t324"
+  },
+  {
+    "feature": "The quota on every answer in headers",
+    "leyyo": "exists",
+    "leyyoNote": "the IETF draft's `RateLimit` and `RateLimit-Policy`",
+    "nest": "exists",
+    "nestNote": "`X-RateLimit-*`; `Retry-After` alone on the refused answer",
+    "source": "workspaces/rate-limit/README.md, What tells the caller the limit"
+  },
+  {
+    "feature": "One budget of a caller across all transports",
+    "leyyo": "exists",
+    "nest": "partial",
+    "nestNote": "a budget per handler by default; a `generateKey` written for one across",
+    "source": "workspaces/rate-limit/README.md, nvl-t327"
+  },
+  {
+    "feature": "A limit of its own on a route, or a named bucket shared by routes",
+    "leyyo": "exists",
+    "leyyoNote": "`@RateLimit(...)`, `bucket`",
+    "nest": "exists",
+    "nestNote": "`@Throttle()`, named throttlers",
+    "source": "workspaces/rate-limit/README.md, nvl-t328; node_modules/@nestjs/throttler/dist/throttler.decorator.d.ts"
+  },
+  {
+    "feature": "Several limits at once (a burst and a long window)",
+    "leyyo": "exists",
+    "leyyoNote": "the application's limit and a route's together",
+    "nest": "exists",
+    "nestNote": "named throttlers",
+    "source": "caller-mono/workspaces/limit/README.md; node_modules/@nestjs/throttler/dist/throttler-module-options.interface.d.ts"
+  },
+  {
+    "feature": "Counting by user, client, session or a function of the call",
+    "leyyo": "exists",
+    "leyyoNote": "`by`",
+    "nest": "exists",
+    "nestNote": "`getTracker`",
+    "source": "caller-mono/workspaces/limit/README.md; node_modules/@nestjs/throttler/dist/throttler-module-options.interface.d.ts"
+  },
+  {
+    "feature": "The caller's address behind a trusted proxy, on every transport",
+    "leyyo": "exists",
+    "leyyoNote": "`CALLER_IP_TRUSTED_PROXIES`, no code",
+    "nest": "partial",
+    "nestNote": "`trust proxy` for HTTP and GraphQL; the documented WebSocket guard counts the proxy's address",
+    "source": "workspaces/rate-limit/README.md, nvl-t331, nvl-t332"
+  },
+  {
+    "feature": "A route that counts by address without a source for the address fails at its first call",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "the tracker is `undefined` and every caller shares one budget (read in the guard, not measured)",
+    "source": "caller-mono/workspaces/limit/README.md (`leyyo.caller.limit.no-ip-source`); workspaces/rate-limit/README.md, The NestJS recipes outside HTTP"
+  },
+  {
+    "feature": "IPv6 callers counted by their prefix",
+    "leyyo": "exists",
+    "leyyoNote": "`CALLER_LIMIT_IPV6_PREFIX`, 64 by default",
+    "nest": "exists",
+    "nestNote": "`ipv6SubnetPrefix`",
+    "source": "caller-mono/workspaces/limit/README.md; node_modules/@nestjs/throttler/dist/throttler-module-options.interface.d.ts"
+  },
+  {
+    "feature": "Counters shared by every instance (Redis), also over REST for edge runtimes",
+    "leyyo": "exists",
+    "leyyoNote": "`rateLimiter.useRedis`, ioredis, node-redis, Upstash",
+    "nest": "package",
+    "nestNote": "a community `ThrottlerStorage` for Redis, listed in the throttler's README; the `storage` option is official",
+    "source": "caller-mono/workspaces/limit/README.md; workspaces/rate-limit/README.md, What one budget covers"
+  },
+  {
+    "feature": "When Redis fails or hangs, the instance counts on its own and the calls go on",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "left to the storage package",
+    "source": "caller-mono/workspaces/limit/README.md (`CALLER_LIMIT_REDIS_TIMEOUT_MS`)"
+  },
+  {
+    "feature": "Slowing calls down before refusing them",
+    "leyyo": "exists",
+    "leyyoNote": "`delayAfter`",
+    "nest": "absent",
+    "source": "caller-mono/workspaces/limit/README.md; node_modules/@nestjs/throttler/dist/throttler-module-options.interface.d.ts"
+  },
+  {
+    "feature": "A block that lasts longer than the window after a caller went over",
+    "leyyo": "absent",
+    "leyyoNote": "a fixed window from the first call",
+    "nest": "exists",
+    "nestNote": "`blockDuration`",
+    "source": "workspaces/rate-limit/README.md, The window, nvl-t336"
+  },
+  {
+    "feature": "Skipping the limit for a route, a condition or a user agent",
+    "leyyo": "partial",
+    "leyyoNote": "`CALLER_LIMIT=off` for all, `anonymous: 'skip'`; a route without `@RateLimit` is still in the application's limit",
+    "nest": "exists",
+    "nestNote": "`@SkipThrottle()`, `skipIf`, `ignoreUserAgents`",
+    "source": "caller-mono/workspaces/limit/README.md; node_modules/@nestjs/throttler/dist/throttler-module-options.interface.d.ts"
+  },
+  {
+    "feature": "The limits read from config keys, changed without code",
+    "leyyo": "exists",
+    "leyyoNote": "`CALLER_LIMIT_*`",
+    "nest": "partial",
+    "nestNote": "`forRootAsync` with a factory written by the team",
+    "source": "caller-mono/workspaces/limit/README.md"
+  },
+  {
+    "feature": "A bulk request counted once and per entry",
+    "leyyo": "exists",
+    "nest": "absent",
+    "nestNote": "NestJS has no bulk request",
+    "source": "caller-mono/workspaces/limit/README.md"
+  }
+]

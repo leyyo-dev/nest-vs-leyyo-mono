@@ -7,7 +7,7 @@ application's compiler settings and started from `dist/` as a process of its own
 asserts what that process answered, what it wrote and how it ended.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-config
+npm test -w @leyyo/vs-nest-config
 ```
 
 It needs no container.

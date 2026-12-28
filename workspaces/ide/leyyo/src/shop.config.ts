@@ -1,5 +1,5 @@
 import { Config, Field } from '@leyyo/core';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** The config of the shop (`SHOP_*`). */
 @Config(FQN, { prefix: 'SHOP' })

@@ -1,6 +1,6 @@
 // The entry point of the TypeORM row with an exception filter for `QueryFailedError`.
 import { HttpAdapterHost } from '@nestjs/core';
-import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
+import { bootstrap } from '@leyyo/vs-nest-shared/nest';
 import { QueryFailedFilter } from './typeorm/query-failed.filter.ts';
 import { ShopModule } from './typeorm/shop.module.ts';
 

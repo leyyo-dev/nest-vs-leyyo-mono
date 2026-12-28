@@ -7,7 +7,7 @@ import {
   type Reserve,
   type Sku,
   type Stock,
-} from '@leyyo/nest-vs-leyyo-sdk-leyyo-inventory-sdk';
+} from '@leyyo/vs-nest-sdk-leyyo-inventory-sdk';
 import { CentralInventoryRemote } from './central-inventory.remote.ts';
 
 /** A regional inventory: it serves the same contract and asks the central inventory, catching nothing. */

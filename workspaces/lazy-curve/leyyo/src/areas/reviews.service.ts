@@ -1,6 +1,6 @@
 import { Fqn, Injectable } from '@leyyo/core';
 import { encode } from 'html-entities';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** Reviews of bikes, escaped for the page with html-entities. */
 @Fqn(FQN)

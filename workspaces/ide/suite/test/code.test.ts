@@ -7,7 +7,7 @@ describe('code', () => {
   test('[nvl-t541] the shop the editor is asked about: 101 lines in 9 files on Leyyo, 93 in 8 on NestJS; its start 23 lines in 3 files on Leyyo, 19 in 2 on NestJS', () => {
     assert.deepEqual(
       sizeOf('leyyo', [
-        'namespace.ts',
+        'leyyo/namespace.ts',
         'bikes.controller.ts',
         'bikes.service.ts',
         'price-list.ts',
@@ -32,7 +32,7 @@ describe('code', () => {
       ]),
       { files: 8, lines: 93 },
     );
-    assert.deepEqual(sizeOf('leyyo', ['guard.ts', 'main.ts', 'app-setup.service.ts']), {
+    assert.deepEqual(sizeOf('leyyo', ['leyyo/guard.ts', 'main.ts', 'app-setup.service.ts']), {
       files: 3,
       lines: 23,
     });

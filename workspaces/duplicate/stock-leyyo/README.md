@@ -59,7 +59,7 @@
 🟥 x-be-component
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-duplicate-stock-leyyo
+# @leyyo/vs-nest-duplicate-stock-leyyo
 
 Two framework copies: the stock package of another team on `@leyyo/core`: `StockService`, which
 throws `NotFoundError` for a model the shop has not. Built by the suite of the topic.

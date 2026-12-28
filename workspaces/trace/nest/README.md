@@ -48,13 +48,13 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-trace-nest
+# @leyyo/vs-nest-trace-nest
 
 A 500 in production: the NestJS application of the topic, on Express, one entry point per logger.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-trace-nest
-npm start -w @leyyo/nest-vs-leyyo-trace-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-trace-nest
+npm start -w @leyyo/vs-nest-trace-nest   # dist/main.js; PORT, 7262 by default
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                                                                                                                 |

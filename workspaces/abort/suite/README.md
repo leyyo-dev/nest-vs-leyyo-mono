@@ -41,7 +41,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-abort
+# @leyyo/vs-nest-abort
 
 The client leaves mid-request, NestJS next to Leyyo: the suite builds both applications, starts
 them with a warehouse service of its own (`test/warehouse.main.ts`, started with Node.js as it
@@ -49,7 +49,7 @@ is), sends requests whose connection it closes after 100 ms and asserts what the
 the applications did afterwards.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-abort
+npm test -w @leyyo/vs-nest-abort
 ```
 
 Test ids nvl-t542 to nvl-t561. The results are in `../README.md`.

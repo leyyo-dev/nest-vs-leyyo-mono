@@ -1,5 +1,5 @@
 import { ConflictError, ErrorDef } from '@leyyo/core';
-import { FQN } from '../namespace.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** Fewer articles are left than were asked for; `sku` and `available` in its params. */
 @ErrorDef(FQN, { message: 'Only {{available}} of {{sku}} left' })

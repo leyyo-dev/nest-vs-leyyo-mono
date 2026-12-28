@@ -1,4 +1,4 @@
-import type { Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework } from '@leyyo/vs-nest-shared/testing';
 import { apps } from './apps.ts';
 import { TsServer, type Diagnostic, type Hit } from './ts-server.ts';
 

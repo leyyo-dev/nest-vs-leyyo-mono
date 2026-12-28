@@ -1,0 +1,4251 @@
+{
+  "area": "Entity",
+  "summary": "Entities, repositories and their standard HTTP and GraphQL surface: one class with field decorators gives views, lookups, embedded refs, checked filters and paging, isolation, soft delete, revisions, cache-aside, encrypted fields, hooks, lifecycle events in a transactional outbox, and background jobs, on any record store.",
+  "features": [
+    {
+      "group": "Entity definition",
+      "feature": "One entity class with field decorators drives every shape that leaves a service: the view for clients, the lookup for combos and the ref embedded in other records",
+      "leyyo": "exists",
+      "leyyoNote": "`@Entity(fqn, options)`, `repo.view`, `repo.lookup`, `repo.ref`",
+      "nest": "partial",
+      "nestNote": "`ClassSerializerInterceptor` with `@Expose({ groups })` shows or hides fields of one class; a lookup or an embedded copy is a second DTO and a mapping function per entity (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, One definition drives every shape"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "An entity is named by a fully qualified name, which names its events, texts, permissions and cache keys the same way everywhere",
+      "leyyo": "exists",
+      "leyyoNote": "`@Entity('velo.catalog.Bike')`",
+      "nest": "absent",
+      "nestNote": "an entity is named by its class or table; topics, text keys and permissions are named by hand",
+      "source": "entity-mono/docs/design.md, 5.1"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "Every entity decorator is checked when the application starts: relation targets, isolation, fields named by other decorators, application fields that start with `_`",
+      "leyyo": "exists",
+      "leyyoNote": "`entityMeta.verify()`",
+      "nest": "partial",
+      "nestNote": "TypeORM validates entity metadata when the data source is built (missing relation sides, columns), through @nestjs/typeorm; nothing of isolation or derived fields",
+      "source": "entity-mono/docs/design.md, 5.1"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "A plain text field whose name ends with `Id` is warned about at start, so a relation is not kept as a loose id by accident",
+      "leyyo": "exists",
+      "leyyoNote": "start warning; `@PlainId()` says it is no entity of the service",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "The metadata of an entity can be read in code: fields, flags, relations, ref shape, traits, texts",
+      "leyyo": "exists",
+      "leyyoNote": "`entityMeta.of(cls)`, `entityMeta.ref(cls)`, `entityMeta.texts(cls)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `dataSource.getMetadata(Entity)`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 5.1"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "The relation graph of all entities can be read: edges and paths between entities",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityGraph`, `GraphEdge`, `GraphPath`",
+      "nest": "partial",
+      "nestNote": "TypeORM `EntityMetadata.relations` per entity, through @nestjs/typeorm; no graph of paths",
+      "source": "entity-mono/workspaces/base/README.md, exports"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "A policy per entity says what happens to stored fields the class does not declare: kept, dropped on write, or the write refused",
+      "leyyo": "exists",
+      "leyyoNote": "`unknownFields: 'preserve' | 'strip' | 'reject'`, `UnknownFieldError`",
+      "nest": "partial",
+      "nestNote": "`ValidationPipe({ whitelist, forbidNonWhitelisted })` strips or refuses unknown input at the controller; nothing covers fields already stored",
+      "source": "entity-mono/docs/design.md, 5.3"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "A `replace` never drops stored fields the model does not know: it merges with the stored document",
+      "leyyo": "exists",
+      "leyyoNote": "`preserve`, the default",
+      "nest": "absent",
+      "nestNote": "a document replace writes what the code holds",
+      "source": "entity-mono/docs/design.md, 5.3"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "An entity marked immutable refuses every update, replace, upsert and delete, for ledgers and audit logs",
+      "leyyo": "exists",
+      "leyyoNote": "`traits: ['immutable']`, `leyyo.entity.immutable`",
+      "nest": "absent",
+      "nestNote": "read-only is a convention, or database grants; TypeORM has `update: false` per column only",
+      "source": "entity-mono/workspaces/base/README.md, Traits"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "An immutable entity may not ask for soft delete, a current ref or a cascade: the start refuses the contradiction",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.invalid-traits`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Traits"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "An entity whose parent relation points to itself is known as a tree without extra tables",
+      "leyyo": "exists",
+      "leyyoNote": "derived trait `tree`",
+      "nest": "exists",
+      "nestNote": "TypeORM `@Tree`, `@TreeParent`, `@TreeChildren` with closure table, nested set or materialized path; more tree strategies than Leyyo, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Traits"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "A stored record is typed with its system fields, so code that reads `_revision` or `createdAt` compiles without casts",
+      "leyyo": "exists",
+      "leyyoNote": "`StoredRecord`, `systemFieldsOf(cls)`",
+      "nest": "exists",
+      "nestNote": "TypeORM the columns are declared on the entity class, so they are typed, through @nestjs/typeorm",
+      "source": "entity-mono/docs/use-cases.md, A stored record with its system fields typed"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "An entity class is a plain data shape: records are plain objects, not instances with hidden state",
+      "leyyo": "exists",
+      "leyyoNote": "design choice; hooks live on the repository and observers",
+      "nest": "partial",
+      "nestNote": "TypeORM entities are class instances; `Repository.save` needs instances or `create()`, through @nestjs/typeorm. Prisma returns plain objects",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "An entity knows nothing about its database: the repository joins entity, store and cache by name",
+      "leyyo": "exists",
+      "leyyoNote": "`RepoOptions`: `store`, `collection`, `cache`, `name`, `ids`",
+      "nest": "partial",
+      "nestNote": "TypeORM `forFeature([Entity], 'connection')` picks the data source; the entity carries column types of one database family, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "A repository is one small class, injectable, with the standard reads and writes ready",
+      "leyyo": "exists",
+      "leyyoNote": "`class BikeRepo extends Repo<Bike>`",
+      "nest": "exists",
+      "nestNote": "`@InjectRepository(Bike)` of @nestjs/typeorm gives `Repository<Bike>`",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "A repository with `@Injectable` is found for the schema plan even when nothing has asked for it yet",
+      "leyyo": "exists",
+      "leyyoNote": "`repositories.makeDeclared()`",
+      "nest": "exists",
+      "nestNote": "entities are registered with `forFeature` / `autoLoadEntities` of @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "An entity served by a controller without a repository fails the start, not the first call with a 500",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityControllerHost`, `leyyo.entity.no-repository`",
+      "nest": "partial",
+      "nestNote": "a missing provider fails the start with an injection error; a repository found at run time (`getRepository`) fails on the call (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, A missing repository fails the start"
+    },
+    {
+      "group": "Entity definition",
+      "feature": "A relation whose target has neither a local repository nor a remote fails the start",
+      "leyyo": "exists",
+      "leyyoNote": "`EntitySourceHost`, `leyyo.entity.no-lookup-source`",
+      "nest": "partial",
+      "nestNote": "TypeORM a relation to an entity not registered in the data source fails when metadata is built, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Ids and identity",
+      "feature": "New string ids are UUID version 7: they start with the time, so index pages do not split and ids sort by creation",
+      "leyyo": "exists",
+      "leyyoNote": "`ids: 'uuid'`, the default",
+      "nest": "partial",
+      "nestNote": "TypeORM `@PrimaryGeneratedColumn('uuid')`, through @nestjs/typeorm gives version 4; version 7 is set by hand",
+      "source": "entity-mono/docs/design.md, 6.1"
+    },
+    {
+      "group": "Ids and identity",
+      "feature": "Numeric ids come from a counter per isolation, also on stores without sequences",
+      "leyyo": "exists",
+      "leyyoNote": "`ids: 'counter'`",
+      "nest": "partial",
+      "nestNote": "TypeORM `@PrimaryGeneratedColumn()`, through @nestjs/typeorm uses the database sequence; not per tenant, and not on stores without one",
+      "source": "entity-mono/docs/design.md, 6.1"
+    },
+    {
+      "group": "Ids and identity",
+      "feature": "An entity may take ids given by the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`ids: 'given'`",
+      "nest": "exists",
+      "nestNote": "TypeORM `@PrimaryColumn()`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 6.1"
+    },
+    {
+      "group": "Ids and identity",
+      "feature": "A `bigint` id is stored and sent as a string, so JSON and stores that keep doubles do not lose digits",
+      "leyyo": "exists",
+      "leyyoNote": "converted in the core, never in a driver",
+      "nest": "partial",
+      "nestNote": "TypeORM returns `bigint` columns as strings, through @nestjs/typeorm; the DTO side is by hand",
+      "source": "entity-mono/docs/design.md, 6.1"
+    },
+    {
+      "group": "Ids and identity",
+      "feature": "An id is unique within its isolation and the physical key includes the isolation, so two tenants may use the same id",
+      "leyyo": "exists",
+      "leyyoNote": "key `t1::101`",
+      "nest": "absent",
+      "nestNote": "a composite primary key written per entity",
+      "source": "entity-mono/docs/design.md, 6.1"
+    },
+    {
+      "group": "Ids and identity",
+      "feature": "An id that no record can have (empty, or holding the key separator) is answered as a missing record (404), not a server error",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordNotFoundError`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "Ids and identity",
+      "feature": "A record is named the same way in events, logs and polymorphic relations: entity, id and isolation",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.identity(doc)`, `repo.urn(doc)`, `RecordIdentity`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Ids and identity",
+      "feature": "Reserved ids for records a project seeds once per environment can only be written by a seed step; a client that sends one is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`ReservedIdError` (403), `uuidTool.reserved(n)`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Ids and identity",
+      "feature": "Inside a seed an entity with UUID ids takes a given UUID; any other text is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.seed-id-not-uuid`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Ids and identity",
+      "feature": "A counter id is never given by hand, also in a seed, so the counter never hands the number out again",
+      "leyyo": "exists",
+      "leyyoNote": "refused on insert",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Ids and identity",
+      "feature": "Keys may start with the isolation, so on a partitioned store each tenant gets its own partition and a transaction stays inside it",
+      "leyyo": "exists",
+      "leyyoNote": "`.isolationKeys(true)` of the store setup",
+      "nest": "absent",
+      "nestNote": "the partition key is set per container and per write by hand (use-cases.md)",
+      "source": "entity-mono/docs/design.md, 6.1"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "Every record gets its creation and update time, always UTC with milliseconds, in one text format that sorts",
+      "leyyo": "exists",
+      "leyyoNote": "`createdAt`, `updatedAt`",
+      "nest": "exists",
+      "nestNote": "TypeORM `@CreateDateColumn`, `@UpdateDateColumn`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 7"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "Every record says who created and who last changed it, without the handler passing a user",
+      "leyyo": "exists",
+      "leyyoNote": "`createdBy`, `updatedBy`, read from `entityContext`",
+      "nest": "partial",
+      "nestNote": "a TypeORM subscriber that reads the request through nestjs-cls, written by hand; @nest-toolbox/typeorm-audit-log attributes its own audit rows (use-cases.md)",
+      "source": "entity-mono/docs/design.md, 7.2"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "Who wrote is a named object: the user, the OAuth client, the acting party, the kind of call and its source (route, topic, job, task)",
+      "leyyo": "exists",
+      "leyyoNote": "`SysUser { user, client, actor, kind, source }`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.2"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "A write by a job, a cron or a CLI task says so instead of leaving the writer empty",
+      "leyyo": "exists",
+      "leyyoNote": "`kind: 'task'`, `source: '<task name>'`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.2"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "The readers of the caller are wired once for all repositories, so cron jobs and consumers use repositories without the HTTP layer",
+      "leyyo": "exists",
+      "leyyoNote": "`entityContext.use({ client, user, actor, source, language, isolation })`",
+      "nest": "partial",
+      "nestNote": "nestjs-cls gives the store; each subscriber or repository reads it by hand",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "Lists filter by who wrote",
+      "leyyo": "exists",
+      "leyyoNote": "`createdBy.user eq`, `updatedBy.client in`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.2"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "Answers name who wrote as lookups, asked once per page from the users and clients services and kept ten minutes",
+      "leyyo": "exists",
+      "leyyoNote": "`users.hook(...)`, `clients.hook(...)`, `SysUserView`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.2"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "A user id the users service does not know, or a failing users service, never fails a read: the id is shown with a question mark",
+      "leyyo": "exists",
+      "leyyoNote": "`{ id, name: '?{id}' }`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.2"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "Stored writer values of an older tuple form are turned into the named object by a ready schema step",
+      "leyyo": "exists",
+      "leyyoNote": "`sysUserUpgrade()`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.2"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "Fields that belong to the repository start with `_` and are removed from every input; an application field starting with `_` stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`_revision`, `_trashId`, `_schema`, `_auth`",
+      "nest": "absent",
+      "nestNote": "read-only columns are left out of DTOs by hand",
+      "source": "entity-mono/docs/design.md, 7.2"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "A handler that answers with a record keeps the system fields, typed for OpenAPI and GraphQL",
+      "leyyo": "exists",
+      "leyyoNote": "`@Entity` declares them `@ServerSet`; `SysUserDto`",
+      "nest": "partial",
+      "nestNote": "the columns are on the entity; `@ApiProperty` per field by hand",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "System fields and who wrote",
+      "feature": "The system dates can get stored date parts for reports",
+      "leyyo": "exists",
+      "leyyoNote": "`dateParts: ['createdAt']`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 5.6"
+    },
+    {
+      "group": "Fields a write may not change",
+      "feature": "An update that tries to change the id, a system field, an isolation field or a date part is refused with the field names, never silently dropped",
+      "leyyo": "exists",
+      "leyyoNote": "`FieldNotWritableError` (400)",
+      "nest": "partial",
+      "nestNote": "TypeORM `@Column({ update: false })` ignores the change in silence, through @nestjs/typeorm; an error needs a hand-written check",
+      "source": "entity-mono/docs/design.md, 7.1"
+    },
+    {
+      "group": "Fields a write may not change",
+      "feature": "A field can be written once and then locked",
+      "leyyo": "exists",
+      "leyyoNote": "`@Immutable()`",
+      "nest": "partial",
+      "nestNote": "TypeORM `@Column({ update: false })`, through @nestjs/typeorm, silent",
+      "source": "entity-mono/docs/design.md, 7.1"
+    },
+    {
+      "group": "Fields a write may not change",
+      "feature": "A record read and sent back unchanged passes, although it carries locked fields",
+      "leyyo": "exists",
+      "leyyoNote": "the same value as stored passes",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.1"
+    },
+    {
+      "group": "Fields a write may not change",
+      "feature": "The comparison uses the value as it would be stored, after trims and casts, so a value that only looks equal is still a change",
+      "leyyo": "exists",
+      "leyyoNote": "compared after the pipes of `@Field`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.1"
+    },
+    {
+      "group": "Fields a write may not change",
+      "feature": "A locked field can still be corrected by a caller with a named permission, and the change is logged",
+      "leyyo": "exists",
+      "leyyoNote": "`<entity FQN>:set-immutable`, `glo:set-immutable`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.1"
+    },
+    {
+      "group": "Fields a write may not change",
+      "feature": "A state field moves only along a declared map; a jump the map does not list is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`@Transitions` of core, `StateTransitionDeniedError` (409)",
+      "nest": "absent",
+      "nestNote": "a state machine written by hand or with a library",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Fields a write may not change",
+      "feature": "The transition map is data, so a front end gets it from the UI descriptor as it is",
+      "leyyo": "exists",
+      "leyyoNote": "JSON Schema of the field",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Fields a write may not change",
+      "feature": "A state rule of the repository narrows what may be done to a record, and the same rule refuses the write",
+      "leyyo": "exists",
+      "leyyoNote": "`actionsOf(doc, allowed)`, `RecordActionDeniedError` (403)",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.4"
+    },
+    {
+      "group": "Fields a write may not change",
+      "feature": "A field of another package inside a record can only be written through a dedicated method, never by a caller",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.setInternal(id, '_auth', value, { revision })`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Internal fields"
+    },
+    {
+      "group": "Fields a write may not change",
+      "feature": "The package that owns an internal field can list records by conditions inside it; a caller's filter never reaches it",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.listInternal(where, window)`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "Read one record by id, throwing when it is missing",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.get(id)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `findOneOrFail` / `findOneByOrFail`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "Read one record by id, answering nothing when it is missing",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.find(id)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `findOneBy`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "Read many records by ids in one store read",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.getMany(ids)`, parts of 500",
+      "nest": "exists",
+      "nestNote": "TypeORM `findBy({ id: In(ids) })`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "Check that a record exists",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.exists(id)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `existsBy`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "Read a record by a unique field, with the field name typed",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.getBy('code', v)`, `repo.findBy(...)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `findOneBy({ code })`, typed by `FindOptionsWhere`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 6.3"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "Calling `findBy` on a field that is not unique is a developer error, so a scan is never mistaken for a key read",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.not-unique`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 6.3"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "A page of records with filter, sort and total in one call",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.list(request, window)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `findAndCount`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "Only the asked paths of each record are read from the store",
+      "leyyo": "exists",
+      "leyyoNote": "`list(request, { select })`, pushed down on document and SQL stores",
+      "nest": "exists",
+      "nestNote": "TypeORM `select` of the find options, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "All reads of one tick are joined into one store read per entity",
+      "leyyo": "exists",
+      "leyyoNote": "tick batching in the repository",
+      "nest": "absent",
+      "nestNote": "a DataLoader per relation, by hand; MikroORM batches populate",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "A record read twice in one call is read once",
+      "leyyo": "exists",
+      "leyyoNote": "`asl.memo`",
+      "nest": "partial",
+      "nestNote": "MikroORM's identity map through @mikro-orm/nestjs; TypeORM has none",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "One unreadable record does not fail the others read in the same batch",
+      "leyyo": "exists",
+      "leyyoNote": "`getMany` answers `undefined` for it and logs",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "The record exactly as stored can be read for support, behind its own permission and logged per call",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.raw(id)`, `<entity FQN>:raw`, `RawDeniedError`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.5"
+    },
+    {
+      "group": "Repository reads",
+      "feature": "A worker reads the source from the store and never from the cache",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.readIn`, `repo.stateIn`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Repository writes",
+      "feature": "Insert a record",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.insert(input)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `insert` / `save`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "Repository writes",
+      "feature": "Change the given fields of a record",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.update(id, changes, { revision, unset })`",
+      "nest": "exists",
+      "nestNote": "TypeORM `update` / `save`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "Repository writes",
+      "feature": "Replace the declared fields of a record, keeping immutable fields it is not given",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.replace(id, record)`",
+      "nest": "partial",
+      "nestNote": "TypeORM `save` of a whole entity, through @nestjs/typeorm; no rule for immutable fields",
+      "source": "entity-mono/docs/design.md, 7.1"
+    },
+    {
+      "group": "Repository writes",
+      "feature": "Insert or update by id in one call",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.upsert(id, input)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `upsert`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 7.1"
+    },
+    {
+      "group": "Repository writes",
+      "feature": "A change worked out from the current record is computed again on every conflict, so twenty sales at once leave the right stock",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.change(id, (current) => changes)`",
+      "nest": "partial",
+      "nestNote": "TypeORM `increment`/`decrement` for numbers, or a transaction with a pessimistic lock, through @nestjs/typeorm; no compute-and-retry",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Repository writes",
+      "feature": "Clear fields in an update",
+      "leyyo": "exists",
+      "leyyoNote": "`unset` option",
+      "nest": "exists",
+      "nestNote": "TypeORM `update` with `null`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "Repository writes",
+      "feature": "Remove a record for good",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.remove(id, { revision })`",
+      "nest": "exists",
+      "nestNote": "TypeORM `delete` / `remove`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "Repository writes",
+      "feature": "The write pipeline has one fixed order for every entity: input, derived fields, before hooks, validation, refs, unique checks, system fields, write, cache, after hooks, events",
+      "leyyo": "exists",
+      "leyyoNote": "the 11 steps of the repository",
+      "nest": "absent",
+      "nestNote": "the order is whatever each service method does",
+      "source": "entity-mono/docs/design.md, 11.2"
+    },
+    {
+      "group": "Repository writes",
+      "feature": "A write that is its record alone is one insert or one conditional replace; a transaction opens only when unique keys or events need it",
+      "leyyo": "exists",
+      "leyyoNote": "no transaction without need",
+      "nest": "partial",
+      "nestNote": "TypeORM `save` opens a transaction by default, through @nestjs/typeorm; `insert`/`update` do not",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Repository writes",
+      "feature": "The caller can add its own records to the write, all or none",
+      "leyyo": "exists",
+      "leyyoNote": "`alongside: (tx) => ...`",
+      "nest": "exists",
+      "nestNote": "TypeORM `dataSource.transaction(manager => ...)`, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Repository writes",
+      "feature": "A record can be copied with only its clonable fields",
+      "leyyo": "exists",
+      "leyyoNote": "`@Clonable()`, the clone route",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 5.1"
+    },
+    {
+      "group": "Revisions and concurrent writes",
+      "feature": "Every write raises a revision number; a write that names a stale revision writes nothing and answers 409",
+      "leyyo": "exists",
+      "leyyoNote": "`_revision`, `RevisionConflictError`",
+      "nest": "exists",
+      "nestNote": "TypeORM `@VersionColumn` with `lock: { mode: 'optimistic', version }` on reads, through @nestjs/typeorm; a conditional update by version is written by hand",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Revisions and concurrent writes",
+      "feature": "The revision is compared inside the write's own transaction, so nothing slips in between the check and the write",
+      "leyyo": "exists",
+      "leyyoNote": "checked in the store transaction or by CAS",
+      "nest": "partial",
+      "nestNote": "a `WHERE version = :v` written by hand does it; `save` alone does not compare",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Revisions and concurrent writes",
+      "feature": "An update without a revision is retried when another write came first, so twenty concurrent PATCHes all land",
+      "leyyo": "exists",
+      "leyyoNote": "`RevisionSettings.conflictRetries` (5)",
+      "nest": "absent",
+      "nestNote": "last write wins without a check, or a hand-written retry",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Revisions and concurrent writes",
+      "feature": "The retries wait a random, doubling time with a cap",
+      "leyyo": "exists",
+      "leyyoNote": "`retryDelayMs` 20, `maxRetryDelayMs` 500",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Revisions and concurrent writes",
+      "feature": "A write that names a revision is never retried on a conflict: the caller is told at once",
+      "leyyo": "exists",
+      "leyyoNote": "409 at once",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Revisions and concurrent writes",
+      "feature": "A deadlock or a serialization failure of the database is retried for single writes, on every supported database",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreAbortedError`; PostgreSQL 40001/40P01, MySQL 1213/1205, SQL Server 1205/3960, ORA-00060/08177, Firestore, DynamoDB, Cosmos DB",
+      "nest": "absent",
+      "nestNote": "a retry wrapper written by hand per database",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Revisions and concurrent writes",
+      "feature": "A retried insert keeps its id and counter number, and only one record and one event stay",
+      "leyyo": "exists",
+      "leyyoNote": "insert retry",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Revisions and concurrent writes",
+      "feature": "A transaction opened by the caller is never retried behind its back",
+      "leyyo": "exists",
+      "leyyoNote": "`repositories.transaction` is not retried",
+      "nest": "exists",
+      "nestNote": "TypeORM never retries a transaction",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Revisions and concurrent writes",
+      "feature": "A bulk job handles a record stopped by the database again and keeps its progress before it",
+      "leyyo": "exists",
+      "leyyoNote": "`BulkProgress`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Revisions and concurrent writes",
+      "feature": "An entity can make every caller name the revision: a write without one is 428",
+      "leyyo": "exists",
+      "leyyoNote": "`requireRevision: true`, `RevisionRequiredError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Revisions and concurrent writes",
+      "feature": "The retry count is a setting, with measured numbers of what a crowd on one record does",
+      "leyyo": "exists",
+      "leyyoNote": "`RevisionSettings`; 50 writers: 1-2 conflicts",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "JSON Merge Patch and JSON Patch",
+      "feature": "A JSON Merge Patch (RFC 7396) is applied to the record as stored, merged again after a conflict",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.merge(id, patch)`",
+      "nest": "absent",
+      "nestNote": "PATCH is a partial DTO; a merge patch is written by hand",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "JSON Merge Patch and JSON Patch",
+      "feature": "`null` in a merge patch clears a field by its type: removed, stored as null, or refused when the type takes neither",
+      "leyyo": "exists",
+      "leyyoNote": "type-aware clearing",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "JSON Merge Patch and JSON Patch",
+      "feature": "A JSON Patch (RFC 6902) with add, remove, replace, move, copy and test runs on the record, all operations or none",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.patch(id, operations)`",
+      "nest": "absent",
+      "nestNote": "a library such as fast-json-patch applied by hand, without the field rules",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "JSON Merge Patch and JSON Patch",
+      "feature": "A JSON Patch runs on the record as the caller sees it, so `test` and `copy` never read a hidden field",
+      "leyyo": "exists",
+      "leyyoNote": "operations run on the caller's view",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "JSON Merge Patch and JSON Patch",
+      "feature": "A patch pointer into `__proto__`, `constructor` or `prototype` is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`JsonPatchMalformedError` (400)",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "JSON Merge Patch and JSON Patch",
+      "feature": "A patch pointer into a system field is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`FieldNotWritableError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "JSON Merge Patch and JSON Patch",
+      "feature": "A failing `test` is 409 and a missing location 422, each with the index and path",
+      "leyyo": "exists",
+      "leyyoNote": "`JsonPatchTestFailedError`, `JsonPatchTargetMissingError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "JSON Merge Patch and JSON Patch",
+      "feature": "A changed field of a patch passes every check of a normal update: types, field rules, immutable fields, transitions, hooks",
+      "leyyo": "exists",
+      "leyyoNote": "through the checks of `update`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "JSON Merge Patch and JSON Patch",
+      "feature": "The RFC algorithms can be used alone, with no dependency",
+      "leyyo": "exists",
+      "leyyoNote": "`mergePatch.apply`, `jsonPatch.parse`, `jsonPatch.apply`, `jsonPatch.segmentsOf`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Validation in the repository",
+      "feature": "Every insert and update is validated by the same pipeline as an HTTP body, so a job or a consumer that writes directly is checked too",
+      "leyyo": "exists",
+      "leyyoNote": "`parseInput` of core inside the repository; `ValidationError` (422)",
+      "nest": "partial",
+      "nestNote": "`ValidationPipe` runs at the controller only; Mongoose validators run on save, the other ORMs do not validate (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Validation inside the repository"
+    },
+    {
+      "group": "Validation in the repository",
+      "feature": "Field errors of a before hook and of the validators come back together as one 422, one item per field",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.issues.add(path, error)`",
+      "nest": "absent",
+      "nestNote": "a hook throws its own exception; the two are not joined",
+      "source": "entity-mono/docs/use-cases.md, Field errors of the before hooks"
+    },
+    {
+      "group": "Validation in the repository",
+      "feature": "A hook can see which fields the validators already refused and skip them",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.issues.has('$.qty')`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Validation in the repository",
+      "feature": "A unique conflict names its field and never the value, so a form shows \"taken\" under the field without an async validator",
+      "leyyo": "exists",
+      "leyyoNote": "`UniqueConflictError { entity, field }`",
+      "nest": "partial",
+      "nestNote": "a `QueryFailedError` of the driver mapped by hand, or an async class-validator constraint that races (use-cases.md)",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "A relation to another entity is one decorator; its kind follows from its options and is never written twice",
+      "leyyo": "exists",
+      "leyyoNote": "`@Relation(() => Brand)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `@ManyToOne`, `@OneToOne`, `@OneToMany`, `@ManyToMany`: the kind is the decorator, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "One-to-one is a relation with a unique mark, so the uniqueness cannot drift from the kind",
+      "leyyo": "exists",
+      "leyyoNote": "`@Relation` with `@Unique()`",
+      "nest": "partial",
+      "nestNote": "TypeORM `@OneToOne` with `@JoinColumn`, through @nestjs/typeorm makes the unique constraint when the schema is synced; a hand migration may differ",
+      "source": "entity-mono/docs/use-cases.md, The kind of a relation"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "A relation of many is a list on the record",
+      "leyyo": "exists",
+      "leyyoNote": "`isMany: true`",
+      "nest": "partial",
+      "nestNote": "TypeORM `@ManyToMany` with `@JoinTable`, through @nestjs/typeorm, a join table; arrays of ids by hand",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "The other side of a relation is named for documents and diagrams, and a wrong target stops the start",
+      "leyyo": "exists",
+      "leyyoNote": "`@Inverse(() => Order, 'company')`, `leyyo.entity.invalid-inverse`",
+      "nest": "exists",
+      "nestNote": "TypeORM `@OneToMany(() => Order, o => o.company)`, also loadable, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "A relation says whether its target owns the record; an owned record cascades and follows its parent by default",
+      "leyyo": "exists",
+      "leyyoNote": "`role: 'parent' | 'peer'`",
+      "nest": "absent",
+      "nestNote": "`onDelete: 'CASCADE'` and `cascade: true` are set one by one; nothing names the owner (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, A parent owns its children"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "The related record is embedded in the owner as a ref, so filters, sorts and groups need no join, on document stores too",
+      "leyyo": "exists",
+      "leyyoNote": "`brand: { id, country: { id } }`",
+      "nest": "partial",
+      "nestNote": "relational ORMs join instead, which is the right tool there; on document stores the copy and its upkeep are by hand (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Relations embedded as refs"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "A ref holds only ids unless a field is explicitly put into it",
+      "leyyo": "exists",
+      "leyyoNote": "`inRef: true`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 5.1"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "Each relation says whether its copy stays as written or follows the source",
+      "leyyo": "exists",
+      "leyyoNote": "`mode: 'historical' | 'current'`",
+      "nest": "absent",
+      "nestNote": "joins are always current; a historical copy is columns copied by hand",
+      "source": "entity-mono/docs/use-cases.md, Historical or current"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "When a source changes, the copies in other records are refreshed by a background job that can be resumed",
+      "leyyo": "exists",
+      "leyyoNote": "`{entity}.ref-changed`, `EntityWorker`, `repo.refreshRefs`",
+      "nest": "absent",
+      "nestNote": "a post-save hook or a queue consumer written by hand",
+      "source": "entity-mono/docs/use-cases.md, Historical or current"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "A cycle between entities is cut at a declared depth; refs deeper than three levels are warned about",
+      "leyyo": "exists",
+      "leyyoNote": "`cycleDepth`, verify warning",
+      "nest": "partial",
+      "nestNote": "TypeORM eager relations refuse circular eager loading, through @nestjs/typeorm; no depth for embedded copies",
+      "source": "entity-mono/docs/design.md, 4.2"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "Going in, a relation is always `{ id }`; a list is `{ id }[]` and repeated ids are dropped",
+      "leyyo": "exists",
+      "leyyoNote": "input rule",
+      "nest": "partial",
+      "nestNote": "a DTO per entity decides between `brandId` and a nested object",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "A caller may send a business code instead of the id; it is resolved through the target's code field and the id is stored",
+      "leyyo": "exists",
+      "leyyoNote": "`@Unique({ isCode: true })`",
+      "nest": "absent",
+      "nestNote": "a lookup per route by hand",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "A code can never look like an id of the entity, so the two are never confused",
+      "leyyo": "exists",
+      "leyyoNote": "`InvalidCodeError` (422), `leyyo.entity.code-needs-id-form`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 6.3"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "A write that names a related record that does not exist is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`RelationNotFoundError`",
+      "nest": "partial",
+      "nestNote": "a foreign key error of the database, mapped by hand; nothing on document stores",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "Going out, a missing or unreachable related record never fails a read: the id is shown with a question mark",
+      "leyyo": "exists",
+      "leyyoNote": "`{ id: '55', name: '?55' }`",
+      "nest": "absent",
+      "nestNote": "a join gives null; a failing remote fails the read unless caught by hand",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "All related records of a page are read once per target entity, all targets at the same time",
+      "leyyo": "exists",
+      "leyyoNote": "relation map, `getMany` in parts of 500",
+      "nest": "partial",
+      "nestNote": "DataLoader per relation by hand; MikroORM batched populate through @mikro-orm/nestjs; TypeORM joins (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, One read per target entity"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "A relation is indexed for the workers that look owners up",
+      "leyyo": "exists",
+      "leyyoNote": "index on `brand.id`",
+      "nest": "exists",
+      "nestNote": "a foreign key column is indexed by a migration or by sync",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "The JSON Schema of a relation field carries its target, kind and role, also in a DTO mapped from the entity",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.relation`",
+      "nest": "absent",
+      "nestNote": "`@ApiProperty` per field by hand",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "A relation can name an entity of another service by its name alone, without its class",
+      "leyyo": "exists",
+      "leyyoNote": "`@Relation('velo.tax.TaxCode')`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations and refs",
+      "feature": "What a ref of a remote entity holds is declared as a typed interface and checked",
+      "leyyo": "exists",
+      "leyyoNote": "`{FQN}Ref` interface, `leyyo.entity.invalid-ref-type`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lookups",
+      "feature": "Every entity has the same short form for combos and menus: id, name and optional icon, colours and URL",
+      "leyyo": "exists",
+      "leyyoNote": "`BaseLookup`, `DisplayLookup`, `@InLookup(key)`",
+      "nest": "absent",
+      "nestNote": "each team defines its own lookup DTO and route per entity (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, A lookup looks the same for every entity"
+    },
+    {
+      "group": "Lookups",
+      "feature": "A lookup key can be computed from named fields",
+      "leyyo": "exists",
+      "leyyoNote": "`lookup: { name: { from, compute } }`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 5.2"
+    },
+    {
+      "group": "Lookups",
+      "feature": "A lookup may only hold stored fields of its own record; one that could go stale elsewhere is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.invalid-lookup`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lookups",
+      "feature": "A computed lookup key gets the record without its encrypted and secret fields",
+      "leyyo": "exists",
+      "leyyoNote": "private fields left out of `compute`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Lookups",
+      "feature": "A view list reads only the lookup fields of related records",
+      "leyyo": "exists",
+      "leyyoNote": "`lookupSelect()`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lookups",
+      "feature": "Lookups are read by key and not by a query, so a record named right after its insert is never cached as missing",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.lookups(ids)`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 5.2"
+    },
+    {
+      "group": "Lookups",
+      "feature": "Lookups are kept five minutes in the process",
+      "leyyo": "exists",
+      "leyyoNote": "`RelationSettings`, local lookup cache",
+      "nest": "absent",
+      "nestNote": "a hand-written name cache",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lookups",
+      "feature": "Lookups can be shared by the pods of a service through a cache connection, each service under its own prefix",
+      "leyyo": "exists",
+      "leyyoNote": "`sharedLookupCache`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lookups",
+      "feature": "A changed, deleted or newly inserted record clears its lookup in every pod",
+      "leyyo": "exists",
+      "leyyoNote": "`lookupEvents`, `EntityLookupListener`, `{entity}.lookup-changed`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lookups",
+      "feature": "A related record that is gone is remembered as missing for five minutes, so a list naming it asks the source once",
+      "leyyo": "exists",
+      "leyyoNote": "`lookupMissTtlMs`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lookups",
+      "feature": "The shared key is retired before the local entry is cleared, so a read between the two cannot bring the old name back",
+      "leyyo": "exists",
+      "leyyoNote": "order in `EntityLookupListener`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Lookups",
+      "feature": "Texts of a record in several languages come out flat in the caller's language in views and lookups",
+      "leyyo": "exists",
+      "leyyoNote": "`@I18n()`",
+      "nest": "absent",
+      "nestNote": "a JSON column flattened by hand in every serializer (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Translated record fields"
+    },
+    {
+      "group": "Lookups",
+      "feature": "Translations changed on the text server are written into the records",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityTextListener`, `TextSettings.shouldTakeResourceTexts`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations to other services",
+      "feature": "An entity of another service is a relation target like a local one: its lookups and refs come through its remote client",
+      "leyyo": "exists",
+      "leyyoNote": "`lookupSources.remote(Bike, inject(BikeRemote))`",
+      "nest": "absent",
+      "nestNote": "an HTTP client, hand-written lookups and a name cache; nothing ties them to the relation (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Entities of another service"
+    },
+    {
+      "group": "Relations to other services",
+      "feature": "Codes of a remote entity are resolved by its owner, since only the owner knows the form of its ids",
+      "leyyo": "exists",
+      "leyyoNote": "`refsByCode`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations to other services",
+      "feature": "When the other service answers by the caller, its names are asked per call and never cached for others",
+      "leyyo": "exists",
+      "leyyoNote": "`{ isCallerBound: true }`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Relations to other services",
+      "feature": "A remote target registered late, in a ready hook, still counts before the start check runs",
+      "leyyo": "exists",
+      "leyyoNote": "verify hook after every ready hook",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Polymorphic relations",
+      "feature": "A field can point to a record of any entity",
+      "leyyo": "exists",
+      "leyyoNote": "`@Polymorphic()` stores `{ entity, id }`",
+      "nest": "absent",
+      "nestNote": "TypeORM and Prisma have no polymorphic relation; `entityType` and `entityId` columns resolved by hand (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Polymorphic relations"
+    },
+    {
+      "group": "Polymorphic relations",
+      "feature": "A polymorphic relation is checked going in and named going out like any relation",
+      "leyyo": "exists",
+      "leyyoNote": "`InvalidRefError` (422), `RelationNotFoundError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Polymorphic parents"
+    },
+    {
+      "group": "Polymorphic relations",
+      "feature": "A child of records of several entities names its parent in one indexed text field, so the children of a parent are one equality",
+      "leyyo": "exists",
+      "leyyoNote": "`@Polymorphic({ role: 'parent' })`, `urnTool.of(fqn, id)`, `polymorphicParents.parse`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Polymorphic parents"
+    },
+    {
+      "group": "Polymorphic relations",
+      "feature": "The allowed targets can be closed to a list, checked at start for entity and isolation",
+      "leyyo": "exists",
+      "leyyoNote": "`targets: () => [Order, Product]`, `leyyo.entity.invalid-polymorphic`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Polymorphic parents"
+    },
+    {
+      "group": "Polymorphic relations",
+      "feature": "Deleting a polymorphic parent cascades to its children",
+      "leyyo": "exists",
+      "leyyoNote": "`onDelete: 'cascade'` by default",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Polymorphic parents"
+    },
+    {
+      "group": "Polymorphic relations",
+      "feature": "The OpenAPI document lists the closed targets of a polymorphic field",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.polymorphic`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Polymorphic parents"
+    },
+    {
+      "group": "File relations",
+      "feature": "A field holds a file of the file service: one, a list, or a file with values of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`@FileRelation({ hook, isMany, isWrapped, custom })`",
+      "nest": "absent",
+      "nestNote": "a file id column and calls to the storage written by hand",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "File relations",
+      "feature": "Files gained and lost by a write are claimed and released in the write's transaction, so no file is orphaned by a failed write",
+      "leyyo": "exists",
+      "leyyoNote": "`entity.files-changed`, `EntityWorker`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "File relations",
+      "feature": "A removed record releases all its files; a soft-deleted one keeps them until the purge",
+      "leyyo": "exists",
+      "leyyoNote": "release on remove",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "File relations",
+      "feature": "Views give the display form of each file",
+      "leyyo": "exists",
+      "leyyoNote": "`FileLookup`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "File relations",
+      "feature": "The JSON Schema names the file widget for a form",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.widgets`, `x-leyyo.file`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "File relations",
+      "feature": "The entity package never imports the file package: an application without files loads nothing of it",
+      "leyyo": "exists",
+      "leyyoNote": "found on `globalThis` by shape",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "What a deleted source does",
+      "feature": "Each relation says what the delete of its target does to the records that point to it: nothing, a mark, or a cascade",
+      "leyyo": "exists",
+      "leyyoNote": "`onDelete: 'keep' | 'mark' | 'cascade'`",
+      "nest": "partial",
+      "nestNote": "TypeORM `onDelete: 'CASCADE' | 'SET NULL' | 'RESTRICT'` on foreign keys, done by the database, through @nestjs/typeorm; nothing on document stores and nothing for a soft delete (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, What a deleted source does"
+    },
+    {
+      "group": "What a deleted source does",
+      "feature": "A cascade also works for a soft delete and on document stores",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityWorker` on `{entity}.record-trashed`",
+      "nest": "partial",
+      "nestNote": "TypeORM `cascade: ['soft-remove']` with `softRemove` of loaded relations, through @nestjs/typeorm; relational only",
+      "source": "entity-mono/docs/use-cases.md, What a deleted source does"
+    },
+    {
+      "group": "What a deleted source does",
+      "feature": "A mark keeps the relation and adds the id of the delete, so a screen can show \"deleted\"",
+      "leyyo": "exists",
+      "leyyoNote": "`brand: { id, _trashId }`",
+      "nest": "absent",
+      "source": "entity-mono/docs/use-cases.md, What a deleted source does"
+    },
+    {
+      "group": "What a deleted source does",
+      "feature": "All records taken by one delete share one id, so a reader groups what one delete took",
+      "leyyo": "exists",
+      "leyyoNote": "`_trashId`, `ctx.trashId`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 9"
+    },
+    {
+      "group": "What a deleted source does",
+      "feature": "A cascade never leaves its isolation",
+      "leyyo": "exists",
+      "leyyoNote": "rule of the worker",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 9"
+    },
+    {
+      "group": "What a deleted source does",
+      "feature": "A default for the whole entity can be set once",
+      "leyyo": "exists",
+      "leyyoNote": "`onDelete` of `@Entity`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 9"
+    },
+    {
+      "group": "What a deleted source does",
+      "feature": "A delete event that lacks a tenant value is skipped with a warning, because its job would reach every tenant",
+      "leyyo": "exists",
+      "leyyoNote": "guard in the handlers",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "What a deleted source does",
+      "feature": "A trash event of a record that is live again is recognised as stale and skipped",
+      "leyyo": "exists",
+      "leyyoNote": "stale check against the store",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "What a deleted source does",
+      "feature": "A store that is behind the event fails the job so that it comes again",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordBehindError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Enums and texts",
+      "feature": "An enum field is stored as `{ id }` and answered with its label in the caller's language",
+      "leyyo": "exists",
+      "leyyoNote": "`@Enum(StatusItems)`",
+      "nest": "partial",
+      "nestNote": "TypeORM `enum` columns, through @nestjs/typeorm store the value; labels by hand or with nestjs-i18n",
+      "source": "entity-mono/docs/design.md, 5.4"
+    },
+    {
+      "group": "Enums and texts",
+      "feature": "Labels of entities, fields, actions and enum values live in one file per language, keyed by the fully qualified name",
+      "leyyo": "exists",
+      "leyyoNote": "`src/assets/i18n/{language}.json`: `meta`, `property`, `actions`",
+      "nest": "partial",
+      "nestNote": "nestjs-i18n translates keys (with typed keys, which Leyyo lacks); no convention ties them to entities (use-cases.md)",
+      "source": "entity-mono/docs/design.md, 5.4"
+    },
+    {
+      "group": "Enums and texts",
+      "feature": "A text has variations such as hint, placeholder, plural, short and confirm, and a missing one is missing instead of falling back to a wrong text",
+      "leyyo": "exists",
+      "leyyoNote": "`title#hint`, `clone#confirm`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 5.4"
+    },
+    {
+      "group": "Enums and texts",
+      "feature": "A regional language falls back to its base language",
+      "leyyo": "exists",
+      "leyyoNote": "`tr-TR` to `tr`",
+      "nest": "exists",
+      "nestNote": "nestjs-i18n `fallbacks`",
+      "source": "entity-mono/docs/design.md, 5.4"
+    },
+    {
+      "group": "Enums and texts",
+      "feature": "The texts of an entity can be read in code by group",
+      "leyyo": "exists",
+      "leyyoNote": "`entityMeta.texts(Bike)`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 5.4"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A field is computed from others and stored: once at insert, on every change of its sources, or only when empty",
+      "leyyo": "exists",
+      "leyyoNote": "`@Derived(compute, { from, when })`",
+      "nest": "partial",
+      "nestNote": "TypeORM generated columns (`generatedType`) per database, through @nestjs/typeorm; or `@BeforeInsert` listeners by hand",
+      "source": "entity-mono/workspaces/base/README.md, Fields computed on read"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A field can be computed while an answer is made and never stored",
+      "leyyo": "exists",
+      "leyyoNote": "`when: 'read'`",
+      "nest": "exists",
+      "nestNote": "TypeORM `@VirtualColumn`, or a getter; Mongoose virtuals, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Fields computed on read"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A computed field is read-only in documents and ignored in a write body",
+      "leyyo": "exists",
+      "leyyoNote": "`@ServerSet`, `readOnly` in the schema",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Fields computed on read"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "In tests and on a developer machine a computed field that reads a source it did not declare is caught, so a stored value never goes stale unnoticed",
+      "leyyo": "exists",
+      "leyyoNote": "proxy check, `leyyo.entity.derived-undeclared`, `.TODO.md`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Fields computed on read"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A compute that throws leaves the field out of that answer with a warning instead of failing the read",
+      "leyyo": "exists",
+      "leyyoNote": "read-time guard",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Fields computed on read"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A read-time field cannot be marked filterable or sortable: the store would have nothing to filter by",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.invalid-derived`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Fields computed on read"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "The parts of a date are stored next to it, so reports group by year, quarter, month, ISO week or weekday without date functions",
+      "leyyo": "exists",
+      "leyyoNote": "`@DateParts()`, `datePartsTool.of(date)`",
+      "nest": "absent",
+      "nestNote": "date functions per database in each query",
+      "source": "entity-mono/docs/design.md, 5.6"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "An entity may not declare a `...Parts` field that would collide with stored date parts",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.invalid-date-parts`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 5.6"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "An amount is stored with its value in every currency of the application at the rates of its day, so lists and reports sum in any currency",
+      "leyyo": "exists",
+      "leyyoNote": "`@Exchange({ at })`, `MoneyDimension`",
+      "nest": "absent",
+      "nestNote": "written by hand (use-cases.md)",
+      "source": "entity-mono/docs/design.md, 5.5"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "The stored currency values stay historical when rates change later, and are computed again only when the amount, currency or day changes",
+      "leyyo": "exists",
+      "leyyoNote": "rule of `@Exchange`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 5.5"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "An unknown currency or a non-finite amount is a 422; a day without rates is a 503",
+      "leyyo": "exists",
+      "leyyoNote": "`InvalidExchangeError`, `ExchangeRateMissingError`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 5.5"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "When the application adds a currency, stored amounts get it in the background at the rates of their own day",
+      "leyyo": "exists",
+      "leyyoNote": "`entity.exchange-outdated`, `repo.fillExchange()`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 5.5"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A quantity is stored with its value in every unit of its kind, so a list sorts and sums in one unit whatever unit each record was written in",
+      "leyyo": "exists",
+      "leyyoNote": "`@Units('weight' | 'length' | 'volume' | 'area')`, `UnitDimension`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Quantities in units"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "Unit conversions leave no floating point noise",
+      "leyyo": "exists",
+      "leyyoNote": "12 significant digits; `unitTable.valuesOf`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Quantities in units"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A unit of the wrong kind or a non-finite quantity is a 422",
+      "leyyo": "exists",
+      "leyyoNote": "`InvalidUnitError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Quantities in units"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A field shows a count, sum, average, minimum or maximum of the records of another entity that point to this one",
+      "leyyo": "exists",
+      "leyyoNote": "`@Rollup(() => Target, { via, where, fn, name })`",
+      "nest": "partial",
+      "nestNote": "TypeORM a subquery in `@VirtualColumn`, or a grouped query of the query builder, through @nestjs/typeorm; written per field",
+      "source": "entity-mono/workspaces/base/README.md, Rollup fields"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A page computes each rollup with one grouped query, never one per record",
+      "leyyo": "exists",
+      "leyyoNote": "one report per rollup field",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Rollup fields"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A list computes a rollup only when the caller asks for the field",
+      "leyyo": "exists",
+      "leyyoNote": "`views(docs, { rollups: [] })`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Rollup fields"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A rollup can be stored in the record, so lists filter and sort by it; a worker counts again after every change of the counted records",
+      "leyyo": "exists",
+      "leyyoNote": "`when: 'always'`, `rollupOwners`, `repo.refreshRollups`",
+      "nest": "absent",
+      "nestNote": "a counter column kept by triggers or hand-written code",
+      "source": "entity-mono/workspaces/base/README.md, Stored rollups"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A stored rollup added later is filled for old records when a worker starts",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.requestRollups()`, `repo.fillRollups`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Stored rollups"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "The counted entity of a rollup may live in another service",
+      "leyyo": "exists",
+      "leyyoNote": "`POST .../rollups`, `lookupSources.remote`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Stored rollups"
+    },
+    {
+      "group": "Computed and stored helper fields",
+      "feature": "A rollup runs through the counted entity's repository, so its field and record rules hold",
+      "leyyo": "exists",
+      "leyyoNote": "rule of read-time rollups",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Rollup fields"
+    },
+    {
+      "group": "Unique fields",
+      "feature": "A field, or a field together with others, is unique within its isolation",
+      "leyyo": "exists",
+      "leyyoNote": "`@Unique()`, `@Unique({ with: [...] })`",
+      "nest": "exists",
+      "nestNote": "TypeORM `@Column({ unique: true })`, `@Unique([...])`, `@Index({ unique: true })`, through @nestjs/typeorm; the tenant column is added by hand",
+      "source": "entity-mono/docs/design.md, 6.3"
+    },
+    {
+      "group": "Unique fields",
+      "feature": "Unique values work on stores without unique indexes too, without a race: a key document is written in the transaction of the record",
+      "leyyo": "exists",
+      "leyyoNote": "key documents on Couchbase, Firestore, DynamoDB, Cosmos DB, SQL Server",
+      "nest": "absent",
+      "nestNote": "check-then-insert, which races (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Unique fields on every store"
+    },
+    {
+      "group": "Unique fields",
+      "feature": "A soft-deleted record does not block a new one with the same unique value",
+      "leyyo": "exists",
+      "leyyoNote": "partial index on live records",
+      "nest": "partial",
+      "nestNote": "TypeORM `@Index({ unique: true, where: 'deleted_at IS NULL' })`, through @nestjs/typeorm on PostgreSQL, written by hand",
+      "source": "entity-mono/docs/design.md, 6.3"
+    },
+    {
+      "group": "Unique fields",
+      "feature": "A unique conflict that a store reports only at commit is still mapped to its field",
+      "leyyo": "exists",
+      "leyyoNote": "remembered per transaction",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 6.3"
+    },
+    {
+      "group": "Unique fields",
+      "feature": "A field unique together with others is read with their values, and a wrong set of values is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`findBy('slot', 's1', { group })`, `leyyo.entity.unique-with-values`",
+      "nest": "exists",
+      "nestNote": "TypeORM `findOneBy({ slot, group })`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 6.3"
+    },
+    {
+      "group": "Isolation (multi-tenancy)",
+      "feature": "An entity declares the values that separate its records, such as tenant or region",
+      "leyyo": "exists",
+      "leyyoNote": "`isolation: ['tenant']`",
+      "nest": "partial",
+      "nestNote": "MikroORM global filters through @mikro-orm/nestjs, Prisma client extensions or PostgreSQL row-level security, set up per project (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Multi-tenancy that fails closed"
+    },
+    {
+      "group": "Isolation (multi-tenancy)",
+      "feature": "Isolation values come from the context of the call, never from a parameter a handler could forget",
+      "leyyo": "exists",
+      "leyyoNote": "`entityContext.use({ isolation })`",
+      "nest": "partial",
+      "nestNote": "a filter parameter set per request by hand, often from nestjs-cls",
+      "source": "entity-mono/docs/design.md, 8"
+    },
+    {
+      "group": "Isolation (multi-tenancy)",
+      "feature": "A missing tenant value fails the call; a query never runs without the condition",
+      "leyyo": "exists",
+      "leyyoNote": "`IsolationMissingError`",
+      "nest": "absent",
+      "nestNote": "a missing value often means \"no filter\" (use-cases.md)",
+      "source": "entity-mono/docs/design.md, 8"
+    },
+    {
+      "group": "Isolation (multi-tenancy)",
+      "feature": "The isolation is added to every read, list, unique lookup, aggregation and cache key",
+      "leyyo": "exists",
+      "leyyoNote": "rule of the repository",
+      "nest": "partial",
+      "nestNote": "a global filter covers queries; cache keys and unique checks are not covered (use-cases.md)",
+      "source": "entity-mono/docs/design.md, 8"
+    },
+    {
+      "group": "Isolation (multi-tenancy)",
+      "feature": "The isolation of a record is written at insert and can never be changed",
+      "leyyo": "exists",
+      "leyyoNote": "isolation fields are system fields",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 8"
+    },
+    {
+      "group": "Isolation (multi-tenancy)",
+      "feature": "An isolated entity may embed a global one, never the other way round and never one of another isolation; checked at definition",
+      "leyyo": "exists",
+      "leyyoNote": "`isolation-mismatch`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 8"
+    },
+    {
+      "group": "Isolation (multi-tenancy)",
+      "feature": "An isolation value that is empty or holds the key separator is refused, so two tenants can never share a key",
+      "leyyo": "exists",
+      "leyyoNote": "`IsolationMissingError`, `leyyo.entity.invalid-isolation`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Reads across isolations"
+    },
+    {
+      "group": "Isolation (multi-tenancy)",
+      "feature": "A job or an event handler runs with the isolation of a known tenant for the length of its work",
+      "leyyo": "exists",
+      "leyyoNote": "`entityContext.runIn({ tenant }, work)`",
+      "nest": "partial",
+      "nestNote": "`cls.run()` of nestjs-cls with a value set by hand",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Isolation (multi-tenancy)",
+      "feature": "The isolation of a call can be kept and used later by a job, a flow or a saga",
+      "leyyo": "exists",
+      "leyyoNote": "`entityContext.isolationValues()`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Reads across isolations",
+      "feature": "Reading across tenants is an explicit, read-only view of the repository",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.across({ isolations })`: `find`, `get`, `getMany`, `exists`, `list`, `lookups`",
+      "nest": "partial",
+      "nestNote": "a global filter is switched off where needed (`filters: { tenant: false }` in MikroORM) (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Explicit reads across isolations"
+    },
+    {
+      "group": "Reads across isolations",
+      "feature": "Every read across tenants needs its own permission, refused when no security hook answers",
+      "leyyo": "exists",
+      "leyyoNote": "`<entity FQN>:across`, `AcrossDeniedError` (403)",
+      "nest": "absent",
+      "nestNote": "nothing asks for a permission (use-cases.md)",
+      "source": "entity-mono/workspaces/base/README.md, Reads across isolations"
+    },
+    {
+      "group": "Reads across isolations",
+      "feature": "Every read across tenants is logged with the caller; ids and tenant values only at debug, as an id can be personal data",
+      "leyyo": "exists",
+      "leyyoNote": "`records are read across isolations`",
+      "nest": "absent",
+      "nestNote": "nothing logs it (use-cases.md)",
+      "source": "entity-mono/workspaces/base/README.md, Reads across isolations"
+    },
+    {
+      "group": "Reads across isolations",
+      "feature": "The record rules of the call still apply across tenants, and deleted records are not read",
+      "leyyo": "exists",
+      "leyyoNote": "query filter kept",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Reads across isolations"
+    },
+    {
+      "group": "Reads across isolations",
+      "feature": "An entity whose ids repeat per tenant cannot be read by id across tenants without naming the tenant",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.across-needs-isolation`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 8"
+    },
+    {
+      "group": "Reads across isolations",
+      "feature": "Asking to cross the isolation of a global entity, or naming an isolation the entity has not, is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.across-global`, `across-invalid-isolation`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Reads across isolations"
+    },
+    {
+      "group": "Soft delete and purge",
+      "feature": "A record can be marked deleted; from then on no read, list, lookup or unique value finds it",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.trash(id)`, `softDelete`",
+      "nest": "exists",
+      "nestNote": "TypeORM `@DeleteDateColumn` with `softDelete` / `softRemove`; finds leave such rows out, through @nestjs/typeorm",
+      "source": "entity-mono/docs/use-cases.md, Soft delete with a short purge"
+    },
+    {
+      "group": "Soft delete and purge",
+      "feature": "The mark is the id of the delete and not a flag, and the call returns it",
+      "leyyo": "exists",
+      "leyyoNote": "`_trashId`",
+      "nest": "partial",
+      "nestNote": "TypeORM `@DeleteDateColumn`, through @nestjs/typeorm stores a date; nothing groups what one delete took",
+      "source": "entity-mono/docs/design.md, 9"
+    },
+    {
+      "group": "Soft delete and purge",
+      "feature": "A soft delete clears the record's cache keys, links and unique keys",
+      "leyyo": "exists",
+      "leyyoNote": "rule of `trash`",
+      "nest": "absent",
+      "nestNote": "caches and unique indexes are left to the team (use-cases.md)",
+      "source": "entity-mono/docs/design.md, 9"
+    },
+    {
+      "group": "Soft delete and purge",
+      "feature": "Marked records are removed for good after a wait, by a loop that is safe to run in every pod",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.purgeTrash()`, `TrashSettings.retentionMs` (5 minutes), `intervalMs` (1 minute)",
+      "nest": "absent",
+      "nestNote": "a cron job each project writes (use-cases.md)",
+      "source": "entity-mono/workspaces/base/README.md, Query filter"
+    },
+    {
+      "group": "Soft delete and purge",
+      "feature": "The wait before the purge can be set per entity or as a setting",
+      "leyyo": "exists",
+      "leyyoNote": "`trashRetentionMs`, `TrashSettings`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Query filter"
+    },
+    {
+      "group": "Soft delete and purge",
+      "feature": "A purge is a real remove per record: its hooks run, its event is written, its files are released, its owners follow",
+      "leyyo": "exists",
+      "leyyoNote": "system `remove`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 9"
+    },
+    {
+      "group": "Soft delete and purge",
+      "feature": "A purge that overtakes the worker breaks nothing: the order of the events keeps owners right",
+      "leyyo": "exists",
+      "leyyoNote": "ordered `record-trashed` then `record-removed`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Query filter"
+    },
+    {
+      "group": "Soft delete and purge",
+      "feature": "The purge pages the marked records on a partial index, with no extra trash collection",
+      "leyyo": "exists",
+      "leyyoNote": "index on `updatedAt, id` of marked records",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 9"
+    },
+    {
+      "group": "Soft delete and purge",
+      "feature": "A soft-deleted record can be restored",
+      "leyyo": "absent",
+      "leyyoNote": "removed on purpose (2026-12-23): an application restores from the lifecycle events with an `insert`",
+      "nest": "exists",
+      "nestNote": "TypeORM `restore` / `recover`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 9"
+    },
+    {
+      "group": "Soft delete and purge",
+      "feature": "Soft-deleted records can be listed",
+      "leyyo": "absent",
+      "leyyoNote": "only `repo.raw(id)` reads one; a list is built by the application from the events",
+      "nest": "exists",
+      "nestNote": "TypeORM `withDeleted: true`, through @nestjs/typeorm; nestjs-paginate `withDeleted`",
+      "source": "entity-mono/docs/design.md, 9"
+    },
+    {
+      "group": "Schema versions of stored records",
+      "feature": "An entity has a schema number and an upgrade step per version",
+      "leyyo": "exists",
+      "leyyoNote": "`schema: 3`, `upgrades: { 2: fn, 3: fn }`",
+      "nest": "partial",
+      "nestNote": "Prisma Migrate, TypeORM and MikroORM migrations manage relational DDL and data, and are mature; nothing versions documents (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Lazy schema upgrades"
+    },
+    {
+      "group": "Schema versions of stored records",
+      "feature": "Old records are upgraded step by step when read, so a deploy needs no downtime",
+      "leyyo": "exists",
+      "leyyoNote": "lazy upgrade",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 10"
+    },
+    {
+      "group": "Schema versions of stored records",
+      "feature": "After a deploy the stored records are upgraded in the background, started by itself, once per entity",
+      "leyyo": "exists",
+      "leyyoNote": "`entity.schema-outdated`, `repo.upgradeStored()`",
+      "nest": "partial",
+      "nestNote": "a migration run as a deploy step does it for relational data",
+      "source": "entity-mono/docs/design.md, 10"
+    },
+    {
+      "group": "Schema versions of stored records",
+      "feature": "A stored upgrade moves unique keys, raises the revision, clears the cache and keeps the update time",
+      "leyyo": "exists",
+      "leyyoNote": "rule of `upgradeStored`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 10"
+    },
+    {
+      "group": "Schema versions of stored records",
+      "feature": "Code never writes a record of a newer schema than its own, so an old pod in a rolling deploy cannot turn data back",
+      "leyyo": "exists",
+      "leyyoNote": "such a write fails",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 10"
+    },
+    {
+      "group": "Schema versions of stored records",
+      "feature": "During a rolling deploy pods of both versions read and clear the same cache keys",
+      "leyyo": "exists",
+      "leyyoNote": "no schema version in the key",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 10"
+    },
+    {
+      "group": "Schema versions of stored records",
+      "feature": "A record whose upgrade throws is left as it is and logged; the others go on",
+      "leyyo": "exists",
+      "leyyoNote": "rule of bulk jobs",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "Collections and indexes are created by a command run as a deploy step, never as a side effect of connecting",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo run entity.schema`, `entitySchema.apply()`",
+      "nest": "exists",
+      "nestNote": "TypeORM migrations (`migration:run`); `synchronize` is for development",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "In development and test the start creates them by itself",
+      "leyyo": "exists",
+      "leyyoNote": "`EntitySchemaHost`, `ENTITY_SCHEMA_ON_START`",
+      "nest": "exists",
+      "nestNote": "TypeORM `synchronize: true`, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "The plan can be printed without changing anything",
+      "leyyo": "exists",
+      "leyyoNote": "`--dry-run`, `entitySchema.plan()`, `entitySchema.format(plan)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `schema:log` / `migration:generate`",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "The schema step can be limited to one store",
+      "leyyo": "exists",
+      "leyyoNote": "`--store main`",
+      "nest": "exists",
+      "nestNote": "TypeORM one data source per CLI run, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "The index plan follows from the entity: one index per filterable or sortable field with the isolation first, partial on live records",
+      "leyyo": "exists",
+      "leyyoNote": "derived from `@Filterable`, `@Sortable`",
+      "nest": "partial",
+      "nestNote": "TypeORM `@Index` per field, declared by hand, through @nestjs/typeorm; migrations generate the DDL; nothing for Couchbase or Firestore (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, An index plan from the entity"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "Nested refs get an index when every hop is filterable",
+      "leyyo": "exists",
+      "leyyoNote": "`brand.country.id`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "Fields of lists and objects are not indexed by accident; a filter inside an object works by a scan",
+      "leyyo": "exists",
+      "leyyoNote": "rule of the plan",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "A package can add list indexes over every record collection",
+      "leyyo": "exists",
+      "leyyoNote": "`entitySchema.useListPaths(owner, paths)`: GIN, multi-valued, multikey",
+      "nest": "partial",
+      "nestNote": "TypeORM `@Index` with database-specific options per entity, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "Index names are stable and cut with a hash when too long for the database",
+      "leyyo": "exists",
+      "leyyoNote": "`ix_<collection>_<fields>`, `ux_...`, 63 characters",
+      "nest": "exists",
+      "nestNote": "TypeORM hashed index names, or a naming strategy, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "An existing index is left as it is, and nothing is ever dropped by the step",
+      "leyyo": "exists",
+      "leyyoNote": "rule of `apply`",
+      "nest": "partial",
+      "nestNote": "`synchronize` may drop columns and indexes; migrations do what they are written to do",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "A table is never made by a write: a write that needs a missing collection is refused with what to run",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.outbox.no-collection`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "A store or repository added in a later start hook still gets its schema in the same start",
+      "leyyo": "exists",
+      "leyyoNote": "late pass at `ready` and `verify`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "A repository whose store is attached while the application runs logs a warning with the exact fix",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.schema.late.source`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "Indexes of a store that takes concurrent requests are asked for together, so the waits overlap",
+      "leyyo": "exists",
+      "leyyoNote": "`capabilities.hasConcurrentIndexes`; 68 s against 261 s for four indexes on DynamoDB Local",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "When some indexes fail, the others are made first and one error names the failed ones; the next run makes only what is missing",
+      "leyyo": "exists",
+      "leyyoNote": "`MultipleError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "What exists in the database can be read from its catalog without creating anything",
+      "leyyo": "exists",
+      "leyyoNote": "`inspect()` of a store collection",
+      "nest": "exists",
+      "nestNote": "TypeORM `QueryRunner.getTable`",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "Collections and indexes",
+      "feature": "A package whose start hook reads its own collection can order itself after the schema step",
+      "leyyo": "exists",
+      "leyyoNote": "`@OnBootstrap({ after: [EntitySchemaHost] })`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Collections and indexes"
+    },
+    {
+      "group": "List filters",
+      "feature": "A list takes the filter of a caller as it is and checks it first: only fields marked filterable, only sort keys marked sortable",
+      "leyyo": "exists",
+      "leyyoNote": "`@Filterable()`, `@Sortable()`, `FilterFieldError`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate 16 whitelists `filterableColumns` and `sortableColumns` for TypeORM; other stores by hand (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Filters from callers"
+    },
+    {
+      "group": "List filters",
+      "feature": "Operators and values are checked against the type of the field: a number takes no `starts`, a text no number",
+      "leyyo": "exists",
+      "leyyoNote": "`InvalidFilterError` (422) with the problem",
+      "nest": "partial",
+      "nestNote": "nestjs-paginate 16 lists allowed operators per column by hand; values are not typed by the column",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "The filter operators cover equality, ranges, sets, text matching, null and missing, booleans, arrays and object keys, each with its negation",
+      "leyyo": "exists",
+      "leyyoNote": "`eq`, `gt`, `between`, `in`, `starts`, `ends`, `matches`, `contains`, `null`, `undefined`, `true`, `includes`, `intersects`, `empty-array`, `exists`, `not-*`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate 16: `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$btw`, `$in`, `$ilike`, `$sw`, `$null`, `$not`, `$contains`, `$or`, `$and` and more; no \"missing\", array or object-key operators",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "Conditions are joined with AND and may hold one level of OR groups",
+      "leyyo": "exists",
+      "leyyoNote": "`{ or: [...] }`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate 16 `$or` / `$and` comparators",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "A filter can reach into nested objects, into the elements of lists and into the refs of relations",
+      "leyyo": "exists",
+      "leyyoNote": "`address.city`, `tags[].id`, `maker.country.id`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate 16 filters on relation columns (`relations`) through joins; no list elements",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "A filter is bounded: at most 50 conditions, 1000 values per condition and 10 sort keys",
+      "leyyo": "exists",
+      "leyyoNote": "limits of `filterCheck`",
+      "nest": "unknown",
+      "nestNote": "not found in nestjs-paginate 16's options",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "A field name with `__proto__`, `constructor` or `prototype`, or with odd characters, is a 422 and never a server error",
+      "leyyo": "exists",
+      "leyyoNote": "name check",
+      "nest": "unknown",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "List filters",
+      "feature": "A wildcard pattern is limited to 100 characters and matched without a regular expression",
+      "leyyo": "exists",
+      "leyyoNote": "`matches` with `*` and `?`",
+      "nest": "partial",
+      "nestNote": "nestjs-paginate 16 `$ilike` passes the text to the database",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "A caller may send a regular expression only on a field that allows it",
+      "leyyo": "exists",
+      "leyyoNote": "`@Filterable({ isRegex: true })`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "A caller's regular expression must stay in a subset that matches in linear time, so no expression can stall the database or the process",
+      "leyyo": "exists",
+      "leyyoNote": "`linearPattern`; `/(a+)+b/` is refused",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "In the process such an expression runs as a state machine, never on the JavaScript regex engine",
+      "leyyo": "exists",
+      "leyyoNote": "`storeCheck.test`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "An expression the database still stops at its own limit is a 422, not a 500",
+      "leyyo": "exists",
+      "leyyoNote": "`StoreRegexLimitError` mapped to `InvalidFilterError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "A filter a store cannot run natively is answered by a bounded scan that fails past its limit with a named error",
+      "leyyo": "exists",
+      "leyyoNote": "`DocumentScanLimitError` (422), `scanLimit` 10 000",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "List filters",
+      "feature": "A caller cannot filter, sort or group by a field it may not see, so a hidden value is not found by narrowing a filter",
+      "leyyo": "exists",
+      "leyyoNote": "`fieldGuard.viewerOf`, `FilterFieldError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "A hidden field is refused with the same error as a field that is not filterable, so the two cannot be told apart",
+      "leyyo": "exists",
+      "leyyoNote": "same `FilterFieldError`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "List filters",
+      "feature": "The JSON Schema of a field says how a list filters it, so a front end builds the filter row from the schema",
+      "leyyo": "exists",
+      "leyyoNote": "`x-leyyo.filter: { ops, isFavorite, isRegex }`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "The JSON Schema says which fields are default columns and which are sortable",
+      "leyyo": "exists",
+      "leyyoNote": "`@InList`, `x-leyyo.list`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "The same operator table is used by lists served from a repository and lists filtered in memory",
+      "leyyo": "exists",
+      "leyyoNote": "`httpListFilter` of common-http",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "List filters",
+      "feature": "A search text in a list is answered by the search engine and joined with the filters",
+      "leyyo": "exists",
+      "leyyoNote": "`list({ query })`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate 16 `search` over `searchableColumns` with `ILIKE`, in the database",
+      "source": "entity-mono/workspaces/base/README.md, Search"
+    },
+    {
+      "group": "Paging",
+      "feature": "The page window is corrected, never refused: limit 1 to 100 (20 by default), offset 0 to 10 000",
+      "leyyo": "exists",
+      "leyyoNote": "`ListWindow`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate 16 `maxLimit`, `defaultLimit`",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "Paging",
+      "feature": "The answer of every list has one shape: items and pagination",
+      "leyyo": "exists",
+      "leyyoNote": "`{ items, pagination }`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate 16 `Paginated<T>`: `data`, `meta`, `links`",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "Paging",
+      "feature": "A list can skip the count, which on a large table costs more than the page",
+      "leyyo": "exists",
+      "leyyoNote": "`{ shouldCount: false }`, `?count=false`, `more` instead of `total`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "Paging",
+      "feature": "Deep pages are read by an opaque page token (keyset), so the store never skips rows",
+      "leyyo": "exists",
+      "leyyoNote": "`pagination.nextPageToken`, `{ pageToken }`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate 16 `cursor` pagination for TypeORM; Prisma `cursor` on a unique field (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Deep pages by page token"
+    },
+    {
+      "group": "Paging",
+      "feature": "Every list is sorted by the id last, so a token always points to one place",
+      "leyyo": "exists",
+      "leyyoNote": "id as the last key",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "Paging",
+      "feature": "A token is bound to its sort, filters and search; one used with others is a 400",
+      "leyyo": "exists",
+      "leyyoNote": "`InvalidPageTokenError`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "Paging",
+      "feature": "A token never reaches a field the caller may not see, although it is not signed",
+      "leyyo": "exists",
+      "leyyoNote": "sort checked before the token is read",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "Paging",
+      "feature": "Paging goes on past records with a missing or null sort value",
+      "leyyo": "exists",
+      "leyyoNote": "keyset over null and missing",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "Paging",
+      "feature": "Bulk jobs that go over every record page by token, so a record that leaves the filter moves no other out of reach",
+      "leyyo": "exists",
+      "leyyoNote": "`reindex`, `encryptStored`, `updateMany`, `copyAll`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "Reports",
+      "feature": "A grouped report with count, sum, average, minimum and maximum, conditions before and after grouping, sort and paging",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.report(request, window)`, `ReportRequest`",
+      "nest": "partial",
+      "nestNote": "TypeORM the query builder (`groupBy`, `having`, `addSelect`), through @nestjs/typeorm, written per report",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "Reports",
+      "feature": "A report request is checked like a list filter: only filterable fields, bounded sizes, the caller's field rules",
+      "leyyo": "exists",
+      "leyyoNote": "`filterCheck`; 20 groups, columns and values",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "Reports",
+      "feature": "A report can be written as a short YAML text",
+      "leyyo": "exists",
+      "leyyoNote": "`reportYaml`, `ReportSyntaxError` (422)",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "Reports",
+      "feature": "A condition that names a computed value goes to HAVING by itself",
+      "leyyo": "exists",
+      "leyyoNote": "told apart by the name",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "Reports",
+      "feature": "A grouped relation or enum is named like in views, and further columns of the related record can be added",
+      "leyyo": "exists",
+      "leyyoNote": "`columns`, `bike.supplier.name`",
+      "nest": "partial",
+      "nestNote": "joins in the query builder",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "Reports",
+      "feature": "A report column of a related record shows only fields the target shows to others, read under the target's rules",
+      "leyyo": "exists",
+      "leyyoNote": "rule of report columns",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "List views, fields and actions",
+      "feature": "A client names the fields it wants; without it a list sends the default columns and a read by id the whole record",
+      "leyyo": "exists",
+      "leyyoNote": "`fields`, `repo.selectOf(fields, 'list' | 'one')`, `@InList`",
+      "nest": "package",
+      "nestNote": "nestjs-paginate 16 `select`; `@nestjsx/crud` `fields` (unmaintained)",
+      "source": "entity-mono/docs/design.md, 7.3"
+    },
+    {
+      "group": "List views, fields and actions",
+      "feature": "A named view is a set of fields and a default order of a list",
+      "leyyo": "exists",
+      "leyyoNote": "`@EntityView('card', { fields, orderBy })`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List views"
+    },
+    {
+      "group": "List views, fields and actions",
+      "feature": "View fields and sort keys are checked when the class is defined",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.view.unknown-field`, `invalid-name`, `repeated`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List views"
+    },
+    {
+      "group": "List views, fields and actions",
+      "feature": "Views can be overridden or added at run time by settings or by a central application",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityViewSettings`, hub `entity.views-changed`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List views"
+    },
+    {
+      "group": "List views, fields and actions",
+      "feature": "A broken run-time view is skipped with a warning and the last good one stays",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.checkView(spec)`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List views"
+    },
+    {
+      "group": "List views, fields and actions",
+      "feature": "A service tells a central application which entities and views it serves",
+      "leyyo": "exists",
+      "leyyoNote": "hub `entity.declared`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List views"
+    },
+    {
+      "group": "List views, fields and actions",
+      "feature": "Each record of an answer can say which actions the caller may take on it, for lists where rights differ per record",
+      "leyyo": "exists",
+      "leyyoNote": "`_actions`, `repo.actionRules`, `repo.actionsFor`",
+      "nest": "absent",
+      "nestNote": "CASL `ability.can` called per record by hand",
+      "source": "entity-mono/docs/design.md, 7.4"
+    },
+    {
+      "group": "List views, fields and actions",
+      "feature": "An entity can declare actions of its own",
+      "leyyo": "exists",
+      "leyyoNote": "`actions: [...]` of `@Entity`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 7.4"
+    },
+    {
+      "group": "Query filter and record markers",
+      "feature": "A security package restricts which records a call may read and write with one filter set at start",
+      "leyyo": "exists",
+      "leyyoNote": "`queryFilters.use((q) => ...)`",
+      "nest": "partial",
+      "nestNote": "CASL `accessibleBy` gives conditions for Mongoose and Prisma; other stores and the write side by hand (use-cases.md)",
+      "source": "entity-mono/workspaces/base/README.md, Query filter"
+    },
+    {
+      "group": "Query filter and record markers",
+      "feature": "The filter becomes part of the list query, so limit, offset and total stay right",
+      "leyyo": "exists",
+      "leyyoNote": "conditions added to the query",
+      "nest": "partial",
+      "nestNote": "with CASL `accessibleBy`, yes",
+      "source": "entity-mono/workspaces/base/README.md, Query filter"
+    },
+    {
+      "group": "Query filter and record markers",
+      "feature": "A hidden record looks exactly like a missing one in reads and writes",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordNotFoundError` before the revision is compared",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Query filter"
+    },
+    {
+      "group": "Query filter and record markers",
+      "feature": "A caller cannot create or move a record outside what it may see",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordOutOfReachError` (403)",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Query filter"
+    },
+    {
+      "group": "Query filter and record markers",
+      "feature": "System jobs run past the filter, and code can do so explicitly with a logged reason",
+      "leyyo": "exists",
+      "leyyoNote": "`queryFilters.without(reason, work)`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 14"
+    },
+    {
+      "group": "Query filter and record markers",
+      "feature": "A caller who may update a record cannot make itself its owner, lower its classification or move its boundary",
+      "leyyo": "exists",
+      "leyyoNote": "`set-marker` permission on `@Owner`, `@Parent`, `@Classification`, `@Boundary`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Query filter and record markers",
+      "feature": "An insert fills an empty owner field with the caller",
+      "leyyo": "exists",
+      "leyyoNote": "`@Owner`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Query filter and record markers",
+      "feature": "A write never tells whether a related record the caller cannot see exists",
+      "leyyo": "exists",
+      "leyyoNote": "hidden target is `RelationNotFoundError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Query filter and record markers",
+      "feature": "A related record the caller may not see is named by its id only in views",
+      "leyyo": "exists",
+      "leyyoNote": "`{ id, name: '?{id}' }`, one id query per target",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Record markers"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "A field is stored encrypted and authenticated; code, hooks and views see the clear value",
+      "leyyo": "exists",
+      "leyyoNote": "`@Encrypted()` with `@leyyo/protect`",
+      "nest": "partial",
+      "nestNote": "TypeORM a column `transformer`, through @nestjs/typeorm with a key from the environment, written by hand: one key for ever (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Encrypted fields with keys that rotate"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "An encrypted value copied to another field, entity, tenant or record fails to read",
+      "leyyo": "exists",
+      "leyyoNote": "purpose chain: entity, record, FQN, field, isolation, id",
+      "nest": "absent",
+      "nestNote": "the same ciphertext is movable between rows and tenants (use-cases.md)",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "The cache holds only the encrypted payload",
+      "leyyo": "exists",
+      "leyyoNote": "rule of the repository",
+      "nest": "absent",
+      "nestNote": "the cache often holds the clear value (use-cases.md)",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "A stored value that is not a valid payload is refused and never taken as clear text",
+      "leyyo": "exists",
+      "leyyoNote": "`ProtectedPayloadInvalidError`, logged at most once a minute per field",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "A field with existing values can become encrypted in three deploys without downtime",
+      "leyyo": "exists",
+      "leyyoNote": "`@Encrypted({ acceptsClear: true })`, then `encryptStored`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "The temporary acceptance of clear values is never silent: a warning at every start and a count of the clear values read",
+      "leyyo": "exists",
+      "leyyoNote": "start warning",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "Stored values are encrypted in place by a job that can be stopped and continued",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.encryptStored({ signal, progress })`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "The encryption job can run in the background in every pod, or at the ticks of a platform cron",
+      "leyyo": "exists",
+      "leyyoNote": "`new EntityWorker({ encryptsStored: true })`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "A record can be found by equality on an encrypted field without the value stored in clear",
+      "leyyo": "exists",
+      "leyyoNote": "`@Encrypted({ isSearchable: true })`, blind index (HMAC-SHA256)",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "Records indexed before a key rotation are still found",
+      "leyyo": "exists",
+      "leyyoNote": "search under every key not revoked",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "An encrypted field cannot be marked filterable, sortable, unique, searched, in a lookup or in an event: the start refuses it",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.encrypted-field`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "An application with encrypted fields and no key store refuses to start",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.encrypted-without-protection`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Encrypted fields",
+      "feature": "A list does not fail because one record holds a value it cannot open: the field is left out and logged",
+      "leyyo": "exists",
+      "leyyoNote": "rule of `list`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Encrypted fields"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "Code runs before and after insert, update, soft delete and remove",
+      "leyyo": "exists",
+      "leyyoNote": "`beforeInsert` ... `afterRemove`, `RecordHooks<T>`",
+      "nest": "exists",
+      "nestNote": "TypeORM entity listeners (`@BeforeInsert` ... `@AfterSoftRemove`) and subscribers, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "Hooks live in observer classes made by the container, so they inject services",
+      "leyyo": "exists",
+      "leyyoNote": "`@EntityObserver(Order)`",
+      "nest": "partial",
+      "nestNote": "TypeORM `@EventSubscriber` classes, through @nestjs/typeorm; registering one as a Nest provider with injection is done by hand (`dataSource.subscribers.push(this)`)",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "A hook on the repository itself, as an overridden method",
+      "leyyo": "exists",
+      "leyyoNote": "`protected override beforeInsert`",
+      "nest": "absent",
+      "nestNote": "a custom repository method by hand",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "A before hook can change the record, and the change is what gets validated and stored",
+      "leyyo": "exists",
+      "leyyoNote": "runs before every check",
+      "nest": "partial",
+      "nestNote": "TypeORM `@BeforeInsert` changes the entity, through @nestjs/typeorm; no validation follows",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "A before-update hook gets the record as it will be stored, the record as stored now and the changed fields",
+      "leyyo": "exists",
+      "leyyoNote": "`beforeUpdate(next, current, ctx)`, `ctx.fields`",
+      "nest": "partial",
+      "nestNote": "TypeORM `UpdateEvent`: `entity`, `databaseEntity`, `updatedColumns`, through @nestjs/typeorm, only when the entity was loaded",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "A before hook of a delete runs inside the transaction, on the record read there",
+      "leyyo": "exists",
+      "leyyoNote": "`beforeTrash`, `beforeRemove`",
+      "nest": "partial",
+      "nestNote": "TypeORM `BeforeRemove` / `BeforeSoftRemove` with the event's `queryRunner`, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "A hook can add work to the write's transaction",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.alongside((tx) => ...)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `event.manager` of a subscriber, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "After hooks run only after the commit and after the cache is cleared, never for a write that rolled back",
+      "leyyo": "exists",
+      "leyyoNote": "`after*`",
+      "nest": "partial",
+      "nestNote": "TypeORM `afterTransactionCommit` of a subscriber, through @nestjs/typeorm; `@AfterInsert` runs before the commit",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "A failing after hook is logged and never fails the write; the other hooks still run",
+      "leyyo": "exists",
+      "leyyoNote": "guard around `after*`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "No after-update hook is called when no stored value changed",
+      "leyyo": "exists",
+      "leyyoNote": "rule of `afterUpdate`",
+      "nest": "partial",
+      "nestNote": "TypeORM `save` skips the update when nothing changed, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "A hook knows whether the system or a caller wrote",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.isSystem`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "It is documented and fixed which writes run which hooks, and which system writes run none",
+      "leyyo": "exists",
+      "leyyoNote": "table \"Which writes run them\"",
+      "nest": "partial",
+      "nestNote": "TypeORM listeners do not run for `update()` / `delete()` by criteria or the query builder, only for `save` / `remove`, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Lifecycle hooks",
+      "feature": "Code runs after a record is loaded",
+      "leyyo": "absent",
+      "leyyoNote": "no read hook; a read-time `@Derived` covers computed values",
+      "nest": "exists",
+      "nestNote": "TypeORM `@AfterLoad`, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle hooks"
+    },
+    {
+      "group": "Notifications",
+      "feature": "A hook sends a notification to recipients on the channels each one chose",
+      "leyyo": "exists",
+      "leyyoNote": "`ctx.notify(recipients, notification)`, `EntityNotification`",
+      "nest": "absent",
+      "nestNote": "hand-written over a mailer package (use-cases.md)",
+      "source": "entity-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications",
+      "feature": "A notification sent from a before hook joins the write's transaction: it goes only if the write commits and is never lost",
+      "leyyo": "exists",
+      "leyyoNote": "deliveries in the outbox",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications",
+      "feature": "One delivery per recipient and channel, so a failing channel holds no other back",
+      "leyyo": "exists",
+      "leyyoNote": "`NOTIFICATION_TOPIC`, keyed by delivery id",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications",
+      "feature": "A delivery whose message may already have gone is parked and not sent twice",
+      "leyyo": "exists",
+      "leyyoNote": "`NotificationUncertainError`, `isUncertain(error)`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications",
+      "feature": "An in-app inbox channel is included: list, unread count, mark read",
+      "leyyo": "exists",
+      "leyyoNote": "`InboxNotificationChannel`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications",
+      "feature": "The inbox keeps recipients of different kinds apart, so user 42 never sees the notices of customer 42",
+      "leyyo": "exists",
+      "leyyoNote": "`{ id, kind }`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications",
+      "feature": "A channel that is missing or registered twice is a developer error, and the delivery stays in the outbox",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.notification-channel-missing`, `-taken`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Notifications",
+      "feature": "A custom channel is a small interface, with the delivery id for sending once",
+      "leyyo": "exists",
+      "leyyoNote": "`NotificationChannel { name, send }`, `notifier.use`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A write leaves an event in a transactional outbox, in the same transaction as the record",
+      "leyyo": "exists",
+      "leyyoNote": "`{entity}.record-created`, `.record-updated`, `.record-trashed`, `.record-removed`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/outbox` is installed in the comparison (its fit is covered in the outbox map); with TypeORM alone a table, a poller and a publisher by hand (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, A transactional outbox"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "An event is written only when something reads it; without a reader a write is its record alone",
+      "leyyo": "exists",
+      "leyyoNote": "`entities.hook({ lifecycle })`, `repo.hasLifecycle(event)`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "Leyyo's own readers are found by themselves from what is declared: cascades, search feeds, stored rollups",
+      "leyyo": "exists",
+      "leyyoNote": "derived needs",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "An event names the record, when, who, and whether the system wrote it",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityEventData`: `entity`, `id`, `revision`, `isolation`, `at`, `by`, `isSystem`",
+      "nest": "package",
+      "nestNote": "@nest-toolbox/typeorm-audit-log records entity, action, user and diff through TypeORM subscribers",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "An update event names the fields that changed",
+      "leyyo": "exists",
+      "leyyoNote": "`fields`",
+      "nest": "package",
+      "nestNote": "@nest-toolbox/typeorm-audit-log diff",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "For a reader that keeps a history, events carry the old and new value of each field, and what a deleted record held",
+      "leyyo": "exists",
+      "leyyoNote": "`hasValues: true`, `values: { status: { before, after } }`",
+      "nest": "package",
+      "nestNote": "@nest-toolbox/typeorm-audit-log stores diffs in the same database; whether it writes them in the transaction of the change was not checked",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A field can be kept out of the history values",
+      "leyyo": "exists",
+      "leyyoNote": "`@IgnoreHistory()`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "The value of a secret field never reaches a history unless the field says so, with a written reason",
+      "leyyo": "exists",
+      "leyyoNote": "`@MaskHistory()`, `@KeepHistory({ reason })`; a missing reason does not compile",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "Personal and encrypted values travel in history events as protected payloads",
+      "leyyo": "exists",
+      "leyyoNote": "`isProtected: true`, purposes of `@leyyo/protect`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A history reader without data protection on an entity with personal fields is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.history-without-protection`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A masked or partial history value is flagged, so a restore never overwrites real data with it",
+      "leyyo": "exists",
+      "leyyoNote": "`isMasked`, `isPartial`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A marked field travels in every event with its current and previous value, so a subscriber decides without reading back",
+      "leyyo": "exists",
+      "leyyoNote": "`@InEvent()`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A personal, secret or encrypted field cannot be put in clear into events",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.in-event-field`, lint rule `leyyo/in-event-field`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "The fields in events are part of the service's manifest, as a contract",
+      "leyyo": "exists",
+      "leyyoNote": "`model.inEvent` of `leyyo.manifest.json`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "The caller adds its own events to a write, in the same transaction",
+      "leyyo": "exists",
+      "leyyoNote": "`{ events: [{ topic, data }] }`",
+      "nest": "absent",
+      "nestNote": "no help: publish after the commit, or write the event table by hand (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Events of the caller"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A topic the broker would refuse is refused at the write",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.invalid-event-topic`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "The events of one record leave in the order they were written, also within one millisecond and with skewed clocks",
+      "leyyo": "exists",
+      "leyyoNote": "ordered by `revision` and `seq`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "Every pod may run a relay; an event is claimed under a lease, so two relays never send it at once",
+      "leyyo": "exists",
+      "leyyoNote": "`leaseMs` 60 s",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A failing event waits with a doubling delay, is parked after ten tries and holds only its own record",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxSettings`: `retryMs`, `maxAttempts`, `parkedAt`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A parked event is sent again by an operator",
+      "leyyo": "exists",
+      "leyyoNote": "`outboxes.get('main').unpark({ ids })`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A target that is down never hides the events of other targets",
+      "leyyo": "exists",
+      "leyyoNote": "closed targets left out of the claim",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "Without a broker, handlers in the process take the events, each told only its own topics",
+      "leyyo": "exists",
+      "leyyoNote": "`handlers`, `handles(topic)`, `OutboxHandler`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A handler gets the event id, the same at every try, so it can drop a second copy",
+      "leyyo": "exists",
+      "leyyoNote": "`meta.eventId`, `EVENT_ID_HEADER`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "A handler that fails with a 503 counts as a try, so one provider that is down cannot block every record for ever",
+      "leyyo": "exists",
+      "leyyoNote": "`OutboxHandlerFailedError`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "An event keeps the correlation id of the call that wrote it, and the relay sends it under that id",
+      "leyyo": "exists",
+      "leyyoNote": "`correlationId` of the outbox row",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "Handlers check the shape of an event first; data of another shape is logged and skipped",
+      "leyyo": "exists",
+      "leyyoNote": "`entityEventCheck`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Lifecycle events"
+    },
+    {
+      "group": "Lifecycle events and outbox",
+      "feature": "An event written with no relay to send it is warned about",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.outbox.unrelayed`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Who read what",
+      "feature": "The repositories record who read which records, for entities where it matters",
+      "leyyo": "exists",
+      "leyyoNote": "`entities.hook({ reads: {} }, { models })`, `{entity}.records-read`",
+      "nest": "absent",
+      "nestNote": "an interceptor written by hand",
+      "source": "entity-mono/workspaces/base/README.md, Who read what"
+    },
+    {
+      "group": "Who read what",
+      "feature": "A list is one read event with the ids it showed; a record asked several times in one call is one read",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityReadsData`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Who read what"
+    },
+    {
+      "group": "Who read what",
+      "feature": "The trace never holds a value: of a filter only the field names",
+      "leyyo": "exists",
+      "leyyoNote": "rule of reads",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Who read what"
+    },
+    {
+      "group": "Who read what",
+      "feature": "A read never waits for its trace: reads are written together after a second, at once from 500 on, and at shutdown",
+      "leyyo": "exists",
+      "leyyoNote": "batching",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Who read what"
+    },
+    {
+      "group": "Who read what",
+      "feature": "A store that takes no write fails no read: the newest 10 000 per entity are kept, retried every 5 s, and lost ones are counted",
+      "leyyo": "exists",
+      "leyyoNote": "bounded buffer",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Who read what"
+    },
+    {
+      "group": "Who read what",
+      "feature": "Reads that cannot be written are visible without the log",
+      "leyyo": "exists",
+      "leyyoNote": "`entities.readsHealth()`, `entity_reads_waiting`, `entity_reads_oldest_seconds`, `entity_reads_write_failures_total`, `entity_reads_lost_total`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Who read what"
+    },
+    {
+      "group": "Who read what",
+      "feature": "A known gap in the trail is written into the trail itself",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityReadsData.lost`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Who read what"
+    },
+    {
+      "group": "Who read what",
+      "feature": "A route or job that shows records to no one can be left out",
+      "leyyo": "exists",
+      "leyyoNote": "`entities.withoutReads(() => ...)`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Who read what"
+    },
+    {
+      "group": "Who read what",
+      "feature": "The address a read came from is recorded",
+      "leyyo": "exists",
+      "leyyoNote": "`entityContext.use({ address })`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Who read what"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "Writes of several records of several entities go into one transaction, all or none",
+      "leyyo": "exists",
+      "leyyoNote": "`repositories.transaction(async (tx) => ...)`",
+      "nest": "exists",
+      "nestNote": "TypeORM `dataSource.transaction` / `QueryRunner`, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "A repository called inside the transaction joins it without being passed the transaction",
+      "leyyo": "exists",
+      "leyyoNote": "ambient join; `tx.of(Entity)` also works",
+      "nest": "partial",
+      "nestNote": "TypeORM the `manager` must be passed on, through @nestjs/typeorm; the community package typeorm-transactional adds `@Transactional()` (not installed here)",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "Outbox events and unique keys roll back with the records",
+      "leyyo": "exists",
+      "leyyoNote": "rule of the transaction",
+      "nest": "partial",
+      "nestNote": "rows of the same database roll back; events published directly do not",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "After hooks and cache clears of the writes run once the transaction commits and never after a rollback",
+      "leyyo": "exists",
+      "leyyoNote": "deferred to commit",
+      "nest": "partial",
+      "nestNote": "TypeORM `afterTransactionCommit`, through @nestjs/typeorm; cache work by hand",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "Cache clears of a commit run before the hooks, so a slow hook holds back no clear",
+      "leyyo": "exists",
+      "leyyoNote": "order at commit",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "Reads by id inside the transaction see what was written there and skip the cache",
+      "leyyo": "exists",
+      "leyyoNote": "read through the transaction",
+      "nest": "partial",
+      "nestNote": "TypeORM reads through the same `manager` see the writes, through @nestjs/typeorm; a cache bypass is by hand",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "A repository write inside a database transaction opened elsewhere defers its hooks and cache work to that commit",
+      "leyyo": "exists",
+      "leyyoNote": "`afterCommit` of the record stores, `@Transactional`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "A repository of another store cannot join by accident: its write is a developer error and everything rolls back",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.transaction.other-store`",
+      "nest": "absent",
+      "nestNote": "a write through another data source simply commits on its own",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "A store without transactions is refused before the work runs",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.transaction.no-transactions`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "A write that joins after the transaction ended (a forgotten await) is a developer error",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.transaction.ended`",
+      "nest": "partial",
+      "nestNote": "TypeORM `QueryRunnerAlreadyReleasedError`, through @nestjs/typeorm in some cases",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "A transaction inside another joins it",
+      "leyyo": "partial",
+      "leyyoNote": "no savepoints",
+      "nest": "exists",
+      "nestNote": "TypeORM nested transactions use savepoints, which Leyyo lacks, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "A bulk update by filter runs each record through its rules, hooks, revision and event",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.updateMany(filter, patch, options)`",
+      "nest": "partial",
+      "nestNote": "TypeORM `update(criteria, patch)`, through @nestjs/typeorm is one statement: fast, without hooks, validation or events per row",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "A bulk update without a filter is refused, so no call changes every record by accident",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.update-many.no-filter`",
+      "nest": "partial",
+      "nestNote": "TypeORM `update({}, ...)` throws on empty criteria, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Transactions and bulk updates",
+      "feature": "Bulk jobs take a batch size, a pause between batches and an abort signal",
+      "leyyo": "exists",
+      "leyyoNote": "`BulkOptions`: `batchSize`, `pauseMs`, `signal`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Every repository with a cache reads through it: ten minutes for records",
+      "leyyo": "exists",
+      "leyyoNote": "`cache` of `RepoOptions`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/cache-manager` caches values and `wrap` joins loads; TypeORM has a query result cache; wiring per method by hand (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Cache-aside with negative cache"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "\"Not found\" is cached for five minutes, so a missing id does not hit the database again and again",
+      "leyyo": "exists",
+      "leyyoNote": "negative cache",
+      "nest": "absent",
+      "nestNote": "written by hand (use-cases.md)",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Concurrent misses of one key go to the store once per pod, and share the result or the error",
+      "leyyo": "exists",
+      "leyyoNote": "single flight",
+      "nest": "partial",
+      "nestNote": "`cache.wrap` of cache-manager joins concurrent loads of a key",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A read that loaded an old record can never overwrite a newer one in the cache",
+      "leyyo": "exists",
+      "leyyoNote": "cache writes carry `_revision` (`setIfNewer`)",
+      "nest": "absent",
+      "nestNote": "written by hand (use-cases.md)",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A read that found nothing just before an insert cannot hide the new record",
+      "leyyo": "exists",
+      "leyyoNote": "insert retires the key with the new revision",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A record is also cached under its unique values, as links to the one cached copy",
+      "leyyo": "exists",
+      "leyyoNote": "`#field:value` links, `follow`, `setLinked`",
+      "nest": "absent",
+      "nestNote": "written by hand (use-cases.md)",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Clearing a record clears every link to it, also links of old values, in one atomic command",
+      "leyyo": "exists",
+      "leyyoNote": "`purge` of `@leyyo/cache`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A link whose value no longer matches the record is a miss and is deleted",
+      "leyyo": "exists",
+      "leyyoNote": "link check",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Any failure of the cache is a miss: reads go to the store and writes still succeed",
+      "leyyo": "exists",
+      "leyyoNote": "`_cacheCall`",
+      "nest": "absent",
+      "nestNote": "a failing cache call throws unless caught by hand",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Cache clears refused during a cache outage are kept and done again when the cache answers",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityCacheSettings.lostMax` (10 000), `replayIntervalMs`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A record whose clear was refused is read from the store until the clear is done",
+      "leyyo": "exists",
+      "leyyoNote": "rule of the replay",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Nothing is cached when the store is down",
+      "leyyo": "exists",
+      "leyyoNote": "rule `cas`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A write drops the running store reads of its record, so a read after the write never gets the old one",
+      "leyyo": "exists",
+      "leyyoNote": "in-flight reads dropped",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Cache keys carry the full name of the entity, the isolation and encoded values, so two entities or tenants never read each other's records",
+      "leyyo": "exists",
+      "leyyoNote": "`<service>:<entity>:<isolation>:@:{<id>}`",
+      "nest": "absent",
+      "nestNote": "keys built by hand",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "The id is a hash tag in the key, so a record and its references share a slot on a Redis Cluster",
+      "leyyo": "exists",
+      "leyyoNote": "`{<id>}`",
+      "nest": "absent",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "Many records are read from the cache with one command for links and one for records",
+      "leyyo": "exists",
+      "leyyoNote": "`MGET`",
+      "nest": "partial",
+      "nestNote": "`cache.mget` of cache-manager",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "The cache of an entity can be cleared by hand: some ids, one tenant, or all",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.clearCache({ isolation, ids })`",
+      "nest": "partial",
+      "nestNote": "`cache.del` / `cache.clear`; no clear per entity or tenant",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "A central application can ask every pod to clear the cache of an entity, when the settings allow it",
+      "leyyo": "exists",
+      "leyyoNote": "hub `entity.clear-cache`, `EntityCacheSettings.canClearFromHub`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Cache-aside",
+      "feature": "From the commit until its cache clear ended, the writing process reads the record from the store",
+      "leyyo": "exists",
+      "leyyoNote": "rule at commit",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "One worker runs every background job of the entity layer: ref refresh, cascades, marks, schema upgrades, currency fills, rollups, file claims",
+      "leyyo": "exists",
+      "leyyoNote": "`new EntityWorker().start()`",
+      "nest": "absent",
+      "nestNote": "BullMQ through `@nestjs/bullmq` runs and retries jobs; each job, and making it idempotent, is the team's (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Workers that are safe to run twice"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "Each event is taken by one pod of the service, and a failed job is tried again",
+      "leyyo": "exists",
+      "leyyoNote": "hub `shared` mode",
+      "nest": "exists",
+      "nestNote": "a consumer group of `@nestjs/microservices`, or a BullMQ queue",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "Every job is safe to run twice: a second run finds nothing to do",
+      "leyyo": "exists",
+      "leyyoNote": "batches chosen by a condition the batch makes false",
+      "nest": "absent",
+      "nestNote": "the team's design",
+      "source": "entity-mono/docs/use-cases.md, Workers that are safe to run twice"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "A worker that stops ends its job between two records, and the event is tried again",
+      "leyyo": "exists",
+      "leyyoNote": "`WorkerStoppedError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "A job that cannot make progress fails with a named error instead of looping",
+      "leyyo": "exists",
+      "leyyoNote": "`BulkStalledError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "A job that had to leave out unreadable records finishes all others first and then fails, so it comes again",
+      "leyyo": "exists",
+      "leyyoNote": "`BulkUnreadableError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "Workers, feeders and listeners are started when the application is ready and stopped at the drain in reverse order",
+      "leyyo": "exists",
+      "leyyoNote": "`entityLoops.add(loop)`, `EntityLoopHost`",
+      "nest": "partial",
+      "nestNote": "`OnApplicationBootstrap` and `OnApplicationShutdown` hooks, wired per class (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Loops in the application lifecycle"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "Loop timers never keep the process alive",
+      "leyyo": "exists",
+      "leyyoNote": "`backgroundWork` of core",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "On an edge or function host, where nothing runs between calls, the loops run only at ticks",
+      "leyyo": "exists",
+      "leyyoNote": "`isolateBackgroundWorkHost`, `entityLoops.isTickOnly`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "A platform cron (Workers `scheduled`, a Kubernetes CronJob) runs the purge and the relay with a deadline and a fixed order",
+      "leyyo": "exists",
+      "leyyoNote": "`scheduledRounds.run`, `entityLoops.tick(deadline)`",
+      "nest": "absent",
+      "nestNote": "`@nestjs/schedule` needs a long-lived process; an entry point per platform by hand (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, The outbox relay and the trash purge on a platform cron"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "A tick starts nothing after its deadline and ends running work between two records; the next tick goes on",
+      "leyyo": "exists",
+      "leyyoNote": "deadline rule",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "A failing tick of one loop is logged and the others still run",
+      "leyyo": "exists",
+      "leyyoNote": "`an entity loop failed its tick`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "A loop that runs on its own does nothing at a tick, so one process never does the work twice",
+      "leyyo": "exists",
+      "leyyoNote": "rule of `tick`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "Workers and loops",
+      "feature": "Worker settings can be changed without code",
+      "leyyo": "exists",
+      "leyyoNote": "`WorkerSettings`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, exports"
+    },
+    {
+      "group": "Search",
+      "feature": "Fields marked for search go into a search document per record, with two weights",
+      "leyyo": "exists",
+      "leyyoNote": "`@Search('high' | 'middle')`",
+      "nest": "absent",
+      "nestNote": "`@nestjs/elasticsearch` gives the client; syncing is by hand (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Search fed from the outbox"
+    },
+    {
+      "group": "Search",
+      "feature": "Search documents travel through the outbox, so the index follows committed writes and a failure is retried",
+      "leyyo": "exists",
+      "leyyoNote": "`EntitySearchFeeder`, `entity.record-written`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Search"
+    },
+    {
+      "group": "Search",
+      "feature": "Any search engine of the search package, or a remote search server, can keep the documents",
+      "leyyo": "exists",
+      "leyyoNote": "`entities.hook(searchIndexHook(searches.get('main')))`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Search"
+    },
+    {
+      "group": "Search",
+      "feature": "All records can be sent to search again",
+      "leyyo": "exists",
+      "leyyoNote": "`repo.reindex()`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Search"
+    },
+    {
+      "group": "Search",
+      "feature": "A search document never holds an encrypted or secret field, nor personal data that was not marked for search, at any depth",
+      "leyyo": "exists",
+      "leyyoNote": "rule of the feeder",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Search"
+    },
+    {
+      "group": "Search",
+      "feature": "A search by a caller finds a record only through fields the caller may see",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityIdSearch.hidden`, `{index}_fields`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "Search",
+      "feature": "A search server that ignores the hidden fields is not trusted: its answer is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`isNarrowed`, `leyyo.entity.search.not.narrowed`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, List filters"
+    },
+    {
+      "group": "Search",
+      "feature": "A record that left search leaves a tombstone, so a late document does not bring it back",
+      "leyyo": "exists",
+      "leyyoNote": "`{index}_tombstone`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Search"
+    },
+    {
+      "group": "Search",
+      "feature": "Search writes of one record take turns inside a process",
+      "leyyo": "exists",
+      "leyyoNote": "rule of `searchIndexHook`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Search"
+    },
+    {
+      "group": "Search",
+      "feature": "Entities can have search hooks of their own, or a default that wins",
+      "leyyo": "exists",
+      "leyyoNote": "`{ models }`, `{ override: true }`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Search"
+    },
+    {
+      "group": "Parts of other packages",
+      "feature": "A package adds typed fields to an entity it does not own, without changing the entity's code",
+      "leyyo": "exists",
+      "leyyoNote": "`@EntityPart(FQN, { of, at })`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Parts of other packages"
+    },
+    {
+      "group": "Parts of other packages",
+      "feature": "Fields of a part are filtered, sorted, indexed, validated and documented like the entity's own",
+      "leyyo": "exists",
+      "leyyoNote": "path names such as `extensions.doorEng.widthCm`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Parts of other packages"
+    },
+    {
+      "group": "Parts of other packages",
+      "feature": "A write that names one part leaves the other parts as they are, also in a replace",
+      "leyyo": "exists",
+      "leyyoNote": "merge by key along the path",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Parts of other packages"
+    },
+    {
+      "group": "Parts of other packages",
+      "feature": "A part loaded too late stops the start instead of being silently missing",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.late-part`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Parts of other packages"
+    },
+    {
+      "group": "Parts of other packages",
+      "feature": "A decorator that is not ready for parts is refused, never ignored",
+      "leyyo": "exists",
+      "leyyoNote": "`requiresClass`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Parts of other packages"
+    },
+    {
+      "group": "Editor support",
+      "feature": "Field names inside strings are completed and checked in the editor: unique `with`, derived `from`, list `select`, filters, sorts",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/entity/editor`, `leyyo.entity.field`",
+      "nest": "partial",
+      "nestNote": "`FindOptionsWhere<T>` types the keys of `find`; string paths in query builders and index lists are plain strings (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Field names checked in the editor"
+    },
+    {
+      "group": "Editor support",
+      "feature": "A filter on a field that is not filterable, or a sort on one that is not sortable, is warned about while typing",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.filterable`, `leyyo.entity.sortable`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Editor support"
+    },
+    {
+      "group": "Editor support",
+      "feature": "`findBy` on a field that is not unique is warned about while typing",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.unique`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Editor support"
+    },
+    {
+      "group": "Editor support",
+      "feature": "Permission strings of an entity are completed from its actions",
+      "leyyo": "exists",
+      "leyyoNote": "`'<entity FQN>:<action>'`, `leyyo.entity.action`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Editor support"
+    },
+    {
+      "group": "Editor support",
+      "feature": "A validator that refuses every value of its field's type is warned about",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.field-rule`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Editor support"
+    },
+    {
+      "group": "Editor support",
+      "feature": "A misspelled field gets a quick fix to the closest name",
+      "leyyo": "exists",
+      "leyyoNote": "\"Change to '...'\"",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Editor support"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "The standard routes of an entity come from one line: list, filter, read, create, replace, patch, delete, clone, lookups, refs",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityApi(Bike)`, `EntityController(BikeApi, Bike)`",
+      "nest": "package",
+      "nestNote": "`@nestjsx/crud` 5.0.0-alpha.3 did this for TypeORM and is no longer maintained (use-cases.md)",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "The same contract is the typed client of other services",
+      "leyyo": "exists",
+      "leyyoNote": "`class BikeRemote extends BikeApi` with `@Remote`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "An entity serves a subset of the routes, by inclusion or exclusion",
+      "leyyo": "exists",
+      "leyyoNote": "`routes`, `except`",
+      "nest": "package",
+      "nestNote": "`@nestjsx/crud` `routes: { only, exclude }`",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "Standard lookup routes: a page, by ids, one",
+      "leyyo": "exists",
+      "leyyoNote": "`GET /lookups`, `POST /lookups`, `GET /lookups/:id`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "Lookups can be narrowed by typed query options that map to filterable fields",
+      "leyyo": "exists",
+      "leyyoNote": "`lookupOptions`, `LookupQuery`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "A tree entity serves one level at a time, each node saying whether it has children",
+      "leyyo": "exists",
+      "leyyoNote": "`GET /lookup-nodes?parentId`, `LookupNode`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "Two parent relations to itself, or one that is not filterable, fail the definition",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.http.unclear-tree`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "Ref routes are for services only: a user token is refused whatever it is granted",
+      "leyyo": "exists",
+      "leyyoNote": "`@RequireM2m()`, `UserTokenDeniedError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "Requests by ids or codes are capped at 1000",
+      "leyyo": "exists",
+      "leyyoNote": "`ValidationError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "Every single record answered carries an ETag of its revision, and a conditional GET is 304",
+      "leyyo": "exists",
+      "leyyoNote": "`\"rev-3\"`, `If-None-Match`",
+      "nest": "partial",
+      "nestNote": "Express weak ETags hash the body; a revision ETag by hand",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "PUT, PATCH and DELETE with `If-Match` write only at that revision, checked in the write's transaction",
+      "leyyo": "exists",
+      "leyyoNote": "412 `RevisionPreconditionError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "A conflict answer names the revision it lost to and carries it as ETag, so a client retries without reading again",
+      "leyyo": "exists",
+      "leyyoNote": "`params.revision`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "The `_revision` of a body sent back is a condition, so a stale form cannot overwrite a newer record",
+      "leyyo": "exists",
+      "leyyoNote": "body revision",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "PATCH takes three media types, and anything else is 415 with `Accept-Patch`",
+      "leyyo": "exists",
+      "leyyoNote": "`application/merge-patch+json`, `application/json-patch+json`, `application/json`; `PatchMediaTypeError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "A JSON Patch is limited to 100 operations and 1 MiB of copies",
+      "leyyo": "exists",
+      "leyyoNote": "`PatchSettings.maxOperations`, `JsonPatchTooLongError`, `JsonPatchTooLargeError` (413)",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "A client picks a named view of a list with a standard header, and the answer says whether it was applied",
+      "leyyo": "exists",
+      "leyyoNote": "`Prefer: view=card`, `Preference-Applied`, `Vary: Prefer`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "A list says whether the caller may create, next to its pagination",
+      "leyyo": "exists",
+      "leyyoNote": "`actions: ['create']`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "An immutable entity serves no route that changes or deletes",
+      "leyyo": "exists",
+      "leyyoNote": "`leyyo.entity.http.invalid-routes`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "The routes document themselves for OpenAPI, including both PATCH media types",
+      "leyyo": "exists",
+      "leyyoNote": "`@RouteDoc`",
+      "nest": "partial",
+      "nestNote": "`@nestjsx/crud` adds Swagger metadata; `@nestjs/swagger` decorators by hand otherwise",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "Own routes go on the subclass, and a standard route is changed by overriding its method",
+      "leyyo": "exists",
+      "leyyoNote": "subclassing",
+      "nest": "package",
+      "nestNote": "`@nestjsx/crud` `@Override()`",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "HTTP routes of an entity",
+      "feature": "The input DTOs come from the entity class",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityApi` derives them",
+      "nest": "partial",
+      "nestNote": "`@nestjs/mapped-types` (`PartialType`, `PickType`, `OmitType`) from a hand-written create DTO",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "GraphQL fields of an entity",
+      "feature": "The standard GraphQL queries and mutations of an entity come from one line",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityResolver(Bike)`",
+      "nest": "unknown",
+      "nestNote": "`@nestjs/graphql` is not installed in the comparison; use-cases.md names the community package nestjs-query",
+      "source": "entity-mono/workspaces/graphql/README.md"
+    },
+    {
+      "group": "GraphQL fields of an entity",
+      "feature": "Every relation is typed as a lookup, and all lookup types share one interface, so one fragment renders any of them",
+      "leyyo": "exists",
+      "leyyoNote": "`interface Lookup`, `lookupTypes.of(Brand)`",
+      "nest": "partial",
+      "nestNote": "`@ResolveField` with a DataLoader and a summary type per relation, by hand (use-cases.md)",
+      "source": "entity-mono/docs/use-cases.md, Lookups in GraphQL"
+    },
+    {
+      "group": "GraphQL fields of an entity",
+      "feature": "The lookups of a page cost one read per target entity, with no DataLoader to write",
+      "leyyo": "exists",
+      "leyyoNote": "filled by the views",
+      "nest": "partial",
+      "nestNote": "a DataLoader per relation by hand (use-cases.md)",
+      "source": "entity-mono/workspaces/graphql/README.md"
+    },
+    {
+      "group": "GraphQL fields of an entity",
+      "feature": "A relation can also get a field with the full related record, only when named",
+      "leyyo": "exists",
+      "leyyoNote": "`{ records: ['brand'] }`, `brandRecord`",
+      "nest": "partial",
+      "nestNote": "`@ResolveField` by hand",
+      "source": "entity-mono/workspaces/graphql/README.md"
+    },
+    {
+      "group": "GraphQL fields of an entity",
+      "feature": "An enum is a lookup type with id and translated name",
+      "leyyo": "exists",
+      "leyyoNote": "`BikeCategoryLookup`, `lookupTypes.ofEnum`; `leyyo.entity.graphql.unnamed-enum`",
+      "nest": "partial",
+      "nestNote": "`registerEnumType` gives a GraphQL enum without labels (from knowledge of the docs; package not installed)",
+      "source": "entity-mono/workspaces/graphql/README.md"
+    },
+    {
+      "group": "GraphQL fields of an entity",
+      "feature": "GraphQL lists page by the same page tokens as HTTP",
+      "leyyo": "exists",
+      "leyyoNote": "`pageToken`, `count`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/graphql/README.md"
+    },
+    {
+      "group": "GraphQL fields of an entity",
+      "feature": "GraphQL patch is a JSON Merge Patch, and writes take the revision",
+      "leyyo": "exists",
+      "leyyoNote": "`patchProduct(id, revision, ...)`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/graphql/README.md"
+    },
+    {
+      "group": "GraphQL fields of an entity",
+      "feature": "A related record the caller may not see is named by its id only",
+      "leyyo": "exists",
+      "leyyoNote": "`{ id, name: \"?b-9\" }`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/graphql/README.md"
+    },
+    {
+      "group": "GraphQL fields of an entity",
+      "feature": "Embedded refs never reach GraphQL, only lookups",
+      "leyyo": "exists",
+      "leyyoNote": "rule of the resolver",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/graphql/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "The record rules of the security package become the query filter of every repository with one call",
+      "leyyo": "exists",
+      "leyyoNote": "`securityEntity.install()`",
+      "nest": "partial",
+      "nestNote": "CASL `accessibleBy` for Mongoose and Prisma (use-cases.md)",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "A route decorator filters lists in their query",
+      "leyyo": "exists",
+      "leyyoNote": "`@AuthorizeQuery('see')`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "A route decorator hides records from reads and writes of the call",
+      "leyyo": "exists",
+      "leyyoNote": "`@AuthorizeRecord('update')`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "A rule decorator without the install fails the start, so a filter is never silently missing",
+      "leyyo": "exists",
+      "leyyoNote": "start check",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "A record has an access list of its own: allowed tokens, denied tokens and a place under parent records",
+      "leyyo": "exists",
+      "leyyoNote": "`recordAcls.set`, `recordAcls.of`, `_auth`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "Which record classes may hold which is declared, at any depth",
+      "leyyo": "exists",
+      "leyyoNote": "`@ContainsRecord`, `recordTree`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "An access-list write keeps what it leaves out, so a move never opens a record",
+      "leyyo": "exists",
+      "leyyoNote": "rule of `recordAcls.set`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "An access-list write names the revision it read and is made again up to three times",
+      "leyyo": "exists",
+      "leyyoNote": "conflict loop",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "A parent below the record is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordAclCycleError` (422)",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "Moving a record under another parent rewrites the lineage of everything below, in the call up to 1000 records and in the background beyond",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_RECORD_ACL_MOVE_SYNC_MAX`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "A move left unfinished by a stopped process is finished by a task",
+      "leyyo": "exists",
+      "leyyoNote": "`recordAcls.resume()`, `leyyo run security.record-acl-moves`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "A move while the record or its new parent is moving is refused",
+      "leyyo": "exists",
+      "leyyoNote": "`RecordAclMoveError` (409)",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "The parents a caller may act under are kept 30 seconds per caller and dropped by every access-list write",
+      "leyyo": "exists",
+      "leyyoNote": "`recordParents.of`, `SECURITY_RECORD_ACL_PARENTS_TTL_MS`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "With several pods an access-list write is broadcast, so every pod drops its kept answers",
+      "leyyo": "exists",
+      "leyyoNote": "`recordParents.broadcast`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "Too many denying parents answer \"no record\" instead of a cut list",
+      "leyyo": "exists",
+      "leyyoNote": "`SECURITY_RECORD_ACL_PARENTS_MAX`, `'none'`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "Record rules on repositories",
+      "feature": "The token lists of the access list get list indexes from the schema step",
+      "leyyo": "exists",
+      "leyyoNote": "`ix_<collection>_auth_allow_tokens`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/security/README.md"
+    },
+    {
+      "group": "ClickHouse replica",
+      "feature": "Records are copied to ClickHouse for reports and BI through the outbox, never by a second write",
+      "leyyo": "exists",
+      "leyyoNote": "`ClickhouseEntityMirror`, `ClickhouseRecordStore`",
+      "nest": "absent",
+      "nestNote": "a ClickHouse client and a hand-written sync job, or a Kafka connector that knows nothing of deleted records or tenants (use-cases.md)",
+      "source": "entity-mono/workspaces/clickhouse/README.md"
+    },
+    {
+      "group": "ClickHouse replica",
+      "feature": "Date parts and currency values become plain columns for BI tools",
+      "leyyo": "exists",
+      "leyyoNote": "`clickhouseColumns.of`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/clickhouse/README.md"
+    },
+    {
+      "group": "ClickHouse replica",
+      "feature": "Records written before the mirror existed are copied once, by keyset",
+      "leyyo": "exists",
+      "leyyoNote": "`mirror.copyAll()`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/clickhouse/README.md"
+    },
+    {
+      "group": "ClickHouse replica",
+      "feature": "A late copy never hides a newer one, and a removed record stays removed while the copy runs",
+      "leyyo": "exists",
+      "leyyoNote": "read time per row, `ReplacingMergeTree(cas, is_deleted)`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/clickhouse/README.md"
+    },
+    {
+      "group": "ClickHouse replica",
+      "feature": "Encrypted, secret and unmarked personal fields and the access list are not copied, unless named",
+      "leyyo": "exists",
+      "leyyoNote": "`includePrivate`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/clickhouse/README.md"
+    },
+    {
+      "group": "ClickHouse replica",
+      "feature": "The tables are made by a command",
+      "leyyo": "exists",
+      "leyyoNote": "`mirror.ensureTables()`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/clickhouse/README.md"
+    },
+    {
+      "group": "ClickHouse replica",
+      "feature": "A repository refuses the ClickHouse store for writes of its own, as it has no transactions",
+      "leyyo": "exists",
+      "leyyoNote": "refused at use",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/clickhouse/README.md"
+    },
+    {
+      "group": "Trash loop",
+      "feature": "The purge can run as a loop of its own, apart from the worker",
+      "leyyo": "exists",
+      "leyyoNote": "`new EntityTrash({ tombstones })`, `purgesRecords`",
+      "nest": "absent",
+      "nestNote": "a cron job each project writes (use-cases.md)",
+      "source": "entity-mono/workspaces/trash/README.md"
+    },
+    {
+      "group": "Trash loop",
+      "feature": "Search tombstones are deleted once they are older than the longest redelivery of an event",
+      "leyyo": "exists",
+      "leyyoNote": "`SearchTombstoneSettings.retentionDays` (7), `purgeTombstones`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/trash/README.md"
+    },
+    {
+      "group": "Trash loop",
+      "feature": "A purge round can be run now and answers what it removed",
+      "leyyo": "exists",
+      "leyyoNote": "`trash.purge()`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/trash/README.md"
+    },
+    {
+      "group": "Trash loop",
+      "feature": "A failing tombstone keeper is logged and the others still run",
+      "leyyo": "exists",
+      "leyyoNote": "guard per keeper",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/trash/README.md"
+    },
+    {
+      "group": "Trash loop",
+      "feature": "Two pods never write one record to search in the wrong order",
+      "leyyo": "exists",
+      "leyyoNote": "`searchWriteTurn()` of `@leyyo/entity-trash/lock`, lease 30 s, wait 10 s",
+      "nest": "absent",
+      "nestNote": "a lock or the versioning of one engine, written per project (use-cases.md)",
+      "source": "entity-mono/workspaces/trash/README.md"
+    },
+    {
+      "group": "Trash loop",
+      "feature": "A search write that waits too long for its turn fails, so its event is tried again",
+      "leyyo": "exists",
+      "leyyoNote": "`LockHeldError`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/trash/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A repository without methods of its own is made in one call for a test",
+      "leyyo": "exists",
+      "leyyoNote": "`repoOf(cls, options)` of `@leyyo/entity/testing`",
+      "nest": "exists",
+      "nestNote": "`getRepositoryToken(Entity)` of @nestjs/typeorm with a mock or a test data source",
+      "source": "entity-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The outbox is drained round by round in a test",
+      "leyyo": "exists",
+      "leyyoNote": "`drainOutbox(outbox)`",
+      "nest": "unknown",
+      "source": "entity-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "A memory notification channel keeps what it was sent",
+      "leyyo": "exists",
+      "leyyoNote": "`MemoryNotificationChannel`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/base/README.md, Notifications"
+    },
+    {
+      "group": "Testing",
+      "feature": "A shared test suite runs a repository against any store, so it behaves the same on every database",
+      "leyyo": "exists",
+      "leyyoNote": "`entityRepoSuite` of `@leyyo/entity-testing`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Testing",
+      "feature": "The repository tests run with no server on a memory store or on SQLite in the test process",
+      "leyyo": "exists",
+      "leyyoNote": "`MemoryRecordStore`, `SQL_SQLITE_FILE=:memory:`",
+      "nest": "partial",
+      "nestNote": "TypeORM `type: 'sqlite'`, `:memory:`, through @nestjs/typeorm or `better-sqlite3`; column types of the real database may not fit",
+      "source": "entity-mono/workspaces/testing/README.md"
+    },
+    {
+      "group": "Types for front ends",
+      "feature": "The shapes shared with front ends are a package of types only, with no runtime code and no dependencies",
+      "leyyo": "exists",
+      "leyyoNote": "`@leyyo/entity-types`: `EntityId`, `BaseRef`, `BaseLookup`, `DisplayLookup`, `SysUser`, `SysUserView`, `RecordIdentity`, `RecordRef`, `LookupWrap`",
+      "nest": "absent",
+      "nestNote": "shared DTO packages are set up per project",
+      "source": "entity-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Types for front ends",
+      "feature": "The schema keywords a front end reads are typed",
+      "leyyo": "exists",
+      "leyyoNote": "`EntityKeywordObject`: `SchemaRelation`, `SchemaFilter`, `SchemaList`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "Types for front ends",
+      "feature": "Units, relation kinds and roles are literal lists a front end can iterate",
+      "leyyo": "exists",
+      "leyyoNote": "`WeightUnit`, `RelationKindItems`, `RelationRoleItems`",
+      "nest": "absent",
+      "source": "entity-mono/workspaces/types/README.md"
+    },
+    {
+      "group": "What the ORMs give that the entity layer does not",
+      "feature": "Related records are loaded by a database join, eagerly or lazily",
+      "leyyo": "absent",
+      "leyyoNote": "refs are embedded instead; a full related record is a second read (`getMany`)",
+      "nest": "exists",
+      "nestNote": "TypeORM `relations`, `eager`, lazy relations, `leftJoinAndSelect`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/use-cases.md, Relations embedded as refs"
+    },
+    {
+      "group": "What the ORMs give that the entity layer does not",
+      "feature": "A free query builder and raw SQL are available from the repository",
+      "leyyo": "partial",
+      "leyyoNote": "lists and reports only; raw access is the store's `native` of the record layer",
+      "nest": "exists",
+      "nestNote": "TypeORM `createQueryBuilder`, `query()`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "What the ORMs give that the entity layer does not",
+      "feature": "Relational tables with typed columns and their migrations",
+      "leyyo": "partial",
+      "leyyoNote": "the entity layer keeps records as JSON documents, also on SQL stores; only collections and indexes are planned",
+      "nest": "exists",
+      "nestNote": "TypeORM, Prisma and MikroORM migrations are the stronger tool there (use-cases.md, \"At parity\")",
+      "source": "entity-mono/docs/use-cases.md, At parity with NestJS"
+    },
+    {
+      "group": "What the ORMs give that the entity layer does not",
+      "feature": "A row can be locked for update while a transaction works on it",
+      "leyyo": "absent",
+      "leyyoNote": "optimistic revisions only; a lock is `@leyyo/lock`",
+      "nest": "exists",
+      "nestNote": "TypeORM `lock: { mode: 'pessimistic_write' }`, through @nestjs/typeorm",
+      "source": "entity-mono/workspaces/base/README.md, Relations"
+    },
+    {
+      "group": "What the ORMs give that the entity layer does not",
+      "feature": "A database constraint refuses the delete of a record others point to",
+      "leyyo": "absent",
+      "leyyoNote": "`restrict` and `detach` were left out on purpose; only `keep`, `mark`, `cascade`",
+      "nest": "exists",
+      "nestNote": "TypeORM `onDelete: 'RESTRICT' | 'SET NULL'`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 9"
+    },
+    {
+      "group": "What the ORMs give that the entity layer does not",
+      "feature": "Many rows are inserted in one statement",
+      "leyyo": "absent",
+      "leyyoNote": "one `insert` per record; `updateMany` writes one by one",
+      "nest": "exists",
+      "nestNote": "TypeORM `insert([...])`, `save([...], { chunk })`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "What the ORMs give that the entity layer does not",
+      "feature": "The matches of a filter are counted without reading a page",
+      "leyyo": "partial",
+      "leyyoNote": "no `count` method: a list counts as it pages",
+      "nest": "exists",
+      "nestNote": "TypeORM `count` / `countBy`, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 11.1"
+    },
+    {
+      "group": "What the ORMs give that the entity layer does not",
+      "feature": "The results of any query can be cached",
+      "leyyo": "partial",
+      "leyyoNote": "records are cached by id and unique value; lists are not cached",
+      "nest": "exists",
+      "nestNote": "TypeORM `cache: true` of find options and the query builder, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 13"
+    },
+    {
+      "group": "What the ORMs give that the entity layer does not",
+      "feature": "DTO classes are derived from another class: partial, pick, omit, intersection",
+      "leyyo": "exists",
+      "leyyoNote": "`PartialType`, `PickType`, `OmitType`, `IntersectionType`, `MergePatchType` of `@leyyo/core`",
+      "nest": "exists",
+      "nestNote": "`@nestjs/mapped-types` 12",
+      "source": "entity-mono/workspaces/http/README.md"
+    },
+    {
+      "group": "What the ORMs give that the entity layer does not",
+      "feature": "Entity inheritance in one table and embedded column groups",
+      "leyyo": "partial",
+      "leyyoNote": "nested DTO fields are stored as objects; no table inheritance",
+      "nest": "exists",
+      "nestNote": "TypeORM `@ChildEntity`, `@TableInheritance`, embedded entities, through @nestjs/typeorm",
+      "source": "entity-mono/docs/design.md, 5.1"
+    }
+  ]
+}

@@ -85,14 +85,14 @@ interface Loop {
 
 /** What the Leyyo project does outside its loop. */
 interface LeyyoFacts {
-  /** `leyyo gen --check` after the loop ran every edit and took it back. */
+  /** `leyyo extract --check` after the loop ran every edit and took it back. */
   readonly checkAfterLoop: Ran;
-  /** The new route saved with no watcher running: `leyyo gen --check`. */
+  /** The new route saved with no watcher running: `leyyo extract --check`. */
   readonly checkStale: Ran;
   /** The application started by hand (`node --import tsx src/main.ts`, no watcher) in that state. */
   readonly staleRoute: Reply;
   readonly staleLog: string;
-  /** `leyyo gen`, then `leyyo gen --check`. */
+  /** `leyyo extract`, then `leyyo extract --check`. */
   readonly gen: Ran;
   readonly checkAfterGen: Ran;
   /** `tsc --noEmit`, a step of `npm run check`, with the type error saved. */
@@ -222,13 +222,13 @@ const watchRow = async (project: string, name: RowName, script: string): Promise
 
 const leyyoFactsOf = async (project: string): Promise<LeyyoFacts> => {
   const edits = editsOf('leyyo').edits;
-  const checkAfterLoop = await run(project, 'npx', ['leyyo', 'gen', '--check']);
+  const checkAfterLoop = await run(project, 'npx', ['leyyo', 'extract', '--check']);
 
   let undo = save(project, edits.route.changes, 1);
   let facts: Pick<LeyyoFacts, 'checkStale' | 'staleRoute' | 'staleLog' | 'gen' | 'checkAfterGen'>;
   try {
-    const checkStale = await run(project, 'npx', ['leyyo', 'gen', '--check']);
-    // `leyyo gen --run` gives its command `DEPLOY_ENV=development` when nothing states an
+    const checkStale = await run(project, 'npx', ['leyyo', 'extract', '--check']);
+    // `leyyo extract --run` gives its command `DEPLOY_ENV=development` when nothing states an
     // environment; started by hand without it, the routes that are not `@Public` are closed.
     const byHand = await start(project, 'node', ['--import', 'tsx', 'src/main.ts'], {
       DEPLOY_ENV: 'development',
@@ -245,12 +245,12 @@ const leyyoFactsOf = async (project: string): Promise<LeyyoFacts> => {
     } finally {
       await byHand.stop();
     }
-    const gen = await run(project, 'npx', ['leyyo', 'gen']);
-    const checkAfterGen = await run(project, 'npx', ['leyyo', 'gen', '--check']);
+    const gen = await run(project, 'npx', ['leyyo', 'extract']);
+    const checkAfterGen = await run(project, 'npx', ['leyyo', 'extract', '--check']);
     facts = { checkStale, staleRoute, staleLog, gen, checkAfterGen };
   } finally {
     undo();
-    await run(project, 'npx', ['leyyo', 'gen']);
+    await run(project, 'npx', ['leyyo', 'extract']);
   }
 
   undo = save(project, edits['type-error'].changes, 1);

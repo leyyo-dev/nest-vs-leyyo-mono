@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@hey-api/openapi-ts';
-import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { apps } from './apps.ts';
 
@@ -368,9 +368,9 @@ describe('two Address classes Leyyo cannot tell apart', () => {
     }
   });
 
-  test('[nvl-t1144] without @Fqn, leyyo gen warns at build of the two Address classes and names both files (since @leyyo/cli-manifest 2.0.123)', () => {
-    // The warnings of leyyo gen go to stderr.
-    const run = spawnSync('npx', ['leyyo', 'gen'], {
+  test('[nvl-t1144] without @Fqn, leyyo extract warns at build of the two Address classes and names both files (since @leyyo/cli-manifest 2.0.123)', () => {
+    // The warnings of leyyo extract go to stderr.
+    const run = spawnSync('npx', ['leyyo', 'extract'], {
       cwd: fileURLToPath(new URL('../../leyyo', import.meta.url)),
       env: { ...process.env, NO_COLOR: '1' },
       encoding: 'utf8',

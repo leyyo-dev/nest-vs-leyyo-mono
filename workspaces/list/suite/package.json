@@ -1,6 +1,6 @@
 {
-  "name": "@leyyo/nest-vs-leyyo-list",
-  "version": "1.0.13",
+  "name": "@leyyo/vs-nest-list",
+  "version": "1.0.14",
   "private": true,
   "description": "A list endpoint with paging, filters and sort, NestJS next to Leyyo: which fields and operators each side accepts, what it does with a bad window, and whether its OpenAPI document says so",
   "keywords": [
@@ -13,13 +13,13 @@
     "x-bare-app",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/vs-nest-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+    "url": "https://github.com/leyyo-dev/vs-nest-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "url": "git+https://github.com/leyyo-dev/vs-nest-mono.git",
     "directory": "workspaces/list/suite"
   },
   "license": "ISC",
@@ -36,7 +36,7 @@
     "x:type": "tsc --noEmit"
   },
   "devDependencies": {
-    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/vs-nest-shared": "*",
     "@types/pg": "^8.23.1",
     "pg": "^8.23.1"
   }

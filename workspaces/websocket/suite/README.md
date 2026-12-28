@@ -41,7 +41,7 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-websocket
+# @leyyo/vs-nest-websocket
 
 WebSocket, NestJS next to Leyyo: A21: authentication on connect; A29: the listeners a closed
 client leaves behind (20 clients on a feed of an order source, closed and dropped).
@@ -50,7 +50,7 @@ The scenarios of the topic: they build `../leyyo` and `../nest` (and the shared 
 each from its build in a process of its own on a free port, and send both the same requests.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-websocket
+npm test -w @leyyo/vs-nest-websocket
 ```
 
 It needs no container.

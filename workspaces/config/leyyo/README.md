@@ -51,12 +51,12 @@
 🟥 x-bare-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-config-leyyo
+# @leyyo/vs-nest-config-leyyo
 
 Config: the Leyyo application of the topic: Leyyo on the `node:http` server, the config of the shop as one `@Config` section.
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-config-leyyo
+npm run build -w @leyyo/vs-nest-config-leyyo
 SHOP_SUPPLIER_URL=https://supplier.velo.example/api SHOP_DB_PASSWORD='Foobar123!!' SHOP_SUPPLIER_KEY='Foobar123!!-key' node dist/config.main.js   # in this folder; SHOP_PORT, 7261 by default
 ```
 

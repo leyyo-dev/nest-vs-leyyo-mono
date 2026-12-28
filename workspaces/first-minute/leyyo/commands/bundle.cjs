@@ -56,7 +56,7 @@ esbuild.buildSync({
 
 // The files pdfkit reads beside its own file at run time; `/reports` fails without them. And, as
 // "Next to a bundle" of the README of @leyyo/build says, the assets of the application and of its
-// packages (`leyyo-build assets`): the records of `leyyo gen` among them, without which the core
+// packages (`leyyo-build assets`): the records of `leyyo extract` among them, without which the core
 // does not start in production (`leyyo.core.di.records.missing`, since @leyyo/core 2.0.29x).
 for (const out of [OUT, SPLIT]) {
   execFileSync(path.join(MODULES, '.bin', 'leyyo-build'), ['assets', out], {

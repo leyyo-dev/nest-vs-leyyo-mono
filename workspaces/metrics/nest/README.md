@@ -49,7 +49,7 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-metrics-nest
+# @leyyo/vs-nest-metrics-nest
 
 Prometheus metrics out of the box: the NestJS application of the topic: NestJS 12 on Express, each
 part as its chapter of the documentation sets it up: a hybrid application with a Kafka
@@ -57,8 +57,8 @@ microservice, a BullMQ processor (`@nestjs/bullmq`), the bikes on TypeORM behind
 `@nestjs/cache-manager`, and a cron job (`@nestjs/schedule`).
 
 ```sh
-npm run build -w @leyyo/nest-vs-leyyo-metrics-nest
-npm start -w @leyyo/nest-vs-leyyo-metrics-nest   # dist/main.js; PORT, 7262 by default
+npm run build -w @leyyo/vs-nest-metrics-nest
+npm start -w @leyyo/vs-nest-metrics-nest   # dist/main.js; PORT, 7262 by default
 node dist/written.main.js                        # in this folder: another entry point
 ```
 

@@ -50,16 +50,16 @@
 🟥 x-nest-app
 🟥 x-mr-child
 
-# @leyyo/nest-vs-leyyo-testing-nest
+# @leyyo/vs-nest-testing-nest
 
 Tests a team writes: the NestJS application of the topic and its own unit and e2e tests. The shop
 confirms an order (`POST /orders/:id/confirm`, a manager only); `OrderService` has three
 dependencies: `OrderRepository`, `MailSender` and `Clock`.
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-testing-nest    # the team's tests: test/*.test.ts
-npm run build -w @leyyo/nest-vs-leyyo-testing-nest
-npm start -w @leyyo/nest-vs-leyyo-testing-nest   # dist/main.js; PORT, JWT_SECRET
+npm test -w @leyyo/vs-nest-testing-nest    # the team's tests: test/*.test.ts
+npm run build -w @leyyo/vs-nest-testing-nest
+npm start -w @leyyo/vs-nest-testing-nest   # dist/main.js; PORT, JWT_SECRET
 npx vitest run -c vitest.variants.config.ts      # in this folder: the observations
 ```
 

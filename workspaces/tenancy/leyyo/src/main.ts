@@ -1,6 +1,6 @@
 // The entry point: two bike shops, `north` and `south`, in one application. The shop of a call
 // comes from its `Tenant-Id` header into the context; the entity layer and the cache read it there.
-import './guard.ts';
+import './leyyo/guard.ts';
 import './app-setup.service.ts';
 import './bikes.controller.ts';
 import { lifecycle, pipeline } from '@leyyo/core';
