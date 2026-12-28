@@ -160,7 +160,7 @@ The suite asserts none. `commands/measure.cjs` measures, with one watch command 
   check the files it reads.
 
 ```sh
-node workspaces/watch-loop/commands/measure.cjs          # the real run, about 25 minutes
+node workspaces/watch-loop/commands/measure.cjs          # the real run, about 2.5 hours
 node workspaces/watch-loop/commands/measure.cjs --quick  # one round, 3 more resources; shows that it works
 ```
 
@@ -302,6 +302,32 @@ what the command can tell apart.
   together are 1397 ms and 1681 ms.
 - **In absolute terms** every save on every row is answered within 1.2 seconds; the largest
   difference between the two scaffolds is 563 ms for one save (a body on the larger project).
+
+### Measured again (2026-12-27)
+
+`node workspaces/watch-loop/commands/measure.cjs` from 00:00 to 02:30 local time on 2026-12-28, at
+a load average of 3.48 at the start, alone; `@leyyo/create` 2.0.128 (`@leyyo/cli` 2.0.186, core
+2.0.319, server 2.0.168), `@nestjs/cli` 12.1.0 (`@nestjs/core` 12.7.6). The results file is
+`results/watch-loop-2026-12-27.json`. The added file of the edits imports the namespace from
+`./leyyo/namespace.ts`, where the scaffold keeps it now, and the command asks the loops on
+`node:http`: on `fetch`, undici of Node.js 24.22 threw `setTypeOfService EINVAL` outside the
+promise when an app closed the socket while it restarted, and ended the first try after 2 h 23 min.
+
+| Save to the first answer (ms)  | Leyyo `npm run dev` | Leyyo without the generator | NestJS tsc | NestJS SWC |
+| ------------------------------ | ------------------- | --------------------------- | ---------- | ---------- |
+| one resource, a handler body   | 955 (917–987)       | 608 (594–627)               | 544        | 558        |
+| one resource, a new route      | 1,113               | not run                     | 556        | 545        |
+| 30 more resources, a handler   | 1,181 (1,136–1,234) | 694                         | 584        | 613        |
+| 30 more resources, a new route | 1,355               | not run                     | 599        | 611        |
+
+- **The loop is not faster on `@leyyo/cli` 2.0.186.** A save takes 955 ms against 544, where it
+  took 920 to 938 against 537 to 588; the generator step is about 350 ms of it (955 against 608
+  without it) and 490 ms with 30 more resources. The parsed files the watch keeps since 2.0.186
+  (61 against 270 ms on the types sample, cli-t1078) do not show in this loop.
+- **Without the generator step Leyyo is 10 to 20 % behind**, the restart of `node --watch` on tsx
+  against NestJS's restart after tsc or SWC.
+- The start of the command: 1,246 against 1,130 ms (tsc) and 702 (SWC); `leyyo gen` run by hand
+  762 ms, `tsc --noEmit` 537 against 639.
 
 ## Where NestJS is ahead or equal
 

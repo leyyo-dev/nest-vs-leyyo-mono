@@ -18,6 +18,11 @@ const IS_ENABLED = process.env['NVL_WATCH_LOOP'] === '1';
 const WATCH_TIMEOUT_MS = 1_200_000;
 const ROW_NAMES: readonly RowName[] = ['leyyo', 'nest', 'nest-swc', 'nest-swc-check'];
 const NEST_ROWS: readonly RowName[] = ['nest', 'nest-swc', 'nest-swc-check'];
+/**
+ * Leyyo's start line: a JSON line, or the text line `npm run dev` writes in development since
+ * `@leyyo/create` 2.0.128 (`... leyyo.core.Lifecycle  application started  app#1`).
+ */
+const STARTED = /"message":"application started"| {2}application started( {2}|$)/m;
 
 describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
   let work = '';
@@ -100,10 +105,10 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
       // (`/wheels`, 404); no other line of any row names it.
       const rest = seen(row, 'file-forgotten')
         .log.replaceAll(/^Successfully compiled.*$/gm, '')
-        .replaceAll(/^.*"logger":"leyyo\.http\.Access".*$/gm, '');
+        .replaceAll(/^.*("logger":"leyyo\.http\.Access"| {2}leyyo\.http\.Access {2}).*$/gm, '');
       assert.doesNotMatch(rest, /wheel/i, row);
     }
-    assert.match(seen('leyyo', 'file-forgotten').log, /"message":"application started"/);
+    assert.match(seen('leyyo', 'file-forgotten').log, STARTED);
     assert.match(seen('nest', 'file-forgotten').log, /Found 0 errors\./);
   });
 
@@ -157,8 +162,14 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
     assert.equal(leyyo.isServed, false);
     assert.equal(leyyo.after.status, 200);
     assert.doesNotMatch(leyyo.after.body, /colour/);
-    assert.match(leyyo.log, /"message":"undeclared output fields were dropped"/);
-    assert.match(leyyo.log, /"type":"veloshop\.BikeDto","keys":\["colour"\]/);
+    assert.match(
+      leyyo.log,
+      /"message":"undeclared output fields were dropped"| {2}undeclared output fields were dropped {2}/,
+    );
+    assert.match(
+      leyyo.log,
+      /"type":"veloshop\.BikeDto","keys":\["colour"\]| type=veloshop\.BikeDto keys=\["colour"\]/,
+    );
     assert.equal(
       watched.leyyo.forgottenFieldTypeCheck.code,
       0,
@@ -232,9 +243,12 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
 
   test('[nvl-t902] every row restarts the whole application for a save: Leyyo stops the running one with SIGTERM and its shutdown runs; the NestJS rows start a process with a new pid', () => {
     const leyyo = seen('leyyo', 'body').log;
-    assert.match(leyyo, /"message":"shutting down","fields":\{"signal":"SIGTERM"\}/);
-    assert.match(leyyo, /"message":"application stopped"/);
-    assert.match(leyyo, /"message":"application started"/);
+    assert.match(
+      leyyo,
+      /"message":"shutting down","fields":\{"signal":"SIGTERM"\}| {2}shutting down {2}signal=SIGTERM/,
+    );
+    assert.match(leyyo, /"message":"application stopped"| {2}application stopped( {2}|$)/m);
+    assert.match(leyyo, STARTED);
     for (const row of NEST_ROWS) {
       const before = /\[Nest\] (\d+) /.exec(watched.loops[row].startLog)?.[1];
       const after = /\[Nest\] (\d+) /.exec(seen(row, 'body').log)?.[1];

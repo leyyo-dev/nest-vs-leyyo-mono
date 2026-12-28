@@ -6,6 +6,7 @@
  */
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
+const http = require('node:http');
 const net = require('node:net');
 const path = require('node:path');
 
@@ -13,8 +14,8 @@ const TOPIC = path.resolve(__dirname, '..');
 const EDITS = JSON.parse(fs.readFileSync(path.join(TOPIC, 'edits.json'), 'utf8'));
 
 /** The releases of the two scaffolders; the suite pins the same ones. */
-const LEYYO_CREATE_VERSION = '2.0.52';
-const NEST_CLI_VERSION = '12.0.15';
+const LEYYO_CREATE_VERSION = '2.0.128';
+const NEST_CLI_VERSION = '12.1.0';
 
 const ALL_EDITS = ['body', 'dto', 'route', 'file', 'type-error'];
 
@@ -200,14 +201,26 @@ class Running {
     return plain(this._output);
   }
 
-  /** Sends a GET; status 0 when nothing answers on the port. */
-  async get(route) {
-    try {
-      const response = await fetch(`${this.url}${route}`, { headers: { Connection: 'close' } });
-      return { status: response.status, body: await response.text() };
-    } catch {
-      return { status: 0, body: '' };
-    }
+  /**
+   * Sends a GET; status 0 when nothing answers on the port. On `node:http`, not `fetch`: undici of
+   * Node.js 24.22 throws `setTypeOfService EINVAL` outside the promise when the app closes the
+   * socket while it restarts, which ended the run of 2026-12-27 after 2 h 23 min.
+   */
+  get(route) {
+    return new Promise((resolve) => {
+      const request = http.get(
+        `${this.url}${route}`,
+        { headers: { Connection: 'close' }, agent: false },
+        (response) => {
+          let body = '';
+          response.setEncoding('utf8');
+          response.on('data', (chunk) => (body += chunk));
+          response.on('end', () => resolve({ status: response.statusCode ?? 0, body }));
+          response.on('error', () => resolve({ status: 0, body: '' }));
+        },
+      );
+      request.on('error', () => resolve({ status: 0, body: '' }));
+    });
   }
 
   /**
@@ -315,7 +328,15 @@ const scaffold = async (side, work) => {
       '--package-manager',
       'npm',
     ]);
-    await must(project, 'npx', ['nest', 'generate', 'resource', 'bikes', '--type', 'rest', '--crud']);
+    await must(project, 'npx', [
+      'nest',
+      'generate',
+      'resource',
+      'bikes',
+      '--type',
+      'rest',
+      '--crud',
+    ]);
     await must(project, 'npm', ['install', '--save-dev', '@swc/cli', '@swc/core']);
   }
   save(project, EDITS[side].setup, 0);

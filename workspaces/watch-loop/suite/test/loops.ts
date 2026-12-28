@@ -8,8 +8,8 @@ import { editsOf, probeOf, save, type EditName, type Side } from './edits.ts';
 import { run, start, type Ran, type Reply, type Running } from './shell.ts';
 
 /** The releases of the two scaffolders the loops run on; `../../commands/loop.cjs` pins the same. */
-const LEYYO_CREATE_VERSION = '2.0.52';
-const NEST_CLI_VERSION = '12.0.15';
+const LEYYO_CREATE_VERSION = '2.0.128';
+const NEST_CLI_VERSION = '12.1.0';
 
 /** The rows: a watch command on the project of a side. */
 export type RowName = 'leyyo' | 'nest' | 'nest-swc' | 'nest-swc-check';
@@ -27,7 +27,7 @@ const ROWS: Readonly<Record<RowName, Row>> = {
     side: 'leyyo',
     command: 'npm',
     args: ['run', 'dev'],
-    cycle: [/"message":"application started"|the command ended/],
+    cycle: [/"message":"application started"| {2}application started( {2}|$)|the command ended/m],
   },
   nest: {
     side: 'nest',
