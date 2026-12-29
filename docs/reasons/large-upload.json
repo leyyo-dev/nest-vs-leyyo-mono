@@ -5,11 +5,10 @@
     "buys": "The same route for a folder, S3 or another store, and the finished file handed to the handler once, checked.",
     "protects": "Each chunk runs the security of the route and the owner check of the upload, and its digest tells a repeated last chunk apart so the handler does not run twice; the declared name and type are checked by rule classes at the creation and the content at the end.",
     "decision": "workspaces/large-upload/README.md, Left as it is, on purpose (a chunked upload writes each byte three times)",
-    "sameWork": "2026-12-27, the folder store of the framework: 1.2 s and 2.5 s of processor time against 730 ms and 1.5 s for 500 MB and 1000 MB, with a peak RSS of 287 and 342 MiB against 366 and 390 MiB",
+    "sameWork": "2026-12-29, the folder store of the framework: 1.3 s and 2.6 s of processor time against 753 ms and 1.6 s for 500 MB and 1000 MB, 770 ms and 1.6 s of time against 380 and 750 ms, with a peak RSS of 277 and 311 MiB against 320 and 356 MiB",
     "sameWorkAhead": "nest",
     "verdict": "nest",
-    "pending": "The row's figure is of 2026-12-10 on the sample's own store; since then the store ships with the framework, the digest is a CRC-32 and whole parts skip the chunk store (the 2026-12-27 figures above).",
-    "source": "workspaces/large-upload/README.md, The chunked rows on the versions of 2026-12-27; Findings against Leyyo, 1"
+    "source": "workspaces/large-upload/README.md, One upload; Findings against Leyyo, 1"
   },
   "large-upload-cut-resume": {
     "kind": "same",
@@ -22,7 +21,6 @@
     "why": "Both have a store on a folder that takes one line: `@tus/file-store` on the NestJS side, `ChunkedFiles` of `@leyyo/file-chunked-files` on Leyyo's since 2026-12-13. The 252 lines were a store the sample wrote itself while Leyyo had none without a database; that file is removed.",
     "verdict": "equal",
     "verdictWhy": "The row describes the sample before 2026-12-13; the gap was real then and is closed in the code.",
-    "pending": "Counted before `@leyyo/file-chunked-files` existed; the sample runs on it now.",
     "source": "workspaces/large-upload/README.md, The rows; Findings against Leyyo, 3"
   },
   "large-upload-restart-sigterm": {
@@ -49,7 +47,7 @@
   },
   "large-upload-memory-form": {
     "kind": "design",
-    "why": "On its memory storage Leyyo holds the file once; multer gathers the parts and the handler's buffer, so the file is in memory twice.",
+    "why": "On its memory storage Leyyo holds the file once; multer gathers the parts and the handler's buffer, so the file is in memory twice: 616 against 1079 MiB for 500 MB, 1101 against 2038 MiB for 1000 MB. Leyyo also takes less processor time; the time of the upload is equal in the run of 2026-12-29, the ranges overlapping.",
     "verdict": "leyyo",
     "source": "workspaces/large-upload/README.md, Where NestJS is ahead or equal (Where Leyyo is ahead); nvl-t871, nvl-t879"
   },

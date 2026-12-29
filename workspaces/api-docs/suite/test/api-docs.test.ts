@@ -12,6 +12,9 @@ import type { ShopApp } from '@leyyo/vs-nest-shared/testing';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { apps } from './apps.ts';
 
+/** The test that runs `leyyo extract` takes about 1.2 s alone, several times that on a loaded machine. */
+const EXTRACT_TIMEOUT_MS = 60_000;
+
 type Json = Readonly<Record<string, unknown>>;
 
 /** What the Leyyo application needs: its documents served, and a Kafka address nobody dials. */
@@ -368,23 +371,27 @@ describe('two Address classes Leyyo cannot tell apart', () => {
     }
   });
 
-  test('[nvl-t1144] without @Fqn, leyyo extract warns at build of the two Address classes and names both files (since @leyyo/cli-manifest 2.0.123)', () => {
-    // The warnings of leyyo extract go to stderr.
-    const run = spawnSync('npx', ['leyyo', 'extract'], {
-      cwd: fileURLToPath(new URL('../../leyyo', import.meta.url)),
-      env: { ...process.env, NO_COLOR: '1' },
-      encoding: 'utf8',
-    });
-    assert.equal(run.status, 0);
-    const output = run.stderr;
-    const warnings = output.split('\n').filter((l) => l.includes('has no FQN, and neither'));
-    assert.equal(warnings.length, 2);
-    assert.match(
-      warnings[0] ?? '',
-      /Address has no FQN, and neither has the Address of src\/unnamed\/shipping\/address\.ts: a document that reaches both is refused \(leyyo\.core\.contract\.name-clash\); give each @Fqn\(FQN\), or rename one .*file=src\/unnamed\/billing\/address\.ts:4/,
-    );
-    assert.match(warnings[1] ?? '', /file=src\/unnamed\/shipping\/address\.ts:4/);
-  });
+  test(
+    '[nvl-t1144] without @Fqn, leyyo extract warns at build of the two Address classes and names both files (since @leyyo/cli-manifest 2.0.123)',
+    () => {
+      // The warnings of leyyo extract go to stderr.
+      const run = spawnSync('npx', ['leyyo', 'extract'], {
+        cwd: fileURLToPath(new URL('../../leyyo', import.meta.url)),
+        env: { ...process.env, NO_COLOR: '1' },
+        encoding: 'utf8',
+      });
+      assert.equal(run.status, 0);
+      const output = run.stderr;
+      const warnings = output.split('\n').filter((l) => l.includes('has no FQN, and neither'));
+      assert.equal(warnings.length, 2);
+      assert.match(
+        warnings[0] ?? '',
+        /Address has no FQN, and neither has the Address of src\/unnamed\/shipping\/address\.ts: a document that reaches both is refused \(leyyo\.core\.contract\.name-clash\); give each @Fqn\(FQN\), or rename one .*file=src\/unnamed\/billing\/address\.ts:4/,
+      );
+      assert.match(warnings[1] ?? '', /file=src\/unnamed\/shipping\/address\.ts:4/);
+    },
+    EXTRACT_TIMEOUT_MS,
+  );
 
   test('[nvl-t273] without @Fqn the AsyncAPI document is refused too, and its message names the two fields', async () => {
     const unnamed = await apps.start('leyyo', 'unnamed.main', LEYYO_ENV);

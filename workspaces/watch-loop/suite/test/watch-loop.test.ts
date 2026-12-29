@@ -52,7 +52,7 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
     for (const row of ROW_NAMES) {
       assert.equal(watched.loops[row].isStarted, true, row);
     }
-    assert.match(watched.loops.leyyo.startLog, /leyyo\.cli\.Gen {2}up to date {2}workspace=\./);
+    assert.match(watched.loops.leyyo.startLog, /leyyo\.cli\.Extract {2}up to date {2}workspace=\./);
     assert.match(watched.loops.nest.startLog, /Found 0 errors\. Watching for file changes\./);
     assert.match(watched.loops['nest-swc'].startLog, /Successfully compiled: \d+ files with swc/);
     assert.match(watched.loops['nest-swc-check'].startLog, /TSC {2}Found 0 issues\./);
@@ -80,10 +80,10 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
       assert.equal(seen(row, 'route').isServed, true, row);
     }
     const leyyo = seen('leyyo', 'route');
-    assert.match(leyyo.log, /leyyo\.cli\.Gen {2}written {2}workspace=\./);
+    assert.match(leyyo.log, /leyyo\.cli\.Extract {2}written {2}workspace=\./);
     assert.match(leyyo.generated, /"veloshop\.BikeController\.count"/);
     // A body needs no new record: the watcher only says so.
-    assert.match(seen('leyyo', 'body').log, /leyyo\.cli\.Gen {2}up to date {2}workspace=\./);
+    assert.match(seen('leyyo', 'body').log, /leyyo\.cli\.Extract {2}up to date {2}workspace=\./);
     assert.doesNotMatch(seen('leyyo', 'body').generated, /BikeController\.count/);
     assert.equal(written('leyyo', 'route'), '1 files, +7 -1');
     assert.equal(written('nest', 'route'), '1 files, +4 -0');
@@ -119,7 +119,7 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
     // Up to @leyyo/cli 2.0.176 the loop said nothing (nvl-1057).
     assert.match(
       leyyo.log,
-      /leyyo\.cli\.Gen {2}type error, served as it is {2}.*file="?src\/bike\.controller\.ts:\d+:\d+"? ts=TS2322 message="Type 'string' is not assignable to type 'number'\."/,
+      /leyyo\.cli\.Extract {2}type error, served as it is {2}.*file="?src\/bike\.controller\.ts:\d+:\d+"? ts=TS2322 message="Type 'string' is not assignable to type 'number'\."/,
     );
     assert.notEqual(watched.leyyo.typeCheck.code, 0);
     assert.match(
@@ -199,7 +199,7 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
     assert.match(leyyo.after.body, /"name":"Roadster"/);
     assert.match(
       leyyo.log,
-      /leyyo\.cli\.Gen {2}syntax error, the running command is kept {2}.*file="?src\/bike\.controller\.ts:\d+:\d+"? ts=TS\d+/,
+      /leyyo\.cli\.Extract {2}syntax error, the running command is kept {2}.*file="?src\/bike\.controller\.ts:\d+:\d+"? ts=TS\d+/,
     );
     assert.doesNotMatch(leyyo.log, /the command ended; it starts again on the next change/);
     // That it came back is asserted by the loop itself after every edit (`loops.ts`).
@@ -224,7 +224,7 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
       watched.leyyo.checkStale.output,
       /out of date {2}workspace=\. file=src\/assets\/leyyo\/types\.json/,
     );
-    assert.match(watched.leyyo.checkStale.output, /leyyo\.cli\.gen\.open/);
+    assert.match(watched.leyyo.checkStale.output, /leyyo\.cli\.extract\.open/);
     assert.match(watched.leyyo.checkStale.output, /1 generated files are out of date/);
     assert.equal(watched.leyyo.gen.code, 0, watched.leyyo.gen.output);
     assert.match(

@@ -26,6 +26,10 @@ class-validator 0.15.1, class-transformer 0.5.1, `@nestjs/throttler` 6.8.0,
 (`@prometheus-io/client` 0.16.1).
 The suite of the equipped rows (nvl-t961 to nvl-t966) ran again on 2026-12-27 with `@leyyo/core`
 2.0.315, `@leyyo/server` 2.0.167, `@leyyo/caller-ip` 2.0.20 and `@leyyo/app-infra` 2.0.42; all passed.
+The hour of the three plain rows was measured last on 2026-12-29, with `@leyyo/core` 2.0.323,
+`@leyyo/server` 2.0.172, `@leyyo/server-node` 2.0.49, `@leyyo/common-http` 2.0.103,
+`@leyyo/security` 2.0.64, NestJS 12.7.6 and Fastify 5.12.10 ("Results"); the hour of the equipped
+rows on 2026-12-11 and, for Leyyo's, 2026-12-12.
 
 ## The rows
 
@@ -114,7 +118,105 @@ is far below what either framework can answer; the test is about time, not about
 The results file is `results/soak-<date>.json` (kept in the repository): the Node.js version, the
 platform, the processor, the package versions, the parameters, and every sample of every run.
 
-## Results
+## Results (2026-12-29, core 2.0.323)
+
+Measured 2026-12-29, 08:59 to 12:03 local time, `results/soak-2026-12-29.json`, with
+`node workspaces/soak/commands/measure.cjs`: the three plain rows, one run of 60 minutes each, one
+after the other in the order of the tables, on an Apple M3 Max (16 cores, 64 GiB), macOS, Node.js
+24.22.1; `@leyyo/core` 2.0.323, `@leyyo/server` 2.0.172, NestJS 12.7.6 on Express 5.3.0 and Fastify
+5.12.10. The load average was 1.67 at the start and 5.2 at the end (4.26 over the last five
+minutes), so something else used the machine by the end; the load between was not recorded, and the
+NestJS rows ran last. The equipped rows were not run again; their hour is in "The run of
+2026-12-11" and "The Leyyo rows again, 2026-12-12".
+
+### Does the RSS grow?
+
+| Row                             | RSS at the start | at half time | at the end | highest   | Slope, first half | Slope, second half | After the idle time |
+| ------------------------------- | ---------------- | ------------ | ---------- | --------- | ----------------- | ------------------ | ------------------- |
+| Leyyo                           | 141.3 MiB        | 187.9 MiB    | 188.2 MiB  | 188.2 MiB | +90.66 MiB/h      | +0.7 MiB/h         | 126.5 MiB           |
+| NestJS, as documented (Express) | 151.5 MiB        | 157.7 MiB    | 173.9 MiB  | 173.9 MiB | +25.69 MiB/h      | +44.84 MiB/h       | 173.9 MiB           |
+| NestJS on Fastify               | 155.5 MiB        | 166.8 MiB    | 182.4 MiB  | 182.4 MiB | +37.32 MiB/h      | +43.52 MiB/h       | 182.4 MiB           |
+
+- **At the end of the hour NestJS's process is the smaller one, by less than before.** 173.9 MiB on
+  Express and 182.4 MiB on Fastify against 188.2 MiB on Leyyo: 14 MiB (8%) and 6 MiB (3%). It was
+  63 and 76 MiB on 2026-12-24. Leyyo starts lower (141.3 against 151.5 and 155.5 MiB) and is
+  above both from the second minute on.
+- **The slopes show when a step came, not a steady growth.** On every row the RSS rises in steps
+  when V8 enlarges the heap, and stays level between them. On Leyyo the large step (about 26 MiB) came at
+  minute 16, in the first half; on NestJS it (about 13 MiB) came at minute 43 on Express and 44 on
+  Fastify, in the second half. After their last step all three move by about 1 MiB or less to the
+  end of the hour. So +0.7 against +44.84 and +43.52 MiB an hour is not a lead of Leyyo's.
+- **After 60 s without load** Leyyo's RSS had fallen to 126.5 MiB and NestJS's had not moved. When
+  V8 gives the memory back is timing (see "Against the run of 2026-12-11"), and nothing was read
+  after 60 s, so this is not a finding either.
+
+### The heap
+
+| Row                             | `heapUsed` at the start | at the end | Floor, first window | Floor, last window | Floor slope, first half | Floor slope, second half | `heapTotal` start, highest, end | `external` start to end | RSS less `heapTotal` and `external`, start to end |
+| ------------------------------- | ----------------------- | ---------- | ------------------- | ------------------ | ----------------------- | ------------------------ | ------------------------------- | ----------------------- | ------------------------------------------------- |
+| Leyyo                           | 26 MiB                  | 49.7 MiB   | 26 MiB              | 22.6 MiB           | +4.07 MiB/h             | +1.42 MiB/h              | 59.1, 98.9, 98.9 MiB            | 4.2 to 4.7 MiB          | 77.9 to 84.6 MiB                                  |
+| NestJS, as documented (Express) | 35.7 MiB                | 36.2 MiB   | 26.1 MiB            | 28.6 MiB           | +1.93 MiB/h             | -0.97 MiB/h              | 61.1, 62.6, 62.6 MiB            | 4.5 to 4.4 MiB          | 85.9 to 106.9 MiB                                 |
+| NestJS on Fastify               | 32.6 MiB                | 41.9 MiB   | 29.8 MiB            | 30.1 MiB           | -0.29 MiB/h             | -5.66 MiB/h              | 64.3, 65.6, 65.6 MiB            | 4.3 to 6.3 MiB          | 86.9 to 110.4 MiB                                 |
+
+The floor of `heapUsed` stays level on every row (Leyyo 26 to 22.6 MiB, Express 26.1 to 28.6 MiB,
+Fastify 29.8 to 30.1 MiB): no row keeps what it handled. Leyyo's highest `heapTotal` is 98.9 MiB
+against 62.6 and 65.6 MiB, 1.5 to 1.6 times NestJS's (2.6 times on 2026-12-24, about three times on
+2026-12-11): V8 still reserves more for Leyyo while about the same stays alive.
+
+### The load each row took
+
+| Row                             | Sent   | Answered | Failed | Not sent | Unexpected status | p50 / p99, first tenth | p50 / p99, last tenth | Lines logged, start to end of load |
+| ------------------------------- | ------ | -------- | ------ | -------- | ----------------- | ---------------------- | --------------------- | ---------------------------------- |
+| Leyyo                           | 900000 | 900000   | 0      | 0        | none              | 0.9 / 1.9 ms           | 0.9 / 1.8 ms          | 4                                  |
+| NestJS, as documented (Express) | 900000 | 900000   | 0      | 0        | none              | 0.9 / 1.7 ms           | 1.2 / 2.9 ms          | 10                                 |
+| NestJS on Fastify               | 900000 | 900000   | 0      | 0        | none              | 1.1 / 2.9 ms           | 0.9 / 2.1 ms          | 10                                 |
+
+The statuses, per kind of request:
+
+| Row                             | list          | read          | write        | unknown bike | no route     | refused write |
+| ------------------------------- | ------------- | ------------- | ------------ | ------------ | ------------ | ------------- |
+| Leyyo                           | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 422 × 45,000  |
+| NestJS, as documented (Express) | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 400 × 45,000  |
+| NestJS on Fastify               | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 400 × 45,000  |
+
+Every one of the 900,000 requests was answered on every row. **The answer times name no winner.** In
+the first tenth the median is 0.9 ms on Leyyo and on Express and 1.1 ms on Fastify, the p99 1.9
+against 1.7 and 2.9 ms; in the last tenth the median is 0.9 against 1.2 and 0.9 ms, the p99 1.8
+against 2.9 and 2.1 ms. Leyyo's are those of 2026-12-24 within 0.1 ms. NestJS's are higher than on
+that day (0.7 and 1.2 ms on Express, 0.5 and 1 ms on Fastify), when it was ahead at both ends of the
+hour. The NestJS rows ran in the later hours, and the machine was busier at the end of the run than
+at its start; how much of the change that is was not measured. One run a row cannot say that Leyyo
+became the faster one.
+
+### The plain rows over the four runs
+
+One run of 60 minutes per row and day; `-` where the row was not run.
+
+| Figure                 | Row     | 2026-12-11, core 2.0.196 | 2026-12-12, core 2.0.216 | 2026-12-24, core 2.0.277 | 2026-12-29, core 2.0.323 |
+| ---------------------- | ------- | ------------------------ | ------------------------ | ------------------------ | ------------------------ |
+| RSS at the end         | Leyyo   | 306.9 MiB                | 310.4 MiB                | 215.2 MiB                | 188.2 MiB                |
+| RSS at the end         | Express | 176 MiB                  | -                        | 152 MiB                  | 173.9 MiB                |
+| RSS at the end         | Fastify | 185.7 MiB                | -                        | 139.3 MiB                | 182.4 MiB                |
+| RSS slope, second half | Leyyo   | +3.66 MiB/h              | +5.98 MiB/h              | -36.39 MiB/h             | +0.7 MiB/h               |
+| RSS slope, second half | Express | +48.86 MiB/h             | -                        | +44.01 MiB/h             | +44.84 MiB/h             |
+| RSS slope, second half | Fastify | +68.86 MiB/h             | -                        | +6.74 MiB/h              | +43.52 MiB/h             |
+| `heapTotal`, highest   | Leyyo   | 200.2 MiB                | 200.3 MiB                | 162.8 MiB                | 98.9 MiB                 |
+| `heapTotal`, highest   | Express | 63.1 MiB                 | -                        | 62.1 MiB                 | 62.6 MiB                 |
+| `heapTotal`, highest   | Fastify | 65.6 MiB                 | -                        | 65.1 MiB                 | 65.6 MiB                 |
+| p50 / p99, first tenth | Leyyo   | 1.1 / 3.3 ms             | 1.1 / 2.9 ms             | 0.8 / 2 ms               | 0.9 / 1.9 ms             |
+| p50 / p99, first tenth | Express | 0.8 / 1.8 ms             | -                        | 0.7 / 1.2 ms             | 0.9 / 1.7 ms             |
+| p50 / p99, first tenth | Fastify | 0.6 / 1.3 ms             | -                        | 0.5 / 1 ms               | 1.1 / 2.9 ms             |
+| p50 / p99, last tenth  | Leyyo   | 1.1 / 2.9 ms             | 1.1 / 2.7 ms             | 0.8 / 1.8 ms             | 0.9 / 1.8 ms             |
+| p50 / p99, last tenth  | Express | 0.6 / 1.5 ms             | -                        | 0.7 / 1.1 ms             | 1.2 / 2.9 ms             |
+| p50 / p99, last tenth  | Fastify | 0.7 / 1.7 ms             | -                        | 0.6 / 1 ms               | 0.9 / 2.1 ms             |
+
+NestJS's RSS at the end moves by 24 MiB (Express) and 46 MiB (Fastify) between the runs of
+one application, so a gap of 6 to 14 MiB in one run is small against what a repeat can change.
+
+## The run of 2026-12-11 (core 2.0.196), with the equipped rows
+
+The plain rows are superseded by "Results"; this is the last run of the NestJS row with the
+throttler and the metrics, and of the row with the address as the label.
 
 ### Does the RSS grow?
 
@@ -190,7 +292,7 @@ a warning (nvl-t966).
 
 ## The Leyyo rows again, 2026-12-12 (core 2.0.216)
 
-Measured 2026-12-12, 14:37 to 16:40, `results/soak-2026-12-12.json`, with `node workspaces/soak/commands/measure.cjs --rows leyyo,leyyo-equipped`: the two Leyyo rows only, one run of 60 minutes each, on the same Apple M3 Max, macOS, Node.js 24.22.1; `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105. Load average about 2.5 at the start and 1.5 at the end. The machine started on its battery and was on power at the end; when it switched is not recorded. The NestJS rows were not run again; the tables above hold them.
+Measured 2026-12-12, 14:37 to 16:40, `results/soak-2026-12-12.json`, with `node workspaces/soak/commands/measure.cjs --rows leyyo,leyyo-equipped`: the two Leyyo rows only, one run of 60 minutes each, on the same Apple M3 Max, macOS, Node.js 24.22.1; `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105. Load average about 2.5 at the start and 1.5 at the end. The machine started on its battery and was on power at the end; when it switched is not recorded. The NestJS rows were not run again that day; the tables of 2026-12-11 above hold them.
 
 ### Does the RSS grow?
 
@@ -247,7 +349,9 @@ The per-request garbage cut in `@leyyo/core` 2.0.212 to 2.0.214, as Leyyo's deve
 
 The NestJS rows were not run again, so a comparison across the two days mixes two states of the same machine: another load average, the power source (this run started on the battery and its switch to power is not recorded), and whatever else ran meanwhile. Differences of a few MiB or a few MiB an hour between the two days are within that. The idle time after the load is 60 s; V8 gives the memory of a loaded heap back on its own between 60 and 120 s of idle (seen by Leyyo's developer on three core versions), so whether the RSS after the idle time has fallen yet (303 MiB on 2026-12-11, 460 MiB on 2026-12-12 on the equipped row) is timing, not a finding.
 
-## All rows again, 2026-12-24 (core 2.0.277)
+## The plain rows again, 2026-12-24 (core 2.0.277)
+
+Superseded by "Results".
 
 Measured 2026-12-24, 05:02 to 08:07 local time, `results/soak-2026-12-24.json`, with
 `node workspaces/soak/commands/measure.cjs`: the three rows, one run of 60 minutes each, the same
@@ -369,8 +473,8 @@ The measurement is `commands/measure.cjs` (712 lines, no dependency); the suite'
 - **Equal since `@leyyo/caller-ip` 2.0.20 (2026-12-27): no geo data.** Leyyo's rate limit by
   address comes with `@leyyo/caller-ip`, whose lookup is now off by default; neither side holds
   geo data (nvl-t963). Up to 2.0.19 the lookup was on and held about 104 MiB of buffers from the
-  first caller on, where the throttler reads `req.ip`; the measured tables of 2026-12-24 above
-  are of that version, so the equipped Leyyo row's RSS and `external` there include it.
+  first caller on, where the throttler reads `req.ip`; the measured tables of 2026-12-11 and
+  2026-12-12 are of such versions, so the equipped Leyyo row's RSS and `external` there include it.
 - **Equal: what the process holds does not grow** on any row in the suite: the collected heap
   after 20,000 requests is within a few percent of the heap after 2,000 on all three plain rows
   (nvl-t952, nvl-t956, nvl-t959).
@@ -382,8 +486,16 @@ The measurement is `commands/measure.cjs` (712 lines, no dependency); the suite'
   nvl-t964). On NestJS that is the team's code; on Leyyo it is the server's. This is the row
   that scores for bounded series; the row with the address as the label is a mistake of this
   sample and does not.
-- The rows of the hour, the level of the RSS among them, are in "Results" (2026-12-11) and, for
-  the two Leyyo rows, in "The Leyyo rows again, 2026-12-12 (core 2.0.216)".
+- **Ahead: the RSS at the end of the hour**, 173.9 MiB on Express and 182.4 MiB on Fastify against
+  188.2 MiB (2026-12-29, one run a row), with a `heapTotal` of at most 62.6 and 65.6 against
+  98.9 MiB. The gap was 131 MiB to Express on 2026-12-11 and 63 MiB on 2026-12-24.
+- **No winner in the last run: the answer times.** NestJS was ahead in the runs of 2026-12-11 and
+  2026-12-24; on 2026-12-29 the medians are equal at the start of the hour and Express's is the
+  higher one at its end, on a machine that was busier by then ("The load each row took").
+- **Equal: the growth of the RSS and the floor of the heap.** The floor is level on every row, and
+  the slope of the RSS only tells in which half V8 enlarged the heap.
+- The hour of the equipped rows is in "The run of 2026-12-11" and, for Leyyo's, in "The Leyyo rows
+  again, 2026-12-12 (core 2.0.216)".
 
 ## Findings against Leyyo
 
@@ -407,6 +519,8 @@ The measurement is `commands/measure.cjs` (712 lines, no dependency); the suite'
 ## Not measured
 
 - The hour itself is not in the suite; it is the command, and its tables are pasted above.
+- A repeat of the hour: one run per row and day, so no range says how far two runs lie apart.
+- The equipped rows on the versions of 2026-12-29.
 - Linux, a container with a memory limit, and Node.js versions other than 24.22.1.
 - More than an hour, more than 250 requests a second, slow clients, TLS, HTTP/2, a database or a
   cache behind the routes.

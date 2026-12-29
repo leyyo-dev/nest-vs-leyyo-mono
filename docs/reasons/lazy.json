@@ -1,29 +1,31 @@
 {
   "lazy-first-reports": {
-    "kind": "same",
-    "why": "The figure is the import of pdfkit by Node.js on both sides: the same 53 modules and about 4 MB of heap. Leyyo reaches it from its lazy record, NestJS from `import()` and `LazyModuleLoader` in the handler. The row tells little about the frameworks; NestJS's median is lower inside the spread, and the sources show no cause for it.",
-    "verdict": "equal",
-    "source": "workspaces/lazy/README.md, What the numbers say; Busy against quiet machine",
-    "dominatedBy": "node"
+    "kind": "unknown",
+    "why": "Most of the figure is the import of pdfkit by Node.js on both sides: the same 53 modules and about 4 MB of heap. Leyyo reaches it from its lazy record, NestJS from `import()` and `LazyModuleLoader` in the handler. In the run of 2026-12-29 NestJS is lower beyond the ranges against `@Lazy()`, 26.5 against 30.7 ms, and equal against units (29.1 ms); its median was the lower one in both earlier runs too, inside the ranges. Where the 4 ms go was not measured.",
+    "verdict": "nest",
+    "verdictWhy": "In the run of 2026-12-29 NestJS is lower beyond the ranges against `@Lazy()`; against units the two are equal.",
+    "source": "workspaces/lazy/README.md, Results (2026-12-29), What the numbers say; Busy against quiet machine",
+    "dominatedBy": "node",
+    "pending": "A profile of the first request to a lazy controller would show the cause."
   },
   "lazy-start": {
     "kind": "design",
-    "why": "Leyyo loads fewer modules before the first answer: 137 against 849 on the lazy rows, 1,125 against 1,791 eager. The difference is the framework under the areas (NestJS on Express and its dependencies), not the lazy loading: both lazy rows keep every area package out of the start. Bundled into one file, where no module is resolved, the starts are equal.",
+    "why": "Leyyo loads fewer modules before the first answer: 178 against 854 on the lazy rows, 1,166 against 1,796 eager. The difference is the framework under the areas (NestJS on Express and its dependencies), not the lazy loading: both lazy rows keep every area package out of the start. In the run of 2026-12-29 the lazy start is 146 against 193 ms, beyond the ranges; the eager one, 295 against 338 ms, is equal by an overlap of 2 ms. Bundled into one file, where no module is resolved, the gap is 11 to 13 ms and only the units pair is beyond the ranges.",
     "verdict": "leyyo",
-    "source": "workspaces/lazy/README.md, What the numbers say; Like with like; workspaces/footprint"
+    "source": "workspaces/lazy/README.md, Results (2026-12-29), Like with like, What the numbers say; workspaces/footprint"
   },
   "lazy-rss": {
     "kind": "same",
-    "why": "The resident memory is mostly the Node.js runtime and the same area packages on both sides. The heap is 7 to 15 % lower on Leyyo and does not show in the RSS, so the row is not a sign of no difference.",
+    "why": "The resident memory is mostly the Node.js runtime and the same area packages on both sides: 155 against 155 MB eager and 113 against 114 MB lazy on the plain builds. The heap is 1 to 2 % lower on NestJS there (it was 7 to 15 % lower on Leyyo on 2026-12-02) and does not show in the RSS. Bundled, Leyyo's lazy rows are 7 to 9 % lower.",
     "verdict": "equal",
-    "source": "workspaces/lazy/README.md, Like with like; What the numbers say",
+    "source": "workspaces/lazy/README.md, Results (2026-12-29), Like with like, What the numbers say",
     "dominatedBy": "node"
   },
   "lazy-bundled-start": {
     "kind": "same",
-    "why": "A bundle is one file of 7 to 9 MB that Node.js reads and parses at the start, areas included, on both sides; no module is resolved, which was most of the gap between the frameworks. The row tells nothing about the frameworks. Leyyo needs `keepNames` in the bundle, NestJS does not.",
+    "why": "A bundle is one file of 7 to 9 MB that Node.js reads and parses at the start, areas included, on both sides; no module is resolved, which was most of the gap between the frameworks. The row tells nothing about the frameworks. Leyyo needs `keepNames` in the bundle, NestJS does not. In the run of 2026-12-29 the eager pair (187 against 198 ms) and the `@Lazy()` pair (156 against 167 ms) are equal, and the units pair is lower on Leyyo beyond the ranges, 154 against 167 ms.",
     "verdict": "equal",
-    "source": "workspaces/lazy/README.md, Method, 7; What the numbers say, Bundling",
+    "source": "workspaces/lazy/README.md, Method, 7; Results (2026-12-29), What the numbers say",
     "dominatedBy": "node"
   }
 }

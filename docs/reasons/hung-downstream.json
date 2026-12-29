@@ -66,29 +66,29 @@
   },
   "hung-downstream-memory": {
     "kind": "default",
-    "why": "The memory rows ran Leyyo on its default client, `@leyyo/http-fetch`: Node.js's `fetch` (undici), whose HTTP parser (WebAssembly) V8 compiles and keeps once calls go out, about 27 MiB. NestJS's `HttpService` is axios on `node:http` and never loads it. The same Leyyo application on `@leyyo/http-axios`, one attached provider, is 185.6 MiB against NestJS's 180.",
-    "sameWork": "185.6 vs 180 MiB at the highest, on `@leyyo/http-axios`",
+    "why": "The memory rows ran Leyyo on its default client, `@leyyo/http-fetch`: Node.js's `fetch` (undici), whose HTTP parser (WebAssembly) V8 compiles and keeps once calls go out, about 25 MiB. NestJS's `HttpService` is axios on `node:http` and never loads it. The same Leyyo application on `@leyyo/http-axios`, one attached provider, is 186.6 MiB against NestJS's 180.3.",
+    "sameWork": "186.6 vs 180.3 MiB at the highest, on `@leyyo/http-axios`",
     "sameWorkAhead": "equal",
     "verdict": "nest",
-    "verdictWhy": "On its default client Leyyo holds 31 MiB more, and a default is what most applications run, so the row is NestJS's. On the same HTTP client the two are 6 MiB apart (3 %): the difference is Node.js's `fetch`, changed by one attached provider.",
-    "pending": "`@leyyo/http-node`, a client on `node:http` without a library, exists since 2026-12-28 and is not measured; the row was measured on `@leyyo/http-fetch`.",
+    "verdictWhy": "On its default client Leyyo holds 31.5 MiB more, and a default is what most applications run, so the row is NestJS's. On the same HTTP client the two are 6 MiB apart (3 %, NestJS lower): most of the difference is Node.js's `fetch`, changed by one attached provider.",
+    "pending": "`@leyyo/http-node`, a client on `node:http` without a library, exists since 2026-12-28 and is not measured; the run of 2026-12-29 has `@leyyo/http-fetch` and `@leyyo/http-axios`.",
     "source": "workspaces/hung-downstream/README.md, Again on `@leyyo/core` 2.0.233; Leyyo on axios; Measured again alone (2026-12-27)"
   },
   "hung-downstream-memory-before": {
     "kind": "default",
-    "why": "Before the load the difference is the 30 warm-up calls: on `fetch` (undici) they leave about 27 to 33 MiB of compiled parser code in the process, on axios about 2 MiB. A Leyyo process that sent nothing is smaller than the NestJS one (103.6 against 126.8 MiB on 2026-12-14).",
-    "sameWork": "120.6 vs 127.2 MiB on `@leyyo/http-axios`",
+    "why": "Before the load the difference is the 30 warm-up calls: a Leyyo process on `fetch` (undici), which compiles its HTTP parser and keeps the code, has 147.4 MiB after them, on axios 122.3 MiB. A Leyyo process that sent nothing is smaller than the NestJS one (113.9 against 129.7 MiB).",
+    "sameWork": "122.3 vs 127.3 MiB on `@leyyo/http-axios`, the ranges overlapping",
     "sameWorkAhead": "equal",
     "verdict": "nest",
-    "verdictWhy": "On its default client Leyyo holds 20 MiB more after the warm-up calls, so the row is NestJS's. On the same HTTP client Leyyo is 6.6 MiB lower: the difference is Node.js's `fetch`, not the framework.",
-    "pending": "`@leyyo/http-node`, a client on `node:http` without a library, is not measured yet.",
-    "source": "workspaces/hung-downstream/README.md, Again on `@leyyo/core` 2.0.233; Leyyo on axios; Measured again alone (2026-12-27)"
+    "verdictWhy": "On its default client Leyyo holds 20 MiB more after the warm-up calls, so the row is NestJS's. On the same HTTP client Leyyo is 5 MiB lower at the median with the ranges overlapping, so equal: the difference is Node.js's `fetch`, not the framework.",
+    "pending": "`@leyyo/http-node`, a client on `node:http` without a library, is not measured.",
+    "source": "workspaces/hung-downstream/README.md, Memory and log of the shop; Again on `@leyyo/core` 2.0.233; Leyyo on axios; Measured again alone (2026-12-27)"
   },
   "hung-downstream-memory-breaker": {
     "kind": "design",
-    "why": "Leyyo's breaker counts tries and opened 2.2 s after the load began, so the shop held 42 requests; opossum counts whole calls over a rolling window and opened after 11.4 s, with 122 held. The smaller pile outweighs the 27 MiB of `fetch` on the Leyyo side; on `@leyyo/http-axios` Leyyo is at 148.9 MiB. The breaker of `@nestjs/resilience` counts tries like Leyyo's and was not measured under load.",
+    "why": "Leyyo's breaker counts tries and opened 2.2 s after the load began, so the shop held 41 requests; opossum counts whole calls over a rolling window and opened after 11.5 s, with 121 held. Leyyo is at 173.5 MiB against 184.9 on its default client, `fetch`, and at 149.4 MiB on `@leyyo/http-axios`. The breaker of `@nestjs/resilience` counts tries like Leyyo's and was not measured under load.",
     "verdict": "leyyo",
-    "pending": "`@leyyo/http-node` is not measured yet; the official NestJS row has no memory figure.",
+    "pending": "`@leyyo/http-node` is not measured; the official NestJS row has no memory figure.",
     "source": "workspaces/hung-downstream/README.md, What piles up; Failing fast and coming back; Measured again alone (2026-12-27)"
   },
   "hung-downstream-time-limit": {
@@ -137,13 +137,13 @@
   "hung-downstream-retry-load": {
     "kind": "same",
     "dominatedBy": "node",
-    "why": "The wait is the time limit and the retry delays, kept by Node.js's timers on one machine over loopback; both sides send and cancel the same requests. The row tells nothing about the frameworks. The 7 ms at the median are 0.1 % of the wait; both use full jitter, Leyyo by default and rxjs by a line the developer writes.",
+    "why": "The wait is the time limit and the retry delays, kept by Node.js's timers on one machine over loopback; both sides send and cancel the same requests. The row tells nothing about the frameworks. The medians are 2 ms apart with the ranges overlapping; both use full jitter, Leyyo by default and rxjs by a line the developer writes.",
     "verdict": "equal",
     "source": "workspaces/hung-downstream/README.md, What the callers of the shop get; The waits between the tries"
   },
   "hung-downstream-recovery": {
     "kind": "same",
-    "why": "Without a breaker nothing remembers the failure: the first call after the warehouse answers again is sent and answered, 1 to 4 ms on every row.",
+    "why": "Without a breaker nothing remembers the failure: the first call after the warehouse answers again is sent and answered, 2 to 5 ms on every row.",
     "verdict": "equal",
     "source": "workspaces/hung-downstream/README.md, Failing fast and coming back"
   }

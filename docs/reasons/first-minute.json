@@ -31,112 +31,106 @@
   },
   "first-minute-waking-bundle-lazy": {
     "kind": "unknown",
-    "why": "Both sides read and compile one file of about 11 MB at the start (Leyyo 11.3 MB, NestJS 12.0 MB), lazy areas included; a profile of Leyyo's start put 76 ms in compiling the module from the one file against 23 ms from the split bundle. Leyyo also reads the records beside the bundle at the start. What makes the 9 ms on rentals is not shown: no profile sets the two bundled starts side by side (todo nvl-1055 asks for it).",
+    "why": "Both sides read and compile one file of about 11 MB at the start (Leyyo 10.8 MB, NestJS 11.4 MB), lazy areas included; Leyyo also reads the records beside the bundle at the start. In the run of 2026-12-29 the ranges overlap on all four first requests, with NestJS's medians 4 to 13 ms lower (rentals 173 against 177 ms). What makes those milliseconds is not shown: no profile sets the two bundled starts side by side (todo nvl-1055 asks for it).",
     "protects": "The records read at the start let it find the cycles of `inject()` and the missing types before the first call.",
     "verdict": "equal",
-    "verdictWhy": "The gap is 5 % on one of four first requests and the other three are equal within their ranges; split into chunks both sides are equal in every cell.",
-    "pending": "Being measured again; measured on 2026-12-28 the waking request of Leyyo's lazy row took 152 ms from dist, 201 ms from the one file and 129 ms from the split bundle.",
-    "source": "workspaces/first-minute/README.md, Again on the developer machine, core 2.0.319; Split into chunks; common-mono/docs/todo.md, nvl-1055"
+    "verdictWhy": "The ranges overlap in all eight comparisons; the 5 % NestJS had on rentals on 2026-12-27 is 2 % inside overlapping ranges now.",
+    "source": "workspaces/first-minute/README.md, What the numbers say; common-mono/docs/todo.md, nvl-1055"
   },
   "first-minute-p99": {
     "kind": "more-work",
-    "why": "A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling); a profile counted about 43 µs of processor time a request against 23. The slowest requests of the minute show it by the medians; the ranges of the two rows overlap.",
+    "why": "A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling); a profile counted about 43 µs of processor time a request against 23. The slowest requests of the minute show it by the medians; the ranges of the two rows overlap (2.36 against 2.30 ms).",
     "buys": "Every request is checked, named and can be cancelled.",
     "protects": "On every request of these routes Leyyo checks that the route is open (`@Public()`), refuses an input the route does not declare (`@NoInput()`), casts the answer to its declared type (`@Output('string')`), and gives the call a context with a correlation id, the caller's address and an abort signal for a client that leaves. The NestJS routes of the sample run the handler with no guard, no pipe and no output check. Without these a route is open by accident, an undeclared field reaches the handler or leaves the service, and a log line cannot be tied to its call.",
     "verdict": "equal",
     "verdictWhy": "Equal figures by the rule of the topic, with more done per request on the Leyyo side.",
-    "pending": "Measured on core 2.0.216; all timing rows are being measured again.",
     "source": "workspaces/first-minute/README.md, What the numbers say; common-mono/docs/todo.md, server-532 and server-562"
   },
   "first-minute-first-area-eager": {
     "kind": "same",
     "why": "Both sides have built what a route needs before its first call: NestJS makes every provider at bootstrap, Leyyo's server makes each route's controller and Node.js's date formatting in its warm-up right after `listen` (since `@leyyo/server` 2.0.168). Before that Leyyo made them inside the first call and was 3 to 4 times slower there.",
     "verdict": "equal",
-    "source": "workspaces/first-minute/README.md, Again on the developer machine, core 2.0.319; Warmed after listen"
+    "source": "workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-rss-eager-bundle": {
     "kind": "more-work",
-    "why": "The heaps are equal; the difference is outside the collected heap. Read with V8's flags on the eager row: after about 500 requests Maglev compiles every function a request runs at once, 187 functions on Leyyo against 109 on NestJS, and that compile memory stays with the process. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling).",
+    "why": "The heaps differ by 1 to 8 %; most of the difference is outside the collected heap. Read with V8's flags on the eager row on 2026-12-24: after about 500 requests Maglev compiles every function a request runs at once, 187 functions on Leyyo against 109 on NestJS, and that compile memory stays with the process. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling).",
     "buys": "Every request is checked, named and can be cancelled.",
     "protects": "On every request of these routes Leyyo checks that the route is open (`@Public()`), refuses an input the route does not declare (`@NoInput()`), casts the answer to its declared type (`@Output('string')`), and gives the call a context with a correlation id, the caller's address and an abort signal for a client that leaves. The NestJS routes of the sample run the handler with no guard, no pipe and no output check. Without these a route is open by accident, an undeclared field reaches the handler or leaves the service, and a log line cannot be tied to its call.",
     "verdict": "none",
-    "verdictWhy": "The 25 MB are the compiled code of work NestJS does not do per request in this sample, so the two figures are not of the same features; the figure stands.",
-    "pending": "Measured on core 2.0.216; on 2026-12-27 (core 2.0.319) the same row is 205 against 189 MB.",
+    "verdictWhy": "The 15 MB (204 against 189) are for the most part the compiled code of work NestJS does not do per request in this sample, so the two figures are not of the same features; the figure stands.",
     "source": "common-mono/docs/todo.md, server-562 (2026-12-24, the RSS outside the heap found); workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-rss-eager-plain": {
     "kind": "more-work",
-    "why": "The heaps are equal; the difference is outside the collected heap. Read with V8's flags on the eager row: after about 500 requests Maglev compiles every function a request runs at once, 187 functions on Leyyo against 109 on NestJS, and that compile memory stays with the process. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling).",
+    "why": "The heaps differ by 1 to 8 %; most of the difference is outside the collected heap. Read with V8's flags on the eager row on 2026-12-24: after about 500 requests Maglev compiles every function a request runs at once, 187 functions on Leyyo against 109 on NestJS, and that compile memory stays with the process. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling).",
     "buys": "Every request is checked, named and can be cancelled.",
     "protects": "On every request of these routes Leyyo checks that the route is open (`@Public()`), refuses an input the route does not declare (`@NoInput()`), casts the answer to its declared type (`@Output('string')`), and gives the call a context with a correlation id, the caller's address and an abort signal for a client that leaves. The NestJS routes of the sample run the handler with no guard, no pipe and no output check. Without these a route is open by accident, an undeclared field reaches the handler or leaves the service, and a log line cannot be tied to its call.",
     "verdict": "none",
-    "verdictWhy": "The 20 MB are the compiled code of work NestJS does not do per request in this sample; the figure stands, without a side ahead.",
-    "source": "common-mono/docs/todo.md, server-562 (2026-12-24); workspaces/first-minute/README.md, Again on the developer machine, core 2.0.319"
+    "verdictWhy": "The 17 MB (214 against 197) are for the most part the compiled code of work NestJS does not do per request in this sample; the figure stands, without a side ahead.",
+    "source": "common-mono/docs/todo.md, server-562 (2026-12-24, the RSS outside the heap found); workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-first-area-lazy-bundle": {
     "kind": "more-work",
-    "why": "At the first call of an area Leyyo's `@Lazy()` row loads the controller, its service and the package, and builds the route's plans for its input and output; NestJS's row has the controller in the application module already and loads only the area's module with its service. From a bundle nothing is read from disk, so this difference of about 3 ms shows; as plain files the load of the package (about 50 ms for stripe) covers it and the rows are equal.",
+    "why": "At the first call of an area Leyyo's `@Lazy()` row loads the controller, its service and the package, and builds the route's plans for its input and output; NestJS's row has the controller in the application module already and loads only the area's module with its service. On the developer machine the rows are equal on 2026-12-29 (16.3 against 14.8 ms, the ranges overlapping), where NestJS was 3 ms ahead on 2026-12-12; on one vCPU NestJS is still ahead of `@Lazy()` (12.1 against 8.2 ms with 512 MB, 10.8 against 8.2 ms with 1024 MB).",
     "buys": "The controller of an area is lazy too, so a process that never serves the area never loads its route code; on NestJS a controller cannot be loaded lazily.",
     "protects": "The first call builds the checks of the route's input and output; without them the first answer would leave unchecked.",
     "verdict": "none",
-    "verdictWhy": "Leyyo loads and checks more at that first call (the controller and the route's plans); the figure stands, without a side ahead.",
-    "pending": "Measured on core 2.0.216; all timing rows are being measured again.",
-    "source": "workspaces/first-minute/README.md, The application and the rows; What the numbers say; common-mono/docs/todo.md, server-562 (2026-12-18)"
+    "verdictWhy": "Equal on the developer machine and behind on one vCPU, where Leyyo loads and checks more at that first call (the controller and the route's plans); the figure stands, without a side ahead.",
+    "source": "workspaces/first-minute/README.md, What the numbers say; common-mono/docs/todo.md, server-562 (2026-12-18)"
   },
   "first-minute-answering-1s-bundle": {
     "kind": "unknown",
-    "why": "The time at 1 s is the waking request plus a few requests, so it follows the bundled waking request of the lazy rows, where NestJS's median is a few milliseconds lower; what makes those milliseconds is not shown (see first-minute-waking-bundle-lazy).",
+    "why": "The time at 1 s is the waking request plus a few requests, so it follows the bundled waking request of the lazy rows, where the two sides are equal too: 227 against 222 ms, the ranges overlapping.",
     "verdict": "equal",
-    "verdictWhy": "10 ms of 217 (5 %), the ranges 1 ms apart, and equal against the units row; from 10 s on every comparison is equal.",
-    "pending": "Measured on core 2.0.216; on 2026-12-27 it is 226 against 214 ms. All timing rows are being measured again.",
-    "source": "workspaces/first-minute/README.md, What the numbers say; Again on the developer machine, core 2.0.319"
+    "verdictWhy": "5 ms of 222 (2 %) inside overlapping ranges, and equal against the units row; every later point is equal as well.",
+    "source": "workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-bundling-lazy": {
     "kind": "design",
-    "why": "A one-file bundle is read and compiled whole at the start, lazy areas included. As plain files Leyyo's lazy row loads 149 modules for `/ping` against 866 on NestJS, so NestJS has many file reads for the bundle to save and Leyyo has few; the bundle then costs Leyyo more than it saves. Split into chunks, both sides wake 22 to 42 % faster than from one file.",
+    "why": "A one-file bundle is read and compiled whole at the start, lazy areas included. As plain files Leyyo's lazy row loads 178 modules for `/ping` against 869 on NestJS, so NestJS has many file reads for the bundle to save and Leyyo has few; the bundle then costs Leyyo more than it saves (139 to 174 ms on `/ping`). Split into chunks, both sides woke 22 to 42 % faster than from one file (2026-12-14).",
     "verdict": "equal",
     "verdictWhy": "The row sets each side against itself; from a bundle the two lazy rows are equal within their ranges, and the fastest waking request of the run is Leyyo's as plain files.",
-    "pending": "Being measured again; measured on 2026-12-28 Leyyo's lazy row woke in 152 ms from dist, 201 ms from the one file and 129 ms from the split bundle.",
-    "source": "workspaces/first-minute/README.md, What the numbers say (What bundling does to a row; Memory after the waking request); Split into chunks"
+    "source": "workspaces/first-minute/README.md, What the numbers say; Split into chunks"
   },
   "first-minute-waking-plain": {
     "kind": "design",
-    "why": "`@leyyo/core` ships as a few bundled files and Leyyo makes a singleton at its first use; NestJS ships a file per source file, makes every provider at bootstrap and writes a log line per module and route (45 to 65 lines against 4). The eager row loads 1,923 modules against 2,579.",
+    "why": "`@leyyo/core` ships as a few bundled files and Leyyo makes a singleton at its first use; NestJS ships a file per source file, makes every provider at bootstrap and writes a log line per module and route (45 to 65 lines against 4). The eager row loads 1,952 modules against 2,582. In the run of 2026-12-29 its medians are 28 to 53 ms lower on all four first requests, but only rentals has ranges apart (367 against 420 ms); on 2026-12-12 all four had.",
     "verdict": "leyyo",
     "source": "workspaces/first-minute/README.md, What the numbers say; nvl-t858; common-mono/docs/use-cases.md, A core that loads as a few files"
   },
   "first-minute-waking-plain-lazy": {
     "kind": "design",
-    "why": "`@leyyo/core` ships as a few bundled files and Leyyo makes a singleton at its first use; NestJS ships a file per source file, makes every provider at bootstrap and writes a log line per module and route (45 to 65 lines against 4). The lazy row loads 149 modules for `/ping` against 866: on Leyyo the controllers are lazy too.",
+    "why": "`@leyyo/core` ships as a few bundled files and Leyyo makes a singleton at its first use; NestJS ships a file per source file, makes every provider at bootstrap and writes a log line per module and route (45 to 65 lines against 4). The lazy row loads 178 modules for `/ping` against 869: on Leyyo the controllers are lazy too.",
     "verdict": "leyyo",
     "source": "workspaces/first-minute/README.md, What the numbers say; The application and the rows"
   },
   "first-minute-answering-1s": {
     "kind": "design",
-    "why": "The time at 1 s is mostly the waking request, which is shorter on Leyyo as plain files (fewer files to load, singletons made at first use). From 10 s on the rows are equal.",
+    "why": "The time at 1 s is mostly the waking request, which is shorter on Leyyo as plain files (fewer files to load, singletons made at first use). At 10 s Leyyo is still ahead (539 against 595 ms eager, 374 against 416 ms `@Lazy()`), from 30 s on the rows are equal.",
     "verdict": "leyyo",
     "source": "workspaces/first-minute/README.md, What the numbers say (The first minute, plain)"
   },
   "first-minute-waking-bundle-eager": {
     "kind": "unknown",
-    "why": "From a bundle both eager rows compile one file and run every import; Leyyo's medians are 17 to 20 ms lower on all four first requests, with the ranges apart on admin only. What makes them is not shown; Leyyo's bundle is 1.1 to 1.5 MB smaller and its start writes 4 log lines against 65.",
+    "why": "From a bundle both eager rows compile one file and run every import. In the run of 2026-12-29 the ranges overlap on all four first requests: Leyyo's medians are 17 and 18 ms lower on rentals and billing, NestJS's 7 and 4 ms lower on `/ping` and admin (260 against 256 ms on admin, where Leyyo was 8 % ahead on 2026-12-12).",
     "verdict": "equal",
-    "verdictWhy": "Ahead on one of four first requests by 8 %, equal on the other three: the same size of gap that is read as equal where NestJS has it (first-minute-waking-bundle-lazy).",
-    "source": "workspaces/first-minute/README.md, What the numbers say; Where NestJS is ahead or equal"
+    "verdictWhy": "The ranges overlap on all four first requests; the lead on admin of 2026-12-12 is gone.",
+    "source": "workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-heap-plain": {
     "kind": "design",
-    "why": "As plain files Leyyo has loaded fewer modules (1,923 against 2,579 eager, 149 against 866 lazy), so its heap after a collection is a little lower.",
+    "why": "After a collection the heap at 60 s is a little lower on NestJS now: 48.1 against 49.6 MB eager, 24.5 against 24.9 MB lazy. On 2026-12-12 it was 0.8 to 1.4 MB lower on Leyyo. Leyyo still loads fewer modules (1,952 against 2,582 eager, 178 against 869 lazy), but more than it did then (1,923 and 149); what holds the additional heap was not looked into.",
     "verdict": "equal",
-    "verdictWhy": "About 1 MB of 47 MB (2 to 3 %) is inside what this analysis reads as equal.",
-    "source": "workspaces/first-minute/README.md, What the numbers say (Memory)"
+    "verdictWhy": "0.4 to 1.4 MB of 25 to 50 MB (2 to 3 %; units 4 %) is inside what this analysis reads as equal.",
+    "source": "workspaces/first-minute/README.md, What the numbers say (Heap)"
   },
   "first-minute-rss-lazy-1s": {
     "kind": "design",
-    "why": "At 1 s a plain lazy row holds what its start loaded, and Leyyo's start loads fewer modules. At 60 s the rows are equal.",
+    "why": "At 1 s a plain lazy row holds what its start loaded. Leyyo's start loads fewer modules, and was 5 to 7 MB lower on 2026-12-12; in the run of 2026-12-29 it is 126 (`@Lazy()`) and 123 MB (units) against 122 MB. What it holds more than then was not looked into.",
     "verdict": "equal",
-    "verdictWhy": "5 and 7 MB of 123 MB (4 to 6 %), and equal at 60 s.",
-    "source": "workspaces/first-minute/README.md, What the numbers say (Memory over the minute)"
+    "verdictWhy": "1 and 4 MB of 122 MB (1 to 3 %).",
+    "source": "workspaces/first-minute/README.md, What the numbers say (RSS at 1 s)"
   },
   "first-minute-vcpu-answering-bundle": {
     "kind": "more-work",
@@ -144,59 +138,54 @@
     "buys": "Every request is checked, named and can be cancelled.",
     "protects": "On every request of these routes Leyyo checks that the route is open (`@Public()`), refuses an input the route does not declare (`@NoInput()`), casts the answer to its declared type (`@Output('string')`), and gives the call a context with a correlation id, the caller's address and an abort signal for a client that leaves. The NestJS routes of the sample run the handler with no guard, no pipe and no output check. Without these a route is open by accident, an undeclared field reaches the handler or leaves the service, and a log line cannot be tied to its call.",
     "verdict": "none",
-    "verdictWhy": "NestJS is ahead by the rule in 6 of 24 comparisons and equal in 18, on a figure that holds checks NestJS does not run; it stands without a side ahead.",
-    "pending": "Measured on core 2.0.184; on 2026-12-27 (core 2.0.319) the bundled lazy rows are 290 against 254 ms at 1 s, equal within the ranges. Being measured again.",
-    "source": "workspaces/first-minute/README.md, What the one-vCPU runs say; One vCPU, 512 MB, on core 2.0.319; common-mono/docs/todo.md, server-562"
+    "verdictWhy": "NestJS is ahead by the rule in 6 of 24 comparisons, by 5 to 16 %, and equal in 18, on a figure that holds checks NestJS does not run; it stands without a side ahead.",
+    "source": "workspaces/first-minute/README.md, What the numbers say; common-mono/docs/todo.md, server-562"
   },
   "first-minute-vcpu-p99": {
     "kind": "more-work",
-    "why": "On one vCPU the slowest requests of the minute are longer on Leyyo. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling); a profile counted about 43 µs of processor time a request against 23.",
+    "why": "On one vCPU the medians of the slowest requests of the minute are 0.05 to 0.3 ms higher on Leyyo in nine of twelve comparisons, inside overlapping ranges but for one. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling); a profile counted about 43 µs of processor time a request against 23.",
     "buys": "Every request is checked, named and can be cancelled.",
     "protects": "On every request of these routes Leyyo checks that the route is open (`@Public()`), refuses an input the route does not declare (`@NoInput()`), casts the answer to its declared type (`@Output('string')`), and gives the call a context with a correlation id, the caller's address and an abort signal for a client that leaves. The NestJS routes of the sample run the handler with no guard, no pipe and no output check. Without these a route is open by accident, an undeclared field reaches the handler or leaves the service, and a log line cannot be tied to its call.",
     "verdict": "none",
-    "verdictWhy": "About 1 ms on the slowest six of 600 requests, on a path that runs checks NestJS does not run in this sample.",
-    "pending": "Measured on core 2.0.184; on 2026-12-24 (core 2.0.279) the p99 at 60 s is level on every row but the plain eager one (1.24 against 1.08 ms). Being measured again.",
-    "source": "workspaces/first-minute/README.md, What the one-vCPU runs say; common-mono/docs/todo.md, server-562 (2026-12-24)"
+    "verdictWhy": "Equal by the ranges in 11 of 12 comparisons in the runs of 2026-12-29 (3.07 against 2.76 ms on the plain eager row with 512 MB); NestJS is ahead of bundled units with 512 MB by 0.3 ms, on a path that runs checks NestJS does not run in this sample.",
+    "source": "workspaces/first-minute/README.md, What the numbers say; common-mono/docs/todo.md, server-562 (2026-12-24)"
   },
   "first-minute-vcpu-first-area": {
     "kind": "same",
     "why": "As on the developer machine: NestJS makes every provider at bootstrap, Leyyo's warm-up makes each route's controller right after `listen`, so neither builds anything in the first call.",
     "verdict": "equal",
-    "source": "workspaces/first-minute/README.md, One vCPU, 512 MB, on core 2.0.319"
+    "source": "workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-vcpu-bundling-lazy": {
     "kind": "design",
-    "why": "As plain files Leyyo's lazy row loads far fewer files than NestJS's (149 modules against 866 for `/ping`) and wakes 122 to 243 ms sooner on one vCPU; a one-file bundle removes file reads, which NestJS has many of and Leyyo few, and adds the compile of the whole file to both.",
+    "why": "As plain files Leyyo's lazy row loads far fewer files than NestJS's (178 modules against 869 for `/ping`) and wakes 152 to 207 ms sooner on one vCPU; a one-file bundle removes file reads, which NestJS has many of and Leyyo few, and adds the compile of the whole file to both.",
     "verdict": "equal",
     "verdictWhy": "The row sets each side against itself; from a bundle the lazy rows are equal within their ranges, and as plain files Leyyo is ahead.",
-    "pending": "Measured on core 2.0.184; being measured again.",
-    "source": "workspaces/first-minute/README.md, What the one-vCPU runs say"
+    "source": "workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-vcpu-rss-bundle": {
     "kind": "more-work",
-    "why": "The heaps are equal; the difference is outside the collected heap. Read with V8's flags on the eager row: after about 500 requests Maglev compiles every function a request runs at once, 187 functions on Leyyo against 109 on NestJS, and that compile memory stays with the process. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling).",
+    "why": "The heaps differ by 1 to 8 %; most of the difference is outside the collected heap. Read with V8's flags on the eager row on 2026-12-24: after about 500 requests Maglev compiles every function a request runs at once, 187 functions on Leyyo against 109 on NestJS, and that compile memory stays with the process. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling).",
     "buys": "Every request is checked, named and can be cancelled.",
     "protects": "On every request of these routes Leyyo checks that the route is open (`@Public()`), refuses an input the route does not declare (`@NoInput()`), casts the answer to its declared type (`@Output('string')`), and gives the call a context with a correlation id, the caller's address and an abort signal for a client that leaves. The NestJS routes of the sample run the handler with no guard, no pipe and no output check. Without these a route is open by accident, an undeclared field reaches the handler or leaves the service, and a log line cannot be tied to its call.",
     "verdict": "equal",
-    "verdictWhy": "3 to 9 MB, under 2 % of the 512 MB limit and a few percent of the process; no row passes 163 MB.",
-    "pending": "Measured on core 2.0.184; on 2026-12-27: bundled eager 159 against 150 MB, bundled lazy 134 against 132, plain lazy 111 against 104.",
-    "source": "common-mono/docs/todo.md, server-562 (2026-12-24); workspaces/first-minute/README.md, Where NestJS is ahead or equal (on one vCPU)"
+    "verdictWhy": "4 to 10 MB from a bundle (159 against 151 MB eager and 137 against 132 MB lazy with 512 MB), 1 to 2 % of the 512 MB limit and 3 to 7 % of the process; the bundled eager row with 1024 MB is equal. No row passes 162 MB with 512 MB.",
+    "source": "common-mono/docs/todo.md, server-562 (2026-12-24, the RSS outside the heap found); workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-vcpu-rss-lazy-plain": {
     "kind": "more-work",
-    "why": "The heaps are equal; the difference is outside the collected heap. Read with V8's flags on the eager row: after about 500 requests Maglev compiles every function a request runs at once, 187 functions on Leyyo against 109 on NestJS, and that compile memory stays with the process. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling).",
+    "why": "The heaps differ by 1 to 8 %; most of the difference is outside the collected heap. Read with V8's flags on the eager row on 2026-12-24: after about 500 requests Maglev compiles every function a request runs at once, 187 functions on Leyyo against 109 on NestJS, and that compile memory stays with the process. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling).",
     "buys": "Every request is checked, named and can be cancelled.",
     "protects": "On every request of these routes Leyyo checks that the route is open (`@Public()`), refuses an input the route does not declare (`@NoInput()`), casts the answer to its declared type (`@Output('string')`), and gives the call a context with a correlation id, the caller's address and an abort signal for a client that leaves. The NestJS routes of the sample run the handler with no guard, no pipe and no output check. Without these a route is open by accident, an undeclared field reaches the handler or leaves the service, and a log line cannot be tied to its call.",
     "verdict": "equal",
-    "verdictWhy": "3 to 9 MB, under 2 % of the 512 MB limit and a few percent of the process; no row passes 163 MB.",
-    "pending": "Measured on core 2.0.184; on 2026-12-27: bundled eager 159 against 150 MB, bundled lazy 134 against 132, plain lazy 111 against 104.",
-    "source": "common-mono/docs/todo.md, server-562 (2026-12-24); workspaces/first-minute/README.md, Where NestJS is ahead or equal (on one vCPU)"
+    "verdictWhy": "6 and 10 MB with 512 MB (110 and 115 against 105 MB), at most 2 % of that limit; with 1024 MB it is 16 MB (138 against 122 MB, 13 % of the process), more than on 2026-12-11 (5 and 6 MB). No row passes 162 MB with 512 MB.",
+    "source": "common-mono/docs/todo.md, server-562 (2026-12-24, the RSS outside the heap found); workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-vcpu-waking-lazy": {
     "kind": "design",
     "why": "`@leyyo/core` ships as a few bundled files and Leyyo makes a singleton at its first use; NestJS ships a file per source file, makes every provider at bootstrap and writes a log line per module and route (45 to 65 lines against 4). On one vCPU every file read and every provider costs more, so the lead is larger than on the developer machine.",
     "verdict": "leyyo",
-    "source": "workspaces/first-minute/README.md, One vCPU, 512 MB, on core 2.0.319; What the one-vCPU runs say"
+    "source": "workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-first-requests": {
     "kind": "same",
@@ -235,16 +224,16 @@
     "buys": "Every request is checked, named and can be cancelled.",
     "protects": "On every request of these routes Leyyo checks that the route is open (`@Public()`), refuses an input the route does not declare (`@NoInput()`), casts the answer to its declared type (`@Output('string')`), and gives the call a context with a correlation id, the caller's address and an abort signal for a client that leaves. The NestJS routes of the sample run the handler with no guard, no pipe and no output check. Without these a route is open by accident, an undeclared field reaches the handler or leaves the service, and a log line cannot be tied to its call.",
     "verdict": "equal",
-    "verdictWhy": "Equal figures with more done per request on the Leyyo side.",
+    "verdictWhy": "Equal in 18 of 24 comparisons, with more done per request on the Leyyo side; the other six are Leyyo's, all in the first 10 s (see first-minute-answering-1s).",
     "source": "workspaces/first-minute/README.md, What the numbers say; common-mono/docs/todo.md, server-532"
   },
   "first-minute-p50": {
     "kind": "more-work",
-    "why": "The figures are equal within the ranges while Leyyo does more per request. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling); a profile counted about 43 µs of processor time a request against 23. NestJS's median is lower in four of six by 0.02 to 0.30 ms on a route of 1.5 ms, timed by a client on the same machine.",
+    "why": "The figures are equal within the ranges but for one row while Leyyo does more per request. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling); a profile counted about 43 µs of processor time a request against 23. NestJS's median is lower in three of six by 0.07 to 0.11 ms on a route of 1.3 ms, timed by a client on the same machine.",
     "buys": "Every request is checked, named and can be cancelled.",
     "protects": "On every request of these routes Leyyo checks that the route is open (`@Public()`), refuses an input the route does not declare (`@NoInput()`), casts the answer to its declared type (`@Output('string')`), and gives the call a context with a correlation id, the caller's address and an abort signal for a client that leaves. The NestJS routes of the sample run the handler with no guard, no pipe and no output check. Without these a route is open by accident, an undeclared field reaches the handler or leaves the service, and a log line cannot be tied to its call.",
     "verdict": "equal",
-    "verdictWhy": "Equal figures with more done per request on the Leyyo side.",
+    "verdictWhy": "Equal in five of six comparisons, with more done per request on the Leyyo side; NestJS is ahead of the bundled eager row by 0.11 ms (1.24 against 1.35 ms).",
     "source": "workspaces/first-minute/README.md, What the numbers say; common-mono/docs/todo.md, server-532"
   },
   "first-minute-p99-60s": {
@@ -258,11 +247,11 @@
   },
   "first-minute-vcpu-answering-60s": {
     "kind": "more-work",
-    "why": "The figures are equal within the ranges while Leyyo does more per request. A request on Leyyo runs more distinct functions than on NestJS (the abort signal, the correlation id, the caller's address, the checks of input and output, its own call handling); a profile counted about 43 µs of processor time a request against 23.",
+    "why": "From a bundle and on the eager rows the figures are for the most part equal within the ranges while Leyyo does more per request (a profile counted about 43 µs of processor time a request against 23). On the plain lazy rows Leyyo is ahead through the whole minute, by 11 to 19 %, since its waking request is 150 ms shorter. From a bundle NestJS is ahead of units with 512 MB (9 %) and of the eager row with 1024 MB (8 %).",
     "buys": "Every request is checked, named and can be cancelled.",
     "protects": "On every request of these routes Leyyo checks that the route is open (`@Public()`), refuses an input the route does not declare (`@NoInput()`), casts the answer to its declared type (`@Output('string')`), and gives the call a context with a correlation id, the caller's address and an abort signal for a client that leaves. The NestJS routes of the sample run the handler with no guard, no pipe and no output check. Without these a route is open by accident, an undeclared field reaches the handler or leaves the service, and a log line cannot be tied to its call.",
     "verdict": "equal",
-    "verdictWhy": "Equal figures with more done per request on the Leyyo side.",
+    "verdictWhy": "Of twelve comparisons six are equal, four are Leyyo's (plain lazy) and two NestJS's (bundled).",
     "source": "workspaces/first-minute/README.md, What the numbers say; common-mono/docs/todo.md, server-532"
   },
   "first-minute-vcpu-p50": {
@@ -271,40 +260,38 @@
     "buys": "Every request is checked, named and can be cancelled.",
     "protects": "On every request of these routes Leyyo checks that the route is open (`@Public()`), refuses an input the route does not declare (`@NoInput()`), casts the answer to its declared type (`@Output('string')`), and gives the call a context with a correlation id, the caller's address and an abort signal for a client that leaves. The NestJS routes of the sample run the handler with no guard, no pipe and no output check. Without these a route is open by accident, an undeclared field reaches the handler or leaves the service, and a log line cannot be tied to its call.",
     "verdict": "equal",
-    "verdictWhy": "Equal figures with more done per request on the Leyyo side.",
+    "verdictWhy": "Equal in ten of twelve comparisons, with more done per request on the Leyyo side; NestJS is ahead of the bundled eager row and Leyyo on plain units, both with 1024 MB.",
     "source": "workspaces/first-minute/README.md, What the numbers say; common-mono/docs/todo.md, server-532"
   },
   "first-minute-rss-60s": {
     "kind": "same",
-    "why": "The lazy rows hold the same three packages after the minute and their RSS is within the spread (141 against 143 MB plain, 166 against 165 and 171 bundled).",
+    "why": "The lazy rows hold the same three packages after the minute. From a bundle their RSS is within the spread (170 and 168 against 168 MB); as plain files NestJS is lower in the run of 2026-12-29 (142 against 156 and 155 MB), where the rows were equal on 2026-12-12. The heaps are within 1.1 MB, so the difference is outside the collected heap; it was not looked into on the lazy rows.",
     "verdict": "equal",
-    "source": "workspaces/first-minute/README.md, What the numbers say (Memory over the minute)"
+    "source": "workspaces/first-minute/README.md, What the numbers say (RSS at 60 s)"
   },
   "first-minute-first-area-lazy": {
     "kind": "same",
     "dominatedBy": "node",
     "why": "The first call of an area as plain files is the load of its npm package by Node.js: about 50 ms for stripe on both sides. The row tells nothing about the frameworks.",
     "verdict": "equal",
-    "source": "workspaces/first-minute/README.md, What the numbers say (The first call of an area)"
+    "source": "workspaces/first-minute/README.md, What the numbers say (The first call of an area, lazy rows)"
   },
   "first-minute-vcpu-waking-eager-plain": {
     "kind": "design",
-    "why": "Leyyo loads fewer files and makes its singletons later, so its medians are 13 to 21 % lower; one run per limit on a host that was not idle gives ranges 275 to 716 ms wide, which overlap.",
+    "why": "Leyyo loads fewer files and makes its singletons later, so its medians are 78 to 187 ms (8 to 19 %) lower; the 20 runs of a cell lie 144 to 574 ms apart, so the ranges overlap in seven of eight (billing with 1024 MB is Leyyo's, 801 against 972 ms).",
     "verdict": "equal",
-    "pending": "Measured on core 2.0.184; on 2026-12-27: 739 to 817 ms against 876 to 911, equal within the ranges.",
-    "source": "workspaces/first-minute/README.md, What the one-vCPU runs say"
+    "source": "workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-vcpu-waking-eager-bundle": {
     "kind": "same",
-    "why": "From a bundle both eager rows compile one file of about the same size and run every import on one vCPU; the medians differ by 7 to 39 ms inside overlapping ranges.",
+    "why": "From a bundle both eager rows compile one file of about the same size and run every import on one vCPU; the medians differ by 8 to 30 ms inside overlapping ranges.",
     "verdict": "equal",
-    "pending": "Measured on core 2.0.184; being measured again.",
-    "source": "workspaces/first-minute/README.md, What the one-vCPU runs say"
+    "source": "workspaces/first-minute/README.md, What the numbers say"
   },
   "first-minute-vcpu-waking-lazy-bundle": {
     "kind": "unknown",
     "why": "Both compile one file of about 11 MB at the start; NestJS's median is lower inside overlapping ranges, as on the developer machine. What makes the difference is not shown (todo nvl-1055).",
     "verdict": "equal",
-    "source": "workspaces/first-minute/README.md, One vCPU, 512 MB, on core 2.0.319; common-mono/docs/todo.md, nvl-1055"
+    "source": "workspaces/first-minute/README.md, What the numbers say; common-mono/docs/todo.md, nvl-1055"
   }
 }

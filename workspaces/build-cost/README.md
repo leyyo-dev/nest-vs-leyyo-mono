@@ -18,15 +18,19 @@ writes its areas with a generator instead, since it needs the same application a
 areas), `../mistakes` (a route decorator on the wrong target at the start of the process,
 nvl-t107) and `../watch-loop` (the loop after a save, nvl-52: no watch mode is measured here).
 
-Tested (2026-12-12; the times below were measured on 2026-12-04 with the versions their section
-names): Node.js 24.22.1, TypeScript 6.0.3; `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105 on
-`@leyyo/server-node` 2.0.27, `@leyyo/common-http` 2.0.74, `@leyyo/security` 2.0.35, `@leyyo/cli`
-2.0.120 (`leyyo extract`, through `@leyyo/cli-runner` 2.0.78), `@leyyo/build` 2.0.62
-(`leyyo-build manifest`); `@nestjs/common`, `@nestjs/core` and `@nestjs/platform-express` 12.6.3,
-`@nestjs/cli` 12.0.15, `@nestjs/mapped-types` 12.0.1, class-validator 0.15.1, class-transformer
-0.5.1, `@swc/core` 1.16.22, `@swc/cli` 0.8.2.
+Tested: the times on 2026-12-29 with Node.js 24.22.1, TypeScript 6.0.3; `@leyyo/core` 2.0.323,
+`@leyyo/server` 2.0.172, `@leyyo/common-http` 2.0.103, `@leyyo/cli` 2.0.200 (`leyyo build`,
+`leyyo extract`, through `@leyyo/cli-runner` 2.0.120), `@leyyo/build` 2.0.88 (`leyyo-build
+manifest`); `@nestjs/common`, `@nestjs/core` and `@nestjs/platform-express` 12.7.6, `@nestjs/cli`
+12.1.0, `@nestjs/mapped-types` 12.0.1, class-validator 0.15.1, class-transformer 0.5.1, `@swc/core`
+1.16.22, `@swc/cli` 0.8.2. The suite on 2026-12-12 with `@leyyo/core` 2.0.216, `@leyyo/cli` 2.0.120,
+`@leyyo/build` 2.0.62, `@nestjs/core` 12.6.3 and `@nestjs/cli` 12.0.15; a later version is named
+where a fact changed with it.
 
-Re-tested 2026-12-25 on the NestJS side: `@nestjs/common`, `@nestjs/core` and `@nestjs/platform-express` 12.7.6, `@nestjs/cli` 12.1.0. With `deleteOutDir: false` the second `nest build` writes the same files again as on 12.0. npm now installs `@nestjs/cli` below `build-cost/nest` and not at the root, so the suite looks a command up as `npm exec` does: in the application's `node_modules/.bin` first, then in the repository's. The measured tables below are still those of 2026-12-04.
+On 2026-12-25 the suite was run again on the NestJS side with the NestJS versions of the times: with
+`deleteOutDir: false` the second `nest build` writes the same files again as on 12.0. npm installs
+`@nestjs/cli` 12.1 below `build-cost/nest` and not at the root, so the suite looks a command up as
+`npm exec` does: in the application's `node_modules/.bin` first, then in the repository's.
 
 ## The application
 
@@ -66,17 +70,17 @@ writes (nvl-t967). Every other size is written into `.run-*` of the topic by
 
 ## The builds
 
-| Row                                | Side   | Command                                                                                                                    | From                                                        |
-| ---------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| The build                          | Leyyo  | `npm run build`: `leyyo extract && rimraf dist && tsc -p tsconfig.build.json && <copy src/assets> && leyyo-build manifest` | the script of `leyyo new`                                   |
-| The build                          | NestJS | `npm run build`: `nest build`                                                                                              | the script of `nest new`; tsc is the default builder        |
-| The build on SWC                   | NestJS | `nest build --builder swc`                                                                                                 | the SWC page of the NestJS documentation; no type check     |
-| The build on SWC with a type check | NestJS | `nest build --builder swc --type-check`                                                                                    | the same page                                               |
-| The type check alone               | both   | `tsc --noEmit`                                                                                                             | `npm run check` of `leyyo new` runs it; `nest new` has none |
-| The generated files alone          | Leyyo  | `leyyo extract`, `leyyo extract --check`                                                                                   | the first step of `build` and of `check` of `leyyo new`     |
-| The build without declarations     | NestJS | `nest build -p tsconfig.plain.json` (`declaration: false`, `incremental: false`)                                           | by hand: the emit options of the Leyyo build                |
-| The rebuild with a cache kept      | Leyyo  | `tsc -p tsconfig.build.json --incremental --tsBuildInfoFile .tsbuildinfo`, without `rimraf dist`                           | by hand: not in the scaffold                                |
-| The rebuild with a cache kept      | NestJS | `nest build -c nest-cli.keep.json` (`deleteOutDir: false`)                                                                 | by hand: `nest new` sets `deleteOutDir: true`               |
+| Row                                | Side   | Command                                                                                                                                                                         | From                                                        |
+| ---------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| The build                          | Leyyo  | `npm run build`: `leyyo build`, which runs `tsc -p tsconfig.build.json` into an empty `dist` and `leyyo extract` side by side, then copies `src/assets` and writes the manifest | the script of `leyyo new`                                   |
+| The build                          | NestJS | `npm run build`: `nest build`                                                                                                                                                   | the script of `nest new`; tsc is the default builder        |
+| The build on SWC                   | NestJS | `nest build --builder swc`                                                                                                                                                      | the SWC page of the NestJS documentation; no type check     |
+| The build on SWC with a type check | NestJS | `nest build --builder swc --type-check`                                                                                                                                         | the same page                                               |
+| The type check alone               | both   | `tsc --noEmit`                                                                                                                                                                  | `npm run check` of `leyyo new` runs it; `nest new` has none |
+| The generated files alone          | Leyyo  | `leyyo extract`, `leyyo extract --check`                                                                                                                                        | a step of `build` and the first of `check` of `leyyo new`   |
+| The build without declarations     | NestJS | `nest build -p tsconfig.plain.json` (`declaration: false`, `incremental: false`)                                                                                                | by hand: the emit options of the Leyyo build                |
+| The rebuild with a cache kept      | Leyyo  | `tsc -p tsconfig.build.json --incremental --tsBuildInfoFile .tsbuildinfo`, without `rimraf dist`                                                                                | by hand: not in the scaffold                                |
+| The rebuild with a cache kept      | NestJS | `nest build -c nest-cli.keep.json` (`deleteOutDir: false`)                                                                                                                      | by hand: `nest new` sets `deleteOutDir: true`               |
 
 The compiler options are those of the scaffolds where they touch the build: the Leyyo build emits
 JavaScript and source maps (no declarations, no incremental cache), `nest new` sets `declaration`,
@@ -102,7 +106,7 @@ node workspaces/build-cost/commands/generate.cjs --sample            # rewrite t
 ```
 
 It needs the Node.js of `.nvmrc` and the root `npm install`; no container. The real run takes
-about nine minutes (18 commands, 8 rounds at each size; the run of 2026-12-04 took 526 s on an
+about nine minutes (18 commands, 8 rounds at each size; the run of 2026-12-29 took 496 s on an
 Apple M3 Max, and the command prints how long it took); nothing else should build or test
 beside it, since every row is a compiler that uses several cores. It prints the tables below as
 Markdown and writes every run to `results/build-cost-<date>.json`. The generated applications
@@ -122,7 +126,8 @@ end, also after a failure or Ctrl+C): they must resolve the packages of the repo
 3. **The clock** is the wall clock around the command, as a developer waits for it, `npm run`
    included where the row is a script of `package.json` (the same on both sides). **The memory**
    is the peak resident set size of the largest process of the command, read by `/usr/bin/time`
-   from outside.
+   from outside. The Leyyo build runs steps side by side, so more than one process is alive at a
+   time; what they hold together is not in the figure.
 4. **Cold** is no `dist` and no incremental cache; the generated files of `leyyo extract` are there,
    as they are committed in a Leyyo project (the row "`leyyo extract`, its type records deleted
    before" is the one without them). **After one changed file** is the same command again after
@@ -139,12 +144,13 @@ What the numbers do not say:
   compiles 1.8 times the code for the same routes, because that is what its side writes.
 - `npm run` costs the same fraction of a second on both sides; it weighs most at 20 areas.
 - A CI machine with two cores, a container with a memory limit and a cold file cache are other
-  numbers; the type check of `--type-check` runs beside SWC and needs a second core to be free.
+  numbers; the type check of `--type-check` runs beside SWC, and the compiler of `leyyo build`
+  beside the extraction, and both need a second core to be free.
 - A build is not the loop after a save: `../watch-loop`.
 
 ## Results
 
-Measured 2026-12-27: Node.js v24.22.1, darwin arm64, Apple M3 Max (16 cores); TypeScript 6.0.3; `@leyyo/cli` 2.0.185, `@leyyo/build` 2.0.77, `@leyyo/core` 2.0.319; `@nestjs/cli` 12.1.0, `@swc/core` 1.16.22, `@swc/cli` 0.8.2; 7 runs per row after one that is not counted; the whole run took 551 s. Started at a load average of 2.67 (the protocol's threshold of 4); another session's work raised it to 7.25 by the end, yet the spread of each row stayed within a few percent.
+Measured 2026-12-29: Node.js v24.22.1, darwin arm64, Apple M3 Max (16 cores); TypeScript 6.0.3; `@leyyo/cli` 2.0.200, `@leyyo/build` 2.0.88, `@leyyo/core` 2.0.323; `@nestjs/cli` 12.1.0, `@swc/core` 1.16.22, `@swc/cli` 0.8.2; 7 runs per row after one that is not counted; the whole run took 496 s. The load average was 2.86 at the start and 4.41 at the end; nothing else was built or measured beside it. Every run is in `results/build-cost-2026-12-29.json`. The tables are those the command prints; its label of `npm run build` lists the steps of the build, not their order.
 
 ### The application at each size
 
@@ -155,26 +161,26 @@ Measured 2026-12-27: Node.js v24.22.1, darwin arm64, Apple M3 Max (16 cores); Ty
 
 ### The builds side by side
 
-| Step                               | Areas | Leyyo              | NestJS             | NestJS command                      | Comparison                 |
-| ---------------------------------- | ----- | ------------------ | ------------------ | ----------------------------------- | -------------------------- |
-| Cold build                         | 20    | 2.15 s (2.03–2.19) | 1.07 s (1.03–1.12) | `nest build` (tsc)                  | NestJS 50 % less           |
-| Cold build                         | 200   | 5.59 s (5.44–5.73) | 2.04 s (2.03–2.16) | `nest build` (tsc)                  | NestJS 64 % less           |
-| Cold build                         | 20    | 2.15 s (2.03–2.19) | 0.74 s (0.68–0.77) | `nest build` (tsc), no declarations | NestJS 66 % less           |
-| Cold build                         | 200   | 5.59 s (5.44–5.73) | 1.53 s (1.51–1.57) | `nest build` (tsc), no declarations | NestJS 73 % less           |
-| Cold build                         | 20    | 2.15 s (2.03–2.19) | 1.07 s (1.00–1.10) | `nest build -b swc --type-check`    | NestJS 50 % less           |
-| Cold build                         | 200   | 5.59 s (5.44–5.73) | 1.90 s (1.87–1.97) | `nest build -b swc --type-check`    | NestJS 66 % less           |
-| Cold build                         | 20    | 2.15 s (2.03–2.19) | 0.59 s (0.57–0.63) | `nest build -b swc`, no type check  | NestJS 72 % less           |
-| Cold build                         | 200   | 5.59 s (5.44–5.73) | 1.04 s (1.00–1.05) | `nest build -b swc`, no type check  | NestJS 81 % less           |
-| Rebuild after one changed file     | 20    | 2.16 s (2.02–2.18) | 1.08 s (1.03–1.13) | `nest build` (tsc)                  | NestJS 50 % less           |
-| Rebuild after one changed file     | 200   | 5.61 s (5.59–5.70) | 2.16 s (2.15–2.27) | `nest build` (tsc)                  | NestJS 62 % less           |
-| Rebuild after one changed file     | 20    | 2.16 s (2.02–2.18) | 1.08 s (1.04–1.12) | `nest build -b swc --type-check`    | NestJS 50 % less           |
-| Rebuild after one changed file     | 200   | 5.61 s (5.59–5.70) | 2.02 s (2.00–2.17) | `nest build -b swc --type-check`    | NestJS 64 % less           |
-| Rebuild after one changed file     | 20    | 2.16 s (2.02–2.18) | 0.61 s (0.59–0.65) | `nest build -b swc`, no type check  | NestJS 72 % less           |
-| Rebuild after one changed file     | 200   | 5.61 s (5.59–5.70) | 1.19 s (1.17–1.20) | `nest build -b swc`, no type check  | NestJS 79 % less           |
-| Rebuild, incremental cache by hand | 20    | 0.39 s (0.37–0.41) | 0.66 s (0.63–0.69) | `nest build`, `deleteOutDir: false` | Leyyo 41 % less            |
-| Rebuild, incremental cache by hand | 200   | 0.61 s (0.61–0.65) | 1.03 s (1.02–1.04) | `nest build`, `deleteOutDir: false` | Leyyo 41 % less            |
-| Type check only                    | 20    | 0.76 s (0.70–0.79) | 0.70 s (0.66–0.71) | `tsc --noEmit`                      | equal (the ranges overlap) |
-| Type check only                    | 200   | 1.41 s (1.39–1.47) | 1.01 s (1.01–1.13) | `tsc --noEmit`                      | NestJS 28 % less           |
+| Step                               | Areas | Leyyo              | NestJS             | NestJS command                      | Comparison       |
+| ---------------------------------- | ----- | ------------------ | ------------------ | ----------------------------------- | ---------------- |
+| Cold build                         | 20    | 1.16 s (1.16–1.17) | 1.00 s (0.99–1.03) | `nest build` (tsc)                  | NestJS 14 % less |
+| Cold build                         | 200   | 2.83 s (2.80–2.86) | 2.23 s (2.04–2.24) | `nest build` (tsc)                  | NestJS 21 % less |
+| Cold build                         | 20    | 1.16 s (1.16–1.17) | 0.70 s (0.69–0.71) | `nest build` (tsc), no declarations | NestJS 40 % less |
+| Cold build                         | 200   | 2.83 s (2.80–2.86) | 1.59 s (1.57–1.64) | `nest build` (tsc), no declarations | NestJS 44 % less |
+| Cold build                         | 20    | 1.16 s (1.16–1.17) | 1.03 s (1.01–1.06) | `nest build -b swc --type-check`    | NestJS 12 % less |
+| Cold build                         | 200   | 2.83 s (2.80–2.86) | 1.96 s (1.91–2.07) | `nest build -b swc --type-check`    | NestJS 31 % less |
+| Cold build                         | 20    | 1.16 s (1.16–1.17) | 0.58 s (0.57–0.61) | `nest build -b swc`, no type check  | NestJS 50 % less |
+| Cold build                         | 200   | 2.83 s (2.80–2.86) | 1.03 s (1.00–1.04) | `nest build -b swc`, no type check  | NestJS 64 % less |
+| Rebuild after one changed file     | 20    | 1.20 s (1.18–1.26) | 1.03 s (1.01–1.06) | `nest build` (tsc)                  | NestJS 14 % less |
+| Rebuild after one changed file     | 200   | 3.09 s (3.06–3.18) | 2.30 s (2.25–2.36) | `nest build` (tsc)                  | NestJS 26 % less |
+| Rebuild after one changed file     | 20    | 1.20 s (1.18–1.26) | 1.03 s (1.02–1.04) | `nest build -b swc --type-check`    | NestJS 14 % less |
+| Rebuild after one changed file     | 200   | 3.09 s (3.06–3.18) | 2.08 s (2.05–2.16) | `nest build -b swc --type-check`    | NestJS 33 % less |
+| Rebuild after one changed file     | 20    | 1.20 s (1.18–1.26) | 0.60 s (0.59–0.63) | `nest build -b swc`, no type check  | NestJS 50 % less |
+| Rebuild after one changed file     | 200   | 3.09 s (3.06–3.18) | 1.20 s (1.19–1.28) | `nest build -b swc`, no type check  | NestJS 61 % less |
+| Rebuild, incremental cache by hand | 20    | 0.37 s (0.36–0.38) | 0.63 s (0.62–0.64) | `nest build`, `deleteOutDir: false` | Leyyo 41 % less  |
+| Rebuild, incremental cache by hand | 200   | 0.67 s (0.64–0.69) | 1.08 s (1.06–1.15) | `nest build`, `deleteOutDir: false` | Leyyo 38 % less  |
+| Type check only                    | 20    | 0.71 s (0.71–0.76) | 0.66 s (0.66–0.69) | `tsc --noEmit`                      | NestJS 7 % less  |
+| Type check only                    | 200   | 1.45 s (1.42–1.49) | 1.08 s (1.04–1.13) | `tsc --noEmit`                      | NestJS 25 % less |
 
 The Leyyo column is `npm run build` in the build rows (`tsc -p tsconfig.build.json --incremental` in the row of the cache by hand) and `tsc --noEmit` in the last. Comparison: (NestJS − Leyyo) / NestJS of the medians.
 
@@ -182,57 +188,57 @@ The Leyyo column is `npm run build` in the build rows (`tsc -p tsconfig.build.js
 
 | Step                               | Side   | Command                                                                                                                                  | Median (min–max)   | Peak RSS, median |
 | ---------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ---------------- |
-| Cold build                         | Leyyo  | `npm run build`: `leyyo extract`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`                                               | 2.15 s (2.03–2.19) | 477 MB           |
-| Cold build                         | NestJS | `npm run build`: `nest build` (tsc, the default builder)                                                                                 | 1.07 s (1.03–1.12) | 389 MB           |
-| Cold build                         | NestJS | `nest build --builder swc` (no type check)                                                                                               | 0.59 s (0.57–0.63) | 274 MB           |
-| Cold build                         | NestJS | `nest build --builder swc --type-check`                                                                                                  | 1.07 s (1.00–1.10) | 500 MB           |
-| Cold build                         | NestJS | `nest build -p tsconfig.plain.json`: tsc without declarations and without the incremental cache, the emit of the Leyyo build             | 0.74 s (0.68–0.77) | 391 MB           |
-| Rebuild after one changed file     | Leyyo  | `npm run build`                                                                                                                          | 2.16 s (2.02–2.18) | 479 MB           |
-| Rebuild after one changed file     | NestJS | `npm run build`: `nest build` (tsc)                                                                                                      | 1.08 s (1.03–1.13) | 387 MB           |
-| Rebuild after one changed file     | NestJS | `nest build --builder swc`                                                                                                               | 0.61 s (0.59–0.65) | 277 MB           |
-| Rebuild after one changed file     | NestJS | `nest build --builder swc --type-check`                                                                                                  | 1.08 s (1.04–1.12) | 502 MB           |
-| Rebuild after one changed file     | Leyyo  | by hand, not in the scaffold: `tsc -p tsconfig.build.json --incremental --tsBuildInfoFile .tsbuildinfo`, `dist` kept                     | 0.39 s (0.37–0.41) | 266 MB           |
-| Rebuild after one changed file     | NestJS | by hand, not in the scaffold: `nest build -c nest-cli.keep.json` (`deleteOutDir: false`), so the incremental cache of `nest new` is read | 0.66 s (0.63–0.69) | 377 MB           |
-| Type check only                    | Leyyo  | `npm run x:type`: `tsc --noEmit`                                                                                                         | 0.76 s (0.70–0.79) | 326 MB           |
-| Type check only                    | NestJS | `npm run x:type`: `tsc --noEmit`                                                                                                         | 0.70 s (0.66–0.71) | 269 MB           |
-| Type check only                    | Leyyo  | `leyyo extract --check`, the first step of `npm run check` of `leyyo new`                                                                | 0.87 s (0.82–0.88) | 481 MB           |
-| `leyyo extract` alone              | Leyyo  | `leyyo extract`, its type records deleted before                                                                                         | 0.87 s (0.84–0.89) | 479 MB           |
-| `leyyo extract` alone              | Leyyo  | `leyyo extract` again, nothing changed                                                                                                   | 0.86 s (0.83–0.88) | 480 MB           |
-| The other steps of the Leyyo build | Leyyo  | `tsc -p tsconfig.build.json`, no `dist`                                                                                                  | 0.60 s (0.58–0.61) | 331 MB           |
-| The other steps of the Leyyo build | Leyyo  | `leyyo-build manifest`                                                                                                                   | 0.33 s (0.32–0.34) | 245 MB           |
+| Cold build                         | Leyyo  | `npm run build`: `leyyo extract`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`                                               | 1.16 s (1.16–1.17) | 479 MB           |
+| Cold build                         | NestJS | `npm run build`: `nest build` (tsc, the default builder)                                                                                 | 1.00 s (0.99–1.03) | 379 MB           |
+| Cold build                         | NestJS | `nest build --builder swc` (no type check)                                                                                               | 0.58 s (0.57–0.61) | 274 MB           |
+| Cold build                         | NestJS | `nest build --builder swc --type-check`                                                                                                  | 1.03 s (1.01–1.06) | 494 MB           |
+| Cold build                         | NestJS | `nest build -p tsconfig.plain.json`: tsc without declarations and without the incremental cache, the emit of the Leyyo build             | 0.70 s (0.69–0.71) | 379 MB           |
+| Rebuild after one changed file     | Leyyo  | `npm run build`                                                                                                                          | 1.20 s (1.18–1.26) | 484 MB           |
+| Rebuild after one changed file     | NestJS | `npm run build`: `nest build` (tsc)                                                                                                      | 1.03 s (1.01–1.06) | 381 MB           |
+| Rebuild after one changed file     | NestJS | `nest build --builder swc`                                                                                                               | 0.60 s (0.59–0.63) | 275 MB           |
+| Rebuild after one changed file     | NestJS | `nest build --builder swc --type-check`                                                                                                  | 1.03 s (1.02–1.04) | 491 MB           |
+| Rebuild after one changed file     | Leyyo  | by hand, not in the scaffold: `tsc -p tsconfig.build.json --incremental --tsBuildInfoFile .tsbuildinfo`, `dist` kept                     | 0.37 s (0.36–0.38) | 262 MB           |
+| Rebuild after one changed file     | NestJS | by hand, not in the scaffold: `nest build -c nest-cli.keep.json` (`deleteOutDir: false`), so the incremental cache of `nest new` is read | 0.63 s (0.62–0.64) | 371 MB           |
+| Type check only                    | Leyyo  | `npm run x:type`: `tsc --noEmit`                                                                                                         | 0.71 s (0.71–0.76) | 316 MB           |
+| Type check only                    | NestJS | `npm run x:type`: `tsc --noEmit`                                                                                                         | 0.66 s (0.66–0.69) | 265 MB           |
+| Type check only                    | Leyyo  | `leyyo extract --check`, the first step of `npm run check` of `leyyo new`                                                                | 0.85 s (0.84–0.88) | 478 MB           |
+| `leyyo extract` alone              | Leyyo  | `leyyo extract`, its type records deleted before                                                                                         | 0.85 s (0.84–0.91) | 478 MB           |
+| `leyyo extract` alone              | Leyyo  | `leyyo extract` again, nothing changed                                                                                                   | 0.85 s (0.83–0.87) | 475 MB           |
+| The other steps of the Leyyo build | Leyyo  | `tsc -p tsconfig.build.json`, no `dist`                                                                                                  | 0.56 s (0.56–0.58) | 325 MB           |
+| The other steps of the Leyyo build | Leyyo  | `leyyo-build manifest`                                                                                                                   | 0.32 s (0.31–0.35) | 247 MB           |
 
 ### 200 areas: every command
 
 | Step                               | Side   | Command                                                                                                                                  | Median (min–max)   | Peak RSS, median |
 | ---------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ---------------- |
-| Cold build                         | Leyyo  | `npm run build`: `leyyo extract`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`                                               | 5.59 s (5.44–5.73) | 631 MB           |
-| Cold build                         | NestJS | `npm run build`: `nest build` (tsc, the default builder)                                                                                 | 2.04 s (2.03–2.16) | 540 MB           |
-| Cold build                         | NestJS | `nest build --builder swc` (no type check)                                                                                               | 1.04 s (1.00–1.05) | 321 MB           |
-| Cold build                         | NestJS | `nest build --builder swc --type-check`                                                                                                  | 1.90 s (1.87–1.97) | 625 MB           |
-| Cold build                         | NestJS | `nest build -p tsconfig.plain.json`: tsc without declarations and without the incremental cache, the emit of the Leyyo build             | 1.53 s (1.51–1.57) | 518 MB           |
-| Rebuild after one changed file     | Leyyo  | `npm run build`                                                                                                                          | 5.61 s (5.59–5.70) | 630 MB           |
-| Rebuild after one changed file     | NestJS | `npm run build`: `nest build` (tsc)                                                                                                      | 2.16 s (2.15–2.27) | 551 MB           |
-| Rebuild after one changed file     | NestJS | `nest build --builder swc`                                                                                                               | 1.19 s (1.17–1.20) | 325 MB           |
-| Rebuild after one changed file     | NestJS | `nest build --builder swc --type-check`                                                                                                  | 2.02 s (2.00–2.17) | 620 MB           |
-| Rebuild after one changed file     | Leyyo  | by hand, not in the scaffold: `tsc -p tsconfig.build.json --incremental --tsBuildInfoFile .tsbuildinfo`, `dist` kept                     | 0.61 s (0.61–0.65) | 366 MB           |
-| Rebuild after one changed file     | NestJS | by hand, not in the scaffold: `nest build -c nest-cli.keep.json` (`deleteOutDir: false`), so the incremental cache of `nest new` is read | 1.03 s (1.02–1.04) | 435 MB           |
-| Type check only                    | Leyyo  | `npm run x:type`: `tsc --noEmit`                                                                                                         | 1.41 s (1.39–1.47) | 469 MB           |
-| Type check only                    | NestJS | `npm run x:type`: `tsc --noEmit`                                                                                                         | 1.01 s (1.01–1.13) | 373 MB           |
-| Type check only                    | Leyyo  | `leyyo extract --check`, the first step of `npm run check` of `leyyo new`                                                                | 2.19 s (2.18–2.21) | 601 MB           |
-| `leyyo extract` alone              | Leyyo  | `leyyo extract`, its type records deleted before                                                                                         | 2.20 s (2.17–2.29) | 599 MB           |
-| `leyyo extract` alone              | Leyyo  | `leyyo extract` again, nothing changed                                                                                                   | 2.19 s (2.15–2.27) | 597 MB           |
-| The other steps of the Leyyo build | Leyyo  | `tsc -p tsconfig.build.json`, no `dist`                                                                                                  | 2.02 s (1.99–2.10) | 627 MB           |
-| The other steps of the Leyyo build | Leyyo  | `leyyo-build manifest`                                                                                                                   | 0.93 s (0.92–0.97) | 472 MB           |
+| Cold build                         | Leyyo  | `npm run build`: `leyyo extract`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`                                               | 2.83 s (2.80–2.86) | 644 MB           |
+| Cold build                         | NestJS | `npm run build`: `nest build` (tsc, the default builder)                                                                                 | 2.23 s (2.04–2.24) | 542 MB           |
+| Cold build                         | NestJS | `nest build --builder swc` (no type check)                                                                                               | 1.03 s (1.00–1.04) | 320 MB           |
+| Cold build                         | NestJS | `nest build --builder swc --type-check`                                                                                                  | 1.96 s (1.91–2.07) | 625 MB           |
+| Cold build                         | NestJS | `nest build -p tsconfig.plain.json`: tsc without declarations and without the incremental cache, the emit of the Leyyo build             | 1.59 s (1.57–1.64) | 511 MB           |
+| Rebuild after one changed file     | Leyyo  | `npm run build`                                                                                                                          | 3.09 s (3.06–3.18) | 649 MB           |
+| Rebuild after one changed file     | NestJS | `npm run build`: `nest build` (tsc)                                                                                                      | 2.30 s (2.25–2.36) | 557 MB           |
+| Rebuild after one changed file     | NestJS | `nest build --builder swc`                                                                                                               | 1.20 s (1.19–1.28) | 325 MB           |
+| Rebuild after one changed file     | NestJS | `nest build --builder swc --type-check`                                                                                                  | 2.08 s (2.05–2.16) | 632 MB           |
+| Rebuild after one changed file     | Leyyo  | by hand, not in the scaffold: `tsc -p tsconfig.build.json --incremental --tsBuildInfoFile .tsbuildinfo`, `dist` kept                     | 0.67 s (0.64–0.69) | 363 MB           |
+| Rebuild after one changed file     | NestJS | by hand, not in the scaffold: `nest build -c nest-cli.keep.json` (`deleteOutDir: false`), so the incremental cache of `nest new` is read | 1.08 s (1.06–1.15) | 440 MB           |
+| Type check only                    | Leyyo  | `npm run x:type`: `tsc --noEmit`                                                                                                         | 1.45 s (1.42–1.49) | 465 MB           |
+| Type check only                    | NestJS | `npm run x:type`: `tsc --noEmit`                                                                                                         | 1.08 s (1.04–1.13) | 381 MB           |
+| Type check only                    | Leyyo  | `leyyo extract --check`, the first step of `npm run check` of `leyyo new`                                                                | 2.30 s (2.28–2.35) | 568 MB           |
+| `leyyo extract` alone              | Leyyo  | `leyyo extract`, its type records deleted before                                                                                         | 2.31 s (2.28–2.38) | 582 MB           |
+| `leyyo extract` alone              | Leyyo  | `leyyo extract` again, nothing changed                                                                                                   | 2.28 s (2.25–2.34) | 576 MB           |
+| The other steps of the Leyyo build | Leyyo  | `tsc -p tsconfig.build.json`, no `dist`                                                                                                  | 2.11 s (2.06–2.15) | 630 MB           |
+| The other steps of the Leyyo build | Leyyo  | `leyyo-build manifest`                                                                                                                   | 0.96 s (0.93–0.97) | 481 MB           |
 
 ### The size of the output
 
 | Areas | Build                                       | `.js`               | `.js.map`           | `.d.ts`            | Other            | `dist` in all        |
 | ----- | ------------------------------------------- | ------------------- | ------------------- | ------------------ | ---------------- | -------------------- |
-| 20    | Leyyo, `npm run build`                      | 186 files, 724 kB   | 186 files, 155 kB   | –                  | 5 files, 295 kB  | 377 files, 1175 kB   |
+| 20    | Leyyo, `npm run build`                      | 186 files, 725 kB   | 186 files, 156 kB   | –                  | 5 files, 299 kB  | 377 files, 1179 kB   |
 | 20    | NestJS, `nest build` (tsc)                  | 123 files, 157 kB   | 123 files, 86 kB    | 123 files, 30 kB   | –                | 369 files, 273 kB    |
 | 20    | NestJS, `nest build --builder swc`          | 123 files, 176 kB   | 123 files, 152 kB   | –                  | –                | 246 files, 328 kB    |
 | 20    | NestJS, `nest build -p tsconfig.plain.json` | 123 files, 157 kB   | 123 files, 86 kB    | –                  | –                | 246 files, 243 kB    |
-| 200   | Leyyo, `npm run build`                      | 1806 files, 7193 kB | 1806 files, 1544 kB | –                  | 5 files, 2971 kB | 3617 files, 11708 kB |
+| 200   | Leyyo, `npm run build`                      | 1806 files, 7202 kB | 1806 files, 1544 kB | –                  | 5 files, 2974 kB | 3617 files, 11719 kB |
 | 200   | NestJS, `nest build` (tsc)                  | 1203 files, 1563 kB | 1203 files, 861 kB  | 1203 files, 305 kB | –                | 3609 files, 2729 kB  |
 | 200   | NestJS, `nest build --builder swc`          | 1203 files, 1755 kB | 1203 files, 1526 kB | –                  | –                | 2406 files, 3281 kB  |
 | 200   | NestJS, `nest build -p tsconfig.plain.json` | 1203 files, 1563 kB | 1203 files, 861 kB  | –                  | –                | 2406 files, 2424 kB  |
@@ -241,55 +247,63 @@ The Leyyo column is `npm run build` in the build rows (`tsc -p tsconfig.build.js
 
 | Areas | File                          | Size   | Holds                            |
 | ----- | ----------------------------- | ------ | -------------------------------- |
-| 20    | `src/assets/leyyo/types.json` | 11 kB  | 0 types, 101 handler signatures  |
+| 20    | `src/assets/leyyo/types.json` | 16 kB  | 0 types, 101 handler signatures  |
 | 20    | `src/leyyo/gen/lazy.ts`       | 0 kB   | 0 records of @Lazy() classes     |
-| 200   | `src/assets/leyyo/types.json` | 114 kB | 0 types, 1001 handler signatures |
+| 200   | `src/assets/leyyo/types.json` | 119 kB | 0 types, 1001 handler signatures |
 | 200   | `src/leyyo/gen/lazy.ts`       | 0 kB   | 0 records of @Lazy() classes     |
 
 ### Reading the numbers
 
-The lowest and the highest of the seven runs of a row are at most 0.3 s apart, so the rows are
-told apart well beyond their ranges.
+The lowest and the highest of the seven runs of a row are at most 0.21 s apart.
 
 - **The build of the scaffold: NestJS is ahead on every builder.** `npm run build` of Leyyo is
-  2.15 s at 20 areas and 5.59 s at 200; `nest build` on tsc is 1.07 s and 2.04 s (50 % and 64 %
-  less, 1.1 s and 3.6 s), SWC with `--type-check` 1.07 s and 1.90 s, SWC without a type check
-  0.59 s and 1.04 s (72 % and 81 % less, 1.6 s and 4.6 s). From 20 to 200 areas the Leyyo build
-  grows 2.6 times, `nest build` on tsc 1.9 times, SWC alone 1.8 times.
+  1.16 s at 20 areas and 2.83 s at 200; `nest build` on tsc is 1.00 s and 2.23 s (14 % and 21 %
+  less, 0.16 s and 0.60 s), SWC with `--type-check` 1.03 s and 1.96 s (12 % and 31 %), SWC without
+  a type check 0.58 s and 1.03 s (50 % and 64 %, 0.6 s and 1.8 s). From 20 to 200 areas the Leyyo
+  build grows 2.4 times, `nest build` on tsc 2.2 times, SWC alone 1.8 times.
+- **Against the run of 2026-12-27** (`@leyyo/cli` 2.0.185) the Leyyo build went from 2.15 s to
+  1.16 s and from 5.59 s to 2.83 s: `leyyo build` now runs its steps side by side. The steps alone
+  did not get faster (`leyyo extract --check` 2.19 s then and 2.30 s now at 200 areas, `tsc` 2.02 s
+  and 2.11 s, the manifest 0.93 s and 0.96 s). `nest build` on tsc was 1.07 s and 2.04 s then; the
+  gap to it was 50 % and 64 %. The gap got smaller and did not close.
 - **Where the Leyyo build spends it.** Its steps alone, at 20 and at 200 areas: `leyyo extract`
-  (as `--check`) 0.87 s and 2.19 s, `tsc` 0.60 s and 2.02 s, `leyyo-build manifest` 0.33 s and
-  0.93 s; the rest (`npm run`, `rimraf`, the assets) is 0.35 to 0.45 s. `leyyo extract` is 40 % and
-  39 % of the build, the manifest 15 % and 17 %; NestJS has neither step. At 200 areas `leyyo extract`
-  took 1.88 s on 2026-12-04 (`@leyyo/cli` 2.0.115) and 2.19 s now (2.0.185).
+  (as `--check`) 0.85 s and 2.30 s, `tsc` 0.56 s and 2.11 s, `leyyo-build manifest` 0.32 s and
+  0.96 s. Together that is 1.7 s and 5.4 s; side by side the build takes 0.3 s and 0.5 s more than
+  its longest step, `leyyo extract`. NestJS has neither the extraction nor the manifest.
 - **The compiler alone.** `tsc -p tsconfig.build.json` of Leyyo against `nest build` with the
-  same emit options (no declarations, no cache): 0.60 s against 0.74 s at 20 areas (Leyyo 0.14 s
-  less), 2.02 s against 1.53 s at 200 (NestJS 0.49 s less). The Leyyo compiler has 1.8 times the
+  same emit options (no declarations, no cache): 0.56 s against 0.70 s at 20 areas (Leyyo 0.14 s
+  less), 2.11 s against 1.59 s at 200 (NestJS 0.52 s less). The Leyyo compiler has 1.8 times the
   lines and writes 4.6 times the JavaScript. With declarations, as `nest new` sets it,
-  `nest build` is 2.04 s at 200 areas, equal to the 2.02 s of the Leyyo `tsc` step.
+  `nest build` is 2.23 s (2.04–2.24) at 200 areas, equal to the 2.11 s (2.06–2.15) of the Leyyo
+  `tsc` step.
 - **`leyyo extract` reads everything on every run** (nvl-t970): it writes nothing the second time,
-  and `leyyo extract --check` costs what a run costs. Its peak memory is 481 MB and 601 MB. The watch
-  of `leyyo dev` keeps its parsed files since `@leyyo/cli` 2.0.186 (cli-t1078); a build does not.
-- **A rebuild after one changed file costs a cold build on both sides**, as nvl-t972 says of the
-  files: Leyyo 2.16 s and 5.61 s, `nest build` on tsc 1.08 s and 2.16 s, SWC with `--type-check`
-  1.08 s and 2.02 s, SWC alone 0.61 s and 1.19 s. NestJS is ahead by the same 50 % to 79 % as
-  cold.
-- **With the cache kept by hand the compiler step of Leyyo is ahead**: 0.39 s against 0.66 s at
-  20 areas, 0.61 s against 1.03 s at 200 (41 % less at both; 0.3 s and 0.4 s). The rows are not
+  and `leyyo extract --check` costs what a run costs (0.85 s at 20 areas and 2.28 to 2.31 s at 200
+  for all three). Its peak memory is 478 MB and 568 to 582 MB. The watch of `leyyo dev` keeps its
+  parsed files since `@leyyo/cli` 2.0.186 (cli-t1078); a build does not.
+- **A rebuild after one changed file costs at least a cold build on both sides**, as nvl-t972 says
+  of the files: Leyyo 1.20 s and 3.09 s, `nest build` on tsc 1.03 s and 2.30 s, SWC with
+  `--type-check` 1.03 s and 2.08 s, SWC alone 0.60 s and 1.20 s. At 200 areas it is a little more
+  than cold on both sides (Leyyo 0.26 s, `nest build` on tsc 0.07 s, SWC alone 0.17 s, the ranges
+  apart); why was not looked into. NestJS is ahead by 14 % to 61 %.
+- **With the cache kept by hand the compiler step of Leyyo is ahead**: 0.37 s against 0.63 s at
+  20 areas, 0.67 s against 1.08 s at 200 (41 % and 38 % less; 0.3 s and 0.4 s). The rows are not
   the same thing: the Leyyo row is `tsc` alone, the NestJS row is its whole build. A Leyyo build
-  also runs `leyyo extract` and the manifest, which no cache shortens; the three medians added are
-  about 1.6 s and 3.7 s, above the NestJS row. That sum was not run as one row.
-- **The type check alone: equal at 20 areas, NestJS ahead at 200.** `tsc --noEmit` is 0.76 s
-  (0.70–0.79) against 0.70 s (0.66–0.71) at 20 areas, and 1.41 s against 1.01 s at 200 (28 %,
-  0.40 s), for 1.8 times the lines. `npm run check` of `leyyo new` runs `leyyo extract --check`
-  before it, another 0.87 s and 2.19 s.
-- **Memory.** The peak of the Leyyo build is 477 MB and 631 MB, of `nest build` on tsc 389 MB and
-  540 MB, of SWC alone 274 MB and 321 MB; SWC with `--type-check` is 500 MB and 625 MB, as the
-  Leyyo build.
-- **The output.** The Leyyo build writes 724 kB of JavaScript at 20 areas and 7,193 kB at 200,
+  also runs `leyyo extract`, which no cache shortens and which alone takes 0.85 s and 2.30 s, more
+  than the NestJS row. A whole Leyyo build with a kept cache was not run.
+- **The type check alone: NestJS is ahead at both sizes.** `tsc --noEmit` is 0.71 s (0.71–0.76)
+  against 0.66 s (0.66–0.69) at 20 areas, 7 % or 0.05 s with the ranges 0.02 s apart, and 1.45 s
+  against 1.08 s at 200 (25 %, 0.37 s), for 1.8 times the lines. On 2026-12-27 the ranges at 20
+  areas overlapped (0.76 s against 0.70 s). `npm run check` of `leyyo new` runs
+  `leyyo extract --check` before it, another 0.85 s and 2.30 s.
+- **Memory.** The largest process of the Leyyo build peaks at 479 MB and 644 MB, of `nest build` on
+  tsc at 379 MB and 542 MB, of SWC alone at 274 MB and 320 MB; SWC with `--type-check` is 494 MB
+  and 625 MB, near the Leyyo build. The steps of the Leyyo build now overlap, so it holds more than
+  this figure at one moment; the sum was not measured.
+- **The output.** The Leyyo build writes 725 kB of JavaScript at 20 areas and 7,202 kB at 200,
   `nest build` on tsc 157 kB and 1,563 kB: 4.6 times at both sizes, for 1.5 times the files and
   1.8 times the source lines. SWC writes 12 % more JavaScript than tsc on NestJS. The other files
   of the Leyyo `dist` (the manifest, the summary, `llms.md`, the type records, `.gitkeep`) are
-  295 kB and 2,971 kB. `dist` in all is 1,175 kB against 273 kB and 11,708 kB against 2,729 kB,
+  299 kB and 2,974 kB. `dist` in all is 1,179 kB against 273 kB and 11,719 kB against 2,729 kB,
   4.3 times.
 
 ## What `leyyo extract` writes
@@ -400,7 +414,7 @@ leyyo.core.Integer?`, nvl-t980).
   `--type-check` leave no broken `dist` behind (nvl-t974, nvl-t977).
 - **A rebuild after one changed file: equal in what is reused.** No build of either scaffold
   reuses the work of the build before (nvl-t972); both can with a cache kept by hand (nvl-t973).
-  In time each rebuild costs its cold build, so NestJS is ahead as below.
+  In time each rebuild costs at least its cold build, so NestJS is ahead as below.
 - **The steps of a build: NestJS is ahead.** Both are one command, `leyyo build` and `nest build`,
   but nothing is generated for `nest build`: a Leyyo build that calls the compiler alone, without
   `leyyo extract`, can lose a lazy route without a word (nvl-t981).
@@ -411,43 +425,43 @@ leyyo.core.Integer?`, nvl-t980).
   (`@Throws`, 3 lines). On the same work it is 160 lines against 96; the rest is the contract
   (recounted 2026-12-27, nvl-1062).
 - **The emitted JavaScript: NestJS is smaller**, less than a third of the bytes for the same
-  routes (nvl-t971); in the measured run 157 kB against 728 kB at 20 areas and 1,563 kB against
-  7,198 kB at 200, about a fifth. `dist` in all is about a quarter.
+  routes (nvl-t971); in the measured run 157 kB against 725 kB at 20 areas and 1,563 kB against
+  7,202 kB at 200, about a fifth. `dist` in all is about a quarter.
 - **The build, cold and after one changed file: NestJS is ahead on every builder.** Against the
-  2.02 s and 5.26 s of `npm run build` of Leyyo at 20 and 200 areas: `nest build` on tsc 1.02 s
-  and 2.09 s (50 % and 60 % less), SWC with `--type-check` 1.02 s and 1.87 s (50 % and 64 %), SWC
-  alone 0.56 s and 0.94 s (72 % and 82 %). The rebuild is the same on both sides as cold.
-- **The type check alone: equal at 20 areas** (0.71 s and 0.66 s, the ranges overlap), **NestJS
-  ahead at 200** (1.02 s against 1.45 s, 30 % less).
-- **Memory: NestJS is lower on tsc and on SWC alone** (388 MB and 274 MB against 445 MB at 20
-  areas, 518 MB and 320 MB against 625 MB at 200); SWC with `--type-check` is as the Leyyo build
-  (492 MB, 620 MB).
-- **The compiler alone at 200 areas: NestJS is ahead** with the emit options of Leyyo (1.55 s
-  against 2.08 s) and equal with its own (2.09 s); at 20 areas the Leyyo `tsc` step is 0.14 s
+  1.16 s and 2.83 s of `npm run build` of Leyyo at 20 and 200 areas: `nest build` on tsc 1.00 s
+  and 2.23 s (14 % and 21 % less), SWC with `--type-check` 1.03 s and 1.96 s (12 % and 31 %), SWC
+  alone 0.58 s and 1.03 s (50 % and 64 %). After one changed file 14 % and 26 %, 14 % and 33 %,
+  50 % and 61 %.
+- **The type check alone: NestJS is ahead**, by little at 20 areas (0.66 s against 0.71 s, 7 %
+  less) and by 25 % at 200 (1.08 s against 1.45 s).
+- **Memory: NestJS is lower on tsc and on SWC alone** (379 MB and 274 MB against 479 MB at 20
+  areas, 542 MB and 320 MB against 644 MB at 200), by the largest process of each command; SWC with
+  `--type-check` is near the Leyyo build (494 MB, 625 MB).
+- **The compiler alone at 200 areas: NestJS is ahead** with the emit options of Leyyo (1.59 s
+  against 2.11 s) and equal with its own (2.23 s); at 20 areas the Leyyo `tsc` step is 0.14 s
   less.
 
 Where Leyyo is ahead: a failed build keeps the last good `dist`, where `nest build` on tsc leaves
 one that answers the wrong value (nvl-t974, nvl-t975); and the SWC build without `--type-check`, the fast
 one, lets all three mistakes through (nvl-t976, nvl-t979, nvl-t980), where the Leyyo build stops
 two of them at `leyyo extract` (nvl-t978, nvl-t980). In
-the times: the compiler step with the cache kept by hand, 0.38 s against 0.67 s and 0.64 s
-against 1.11 s, a row that leaves out `leyyo extract` and the manifest (see "Reading the numbers").
+the times: the compiler step with the cache kept by hand, 0.37 s against 0.63 s and 0.67 s
+against 1.08 s, a row that leaves out `leyyo extract` and the manifest (see "Reading the numbers").
 
 ## Findings against Leyyo
 
 1. A build that runs `tsc` without `leyyo extract` mounts no route of a new `@Lazy()` controller, and
    neither the build nor the start says so (nvl-t981); `leyyo extract --check` does.
 2. The emitted JavaScript is more than three times that of the NestJS application for the same
-   routes (nvl-t971): 4.6 times in the measured run, 724 kB against 157 kB at 20 areas and
-   7,193 kB against 1,563 kB at 200. The manifest, the summary and `llms.md` add most of the
-   295 kB and 2,971 kB of other files.
-3. `npm run build` of the scaffold takes 2 to 2.7 times `nest build` on tsc (2.15 s against
-   1.07 s at 20 areas, 5.59 s against 2.04 s at 200) and 3.6 to 5.4 times SWC without a type
-   check. `leyyo extract` and `leyyo-build manifest`, the two steps NestJS does not have, are 1.2 s
-   of it at 20 areas and 3.1 s at 200.
-4. `leyyo extract` with nothing changed takes as long as with its records deleted (0.80 s and 0.81 s
-   at 20 areas, 1.88 s and 1.88 s at 200 on 2026-12-04; `--check` 2.19 s at 200 on 2026-12-27),
-   and `leyyo extract --check` the same: it has no cache of
+   routes (nvl-t971): 4.6 times in the measured run, 725 kB against 157 kB at 20 areas and
+   7,202 kB against 1,563 kB at 200. The manifest, the summary and `llms.md` add most of the
+   299 kB and 2,974 kB of other files.
+3. `npm run build` of the scaffold takes 1.2 to 1.3 times `nest build` on tsc (1.16 s against
+   1.00 s at 20 areas, 2.83 s against 2.23 s at 200) and 2.0 to 2.7 times SWC without a type
+   check. Until the steps ran side by side it was 2 to 2.7 and 3.6 to 5.4 times (2026-12-27). Its
+   length is now that of its longest step, `leyyo extract`, plus 0.3 to 0.5 s.
+4. `leyyo extract` with nothing changed takes as long as with its records deleted (0.85 s and 0.85 s
+   at 20 areas, 2.28 s and 2.31 s at 200), and `leyyo extract --check` the same: it has no cache of
    what it read. It is paid by every build and every `npm run check`.
 
 ## Left as it is, on purpose

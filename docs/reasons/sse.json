@@ -14,7 +14,7 @@
     "kind": "default",
     "why": "Both count what waits for a reader of a source that cannot be paused and cut it over a limit; only the default differs: 1 MiB of `eventStreamMaxQueuedBytes` on Leyyo, 4M characters of `maxPendingDataLength` on NestJS. Each is one setting.",
     "verdict": "equal",
-    "verdictWhy": "The same mechanism with two default limits; 0.2 s and 2.5 MiB for one reader come from the limits, not from the design.",
+    "verdictWhy": "The same mechanism with two default limits; about 0.25 s and 2.0 to 2.4 MiB for one reader come from the limits, not from the design.",
     "source": "workspaces/sse/README.md, \"both small in absolute terms\"; nvl-t942, nvl-t948"
   },
   "sse-head-at-once": {
@@ -34,7 +34,7 @@
   },
   "sse-reads-nothing": {
     "kind": "chosen",
-    "why": "Leyyo pauses the producer when the reader's socket is full, so nothing waits on the server and there is no amount to cut by; it cuts by time, 5 s. NestJS lets the producer run and cuts when 4M characters wait, 0.4 s on this fast feed. Meanwhile Leyyo held 0.2 MiB and had made 52 events; NestJS held 2.6 MiB (Express) and 2.9 MiB (Fastify) and had made 338.",
+    "why": "Leyyo pauses the producer when the reader's socket is full, so nothing waits on the server and there is no amount to cut by; it cuts by time, 5 s. NestJS lets the producer run and cuts when 4M characters wait, 0.4 s on this fast feed. Meanwhile Leyyo held 0.4 MiB and had made 52 events; NestJS held 3.1 MiB on both adapters and had made 309.",
     "buys": "A reader that is only slow, or pauses for less than 5 s, gets every event (sse-slow-reader: 1000 of 1000 against 66 of 1000).",
     "protects": "The producer waits and the server holds what the socket took and nothing more; without the wait a slow mobile reader is dropped and loses the rest of its feed.",
     "decision": "workspaces/sse/README.md, Left as it is, on purpose, \"A reader that reads nothing is cut after 5 seconds, not after an amount\"",
@@ -50,13 +50,13 @@
   },
   "sse-long-pause": {
     "kind": "chosen",
-    "why": "The feed is under NestJS's 4M characters per reader, so NestJS keeps all 200 stalled readers with their events in memory, with no time limit: 549.4 MiB at the peak and 544.6 MiB after the wait. Leyyo paused the 200 producers (31.2 MiB at the peak), cut the readers at its stall limit after 5 s and held 0.1 MiB afterwards. The NestJS readers get all 220 events when they read again; the Leyyo readers have to connect again.",
+    "why": "The feed is under NestJS's 4M characters per reader, so NestJS keeps all 200 stalled readers with their events in memory, with no time limit: 559.2 MiB (Express) and 551.3 MiB (Fastify) at the peak and 544 MiB after the wait. Leyyo paused the 200 producers (28.3 MiB at the peak), cut the readers at its stall limit after 5 s and held 0.1 MiB afterwards. The NestJS readers get all 220 events when they read again; the Leyyo readers have to connect again.",
     "buys": "The server's memory does not depend on how many readers stop reading.",
-    "protects": "2.7 MiB per stalled reader stays on NestJS for as long as the connection is open, so a caller that opens many connections and reads nothing fills the memory. Leyyo holds 0.2 MiB per reader for 5 s.",
+    "protects": "2.8 MiB per stalled reader stays on NestJS for as long as the connection is open, so a caller that opens many connections and reads nothing fills the memory. Leyyo holds 0.1 MiB per reader for 5 s.",
     "nestProtects": "A reader that pauses longer than 5 s on a small feed keeps its connection and loses nothing.",
     "decision": "server-mono/workspaces/base/README.md, \"The cut is by design\"; workspaces/sse/README.md, Left as it is, on purpose",
     "verdict": "leyyo",
-    "verdictWhy": "The cut costs a reconnect; what it prevents is about 520 MiB for 200 readers held without a time limit (prd.10.13).",
+    "verdictWhy": "The cut costs a reconnect; what it prevents is 523 to 531 MiB for 200 readers held without a time limit (prd.10.13).",
     "source": "workspaces/sse/README.md, Results, Many readers that stop reading; nvl-t944, nvl-t941; server-mono/workspaces/base/README.md, \"The cut is by design\"; workspaces/sse/README.md, Left as it is, on purpose"
   },
   "sse-finished-feed": {
@@ -75,7 +75,7 @@
   },
   "sse-200-readers-memory": {
     "kind": "more-work",
-    "why": "The time is the feed's own pace (one event every 20 ms, 6 s of timers) and the ranges of the held memory overlap; the medians of NestJS are 1.7 and 0.8 MiB lower. Within that, Leyyo checks each of the 60000 events against `TickDto`.",
+    "why": "The time is the feed's own pace (one event every 20 ms, 6 s of timers) and the ranges of the held memory overlap (6.8 MiB on Leyyo, 8.3 MiB on Express and 6.4 MiB on Fastify at the peak, 2026-12-29). Within that, Leyyo checks each of the 60000 events against `TickDto`.",
     "protects": "Each event is cast to its declared type before it is written.",
     "verdict": "equal",
     "verdictWhy": "Overlapping ranges, with the check of every event done on one side; the time itself is the timer of the feed.",

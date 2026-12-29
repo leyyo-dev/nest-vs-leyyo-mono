@@ -1,23 +1,22 @@
 {
   "footprint-first-answer": {
     "kind": "design",
-    "why": "Leyyo's core ships as a few bundled ES modules (its import went from 63 ms to 25 ms) and the application loads 1,235 files of 31 packages against 4,396 files of 99. The two applications are as their generators make them: `nest new` also wires `@nestjs/observe` and its instrument into the application, and `leyyo new` wires nothing like it.",
+    "why": "Leyyo answers first after 140 ms (136 to 155) against 191 ms (185 to 226) in the run of 2026-12-29, the ranges apart, and after 122 against 180 ms on 2026-12-27. At run time 1,288 files of 34 packages are installed against 4,438 files of 101, and `@leyyo/core` is bundled into 15 JavaScript files; how much of the lead comes from each was not measured. The two applications are as their generators make them: `nest new` also wires `@nestjs/observe` and its instrument into the application, and `leyyo new` wires nothing like it.",
     "verdict": "none",
-    "verdictWhy": "The NestJS application also loads the `@nestjs/observe` instrument that `nest new` adds; the README has no figure without it, so the 58 ms are not on the same work.",
-    "pending": "All timing rows are being measured again.",
-    "source": "workspaces/footprint/README.md, Method and Results (2026-12-27); workspaces/first-endpoint/README.md, Wired to a hosted service"
+    "verdictWhy": "The NestJS application also loads the `@nestjs/observe` instrument that `nest new` adds; the README has no figure without it, so the times are not on the same work.",
+    "source": "workspaces/footprint/README.md, Method, Results (2026-12-29), Earlier runs; workspaces/first-endpoint/README.md, Wired to a hosted service"
   },
   "footprint-packages-prod": {
     "kind": "design",
-    "why": "Leyyo's runtime packages bundle most of what they need and depend on few others; a NestJS application brings Express and its tree, and `nest new` adds `@nestjs/observe`. The README does not say how many of the 99 come from each.",
+    "why": "Leyyo's runtime packages bundle most of what they need and depend on few others; a NestJS application brings Express and its tree, and `nest new` adds `@nestjs/observe`. The README does not say how many of the 101 come from each.",
     "verdict": "leyyo",
-    "source": "workspaces/footprint/README.md, Results (2026-12-27), Method step 1"
+    "source": "workspaces/footprint/README.md, Results (2026-12-29), Method step 1"
   },
   "footprint-size-prod": {
     "kind": "design",
-    "why": "Fewer packages, each bundled. Leyyo's figure holds 0.9 MB of source maps of the core, shipped so that the `where` of an error is a line of the source; NestJS ships none. The same day, one core version earlier (2.0.317), the two were equal: 11.2 against 11.3 MB.",
+    "why": "Leyyo's install at run time is 9.0 MB in 34 packages against 11.4 MB in 101 in the run of 2026-12-29 (8.9 against 11.3 MB on 2026-12-27). It counts the source maps of the core (0.9 MB), shipped so that the `where` of an error is a line of the source; NestJS ships none.",
     "verdict": "leyyo",
-    "source": "workspaces/footprint/README.md, Results (2026-12-27)"
+    "source": "workspaces/footprint/README.md, Results (2026-12-29), Earlier runs"
   },
   "footprint-size-all": {
     "kind": "chosen",
@@ -25,14 +24,14 @@
     "buys": "The extraction of the types and the manifest of the application (types readable at runtime, checks at build time), a one-file bundle and the dev loop.",
     "decision": "~/.claude/orgs/leyyo/base/product.md, prd.10.7 (the extraction step and the manifest are the price of the design)",
     "verdict": "none",
-    "verdictWhy": "The 22 MB are dev tooling that pays for the extraction and the manifest, which NestJS does not have; the runtime install, the same work, is the other row.",
-    "source": "workspaces/footprint/README.md, Results (2026-12-27), With the dev tooling Leyyo is 22 MB larger",
+    "verdictWhy": "The 29 MB are mostly dev tooling that pays for the extraction and the manifest, which NestJS does not have; the runtime install, the same work, is the other row.",
+    "source": "workspaces/footprint/README.md, Results (2026-12-29), Size with the dev tooling",
     "protects": "`leyyo extract` reads every type and decorator at build time and stops the build on a wrong one (a union that cannot be told apart, a decorator in the wrong place); without the tooling these would be found at the start or in production."
   },
   "footprint-memory": {
     "kind": "same",
-    "why": "Both hold about the same memory at the first answer; the figure moved by more than the gap between runs (116 vs 118, 130 vs 116, 95 vs 99 MB).",
+    "why": "Both hold about the same memory at the first answer (110 against 109 MB on 2026-12-29); the figure moved by more than the gap between runs and changed sides (116 against 118, 130 against 116, 114 against 110, 95 against 99, 105 against 109 MB).",
     "verdict": "equal",
-    "source": "workspaces/footprint/README.md, Memory"
+    "source": "workspaces/footprint/README.md, Results (2026-12-29), Earlier runs"
   }
 }

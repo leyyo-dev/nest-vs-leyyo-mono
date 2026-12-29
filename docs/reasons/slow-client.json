@@ -89,27 +89,28 @@
   },
   "slow-client-start-rss": {
     "kind": "unknown",
-    "why": "Leyyo's process is the smallest right after it listens, with ranges apart in all three runs of the day. The sources do not say which modules or structures make the 8 to 14 MB of difference; no breakdown of the start memory was taken.",
+    "why": "Leyyo's process is the smallest right after it listens, with ranges apart in every run (1.4 MB apart against Express on 2026-12-29). The sources do not say which modules or structures make the 3 to 14 MB of difference between the medians; no breakdown of the start memory was taken.",
     "verdict": "leyyo",
     "source": "workspaces/slow-client/README.md, How many connections a process holds, and what they cost; finding 6"
   },
   "slow-client-retained-heap": {
     "kind": "unknown",
-    "why": "After the clients left and two forced collections Leyyo keeps the smallest heap on every row and in both runs that read it. The sources do not say what the NestJS adapters keep in the 4 to 10 MB more; no heap snapshot was compared.",
+    "why": "After the clients left and two forced collections Leyyo keeps the smallest heap on every row and in every run that read it, 1.3 to 2.7 MB below Express and 6 to 6.2 MB below Fastify on 2026-12-29 (Leyyo itself keeps about 2 MB more than on 2026-12-12). The sources do not say what the NestJS adapters keep in it; no heap snapshot was compared.",
     "verdict": "leyyo",
     "source": "workspaces/slow-client/README.md, What the process keeps, after two forced collections; finding 6"
   },
   "slow-client-unread-answer-rss-fastify": {
-    "kind": "behind",
-    "why": "While a client reads nothing of an 11 MB answer, Leyyo's process holds more RSS per client. The buffers are the same and Leyyo's heap is the smaller one, so the difference lies elsewhere in the process, and where is not looked into. A heap profile of the same route shows that Leyyo's output plan allocates about 51 MB for one answer against about 40 MB on NestJS, and RSS keeps the peak. Leyyo holds this memory 60 s, then cuts the client; NestJS holds it for as long as the client stays. Against Fastify the side changed between the runs of 2026-12-12 (Leyyo ahead in one of three).",
-    "verdict": "nest",
-    "source": "workspaces/slow-client/README.md, finding 5; Where NestJS is ahead or equal (run of 2026-12-27, nvl-1059); What an answer of `/parts` allocates"
+    "kind": "unknown",
+    "why": "While a client reads nothing of an 11 MB answer, Leyyo's process holds more RSS per client. The buffers are the same and Leyyo's heap is the smaller one, so the difference lies elsewhere in the process, and where is not looked into. A heap profile of the same route shows that Leyyo's output plan allocates about 51 MB for one answer against about 40 MB on NestJS, and RSS keeps the peak. Leyyo holds this memory 60 s, then cuts the client; NestJS holds it for as long as the client stays. Against Fastify the side changes between the runs: the ranges overlap on 2026-12-29 (14 MB, 13.8 to 14.1, against 12.2 MB, 12.2 to 14.7), Fastify was ahead on 2026-12-27, and Leyyo was ahead in one of the three runs of 2026-12-12.",
+    "verdict": "equal",
+    "verdictWhy": "The ranges of the run of 2026-12-29 overlap (13.8 to 14.1 against 12.2 to 14.7 MB), and the side changed between the earlier runs.",
+    "source": "workspaces/slow-client/README.md, finding 5; Where NestJS is ahead or equal; What an answer of `/parts` allocates"
   },
   "slow-client-headers-rss-fastify": {
     "kind": "same",
-    "why": "A connection that never ends its headers is a socket and a parser of `node:http` on both, about 10 kB, and neither framework holds anything for it. The figures move by a kilobyte between runs of the same packages. The row says nothing about the frameworks.",
+    "why": "A connection that never ends its headers is a socket and a parser of `node:http` on both, 10 to 13 kB, and neither framework holds anything for it. The figures move by a kilobyte or two between runs. The row says nothing about the frameworks.",
     "verdict": "equal",
-    "source": "workspaces/slow-client/README.md, How many connections a process holds, and what they cost; Across today's three runs",
+    "source": "workspaces/slow-client/README.md, How many connections a process holds, and what they cost; Across the runs",
     "dominatedBy": "node"
   },
   "slow-client-5000-connections": {
@@ -121,9 +122,9 @@
   },
   "slow-client-normal-request": {
     "kind": "more-work",
-    "why": "The medians lie within 0.04 to 0.15 ms of each other, and on how many of the sixteen comparisons NestJS's range is the lower one moves from none to eleven between runs of the same packages. Each request opens a new connection, so the connect of Node.js is part of every figure. In that time Leyyo also opens a call context with a correlation id and writes the answer through its `@Output` plan; the NestJS sample does neither.",
+    "why": "The medians lie within 0.15 ms of each other, and on how many of the sixteen comparisons NestJS's range is the lower one moves from none to eleven between runs of the same packages (two on 2026-12-29). Each request opens a new connection, so the connect of Node.js is part of every figure. In that time Leyyo also opens a call context with a correlation id and writes the answer through its `@Output` plan; the NestJS sample does neither.",
     "verdict": "equal",
-    "source": "workspaces/slow-client/README.md, finding 6; Across today's three runs",
+    "source": "workspaces/slow-client/README.md, finding 6; Across the runs",
     "buys": "A correlation id on every answer and log line, and an answer that holds only its declared fields.",
     "protects": "Every request runs in a call context with a correlation id that is also sent in the head of the answer, and its answer is written through the plan of its `@Output` type (only declared fields go out). Without them a log line cannot be tied to its request and an undeclared field leaves the service.",
     "verdictWhy": "Equal within the noise of the runs, with the call context and the output check done inside it on Leyyo."
@@ -167,14 +168,14 @@
     "kind": "same",
     "why": "A silent connection is a socket of `node:http` on both, about 10 kB; neither framework holds anything for it, and the side with the lower figure changes between runs. The row says nothing about the frameworks.",
     "verdict": "equal",
-    "source": "workspaces/slow-client/README.md, How many connections a process holds, and what they cost; Across today's three runs",
+    "source": "workspaces/slow-client/README.md, How many connections a process holds, and what they cost; Across the runs",
     "dominatedBy": "node"
   },
   "slow-client-unread-answer-rss": {
     "kind": "behind",
-    "why": "While a client reads nothing of an 11 MB answer, Leyyo's process holds more RSS per client. The buffers are the same and Leyyo's heap is the smaller one, so the difference lies elsewhere in the process, and where is not looked into. A heap profile of the same route shows that Leyyo's output plan allocates about 51 MB for one answer against about 40 MB on NestJS, and RSS keeps the peak. Leyyo holds this memory 60 s, then cuts the client; NestJS holds it for as long as the client stays. Against Express NestJS was ahead in every run.",
+    "why": "While a client reads nothing of an 11 MB answer, Leyyo's process holds a little more RSS per client, 14 against 13.5 MB on 2026-12-29 (1.04 times, the ranges 0.2 MB apart; 1.28 times on 2026-12-12). The buffers are the same and Leyyo's heap is the smaller one, so the difference lies elsewhere in the process, and where is not looked into. A heap profile of the same route shows that Leyyo's output plan allocates about 51 MB for one answer against about 40 MB on NestJS. Leyyo holds this memory 60 s, then cuts the client; NestJS holds it for as long as the client stays.",
     "verdict": "nest",
-    "source": "workspaces/slow-client/README.md, finding 5; Where NestJS is ahead or equal (run of 2026-12-27, nvl-1059); What an answer of `/parts` allocates"
+    "source": "workspaces/slow-client/README.md, finding 5; Where NestJS is ahead or equal; What an answer of `/parts` allocates"
   },
   "slow-client-unread-stream-rss": {
     "kind": "same",

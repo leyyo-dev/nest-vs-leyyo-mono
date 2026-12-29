@@ -52,24 +52,23 @@
   },
   "build-cost-times": {
     "kind": "chosen",
-    "why": "The Leyyo build has two steps NestJS has none of: `leyyo extract` (the handler types and the lazy records, 0.87 s and 2.19 s) and the manifest (0.33 s and 0.93 s), 1.2 s and 3.1 s of the build. When measured the steps ran one after another, and the extraction reads every file on every run, with no cache. The compiler step also has 1.8 times the lines to compile.",
+    "why": "The Leyyo build has two steps NestJS has none of: `leyyo extract` (the handler types and the lazy records, 0.85 s and 2.30 s alone) and the manifest (0.32 s and 0.96 s). `leyyo build` runs its steps side by side, so the build is 0.3 s and 0.5 s longer than its longest step, the extraction, which reads every file on every run, with no cache. The compiler step also has 1.8 times the lines to compile.",
     "buys": "Handler inputs and outputs known at runtime, the manifest of the package, the records of lazy classes, and a decorator on a wrong target or a misspelt type name stopped at the build.",
     "decision": "~/.claude/orgs/leyyo/base/product.md, prd.10.7; workspaces/build-cost/README.md, Left as it is, on purpose",
-    "sameWork": "the compiler alone, `tsc` of Leyyo against `nest build` with the same emit options: 0.60 s against 0.74 s at 20 areas, 2.02 s against 1.53 s at 200; with declarations, as `nest new` sets it, `nest build` is 2.04 s at 200 areas against 2.02 s",
+    "sameWork": "the compiler alone, `tsc` of Leyyo against `nest build` with the same emit options: 0.56 s against 0.70 s at 20 areas, 2.11 s against 1.59 s at 200; with declarations, as `nest new` sets it, `nest build` is 2.23 s at 200 areas against 2.11 s, the ranges overlapping",
     "sameWorkAhead": "equal",
     "verdict": "none",
-    "verdictWhy": "The seconds above the compiler are the extraction and the manifest, steps NestJS does not have; the compiler alone is ahead on Leyyo at 20 areas, on NestJS at 200 with Leyyo's emit options, and equal with NestJS's own.",
-    "pending": "Measured before `leyyo build` ran the compiler beside the extraction, the manifest and the lazy records. On the 200-area project it now takes 2.9 to 3.3 s where it took 4.6 to 5.0 s, the compiler alone 2.2 s. These are not yet figures of the protocol; the row is being measured again.",
+    "verdictWhy": "The time above the compiler is the extraction and the manifest, steps NestJS does not have; the compiler alone is ahead on Leyyo at 20 areas, on NestJS at 200 with Leyyo's emit options, and equal with NestJS's own.",
     "source": "workspaces/build-cost/README.md, Reading the numbers; Findings against Leyyo, 3 and 4",
     "protects": "The extraction step stops a decorator on the wrong target and a misspelt type name at the build (nvl-t978, nvl-t980); tsc cannot see either with standard decorators and names in strings, so without the step they would show at the start or at the first request. A build that fails puts the last good `dist` back (nvl-t974)."
   },
   "build-cost-type-check-20": {
     "kind": "more-work",
-    "why": "The same `tsc --noEmit` on both sides. The Leyyo run checks 3,513 lines and the NestJS run 1,962 for the same routes, and the ranges still overlap; at this size the start of the compiler outweighs the lines. The extra lines are mostly the contract class of each area.",
+    "why": "The same `tsc --noEmit` on both sides. The Leyyo run checks 3,513 lines and the NestJS run 1,962 for the same routes. In the run of 2026-12-29 it is 0.71 s against 0.66 s, 0.05 s more with the ranges 0.02 s apart; on 2026-12-27 the ranges overlapped. The extra lines are mostly the contract class of each area.",
     "verdict": "equal",
     "source": "workspaces/build-cost/README.md, Reading the numbers",
     "buys": "A contract per area that a client or another service imports, type-checked with the rest.",
-    "verdictWhy": "The figures are equal while the Leyyo side checks 1.8 times the lines; at 200 areas the lines show (build-cost-type-check-200)."
+    "verdictWhy": "0.05 s (7 %) while the Leyyo side checks 1.8 times the lines; at 200 areas the lines show (build-cost-type-check-200)."
   },
   "build-cost-type-check-200": {
     "kind": "chosen",
@@ -82,22 +81,21 @@
   },
   "build-cost-peak-memory": {
     "kind": "chosen",
-    "why": "The figure is the peak of the largest process of the command. On Leyyo that is `leyyo extract` (479 MB alone at 20 areas), which parses every source; its `tsc` step peaks at 331 MB, where `nest build` on tsc peaks at 389 MB. SWC without a type check holds no type checker (274 MB); SWC with `--type-check` is 500 MB.",
+    "why": "The figure is the peak of the largest process of the command. On Leyyo that is `leyyo extract` (478 MB alone at 20 areas), which parses every source; its `tsc` step peaks at 325 MB, where `nest build` on tsc peaks at 379 MB. SWC without a type check holds no type checker (274 MB); SWC with `--type-check` is 494 MB. `leyyo build` runs the compiler beside the extraction, so it holds more than the figure at one moment; the sum was not measured.",
     "buys": "The extraction step: handler types at runtime, lazy records, decorator and type-name mistakes stopped at the build.",
     "decision": "~/.claude/orgs/leyyo/base/product.md, prd.10.7",
     "verdict": "none",
-    "verdictWhy": "The higher peak belongs to the extraction step, which NestJS does not have; at 200 areas the Leyyo `tsc` step itself is higher too (627 against 540 MB), for 1.8 times the lines.",
-    "pending": "`leyyo build` now runs the compiler beside the extraction, so the processes and their peaks changed; the row is being measured again.",
+    "verdictWhy": "The higher peak belongs to the extraction step, which NestJS does not have; at 200 areas the Leyyo `tsc` step itself is higher too (630 against 542 MB), for 1.8 times the lines.",
     "source": "workspaces/build-cost/README.md, 20 areas: every command; 200 areas: every command; Reading the numbers, Memory",
     "protects": "The extraction step stops a decorator on the wrong target and a misspelt type name at the build (nvl-t978, nvl-t980); tsc cannot see either with standard decorators and names in strings, so without the step they would show at the start or at the first request. A build that fails puts the last good `dist` back (nvl-t974)."
   },
   "build-cost-cached-compiler": {
     "kind": "nest-work",
-    "why": "The two rows are not the same thing. The Leyyo row is `tsc --incremental` alone; the NestJS row is its whole build with the cache kept, which also writes the declarations of the files that import the changed one (7 of 45 files against 2 of 50). A Leyyo build also runs the extraction and the manifest, which no cache shortens; the three medians added are about 1.6 s and 3.7 s, above the NestJS row, and that sum was not run as one row.",
+    "why": "The two rows are not the same thing. The Leyyo row is `tsc --incremental` alone; the NestJS row is its whole build with the cache kept, which also writes the declarations of the files that import the changed one (7 of 45 files against 2 of 50). A Leyyo build also runs the extraction, which no cache shortens and which alone takes 0.85 s and 2.30 s, longer than the NestJS row (0.63 s and 1.08 s).",
     "buys": "The whole build of the application, with declarations.",
     "verdict": "none",
-    "verdictWhy": "A compiler step is set against a whole build; the whole Leyyo build with a cache was not measured, and its steps added come out above NestJS.",
-    "pending": "`leyyo build` now runs the compiler beside the extraction; a whole build with a kept cache is not measured yet.",
+    "verdictWhy": "A compiler step is set against a whole build; the whole Leyyo build with a cache was not measured, and its extraction alone takes longer than the NestJS row.",
+    "pending": "A whole Leyyo build with a kept cache is not measured; the run of 2026-12-29 has only the compiler step.",
     "source": "workspaces/build-cost/README.md, Reading the numbers; A second build; nvl-t973"
   }
 }
