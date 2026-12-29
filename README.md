@@ -28,6 +28,8 @@
 <!-- banner:end -->
 <!-- prettier-ignore-end -->
 
+_Side-by-side Leyyo and NestJS implementations and benchmarks for the same services._
+
 🟩 leyyo
 🟩 monorepo
 🟩 nestjs
