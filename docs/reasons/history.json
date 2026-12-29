@@ -20,11 +20,11 @@
     "source": "workspaces/history/README.md, nvl-t645, nvl-t654"
   },
   "history-transaction": {
-    "kind": "behind",
-    "why": "When the row was measured, the repository of `@leyyo/entity` had no transaction over the writes of two records, so the first write stayed when the second failed. NestJS wraps both in `manager.transaction` of TypeORM and the first is rolled back, with its entry. The history itself was right on both: Leyyo's entry tells truthfully what stayed.",
-    "pending": "`repositories.transaction` of `@leyyo/entity` (entity-778, entity-t990) now puts the writes of several records into one transaction and rolls back their outbox events with them. The sample was measured on 2.0.94, before it, and its Leyyo side does not use it; run again with it.",
-    "verdict": "nest",
-    "source": "workspaces/history/README.md, Two writes that must happen together, Findings 5, nvl-t647; entity-mono/workspaces/base/README.md, Transactions and bulk updates"
+    "kind": "same",
+    "why": "Both wrap the two writes in one transaction, a line of the developer on each side: `manager.transaction` of TypeORM and `repositories.transaction` of `@leyyo/entity`. When the second write fails the first is rolled back, with the entry the NestJS subscriber wrote and with the outbox event of Leyyo, so neither history names a change that did not happen.",
+    "verdict": "equal",
+    "verdictWhy": "Run again on 2026-12-29 (`@leyyo/entity` 2.0.163): the first write is rolled back on both sides, with no entry. NestJS was ahead while the Leyyo sample had no transaction over the two writes.",
+    "source": "workspaces/history/README.md, Two writes that must happen together, Findings 5, nvl-t647, nvl-t1151; entity-mono/workspaces/base/README.md, Transactions and bulk updates"
   },
   "history-noop-change": {
     "kind": "same",

@@ -105,8 +105,8 @@
       "feature": "The JSON Schema of a class, a type expression or a type node in one call, outside any document",
       "leyyo": "exists",
       "leyyoNote": "`schemaOf(type)`, JSON Schema 2020-12 with `$defs`",
-      "nest": "absent",
-      "nestNote": "schemas are made only inside `SwaggerModule.createDocument`; `generateSchema` of the utils converts a Standard Schema, not a class (@nestjs/swagger 12.2.0, utils)",
+      "nest": "partial",
+      "nestNote": "`generateSchema(cls)` gives the OpenAPI schema of a class and the schemas it refers to; no type expressions, no JSON Schema 2020-12 with `$defs` (@nestjs/swagger 12.2.0, utils)",
       "source": "doc-mono/workspaces/base/README.md, JSON Schema"
     },
     {
@@ -1474,8 +1474,8 @@
       "feature": "Message broker: producers are `send` operations, listeners `receive` operations, the topic is the channel",
       "leyyo": "exists",
       "leyyoNote": "`@Producer` / `@Publish`, `@Listener` / `@OnEvent`",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): `@AsyncApiSend` and `@AsyncApiReceive`, written by hand beside `@EventPattern`; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi/README.md"
     },
     {
@@ -1510,8 +1510,8 @@
       "feature": "The consumer group of a reader is in the document",
       "leyyo": "exists",
       "leyyoNote": "`x-leyyo.group`; `.<instance>` for a broadcast group; an MQTT shared subscription",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): `bindings.kafka.groupId`, written by hand; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi/README.md"
     },
     {
@@ -1537,8 +1537,8 @@
       "feature": "The payload of a message is the JSON Schema of its input DTO, with the fields of both sides",
       "leyyo": "exists",
       "leyyoNote": "`@Input`, `keepOtherSide`",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): the payload is a DTO class described by `@ApiProperty`; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi/README.md"
     },
     {
@@ -1546,8 +1546,8 @@
       "feature": "The WebSocket server is documented: one channel at its path, a `receive` per message type, a `reply` where the handler answers",
       "leyyo": "exists",
       "leyyoNote": "`@OnMessage`, `@Input`, `@Output`; `x-leyyo.messageType`",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package; `@SubscribeMessage` handlers are in no document",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): gateways are found, their channels are written by hand beside `@SubscribeMessage`; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi/README.md"
     },
     {
@@ -1555,8 +1555,8 @@
       "feature": "Socket.IO events are documented the same way as plain WebSocket messages",
       "leyyo": "exists",
       "leyyoNote": "`x-leyyo.library`: `ws` or `socket.io`",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): gateways on Socket.IO, their channels written by hand; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi/README.md"
     },
     {
@@ -1564,8 +1564,8 @@
       "feature": "Messages the WebSocket server sends unasked are documented from the message contract",
       "leyyo": "exists",
       "leyyoNote": "`sends` of `@WsApi`",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): `@AsyncApiReceive` on the method that sends, written by hand; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi/README.md"
     },
     {
@@ -1591,8 +1591,8 @@
       "feature": "Protocol bindings per area: the Kafka group of a reader, QoS and retain of an MQTT topic, the WebSocket binding",
       "leyyo": "exists",
       "leyyoNote": "`protocols: { broker: 'kafka', mqtt: 'mqtt' }`",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): Kafka and AMQP `bindings`, written by hand; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi/README.md"
     },
     {
@@ -1654,8 +1654,8 @@
       "feature": "Servers, default content type and more of the info of the AsyncAPI document",
       "leyyo": "exists",
       "leyyoNote": "`.asyncapi({ info, servers, defaultContentType })`",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): `addServer`, `setDefaultContentType` and the info of `AsyncApiDocumentBuilder`; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi/README.md"
     },
     {
@@ -1681,8 +1681,8 @@
       "feature": "The AsyncAPI document is served as JSON under the infra path, under the same serving rules as OpenAPI",
       "leyyo": "exists",
       "leyyoNote": "`AsyncApiHost`, `/infra/asyncapi.json` (`ASYNCAPI_DEFAULT_PATH`)",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): `AsyncApiModule.setup(path, app, document)` serves JSON at `<path>-json`, and YAML; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi/README.md"
     },
     {
@@ -1690,8 +1690,8 @@
       "feature": "The AsyncAPI document can be served elsewhere, only built, or built in code for a list of classes or a container",
       "leyyo": "exists",
       "leyyoNote": "`.doc({ path })`, `document()`",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): the path of `setup`, or `createDocument(app, options)` alone; no list of classes; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi/README.md"
     },
     {
@@ -1753,8 +1753,8 @@
       "feature": "A viewer page for the AsyncAPI document",
       "leyyo": "exists",
       "leyyoNote": "`AsyncApiUiHost` of `@leyyo/doc-asyncapi-ui`, at `/infra/asyncapi`",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package; the community package serves a page of its own when it installs",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): an HTML page at the path of `setup`; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi-ui/README.md"
     },
     {
@@ -1771,8 +1771,8 @@
       "feature": "The viewer path can be moved",
       "leyyo": "exists",
       "leyyoNote": "`asyncApiUi.configure({ path })`",
-      "nest": "absent",
-      "nestNote": "no AsyncAPI document in NestJS or an official package",
+      "nest": "package",
+      "nestNote": "`nestjs-asyncapi` 2.0.1 (community): the first argument of `AsyncApiModule.setup`; it does not install next to `@nestjs/swagger` 12",
       "source": "doc-mono/workspaces/asyncapi-ui/README.md"
     },
     {

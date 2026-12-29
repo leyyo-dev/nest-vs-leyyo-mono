@@ -16,7 +16,7 @@
       "feature": "Everything the SQL base gives (one `execute`, transactions, streams, batches, statement hooks, the statement log, one set of error classes, the shared test suite) works on the four databases; this file lists only what newsql-mono adds",
       "leyyo": "exists",
       "leyyoNote": "inherited from sql-mono: see the SQL map",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm 1.1.4: its DataSource, QueryRunner and QueryBuilder work on its cockroachdb and spanner drivers; see the SQL map for the row by row comparison",
       "source": "newsql-mono/docs/design.md, section 2"
     },
@@ -43,7 +43,7 @@
       "feature": "The drivers on a wire protocol take `pg` or `mysql2` through their parent driver, so the process holds one copy of each library",
       "leyyo": "exists",
       "leyyoNote": "a peer dependency on `@leyyo/sql-postgres` / `@leyyo/sql-mysql`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm 1.1.4: the cockroachdb driver loads the same `pg` as the postgres one (`driver` option, default `require(\"pg\")`)",
       "source": "newsql-mono/docs/design.md, section 3"
     },
@@ -52,7 +52,7 @@
       "feature": "One interface for every NewSQL driver, with the default port of its database, so shared code can take any of them",
       "leyyo": "exists",
       "leyyoNote": "`NewsqlBase<N, O, C>`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm 1.1.4: every driver is behind the same `DataSource`",
       "source": "newsql-mono/workspaces/base/README.md"
     },
@@ -79,7 +79,7 @@
       "feature": "The library's own client options can be passed through next to the driver's options",
       "leyyo": "exists",
       "leyyoNote": "`.native({ ... })` (pg's, mysql2's or the Spanner client's options)",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `extra` of the data source options",
       "source": "newsql-mono/docs/design.md, section 4"
     },
@@ -133,7 +133,7 @@
       "feature": "The password is optional, for a CockroachDB in insecure mode or a YugabyteDB or TiDB without one",
       "leyyo": "exists",
       "leyyoNote": "`NEWSQL_{DRIVER}_PASSWORD` optional",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `password` is optional",
       "source": "newsql-mono/docs/design.md, section 4"
     },
@@ -317,8 +317,8 @@
       "group": "Time limits",
       "feature": "Each limit can be turned off with 0",
       "leyyo": "exists",
-      "nest": "package",
-      "nestNote": "typeorm 1.1.4: a limit that is not set does not exist",
+      "nest": "partial",
+      "nestNote": "typeorm 1.1.4 sets no limit of its own, so there is none to turn off; a limit given to the library follows the rules of the library",
       "source": "newsql-mono/docs/design.md, section 4"
     },
     {
@@ -326,7 +326,7 @@
       "feature": "The pool size and its idle time are settings of the connection",
       "leyyo": "exists",
       "leyyoNote": "`pool.min`, `pool.max`, `pool.idleTimeoutMs`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm 1.1.4: `poolSize`, the rest through `extra`",
       "source": "newsql-mono/docs/design.md, section 4"
     },
@@ -344,7 +344,7 @@
       "feature": "Statements slower than a threshold are logged",
       "leyyo": "partial",
       "leyyoNote": "the statement log of `@leyyo/sql` (see the SQL map); newsql-mono adds nothing of its own",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `maxQueryExecutionTime` logs a slow query",
       "source": "newsql-mono/docs/design.md, section 2"
     },
@@ -394,7 +394,7 @@
       "feature": "A private CA is given to the library's TLS options",
       "leyyo": "exists",
       "leyyoNote": "`.native({ ssl: { ca } })`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `ssl: TlsOptions`",
       "source": "newsql-mono/workspaces/cockroachdb/README.md, Behaviour change 2026-12-02"
     },
@@ -421,7 +421,7 @@
       "feature": "A CockroachDB transaction that hits a serialization conflict is retried by default, with a growing wait and jitter, without the code asking for it",
       "leyyo": "absent",
       "leyyoNote": "a transaction runs once by default (newsql-t31); `retries` must be given, and the work must then be safe to run twice",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `maxTransactionRetries` defaults to 5, backoff of 2^n × 0.1 s with jitter, through the `cockroach_restart` savepoint (CockroachQueryRunner.js)",
       "source": "newsql-mono/workspaces/cockroachdb/README.md"
     },
@@ -448,7 +448,7 @@
       "feature": "Inside a transaction the library's own client of that transaction is at hand, so an ORM or a query builder statement commits and rolls back with it",
       "leyyo": "exists",
       "leyyoNote": "`db.activeNative()`: pg `PoolClient`, mysql2 `PoolConnection`, Spanner `Transaction` or `Snapshot`; `undefined` outside (sql-t421, newsql-t143)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm 1.1.4: the `QueryRunner` of a transaction holds its connection; `@nestjs-cls/transactional` has no adapter for the Spanner client (newsql-u144)",
       "source": "newsql-mono/docs/use-cases.md, newsql-u144"
     },
@@ -457,7 +457,7 @@
       "feature": "A query builder on the connection's own pool joins the connection's transaction, and its own transaction becomes a savepoint of it",
       "leyyo": "exists",
       "leyyoNote": "`import '@leyyo/newsql-cockroachdb/knex'` (and `-yugabytedb`, `-tidb`) registers the type of `@leyyo/sql-knex` (newsql-t145, t146, t147)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm 1.1.4: its own QueryBuilder runs inside its transactions; knex itself was not checked",
       "source": "newsql-mono/docs/design.md, section 5"
     },
@@ -466,7 +466,7 @@
       "feature": "Driver: CockroachDB, on the PostgreSQL protocol",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/newsql-cockroachdb`: `NewsqlCockroachdb extends SqlPostgres`, port 26257, experimental",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: driver type `cockroachdb`",
       "source": "newsql-mono/workspaces/cockroachdb/README.md"
     },
@@ -475,7 +475,7 @@
       "feature": "A serialization failure of CockroachDB (\"restart transaction\", 40001) is the retryable conflict error",
       "leyyo": "exists",
       "leyyoNote": "`SqlDeadlockError`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm 1.1.4 handles 40001 inside its query runner (replay); beyond the retries it is a `QueryFailedError`",
       "source": "newsql-mono/workspaces/cockroachdb/README.md"
     },
@@ -528,7 +528,7 @@
       "feature": "A CockroachDB Cloud cluster name is passed in the library's options",
       "leyyo": "exists",
       "leyyoNote": "`.native({ options: '--cluster=...' })`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `extra` or the `url`",
       "source": "newsql-mono/workspaces/cockroachdb/README.md"
     },
@@ -537,7 +537,7 @@
       "feature": "The migrations of the SQL area run on CockroachDB under an advisory lock, with a dialect of its own",
       "leyyo": "exists",
       "leyyoNote": "`leyyo migrate sql --cockroachdb`, `@leyyo/sql-migrate` (see the SQL and migration maps)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm 1.1.4 migrations run on cockroachdb with their own history table and no lock (newsql-u12)",
       "source": "newsql-mono/docs/use-cases.md, newsql-u12"
     },
@@ -546,7 +546,7 @@
       "feature": "Follower reads (slightly stale reads from the nearest replica) are turned on by one option",
       "leyyo": "absent",
       "leyyoNote": "the team writes `AS OF SYSTEM TIME` in its statements or sets the session variable itself",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `timeTravelQueries` sets `default_transaction_use_follower_reads`, and its QueryBuilder has time travel queries",
       "source": "newsql-mono/workspaces/cockroachdb/README.md"
     },
@@ -555,7 +555,7 @@
       "feature": "Reads are routed to read servers and writes to a primary",
       "leyyo": "absent",
       "leyyoNote": "one host per connection in newsql-mono",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `replication: { master, slaves, defaultMode }` on cockroachdb",
       "source": "newsql-mono/workspaces/cockroachdb/README.md"
     },
@@ -564,7 +564,7 @@
       "feature": "A connection is given as one URL",
       "leyyo": "absent",
       "leyyoNote": "host, port, database, user and password are separate fields of `NewsqlServerConfig`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `url`",
       "source": "newsql-mono/workspaces/cockroachdb/README.md"
     },
@@ -723,7 +723,7 @@
       "feature": "Driver: Google Cloud Spanner, on Google's client library",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/newsql-spanner`: `NewsqlSpanner extends SqlBase`, experimental, Node.js only",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: driver type `spanner`",
       "source": "newsql-mono/workspaces/spanner/README.md"
     },
@@ -741,7 +741,7 @@
       "feature": "A Spanner connection is named by project, instance and database",
       "leyyo": "exists",
       "leyyoNote": "`projectId`, `instance`, `database`; `GOOGLE_CLOUD_PROJECT` is the alias of the project",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `projectId`, `instanceId`, `databaseId`",
       "source": "newsql-mono/workspaces/spanner/README.md"
     },
@@ -826,7 +826,7 @@
       "feature": "A query runs in a single-use read-only transaction, so it takes no locks",
       "leyyo": "exists",
       "leyyoNote": "`execute`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: a statement that starts with `SELECT` outside a transaction runs on the database object",
       "source": "newsql-mono/workspaces/spanner/README.md"
     },
@@ -835,8 +835,8 @@
       "feature": "A DML statement runs in a read-write transaction of its own that is begun explicitly, so a failed statement is rolled back and its locks are freed at once",
       "leyyo": "exists",
       "leyyoNote": "`INSERT`, `UPDATE`, `DELETE`, also with `THEN RETURN`",
-      "nest": "package",
-      "nestNote": "typeorm 1.1.4: begins and commits a transaction around a statement that is not a `SELECT`",
+      "nest": "exists",
+      "nestNote": "typeorm 1.1.4: begins and commits a transaction around a statement that is not a `SELECT`, and rolls back when it fails",
       "source": "newsql-mono/workspaces/spanner/README.md"
     },
     {
@@ -844,7 +844,7 @@
       "feature": "A schema change runs through Spanner's schema API and waits until it is done",
       "leyyo": "exists",
       "leyyoNote": "`updateSchema`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `updateSchema` for DDL queries",
       "source": "newsql-mono/workspaces/spanner/README.md"
     },
@@ -1017,7 +1017,7 @@
       "feature": "The isolation level of a Spanner transaction can be chosen",
       "leyyo": "absent",
       "leyyoNote": "Spanner runs serializable whatever `isolation` asks",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `REPEATABLE READ` and `SERIALIZABLE` on its Spanner driver",
       "source": "newsql-mono/workspaces/spanner/README.md"
     },
@@ -1135,7 +1135,7 @@
       "feature": "The migrations and seeds of the SQL area run on Spanner like on every SQL connection",
       "leyyo": "exists",
       "leyyoNote": "`leyyo migrate sql --spanner catalog`, `SQL_MIGRATE_ON_START`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm 1.1.4 has `migration:run` and a Spanner driver; the note of the comparison says teams run `gcloud spanner databases ddl update` from CI (newsql-u12); not run here",
       "source": "newsql-mono/workspaces/spanner/README.md"
     },
@@ -1161,7 +1161,7 @@
       "feature": "Entities, repositories and relations on CockroachDB and Spanner",
       "leyyo": "absent",
       "leyyoNote": "newsql-mono runs statements; the entity packages of Leyyo are in the entity map",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4",
       "source": "vs-nest-mono/node_modules/typeorm/driver/cockroachdb, driver/spanner"
     },
@@ -1170,7 +1170,7 @@
       "feature": "The schema is created or changed from the entities (synchronize) on CockroachDB and Spanner",
       "leyyo": "absent",
       "leyyoNote": "schema changes are written as migrations",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4: `synchronize`, `schema:sync`; its documentation warns against it in production",
       "source": "vs-nest-mono/node_modules/typeorm/driver/cockroachdb, driver/spanner"
     },
@@ -1179,7 +1179,7 @@
       "feature": "A query builder with a dialect for Spanner",
       "leyyo": "absent",
       "leyyoNote": "knex has no Spanner dialect, so there is no knex type for it",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm 1.1.4's QueryBuilder",
       "source": "vs-nest-mono/node_modules/typeorm/driver/cockroachdb, driver/spanner"
     },

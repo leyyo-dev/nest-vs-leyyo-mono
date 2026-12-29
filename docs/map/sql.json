@@ -97,7 +97,7 @@
       "feature": "The options of the driver library itself pass through as they are",
       "leyyo": "exists",
       "leyyoNote": "`.native(options)`: pg pool config, mysql2 pool options, mssql config, oracledb `{ pool, client }`, `node:sqlite` options",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`extra` of typeorm DataSourceOptions goes to the driver; untyped (`any`)",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -115,8 +115,8 @@
       "feature": "A setup without its settings is refused before anything connects",
       "leyyo": "exists",
       "leyyoNote": "`leyyo.sql.missing-options` at `.attach()`",
-      "nest": "package",
-      "nestNote": "typeorm throws its own errors when the data source is built (`MissingDriverError`, `DriverOptionNotSetError`)",
+      "nest": "partial",
+      "nestNote": "typeorm refuses a missing or unknown `type` when the data source is built (`MissingDriverError`); a missing host, user or database is not checked",
       "source": "sql-mono/workspaces/base/README.md, Developer error codes"
     },
     {
@@ -160,7 +160,7 @@
       "feature": "Importing a driver loads no database library; it is loaded when a connection opens, so a process that never uses the connection never loads it",
       "leyyo": "exists",
       "leyyoNote": "`await import(...)` in `open(options)` (sql-t304, sql-t337)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm requires the library when the DataSource is built at module init (`driver` option \"defaults to require(\\\"pg\\\")\"), not on import; never deferred to the first statement",
       "source": "sql-mono/workspaces/base/README.md, When a connection opens"
     },
@@ -223,7 +223,7 @@
       "feature": "One call runs a plain statement and gives the same result shape on every database: the rows and the number of changed rows",
       "leyyo": "exists",
       "leyyoNote": "`execute(sql, params?)` gives `{ rows, affected, insertId? }`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`dataSource.query(sql, params)` of typeorm; the shape is the driver's unless `useStructuredResult` of a QueryRunner is asked",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -232,7 +232,7 @@
       "feature": "SQL is sent as written, with the placeholders of the database, so a statement copied from the database's tools runs unchanged",
       "leyyo": "exists",
       "leyyoNote": "`$1`, `?`, `:name`, `@name`; no rewriting",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`dataSource.query` of typeorm sends raw SQL too",
       "source": "sql-mono/docs/design.md, section 7"
     },
@@ -241,8 +241,8 @@
       "feature": "Parameters are positional (an array) or named (an object)",
       "leyyo": "exists",
       "leyyoNote": "`SqlParams`",
-      "nest": "package",
-      "nestNote": "`query(query, parameters?: any[] | ObjectLiteral)` of typeorm",
+      "nest": "partial",
+      "nestNote": "positional only on PostgreSQL, MySQL, SQL Server and SQLite: typeorm 1.1.4 refuses an object there (`NamedPlaceholdersNotSupportedError`)",
       "source": "sql-mono/docs/design.md, section 7"
     },
     {
@@ -250,7 +250,7 @@
       "feature": "The id the database made for an inserted row comes back in the result",
       "leyyo": "exists",
       "leyyoNote": "`insertId` (MySQL, SQLite, Oracle out bind)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`InsertResult.identifiers` / `raw` of typeorm's insert, not of a raw `query`",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -259,7 +259,7 @@
       "feature": "Rows of a large select are read as they come, with `for await`, and breaking off the loop ends the statement and frees its connection",
       "leyyo": "exists",
       "leyyoNote": "`stream(sql, params?)`: a server-side cursor on PostgreSQL, row streams on MySQL, SQL Server, Oracle, `iterate` on SQLite",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`queryRunner.stream(...)` of typeorm gives a ReadStream; the caller creates and releases the QueryRunner; PostgreSQL needs `pg-query-stream`",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -268,7 +268,7 @@
       "feature": "A stream inside a transaction reads through the transaction's connection",
       "leyyo": "exists",
       "leyyoNote": "`tx.stream(...)`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`stream` of the QueryRunner that holds the transaction (typeorm)",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -277,7 +277,7 @@
       "feature": "One statement runs for many parameter sets, all or none",
       "leyyo": "exists",
       "leyyoNote": "`batch(sql, paramSets)` in a transaction of its own or the open one; `executeMany` on Oracle",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm's query builder inserts many rows in one statement; no raw statement over parameter sets",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -286,7 +286,7 @@
       "feature": "The client of the driver library is reachable for everything the common calls do not cover",
       "leyyo": "exists",
       "leyyoNote": "`native` (pg `Pool`, mysql2 `Pool`, mssql `ConnectionPool`, oracledb `Pool`, `DatabaseSync`)",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`dataSource.driver.master` of typeorm, typed `any`",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -295,7 +295,7 @@
       "feature": "Reading the library client before the connection is open is a developer error that says how to open it",
       "leyyo": "exists",
       "leyyoNote": "`leyyo.sql.not-open`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm answers `Driver not Connected` (db-down README, nvl-t686)",
       "source": "sql-mono/workspaces/base/README.md, When a connection opens"
     },
@@ -304,7 +304,7 @@
       "feature": "A connection can be opened by hand before its first statement",
       "leyyo": "exists",
       "leyyoNote": "`await connection.connect()`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`dataSource.initialize()` of typeorm",
       "source": "sql-mono/workspaces/base/README.md, When a connection opens"
     },
@@ -331,7 +331,7 @@
       "feature": "Errors of every database library come out as the same error classes, each with its HTTP status",
       "leyyo": "exists",
       "leyyoNote": "ten classes of `@leyyo/sql`, mapped per driver",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm wraps every driver error in one `QueryFailedError`; the kind is read from `driverError` per database by the team, and the answer is 500 (db-down README, nvl-t692)",
       "source": "sql-mono/workspaces/base/README.md, Errors"
     },
@@ -430,7 +430,7 @@
       "feature": "The original error of the library stays reachable as the cause",
       "leyyo": "exists",
       "leyyoNote": "`cause`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`QueryFailedError.driverError` (typeorm)",
       "source": "sql-mono/workspaces/base/README.md, Errors"
     },
@@ -439,7 +439,7 @@
       "feature": "Every mapped error says which connection, which driver and which operation failed, and never carries the values of the SQL parameters",
       "leyyo": "exists",
       "leyyoNote": "`connection`, `driver`, `op` in the params",
-      "nest": "package",
+      "nest": "absent",
       "nestNote": "`QueryFailedError` carries `query` and `parameters`, the values included (typeorm QueryFailedError.d.ts; printed in the log, conflict README)",
       "source": "sql-mono/workspaces/base/README.md, Errors"
     },
@@ -466,7 +466,7 @@
       "feature": "A taken unique value names its constraint, table and columns, never the values, so a service can answer \"this e-mail is taken\" under its field",
       "leyyo": "exists",
       "leyyoNote": "`constraint`, `table`, `fields` of `SqlDuplicateError` (sql-t284, sql-t288)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "on PostgreSQL pg's error under `driverError` has `constraint`, `table` and `detail` (with the value); other databases are parsed by the team",
       "source": "sql-mono/workspaces/base/README.md, A taken unique value"
     },
@@ -493,7 +493,7 @@
       "feature": "A mistake in the setup is a developer error with a stable key, a hint and a fix, never a runtime error class",
       "leyyo": "exists",
       "leyyoNote": "17 `leyyo.sql.*` codes",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm has its own error classes (`ConnectionNotFoundError`, `TransactionNotStartedError`, ...), without a fix text",
       "source": "sql-mono/workspaces/base/README.md, Developer error codes"
     },
@@ -502,7 +502,7 @@
       "feature": "The statements of a piece of work are committed together when it ends and rolled back together when it throws; the throw comes out as it was",
       "leyyo": "exists",
       "leyyoNote": "`transaction(work, options?)`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`dataSource.transaction(cb)` / `manager.transaction(cb)` of typeorm",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -520,7 +520,7 @@
       "feature": "A statement sent after the transaction ended is a developer error, not a statement outside it",
       "leyyo": "exists",
       "leyyoNote": "`leyyo.sql.transaction-ended` (sql-t74)",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`QueryRunnerAlreadyReleasedError` of typeorm for a released runner",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -529,7 +529,7 @@
       "feature": "A transaction takes an isolation level",
       "leyyo": "exists",
       "leyyoNote": "`isolation`: `read-uncommitted`, `read-committed`, `repeatable-read`, `serializable`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`transaction(isolationLevel, cb)` of typeorm, also `SNAPSHOT`; a default per data source (`isolationLevel` option)",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -556,7 +556,7 @@
       "feature": "The whole work runs again after a deadlock or a serialization failure, a set number of times",
       "leyyo": "exists",
       "leyyoNote": "`retries` of `transaction(...)` and `@Transactional`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "only on CockroachDB (`maxTransactionRetries` of typeorm); none for PostgreSQL, MySQL, SQL Server",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -592,8 +592,8 @@
       "feature": "A transaction opened inside an open one of the same connection joins it",
       "leyyo": "exists",
       "leyyoNote": "`transaction(...)` inside the work",
-      "nest": "package",
-      "nestNote": "a nested `manager.transaction` of typeorm opens a savepoint instead",
+      "nest": "partial",
+      "nestNote": "a nested `manager.transaction` of typeorm opens a savepoint instead, which commits or rolls back with the outer one",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
     {
@@ -601,7 +601,7 @@
       "feature": "Work can run outside the open transaction on purpose, so what it writes stays when the transaction rolls back (a counter, an audit line)",
       "leyyo": "exists",
       "leyyoNote": "`outsideTransaction(work)` (sql-t502)",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "typeorm has no ambient transaction, so a call on `dataSource` is outside it by itself",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -619,7 +619,7 @@
       "feature": "Work can be registered to run only after the transaction committed, in order, never after a rollback",
       "leyyo": "exists",
       "leyyoNote": "`tx.afterCommit(work)`; in a joined transaction it waits for the outer commit; a throw is logged only (sql-t354, sql-t355)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`afterTransactionCommit` of a typeorm subscriber, registered per data source, not per transaction",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -628,8 +628,8 @@
       "feature": "A part of a transaction can fail and be undone alone while the rest commits",
       "leyyo": "exists",
       "leyyoNote": "`db.savepoint(work)`: `SAVEPOINT`, `SAVE TRANSACTION` on SQL Server",
-      "nest": "package",
-      "nestNote": "a nested transaction of typeorm is a savepoint (its PostgreSQL, MySQL, Oracle, SQLite query runners)",
+      "nest": "exists",
+      "nestNote": "a nested transaction of typeorm is a savepoint (its PostgreSQL, MySQL, Oracle, SQL Server and SQLite query runners)",
       "source": "sql-mono/workspaces/base/README.md, @Transactional"
     },
     {
@@ -664,7 +664,7 @@
       "feature": "An adapter can ask whether a transaction is still live and belongs to a connection, without borrowing a connection",
       "leyyo": "exists",
       "leyyoNote": "`db.activeTransaction(tx?)`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`queryRunner.isTransactionActive` of typeorm for a runner the caller holds; no lookup from the running call",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -682,7 +682,7 @@
       "feature": "An ORM or query builder that shares the connection gets the library client that holds the open transaction, to run its own statements inside it",
       "leyyo": "exists",
       "leyyoNote": "`db.activeNative()`; `db.activeNative() ?? db.native`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`queryRunner.connect()` of typeorm returns the driver's client, for a runner the caller holds",
       "source": "sql-mono/workspaces/base/README.md, Setup"
     },
@@ -997,8 +997,8 @@
       "feature": "A counter of statements per connection, by result",
       "leyyo": "exists",
       "leyyoNote": "`sql_queries_total{connection, result}`",
-      "nest": "absent",
-      "nestNote": "no option of typeorm or @nestjs/typeorm; the team writes a subscriber",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 times every query at the drivers `pg`, `mysql2` and `mssql` for its hosted dashboard; not by connection, no Oracle or SQLite",
       "source": "sql-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1006,8 +1006,8 @@
       "feature": "A histogram of statement durations per connection",
       "leyyo": "exists",
       "leyyoNote": "`sql_query_duration_seconds{connection}`",
-      "nest": "absent",
-      "nestNote": "the same",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 times every query at the drivers `pg`, `mysql2` and `mssql` for its hosted dashboard; not by connection, no Oracle or SQLite",
       "source": "sql-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1024,8 +1024,8 @@
       "feature": "The SQL text never becomes a metric label",
       "leyyo": "exists",
       "leyyoNote": "sql-t101",
-      "nest": "absent",
-      "nestNote": "no metrics",
+      "nest": "partial",
+      "nestNote": "a query span of `@nestjs/observe` 0.3.32 is labeled with its verb and table; it carries the statement with every literal removed",
       "source": "sql-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1033,7 +1033,7 @@
       "feature": "Every statement can be logged with its text, parameters and duration",
       "leyyo": "exists",
       "leyyoNote": "a `debug` line `sql statement` of the logger `leyyo.sql.SqlStatements`, with `durationMs`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`logging: ['query']` of typeorm prints the query and its parameters; no duration",
       "source": "sql-mono/workspaces/base/README.md, Statement log"
     },
@@ -1051,7 +1051,7 @@
       "feature": "The statement log is turned on alone, by a level of its logger, also while the application runs, and costs nothing while off",
       "leyyo": "exists",
       "leyyoNote": "`LOG_LEVELS_RULES=leyyo.sql.SqlStatements=debug`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`logging` of typeorm is set per data source when it is built",
       "source": "sql-mono/workspaces/base/README.md, Statement log"
     },
@@ -1087,7 +1087,7 @@
       "feature": "A statement slower than a threshold is logged as slow",
       "leyyo": "partial",
       "leyyoNote": "every statement has `durationMs` in the debug line and in the histogram; no warning over a threshold",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`maxQueryExecutionTime` of typeorm",
       "source": "typeorm 1.1.4, BaseDataSourceOptions"
     },
@@ -1150,7 +1150,7 @@
       "feature": "Opening a connection has a time limit",
       "leyyo": "exists",
       "leyyoNote": "`connectTimeoutMs`, 10 s",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`connectTimeoutMS` (postgres), `connectTimeout` (mysql), `connectionTimeout` (mssql, 15 s) of typeorm",
       "source": "sql-mono/workspaces/base/README.md, Timeouts"
     },
@@ -1159,7 +1159,7 @@
       "feature": "Waiting for a free connection of the pool has a time limit",
       "leyyo": "exists",
       "leyyoNote": "`pool.acquireTimeoutMs`, 15 s",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "pg's `connectionTimeoutMillis` covers it through `connectTimeoutMS`; `acquireTimeout` (mysql), `pool.acquireTimeoutMillis` (mssql) of typeorm; no default on PostgreSQL",
       "source": "sql-mono/workspaces/base/README.md, Timeouts"
     },
@@ -1168,7 +1168,7 @@
       "feature": "One statement has a time limit",
       "leyyo": "exists",
       "leyyoNote": "`statementTimeoutMs`, 5 min",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "pg's `statement_timeout` through `extra`; `maxQueryExecutionTime` with `enableQueryTimeout` on MySQL; `requestTimeout` on SQL Server (15 s)",
       "source": "sql-mono/workspaces/base/README.md, Timeouts"
     },
@@ -1186,7 +1186,7 @@
       "feature": "The pool is sized and trimmed by common settings",
       "leyyo": "exists",
       "leyyoNote": "`pool.min`, `pool.max`, `pool.idleTimeoutMs` (`SqlPoolConfig`)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`poolSize` of typeorm; the rest through `extra`",
       "source": "sql-mono/docs/design.md, section 5"
     },
@@ -1195,7 +1195,7 @@
       "feature": "TCP keepalive is on, so a peer that died while a connection was idle is found",
       "leyyo": "exists",
       "leyyoNote": "pg and mysql2 by the driver; tedious and node-firebird by themselves",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "pg's `keepAlive` through `extra`; typeorm sets none",
       "source": "sql-mono/docs/design.md, section 8"
     },
@@ -1276,7 +1276,7 @@
       "feature": "A server signed by a private CA is verified against that CA",
       "leyyo": "exists",
       "leyyoNote": "`.native({ ssl: { ca } })`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`ssl: { ca }` of typeorm",
       "source": "sql-mono/docs/design.md, section 4"
     },
@@ -1285,7 +1285,7 @@
       "feature": "Driver: PostgreSQL",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/sql-postgres` on `pg`; `$1` parameters; `native` is pg's `Pool`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`type: 'postgres'` of typeorm on `pg`",
       "source": "sql-mono/workspaces/postgres/README.md"
     },
@@ -1321,7 +1321,7 @@
       "feature": "PostgreSQL: a statement past its limit is cancelled by the server itself, which frees its locks",
       "leyyo": "exists",
       "leyyoNote": "`statement_timeout` of the session, sent at connect; the cursor of a stream too",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "pg's `statement_timeout` through `extra`; not set by default",
       "source": "sql-mono/workspaces/postgres/README.md"
     },
@@ -1330,7 +1330,7 @@
       "feature": "PostgreSQL: when the server falls silent (a frozen host) the driver gives up 10 s after the statement limit and discards the client, so the pool is not used up",
       "leyyo": "exists",
       "leyyoNote": "pg's `query_timeout` (sql-t477)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "pg's `query_timeout` through `extra`, set by the team",
       "source": "sql-mono/workspaces/postgres/README.md"
     },
@@ -1357,7 +1357,7 @@
       "feature": "PostgreSQL: a client that breaks while idle or checked out never ends the process",
       "leyyo": "exists",
       "leyyoNote": "an error listener on every client and on the pool",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`poolErrorHandler` of typeorm",
       "source": "sql-mono/workspaces/postgres/src/postgres.ts"
     },
@@ -1411,7 +1411,7 @@
       "feature": "Driver: MySQL and MariaDB",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/sql-mysql` on `mysql2`; `?` or `:name` parameters; `native` is the promise `Pool`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`type: 'mysql'` / `'mariadb'` of typeorm on `mysql2`",
       "source": "sql-mono/workspaces/mysql/README.md"
     },
@@ -1465,7 +1465,7 @@
       "feature": "Driver: Microsoft SQL Server and Azure SQL",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/sql-mssql` on `mssql` (tedious); `@name` parameters, an array binds `@p0`, `@p1`; `native` is the `ConnectionPool`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`type: 'mssql'` of typeorm on `mssql`",
       "source": "sql-mono/workspaces/mssql/README.md"
     },
@@ -1474,7 +1474,7 @@
       "feature": "SQL Server: the statement limit is 5 minutes, not the library's 15 seconds, which would cut normal work short",
       "leyyo": "exists",
       "leyyoNote": "`statementTimeoutMs` sets `requestTimeout`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`requestTimeout` of typeorm, 15 s by default",
       "source": "sql-mono/workspaces/mssql/README.md"
     },
@@ -1483,7 +1483,7 @@
       "feature": "SQL Server: a statement past its limit is cancelled on the server; the answer is waited for a bounded time, then the connection is closed",
       "leyyo": "exists",
       "leyyoNote": "`cancelTimeoutMs`, 5 s",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`options.cancelTimeout` of typeorm's SQL Server options, 5 s",
       "source": "sql-mono/workspaces/mssql/README.md"
     },
@@ -1519,7 +1519,7 @@
       "feature": "Driver: Oracle",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/sql-oracle` on `oracledb`; `:name` or `:1` parameters; `native` is oracledb's `Pool`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`type: 'oracle'` of typeorm on `oracledb`",
       "source": "sql-mono/workspaces/oracle/README.md"
     },
@@ -1528,7 +1528,7 @@
       "feature": "Oracle: runs with nothing installed (thin mode), or on Oracle Instant Client for old servers",
       "leyyo": "exists",
       "leyyoNote": "`libDir` switches to thick mode; `.native({ client })`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`thickMode` of typeorm's Oracle options",
       "source": "sql-mono/workspaces/oracle/README.md"
     },
@@ -1555,7 +1555,7 @@
       "feature": "Oracle: the address is a service name, an Easy Connect string or a TNS alias; none of them is a developer error",
       "leyyo": "exists",
       "leyyoNote": "`database`, `connectString`; `leyyo.sql.oracle.missing-connect`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`serviceName`, `sid`, `connectString` of typeorm",
       "source": "sql-mono/workspaces/oracle/README.md"
     },
@@ -1609,7 +1609,7 @@
       "feature": "Driver: SQLite, with no dependency",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/sql-sqlite` on the built-in `node:sqlite`; `:memory:`; `isReadOnly`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`type: 'better-sqlite3'` of typeorm, a native module",
       "source": "sql-mono/workspaces/sqlite/README.md"
     },
@@ -1627,7 +1627,7 @@
       "feature": "SQLite: a statement that finds the file locked by another process waits a bounded time instead of failing at once",
       "leyyo": "exists",
       "leyyoNote": "`busyTimeoutMs`, 5 s (`node:sqlite` has 0) (sql-t464, sql-t465)",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "better-sqlite3's own default of 5 s (sql-mono design, section 8)",
       "source": "sql-mono/workspaces/sqlite/README.md"
     },
@@ -1951,7 +1951,7 @@
       "feature": "Schema changes are versioned SQL files in the application, kept apart by database type and connection name",
       "leyyo": "exists",
       "leyyoNote": "`src/assets/migrations/{tech}/{connection}/V{version}__{name}.sql`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm migrations are TypeScript classes (`migrations` option) that call `queryRunner.query`; no SQL files",
       "source": "sql-mono/workspaces/migrate/README.md, Steps"
     },
@@ -1960,7 +1960,7 @@
       "feature": "A migration can also be written in code",
       "leyyo": "exists",
       "leyyoNote": "`migrations.define({ connection, version, name, up })`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`MigrationInterface` of typeorm",
       "source": "sql-mono/workspaces/migrate/README.md, Steps"
     },
@@ -1969,7 +1969,7 @@
       "feature": "SQL files and code steps run in one order by version; a version given twice is a developer error",
       "leyyo": "exists",
       "leyyoNote": "the engine of `@leyyo/migrate`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm orders by timestamp and checks for duplicates (`checkForDuplicateMigrations`)",
       "source": "sql-mono/workspaces/migrate/README.md, Steps"
     },
@@ -1978,7 +1978,7 @@
       "feature": "Applied steps are recorded in a history table on their connection, created when missing, with the duration of each",
       "leyyo": "exists",
       "leyyoNote": "`leyyo_migrations`: `kind`, `version`, `name`, `checksum`, `applied_at`, `duration_ms`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm's `migrations` table (`migrationsTableName`): timestamp and name",
       "source": "sql-mono/workspaces/migrate/README.md, Steps"
     },
@@ -2005,7 +2005,7 @@
       "feature": "Each step runs in a transaction where the database can roll back schema changes, so a failing step leaves nothing of itself and the steps before it stay",
       "leyyo": "exists",
       "leyyoNote": "a savepoint per step on PostgreSQL, SQL Server, SQLite",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`migrationsTransactionMode: 'each'` of typeorm; the default is `all`",
       "source": "sql-mono/workspaces/migrate/README.md, Steps"
     },
@@ -2014,7 +2014,7 @@
       "feature": "A run can be all or nothing: a failing migration takes back the ones its run applied before it, and a warning names them",
       "leyyo": "exists",
       "leyyoNote": "`SQL_MIGRATE_IS_ALL_OR_NOTHING` (sql-t519, sql-t520)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm's default (`all`); its output says the first \"has been executed successfully\" and nothing about taking it back (vs-nest-mono/workspaces/migration/README.md)",
       "source": "sql-mono/workspaces/migrate/README.md, Running"
     },
@@ -2041,7 +2041,7 @@
       "feature": "A failing statement of a migration is logged with its number, its line and its file",
       "leyyo": "exists",
       "leyyoNote": "`a statement of a step failed` (sql-t518)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm prints `query failed: ...` and names the migration",
       "source": "sql-mono/workspaces/migrate/README.md, Steps"
     },
@@ -2086,7 +2086,7 @@
       "feature": "Migrations run on distributed SQL databases with a lock that fits each",
       "leyyo": "exists",
       "leyyoNote": "CockroachDB, YugabyteDB, TiDB by their own locks; Spanner through a lock store of `@leyyo/lock`, a developer error without one",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm has `cockroachdb` and `spanner` types; no lock",
       "source": "sql-mono/workspaces/migrate/README.md, Steps"
     },
@@ -2095,7 +2095,7 @@
       "feature": "Migrations run as a task of the application, with its config and its connections, for all connections or one",
       "leyyo": "exists",
       "leyyoNote": "`leyyo migrate`, `leyyo run sql.migrate`, `--postgres [name]`, `--mysql reports`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`typeorm migration:run -d data-source.js`: outside the application, with a data source file of its own (vs-nest-mono/workspaces/migration/README.md)",
       "source": "sql-mono/workspaces/migrate/README.md, Running"
     },
@@ -2104,7 +2104,7 @@
       "feature": "The pending steps can be listed without applying any",
       "leyyo": "exists",
       "leyyoNote": "`leyyo migrate --dry-run` (nvl-t1145)",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`typeorm migration:show`",
       "source": "vs-nest-mono/workspaces/migration/README.md"
     },
@@ -2113,7 +2113,7 @@
       "feature": "Migrations can run when the application starts, before anything serves",
       "leyyo": "exists",
       "leyyoNote": "`SQL_MIGRATE_ON_START`, `leyyo start --migrate`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`migrationsRun: true` of typeorm",
       "source": "sql-mono/workspaces/migrate/README.md, Running"
     },
@@ -2122,7 +2122,7 @@
       "feature": "Migrations can be run from code",
       "leyyo": "exists",
       "leyyoNote": "`sqlMigrate.migrate(args)`, `sqlMigrate.check()`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`dataSource.runMigrations()`, `showMigrations()` of typeorm",
       "source": "sql-mono/workspaces/migrate/README.md, Running"
     },
@@ -2140,7 +2140,7 @@
       "feature": "Each applied step is logged with its version, name and duration, also at start",
       "leyyo": "exists",
       "leyyoNote": "`Step applied`, `info`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "the CLI prints every statement; at start nothing is logged unless `logging` is on (vs-nest-mono/workspaces/migration/README.md)",
       "source": "sql-mono/workspaces/migrate/README.md, Running"
     },
@@ -2185,7 +2185,7 @@
       "feature": "A migration is generated from the difference between the entities and the database",
       "leyyo": "absent",
       "leyyoNote": "every step is written by hand; sql-mono has no model of the schema",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`typeorm migration:generate` (vs-nest-mono/workspaces/migration/README.md, nvl-t662)",
       "source": "vs-nest-mono/workspaces/migration/README.md, Where NestJS is ahead or equal"
     },
@@ -2194,7 +2194,7 @@
       "feature": "A CI job fails while the entities and the schema differ",
       "leyyo": "absent",
       "leyyoNote": "nothing to compare",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`typeorm migration:generate --check` (nvl-t676)",
       "source": "vs-nest-mono/workspaces/migration/README.md, Where NestJS is ahead or equal"
     },
@@ -2203,7 +2203,7 @@
       "feature": "The last migration can be taken back",
       "leyyo": "absent",
       "leyyoNote": "forward only by design: a mistake is fixed with a new step",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`typeorm migration:revert` runs the `down` the team wrote (nvl-t671)",
       "source": "vs-nest-mono/workspaces/migration/README.md, Where NestJS is ahead or equal"
     },
@@ -2212,7 +2212,7 @@
       "feature": "The schema is created and altered from the entities without migrations",
       "leyyo": "absent",
       "leyyoNote": "not in sql-mono; through `@leyyo/orm-typeorm` TypeORM's own `synchronize` only",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`synchronize: true`, `schema:sync`, `schema:log`, `schema:drop` of typeorm",
       "source": "typeorm 1.1.4, BaseDataSourceOptions, commands/"
     },
@@ -2284,7 +2284,7 @@
       "feature": "A database in memory for tests, with nothing to install",
       "leyyo": "exists",
       "leyyoNote": "`SqlSqlite` with `file: ':memory:'`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`better-sqlite3` with `:memory:` under typeorm, a native module",
       "source": "sql-mono/workspaces/sqlite/README.md"
     },
@@ -2347,7 +2347,7 @@
       "feature": "Drivers of another repository join the same pool, error classes, migrations and layers",
       "leyyo": "exists",
       "leyyoNote": "CockroachDB, YugabyteDB, TiDB, Spanner of leyyo/newsql-mono",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "typeorm has `cockroachdb`, `spanner`, `aurora-mysql`, `aurora-postgres` built in",
       "source": "sql-mono/workspaces/migrate/README.md"
     },
@@ -2374,7 +2374,7 @@
       "feature": "Relations between entities, loaded with joins, eagerly or lazily",
       "leyyo": "absent",
       "leyyoNote": "not in sql-mono; `@leyyo/entity` reads without joins by design; an ORM kept through leyyo/orm-mono brings its own",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`@OneToMany`, `@ManyToOne`, `@ManyToMany`, `@JoinTable`, `relationLoadStrategy` of typeorm",
       "source": "typeorm 1.1.4, decorator/relations"
     },
@@ -2383,7 +2383,7 @@
       "feature": "A typed query builder",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/sql-knex`, `@leyyo/sql-kysely`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`createQueryBuilder` of typeorm",
       "source": "typeorm 1.1.4"
     },
@@ -2392,7 +2392,7 @@
       "feature": "Entity listeners and subscribers run code before and after an insert, update or remove",
       "leyyo": "partial",
       "leyyoNote": "not in sql-mono; `@leyyo/entity` writes the lifecycle events of a record to a transactional outbox for a reader the application attaches; no in-process before and after listeners",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`@BeforeInsert`, `@AfterUpdate`, ..., `@EventSubscriber` of typeorm",
       "source": "typeorm 1.1.4, decorator/listeners"
     },
@@ -2401,7 +2401,7 @@
       "feature": "A subscriber is told of every query before and after it runs",
       "leyyo": "absent",
       "leyyoNote": "left out on purpose: hooks carry no statements; the statement log and the metrics show them",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`beforeQuery`, `afterQuery` of a typeorm subscriber, with `executionTime`",
       "source": "typeorm 1.1.4, subscriber/"
     },
@@ -2410,7 +2410,7 @@
       "feature": "Results of chosen queries are cached, in the database or in Redis",
       "leyyo": "partial",
       "leyyoNote": "not in sql-mono; cache-aside is in the repositories of `@leyyo/entity` and leyyo/cache-mono; no cache of raw statement results",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`cache` option of typeorm (`database`, `redis`, `ioredis`)",
       "source": "typeorm 1.1.4, BaseDataSourceOptions"
     },
@@ -2419,7 +2419,7 @@
       "feature": "Reads go to replicas and writes to the primary",
       "leyyo": "absent",
       "leyyoNote": "a second named connection, chosen by hand",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`replication: { master, slaves }` of typeorm",
       "source": "typeorm 1.1.4, PostgresDataSourceOptions"
     },
@@ -2428,7 +2428,7 @@
       "feature": "Optimistic and pessimistic locks of a row are options of a read",
       "leyyo": "partial",
       "leyyoNote": "not in sql-mono, where `SELECT ... FOR UPDATE` is written by hand; `@leyyo/entity` has the `_revision` system field",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`@VersionColumn`, `lock: { mode }` of typeorm's find options",
       "source": "typeorm 1.1.4, find-options/"
     },
@@ -2437,7 +2437,7 @@
       "feature": "Soft delete and restore of a row",
       "leyyo": "exists",
       "leyyoNote": "not in sql-mono: soft delete of `@leyyo/entity`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`@DeleteDateColumn`, `softDelete`, `restore` of typeorm",
       "source": "typeorm 1.1.4, decorator/columns"
     },
@@ -2446,7 +2446,7 @@
       "feature": "Tree entities, view entities, embedded columns and table inheritance",
       "leyyo": "absent",
       "leyyoNote": "nothing",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`@Tree`, `@ViewEntity`, `@ChildEntity`, `@TableInheritance` of typeorm",
       "source": "typeorm 1.1.4, decorator/"
     },
@@ -2455,7 +2455,7 @@
       "feature": "A naming strategy and a table prefix for all entities",
       "leyyo": "absent",
       "leyyoNote": "nothing",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`namingStrategy`, `entityPrefix` of typeorm",
       "source": "typeorm 1.1.4, BaseDataSourceOptions"
     },
@@ -2464,7 +2464,7 @@
       "feature": "The password is a function, for credentials that rotate",
       "leyyo": "partial",
       "leyyoNote": "`password` is a string of the options or the config; pg's own function may be given through `.native(...)`, not tested",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`password: string | (() => string) | (() => Promise<string>)` of typeorm's PostgreSQL options",
       "source": "typeorm 1.1.4, PostgresConnectionCredentialsOptions"
     },
@@ -2473,7 +2473,7 @@
       "feature": "SAP HANA, and SQLite on mobile and in the browser",
       "leyyo": "absent",
       "leyyoNote": "no driver for them; MongoDB is in leyyo/document-mono",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`sap`, `sqljs`, `capacitor`, `cordova`, `expo`, `react-native`, `nativescript` types of typeorm",
       "source": "typeorm 1.1.4, driver/types/DatabaseType.d.ts"
     }

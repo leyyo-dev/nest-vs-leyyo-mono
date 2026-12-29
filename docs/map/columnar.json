@@ -691,8 +691,8 @@
       "feature": "Every operation on a columnar connection is counted and timed in the base, so every driver is measured with no code of its own",
       "leyyo": "exists",
       "leyyoNote": "`columnar_operations_total`, `columnar_operation_duration_seconds`; `columnarMetrics`",
-      "nest": "package",
-      "nestNote": "`nestjs-prometheus` gives the registry and metric providers; each client call is wrapped by hand",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 times every method call of a client registered as a provider, and its HTTP calls by host, for its hosted dashboard; for Prometheus each call is wrapped by hand with `nestjs-prometheus`",
       "source": "columnar-mono/workspaces/base/README.md"
     },
     {

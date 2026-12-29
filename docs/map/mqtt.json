@@ -1284,8 +1284,8 @@
       "feature": "Published messages are counted per connection and topic template",
       "leyyo": "exists",
       "leyyoNote": "`mqtt_messages_published_total`",
-      "nest": "package",
-      "nestNote": "`@willsoto/nestjs-prometheus` with counters written by hand (use-cases, 'At parity with NestJS')",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 records a publish as a method span of the `ClientProxy` provider for its hosted dashboard; no counter by topic",
       "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1293,8 +1293,8 @@
       "feature": "Received messages are counted per connection, filter and result: ok, failed, invalid, dropped, expired, unmatched",
       "leyyo": "exists",
       "leyyoNote": "`mqtt_messages_received_total`, `MqttReceiveResult`",
-      "nest": "package",
-      "nestNote": "`@willsoto/nestjs-prometheus` with counters written by hand",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 reports every handler run by pattern as done or failed to its hosted dashboard; no dropped or invalid",
       "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1302,8 +1302,8 @@
       "feature": "The time a handler takes is measured per connection and filter",
       "leyyo": "exists",
       "leyyoNote": "`mqtt_message_duration_seconds`",
-      "nest": "package",
-      "nestNote": "`@willsoto/nestjs-prometheus` with a histogram written by hand",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 reports the duration of every handler run by pattern to its hosted dashboard; no Prometheus histogram",
       "source": "mqtt-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1350,14 +1350,16 @@
       "group": "Tracing",
       "feature": "The log lines written after a handler, such as its failure, carry the trace ids",
       "leyyo": "exists",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 adds the trace id to every line of `ConsoleLogger` in a run; no span id",
       "source": "mqtt-mono/workspaces/base/README.md, Tracing"
     },
     {
       "group": "Tracing",
       "feature": "The trace context is read from every publisher, also when its baggage is not trusted",
       "leyyo": "exists",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "with `openTelemetry` on, `@nestjs/observe` 0.3.32 reads `traceparent` from the user properties of MQTT 5; not over MQTT 3.1.1",
       "source": "mqtt-mono/workspaces/base/README.md, Tracing"
     },
     {

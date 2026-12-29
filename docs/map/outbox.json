@@ -43,8 +43,8 @@
       "feature": "An HTTP call to a third party is written in the transaction and made after the commit through a named client",
       "leyyo": "exists",
       "leyyoNote": "`in(tx).call(client, method, path, { body, query, headers, orderKey })`",
-      "nest": "absent",
-      "nestNote": "no HTTP transport; the team writes an `OutboxTransport` (@nestjs/outbox 1.0.1, transports/)",
+      "nest": "partial",
+      "nestNote": "`@nestjs/webhooks` on `@nestjs/outbox` sends a signed POST to registered endpoints after the commit; any other call to a third party needs an `OutboxTransport` the team writes",
       "source": "outbox-mono/workspaces/base/README.md, Webhooks and HTTP calls"
     },
     {
@@ -106,8 +106,8 @@
       "feature": "An outbox HTTP call carries the message's id as its idempotency key unless the call gives its own, so a receiver answers a second copy without doing the work again",
       "leyyo": "exists",
       "leyyoNote": "`Idempotency-Key` (`OUTBOX_IDEMPOTENCY_HEADER`)",
-      "nest": "absent",
-      "nestNote": "no HTTP transport (@nestjs/outbox 1.0.1)",
+      "nest": "partial",
+      "nestNote": "`@nestjs/webhooks` sends the same `webhook-id` header on every try of a delivery (webhook-worker.service.js); no HTTP call of the outbox itself",
       "source": "outbox-mono/workspaces/base/README.md, Webhooks and HTTP calls"
     },
     {

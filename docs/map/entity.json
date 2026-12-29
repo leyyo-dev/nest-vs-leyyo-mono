@@ -295,7 +295,7 @@
       "feature": "The readers of the caller are wired once for all repositories, so cron jobs and consumers use repositories without the HTTP layer",
       "leyyo": "exists",
       "leyyoNote": "`entityContext.use({ client, user, actor, source, language, isolation })`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "nestjs-cls gives the store; each subscriber or repository reads it by hand",
       "source": "entity-mono/workspaces/base/README.md, Relations"
     },
@@ -525,7 +525,7 @@
       "feature": "A record read twice in one call is read once",
       "leyyo": "exists",
       "leyyoNote": "`asl.memo`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "MikroORM's identity map through @mikro-orm/nestjs; TypeORM has none",
       "source": "entity-mono/docs/design.md, 13"
     },
@@ -1373,7 +1373,7 @@
       "leyyo": "exists",
       "leyyoNote": "`tr-TR` to `tr`",
       "nest": "exists",
-      "nestNote": "nestjs-i18n `fallbacks`",
+      "nestNote": "`fallbacks` of `@nestjs/i18n`, also of nestjs-i18n",
       "source": "entity-mono/docs/design.md, 5.4"
     },
     {
@@ -1615,7 +1615,7 @@
       "feature": "An entity declares the values that separate its records, such as tenant or region",
       "leyyo": "exists",
       "leyyoNote": "`isolation: ['tenant']`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "MikroORM global filters through @mikro-orm/nestjs, Prisma client extensions or PostgreSQL row-level security, set up per project (use-cases.md)",
       "source": "entity-mono/docs/use-cases.md, Multi-tenancy that fails closed"
     },
@@ -1675,7 +1675,7 @@
       "feature": "A job or an event handler runs with the isolation of a known tenant for the length of its work",
       "leyyo": "exists",
       "leyyoNote": "`entityContext.runIn({ tenant }, work)`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "`cls.run()` of nestjs-cls with a value set by hand",
       "source": "entity-mono/workspaces/base/README.md, Relations"
     },
@@ -1692,7 +1692,7 @@
       "feature": "Reading across tenants is an explicit, read-only view of the repository",
       "leyyo": "exists",
       "leyyoNote": "`repo.across({ isolations })`: `find`, `get`, `getMany`, `exists`, `list`, `lookups`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "a global filter is switched off where needed (`filters: { tenant: false }` in MikroORM) (use-cases.md)",
       "source": "entity-mono/docs/use-cases.md, Explicit reads across isolations"
     },
@@ -2041,7 +2041,7 @@
       "feature": "Operators and values are checked against the type of the field: a number takes no `starts`, a text no number",
       "leyyo": "exists",
       "leyyoNote": "`InvalidFilterError` (422) with the problem",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "nestjs-paginate 16 lists allowed operators per column by hand; values are not typed by the column",
       "source": "entity-mono/workspaces/base/README.md, List filters"
     },
@@ -2094,7 +2094,7 @@
       "feature": "A wildcard pattern is limited to 100 characters and matched without a regular expression",
       "leyyo": "exists",
       "leyyoNote": "`matches` with `*` and `?`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "nestjs-paginate 16 `$ilike` passes the text to the database",
       "source": "entity-mono/workspaces/base/README.md, List filters"
     },
@@ -2383,7 +2383,7 @@
       "feature": "A security package restricts which records a call may read and write with one filter set at start",
       "leyyo": "exists",
       "leyyoNote": "`queryFilters.use((q) => ...)`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "CASL `accessibleBy` gives conditions for Mongoose and Prisma; other stores and the write side by hand (use-cases.md)",
       "source": "entity-mono/workspaces/base/README.md, Query filter"
     },
@@ -3859,7 +3859,7 @@
       "feature": "The record rules of the security package become the query filter of every repository with one call",
       "leyyo": "exists",
       "leyyoNote": "`securityEntity.install()`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "CASL `accessibleBy` for Mongoose and Prisma (use-cases.md)",
       "source": "entity-mono/workspaces/security/README.md"
     },

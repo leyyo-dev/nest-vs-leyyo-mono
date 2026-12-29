@@ -97,7 +97,7 @@
       "feature": "The lines can go to another stream than stdout",
       "leyyo": "exists",
       "leyyoNote": "`.stdout({ stream })`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "not an option of ConsoleLogger (subclass it); pino destination through nestjs-pino",
       "source": "log-mono/workspaces/stdout/README.md"
     },
@@ -457,7 +457,7 @@
       "feature": "The resource of the log records is the same service the spans carry (name, version, instance, environment, host)",
       "leyyo": "exists",
       "leyyoNote": "shared with `@leyyo/app-otel`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "the OpenTelemetry SDK resource, when set up by the team",
       "source": "log-mono/workspaces/otel/README.md"
     },

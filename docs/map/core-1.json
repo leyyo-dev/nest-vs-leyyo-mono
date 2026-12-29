@@ -1483,8 +1483,8 @@
       "feature": "The caller's trace context is always read, also when its baggage is not trusted",
       "leyyo": "exists",
       "leyyoNote": "`propagation.fromInbound`",
-      "nest": "package",
-      "nestNote": "OpenTelemetry's instrumentation reads `traceparent`",
+      "nest": "partial",
+      "nestNote": "with `openTelemetry` on, `@nestjs/observe` 0.3.32 reads `traceparent`; Nest reads no baggage",
       "source": "common-mono/workspaces/core/README.md, Across services"
     },
     {
@@ -1717,8 +1717,8 @@
       "feature": "Every handler call gets a span when a tracing package is plugged in; without one nothing is loaded",
       "leyyo": "exists",
       "leyyoNote": "`tracing`; `@leyyo/app-otel` plugs the tracer",
-      "nest": "package",
-      "nestNote": "nestjs-otel or the OpenTelemetry SDK's instrumentations (use-cases.md, Context across services)",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 records every handler run for its hosted dashboard; OTLP export only next to it",
       "source": "common-mono/workspaces/core/README.md, Traces"
     },
     {
@@ -1726,8 +1726,8 @@
       "feature": "The call's span is started after the caller's trace context is read and is active while the handler runs, so library spans are its children",
       "leyyo": "exists",
       "leyyoNote": "`compileHandler`",
-      "nest": "package",
-      "nestNote": "OpenTelemetry's HTTP instrumentation",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 reads the caller's trace first and nests provider, query and HTTP spans under the run; for its hosted dashboard",
       "source": "common-mono/workspaces/core/README.md, Traces"
     },
     {
@@ -1780,8 +1780,8 @@
       "feature": "Log lines written in a span carry its trace id and span id",
       "leyyo": "exists",
       "leyyoNote": "the line's context",
-      "nest": "unknown",
-      "nestNote": "OpenTelemetry's logger instrumentations were not checked",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 adds the trace id to every line of `ConsoleLogger`; no span id",
       "source": "common-mono/workspaces/core/README.md, Traces"
     },
     {

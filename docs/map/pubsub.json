@@ -1536,8 +1536,8 @@
       "feature": "Published messages are counted per connection and channel",
       "leyyo": "exists",
       "leyyoNote": "`pubsub_messages_published_total`",
-      "nest": "package",
-      "nestNote": "`@willsoto/nestjs-prometheus` and hand-written counters (pubsub-mono/docs/use-cases.md, \"At parity with NestJS\"); not installed here",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 records a publish as a method span of the `ClientProxy` provider for its hosted dashboard; no counter by channel",
       "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1545,8 +1545,8 @@
       "feature": "Received messages are counted with their result: ok, failed, invalid or dropped",
       "leyyo": "exists",
       "leyyoNote": "`pubsub_messages_received_total{result}`",
-      "nest": "package",
-      "nestNote": "hand-written counters with `@willsoto/nestjs-prometheus`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 reports every handler run by pattern as done or failed to its hosted dashboard; no dropped or invalid",
       "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1554,8 +1554,8 @@
       "feature": "The time a handler takes is measured per connection and channel",
       "leyyo": "exists",
       "leyyoNote": "`pubsub_message_duration_seconds`",
-      "nest": "package",
-      "nestNote": "hand-written histogram with `@willsoto/nestjs-prometheus`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 reports the duration of every handler run by pattern to its hosted dashboard; no Prometheus histogram",
       "source": "pubsub-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1587,21 +1587,24 @@
       "feature": "The span of a message carries messaging attributes and ends with the handler's error when it fails",
       "leyyo": "exists",
       "leyyoNote": "`messaging.system`, `messaging.destination.name`, `messaging.message.id`, `ctx.correlationId`",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 ends the run with the handler's error; messaging attributes were not found in its docs",
       "source": "pubsub-mono/workspaces/base/README.md, Tracing"
     },
     {
       "group": "Tracing",
       "feature": "Log lines written after a failed handler still carry the trace ids",
       "leyyo": "exists",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 adds the trace id to every line of `ConsoleLogger` in a run; no span id",
       "source": "pubsub-mono/workspaces/base/README.md, Tracing"
     },
     {
       "group": "Tracing",
       "feature": "The trace of a message is read whether or not its baggage is trusted",
       "leyyo": "exists",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "with `openTelemetry` on, `@nestjs/observe` 0.3.32 reads `traceparent` of Redis and NATS messages; Nest reads no baggage",
       "source": "pubsub-mono/workspaces/base/README.md, Tracing"
     },
     {

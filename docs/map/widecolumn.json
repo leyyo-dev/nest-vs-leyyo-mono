@@ -790,8 +790,8 @@
       "feature": "Every operation on a wide-column connection is counted and timed in the base, so every driver is measured with no code of its own",
       "leyyo": "exists",
       "leyyoNote": "`widecolumn_operations_total`, `widecolumn_operation_duration_seconds`; `widecolumnMetrics`",
-      "nest": "package",
-      "nestNote": "`nestjs-prometheus` gives the registry and metric providers; each client call is wrapped by hand",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 times every method call of a client registered as a provider, and its HTTP calls by host, for its hosted dashboard; for Prometheus each call is wrapped by hand with `nestjs-prometheus`",
       "source": "widecolumn-mono/workspaces/base/README.md"
     },
     {

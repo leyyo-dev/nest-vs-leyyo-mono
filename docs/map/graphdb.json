@@ -340,8 +340,8 @@
       "feature": "Graph drivers whose database speaks HTTP send their requests through one shared client: timeout, body read and errors mapped in one place",
       "leyyo": "exists",
       "leyyoNote": "`graphHttp.client({ ... }).post({ ... })` on `@leyyo/http`",
-      "nest": "absent",
-      "nestNote": "`HttpService` of @nestjs/axios with the URLs and the error handling built by hand",
+      "nest": "partial",
+      "nestNote": "`@nestjs/http-client` 1.0.0 gives the timeout, the body read and one set of errors to the team's own calls; no graph client is built on it",
       "source": "graphdb-mono/workspaces/base/README.md"
     },
     {
@@ -709,8 +709,8 @@
       "feature": "Every operation on a graph connection is counted and timed in the base, so every driver is measured with no code of its own",
       "leyyo": "exists",
       "leyyoNote": "`graphdb_operations_total`, `graphdb_operation_duration_seconds`; `graphdbMetrics`",
-      "nest": "package",
-      "nestNote": "`nestjs-prometheus` gives the registry and metric providers; each client call is wrapped by hand",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 times every method call of a client registered as a provider, and its HTTP calls by host, for its hosted dashboard; for Prometheus each call is wrapped by hand with `nestjs-prometheus`",
       "source": "graphdb-mono/workspaces/base/README.md"
     },
     {

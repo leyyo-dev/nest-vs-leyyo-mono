@@ -620,8 +620,8 @@
       "feature": "A default deadline is set once for all clients, per client, or per call; the nearest wins",
       "leyyo": "exists",
       "leyyoNote": "`.client({ timeoutMs })`, `.options({ timeoutMs })`, `call(..., { timeoutMs })`",
-      "nest": "absent",
-      "nestNote": "per call by hand",
+      "nest": "partial",
+      "nestNote": "per call by hand; a default per client through `methodConfig.timeout` of `grpc.service_config` in `channelOptions` (grpc-js), the nearest wins; none for all clients",
       "source": "grpc-mono/docs/design.md, Clients"
     },
     {
@@ -637,8 +637,8 @@
       "feature": "A call made inside a handler never gets a later deadline than the call the handler serves",
       "leyyo": "exists",
       "leyyoNote": "`callDeadline` of `@leyyo/core`",
-      "nest": "absent",
-      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "nest": "partial",
+      "nestNote": "the `parent` call option of grpc-js passes the deadline of the served call on; given by hand on each call",
       "source": "grpc-mono/workspaces/base/README.md, intro"
     },
     {
@@ -893,8 +893,8 @@
       "feature": "A service token is added to every call that carries no authorization of its own",
       "leyyo": "exists",
       "leyyoNote": "`token` of `@RemoteService` (`oidcClientCredentials`, `oidcTokenExchange`)",
-      "nest": "absent",
-      "nestNote": "a `Metadata` by hand, or `credentials` of grpc-js",
+      "nest": "partial",
+      "nestNote": "`credentials` with a metadata generator of grpc-js adds it to every call, over TLS only",
       "source": "grpc-mono/workspaces/base/README.md, A client of a remote service"
     },
     {
@@ -1604,8 +1604,8 @@
       "group": "Health",
       "feature": "Health is answered per service name: mounted services by name, `NOT_FOUND` for others",
       "leyyo": "exists",
-      "nest": "absent",
-      "nestNote": "written by hand",
+      "nest": "package",
+      "nestNote": "`grpc-health-check` through `onLoadPackageDefinition` (docs, microservices/grpc, Health checks); the statuses are set by hand",
       "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1613,8 +1613,8 @@
       "feature": "The streaming health method is served: a watcher gets the status, and `NOT_SERVING` when the server starts to close",
       "leyyo": "exists",
       "leyyoNote": "`Watch`, checked every 5 s",
-      "nest": "absent",
-      "nestNote": "written by hand",
+      "nest": "package",
+      "nestNote": "`grpc-health-check` through `onLoadPackageDefinition` (docs, microservices/grpc, Health checks); the statuses are set by hand",
       "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1648,8 +1648,8 @@
       "feature": "Calls are counted by service, method and status code, with the usual Prometheus names",
       "leyyo": "exists",
       "leyyoNote": "`grpc_server_handled_total{grpc_service, grpc_method, grpc_code}`",
-      "nest": "absent",
-      "nestNote": "no metrics in `@nestjs/microservices`; an interceptor of the team",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` reports every gRPC handler run with its outcome to its hosted dashboard; no Prometheus names",
       "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1657,8 +1657,8 @@
       "feature": "The duration of calls is measured by service and method",
       "leyyo": "exists",
       "leyyoNote": "`grpc_server_handling_seconds`",
-      "nest": "absent",
-      "nestNote": "no metrics in `@nestjs/microservices`",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` reports the duration of every gRPC handler run to its hosted dashboard",
       "source": "grpc-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1683,8 +1683,8 @@
       "feature": "The server serves the standard reflection protocol, so grpcurl and Postman list services without the `.proto` files",
       "leyyo": "exists",
       "leyyoNote": "`.grpc({ reflection: true })`, `v1` and `v1alpha`",
-      "nest": "absent",
-      "nestNote": "not in `@nestjs/microservices`; `onLoadPackageDefinition` is the hook where a reflection library would be added",
+      "nest": "package",
+      "nestNote": "`@grpc/reflection` through `onLoadPackageDefinition` (docs, microservices/grpc, gRPC Reflection)",
       "source": "grpc-mono/workspaces/base/README.md, Server reflection"
     },
     {
@@ -1709,8 +1709,8 @@
       "feature": "The correlation id of the current call is sent with every call to a service of the same system",
       "leyyo": "exists",
       "leyyoNote": "`shouldSendCorrelationId`",
-      "nest": "absent",
-      "nestNote": "present with a `Metadata` by hand; vs-nest-mono/workspaces/context/README.md",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` adds its trace id as `x-request-id` metadata to every call of a `ClientGrpc` provider, whatever service it goes to (docs, observability/distributed-tracing, gRPC); otherwise a `Metadata` by hand",
       "source": "grpc-mono/docs/design.md, Clients"
     },
     {
@@ -2007,8 +2007,8 @@
       "feature": "A command writes DTOs, literals and a contract from the `.proto` of another team",
       "leyyo": "exists",
       "leyyoNote": "`leyyo generate grpc-api --from-proto`",
-      "nest": "absent",
-      "nestNote": "nothing in @nestjs/microservices 12.7.6 (GrpcOptions, ServerGrpc, ClientGrpcProxy)",
+      "nest": "package",
+      "nestNote": "`ts-proto` generates the types and the NestJS service contracts from the `.proto` files",
       "source": "grpc-mono/workspaces/base/README.md, A contract of another .proto"
     },
     {
@@ -2016,8 +2016,8 @@
       "feature": "A command generates the TypeScript of the `.proto` files",
       "leyyo": "exists",
       "leyyoNote": "`leyyo proto` (buf and protoc-gen-es)",
-      "nest": "absent",
-      "nestNote": "runtime loading needs none; typed code is generated with a tool the team picks",
+      "nest": "package",
+      "nestNote": "`ts-proto` generates the types and the NestJS service contracts from the `.proto` files",
       "source": "grpc-mono/workspaces/base/README.md, A contract of another .proto"
     }
   ]

@@ -61,8 +61,8 @@
       "feature": "A resolver is typed by the plain TypeScript interface of its signature, with no DTO class",
       "leyyo": "exists",
       "leyyoNote": "the signature recorded by `leyyo extract` in `types.json`; the class needs an FQN",
-      "nest": "absent",
-      "nestNote": "an interface leaves no trace at run time; code-first needs a class per type (graphql-mono/docs/use-cases.md)",
+      "nest": "partial",
+      "nestNote": "schema first: the SDL is written and `@nestjs/graphql` generates the interfaces or classes from it, so the resolver is typed by them; the types never make the schema (docs.nestjs.com, graphql/quick-start)",
       "source": "graphql-mono/workspaces/base/README.md, Resolvers"
     },
     {
@@ -387,8 +387,8 @@
       "group": "Schema",
       "feature": "Maps, records and values of unknown shape are a `JSON` scalar",
       "leyyo": "exists",
-      "nest": "absent",
-      "nestNote": "no JSON scalar among its scalars (`Int`, `Float`, `ID`, `GraphQLISODateTime`, `GraphQLTimestamp`); one is written with `@Scalar`",
+      "nest": "package",
+      "nestNote": "`graphql-type-json`, registered as a resolver; a field names the scalar by hand (docs.nestjs.com, graphql/scalars)",
       "source": "graphql-mono/docs/design.md, Schema names 6"
     },
     {
@@ -518,8 +518,8 @@
       "feature": "The schema of the code is compared with an SDL and the changes that break a client are listed",
       "leyyo": "exists",
       "leyyoNote": "`graphqlSdl.breakingChanges(sdl, schema)`; leaves out the nullable resolver fields and the federation definitions",
-      "nest": "absent",
-      "nestNote": "graphql-js's own functions, called by hand",
+      "nest": "exists",
+      "nestNote": "`findBreakingChanges` of graphql-js 16, called by hand on two schemas",
       "source": "graphql-mono/workspaces/base/README.md, Schema"
     },
     {
@@ -527,7 +527,8 @@
       "feature": "An SDL of a subgraph is read without checking it",
       "leyyo": "exists",
       "leyyoNote": "`graphqlSdl.schemaOf(sdl)`",
-      "nest": "absent",
+      "nest": "exists",
+      "nestNote": "`buildSchema(sdl, { assumeValidSDL: true })` of graphql-js 16",
       "source": "graphql-mono/workspaces/base/README.md, Schema"
     },
     {
@@ -558,8 +559,8 @@
       "group": "Scalars",
       "feature": "A `bigint` is a `Long` scalar, sent and read as decimal text",
       "leyyo": "exists",
-      "nest": "absent",
-      "nestNote": "a custom scalar written by hand (graphql-mono/docs/use-cases.md)",
+      "nest": "package",
+      "nestNote": "`BigInt` and `Long` of `graphql-scalars`, the package docs.nestjs.com names (graphql/scalars); the field names the scalar by hand",
       "source": "graphql-mono/workspaces/base/README.md, Schema"
     },
     {
@@ -688,8 +689,8 @@
       "feature": "Kebab-case values are published under valid names, one to one, and resolvers keep the real values",
       "leyyo": "exists",
       "leyyoNote": "`graphqlEnum.from('in-progress', '2fa')` gives `IN_PROGRESS`, `_2FA`",
-      "nest": "absent",
-      "nestNote": "the keys of the enum are published",
+      "nest": "partial",
+      "nestNote": "a TypeScript enum with valid keys and kebab-case values: the keys are published, resolvers get the values; the keys are written by hand (`registerEnumType`; docs.nestjs.com, graphql/unions-and-enums)",
       "source": "graphql-mono/workspaces/base/README.md, Enum names"
     },
     {
@@ -697,7 +698,8 @@
       "feature": "Enum names are turned back into values, checked against the list",
       "leyyo": "exists",
       "leyyoNote": "`graphqlEnum.to(items, ...names)`; `UnknownEnumNameError` (400)",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "graphql-js turns the names of enum arguments into values and refuses unknown ones; no function for other code",
       "source": "graphql-mono/workspaces/base/README.md, Enum names"
     },
     {
@@ -906,7 +908,7 @@
       "leyyo": "absent",
       "leyyoNote": "graphql-js with its own endpoint; no Yoga, Mercurius or Apollo Server",
       "nest": "exists",
-      "nestNote": "`driver`: Apollo, Mercurius (named in the package description, not installed here), `AbstractGraphQLDriver`",
+      "nestNote": "`driver`: Apollo (`@nestjs/apollo`), Mercurius (`@nestjs/mercurius`), both official, or an own `AbstractGraphQLDriver`",
       "source": "@nestjs/graphql 14.3.0, GqlModuleOptions"
     },
     {
@@ -948,8 +950,8 @@
       "feature": "An outage answers a named 503, not a bare internal error",
       "leyyo": "exists",
       "leyyoNote": "`leyyo.core.ServiceUnavailableError`, params hidden",
-      "nest": "absent",
-      "nestNote": "answered `INTERNAL_SERVER_ERROR` (nvl-t5)",
+      "nest": "partial",
+      "nestNote": "a thrown `ServiceUnavailableException` gives `extensions.status` 503 and its body in `originalError`, under the code `INTERNAL_SERVER_ERROR`; an error of a library stays a bare internal error (nvl-t5; @nestjs/apollo 14.3.0, apollo-base.driver.js)",
       "source": "vs-nest-mono/workspaces/graphql/README.md"
     },
     {
@@ -984,8 +986,8 @@
       "feature": "Error messages are in the caller's language, each item of a multiple error too",
       "leyyo": "exists",
       "leyyoNote": "`errorI18n.localize`; `extensions.items`",
-      "nest": "absent",
-      "nestNote": "`formatError` work the team writes (graphql-mono/docs/use-cases.md)",
+      "nest": "partial",
+      "nestNote": "`@nestjs/i18n`: exceptions carry the translated message, GraphQL errors too; not for subscriptions over WebSocket; the items of a multiple error were not checked (docs.nestjs.com, application/i18n)",
       "source": "graphql-mono/docs/design.md, Execution"
     },
     {
@@ -1017,8 +1019,8 @@
       "feature": "A field resolver is called once for all the parents of an operation, not once per parent",
       "leyyo": "exists",
       "leyyoNote": "`@GraphqlField({ isBatch: true })`, `graphqlEngine.parentsOf(ctx)`; 1 + 1 reads for 50 orders",
-      "nest": "package",
-      "nestNote": "`dataloader`: a loader of two files and its context wiring, still 50 resolver calls (nvl-t1, nvl-t2); Mercurius has loaders",
+      "nest": "partial",
+      "nestNote": "`loaders` of the Mercurius options (`@nestjs/mercurius`), written beside the resolvers; with Apollo the community package `dataloader`: a loader of two files and its context wiring, still 50 resolver calls (nvl-t1, nvl-t2)",
       "source": "graphql-mono/workspaces/base/README.md, Batch fields"
     },
     {
@@ -1165,8 +1167,8 @@
       "feature": "An operation nested deeper than a limit is refused (10 by default)",
       "leyyo": "exists",
       "leyyoNote": "`GRAPHQL_MAX_DEPTH`; `QueryTooDeepError`",
-      "nest": "package",
-      "nestNote": "`graphql-depth-limit` as a validation rule; nothing on by default (graphql-mono/docs/use-cases.md)",
+      "nest": "partial",
+      "nestNote": "`queryDepth` of the Mercurius options (`@nestjs/mercurius`); with Apollo the community package `graphql-depth-limit` as a validation rule; nothing on by default (graphql-mono/docs/use-cases.md)",
       "source": "graphql-mono/workspaces/base/README.md, Limits"
     },
     {
@@ -1557,7 +1559,8 @@
       "feature": "The answer names the language of its texts only when it carries such texts",
       "leyyo": "exists",
       "leyyoNote": "`Content-Language` with `Vary: Accept-Language`; `graphqlLanguage.of`",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "the middleware of `@nestjs/i18n` sets `Content-Language` and `Vary` on every response, with or without such texts (docs.nestjs.com, application/i18n)",
       "source": "graphql-mono/workspaces/http/README.md"
     },
     {
@@ -2049,8 +2052,8 @@
       "feature": "The subgraph SDL is produced without a running application",
       "leyyo": "exists",
       "leyyoNote": "`graphqlFederation.sdl(resolvers?)`; lazy resolvers from their records (graphql-t251)",
-      "nest": "partial",
-      "nestNote": "`autoSchemaFile: { federation: 2, path }` writes it when the application starts",
+      "nest": "exists",
+      "nestNote": "a script with `GraphQLSchemaBuilderModule` and `GraphQLSchemaFactory`, printed by `printSubgraphSchema` of `@apollo/subgraph`; the Federation 2 `@link` is added by hand (docs.nestjs.com, graphql/schema-generator)",
       "source": "graphql-mono/workspaces/federation/README.md, The SDL as a file"
     },
     {
@@ -2084,7 +2087,7 @@
       "leyyo": "exists",
       "leyyoNote": "`leyyo-build schema` of `@leyyo/build` writes `dist/schema.graphql`",
       "nest": "partial",
-      "nestNote": "`autoSchemaFile` writes it when the application starts; CI boots the application (graphql-mono/docs/use-cases.md)",
+      "nestNote": "no command; the team writes a script with `GraphQLSchemaBuilderModule` and `printSchema`, which starts no service and connects to nothing (docs.nestjs.com, graphql/schema-generator); `autoSchemaFile` writes it when the application starts",
       "source": "graphql-mono/workspaces/base/README.md, Schema"
     },
     {
@@ -2100,8 +2103,8 @@
       "feature": "The standard queries and mutations of an entity come from one line",
       "leyyo": "exists",
       "leyyoNote": "`EntityResolver(Bike)` of `@leyyo/entity-graphql`, in leyyo/entity-mono",
-      "nest": "absent",
-      "nestNote": "written by hand (graphql-mono/docs/use-cases.md)",
+      "nest": "partial",
+      "nestNote": "`nest g resource` generates the resolver with its queries and mutations as placeholders, which the team fills and keeps (docs.nestjs.com, recipes/crud-generator)",
       "source": "graphql-mono/docs/design.md, Entity resolvers"
     },
     {

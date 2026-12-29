@@ -954,8 +954,8 @@
       "feature": "Deliveries are counted by result and their duration measured, as Prometheus metrics",
       "leyyo": "exists",
       "leyyoNote": "`webhook_deliveries_total{result}`, `webhook_delivery_duration_seconds`",
-      "nest": "absent",
-      "nestNote": "events \"for metrics and alerting\"; the counters are the team's",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 times the outgoing calls by host for its hosted dashboard; a counter by result is the team's, on the events of `@nestjs/webhooks`",
       "source": "webhook-mono/workspaces/base/README.md, Hooks and metrics"
     },
     {

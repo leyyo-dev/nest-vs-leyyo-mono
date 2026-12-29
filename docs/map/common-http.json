@@ -184,7 +184,7 @@
       "leyyo": "exists",
       "leyyoNote": "`inputShapes.of(route)`",
       "nest": "absent",
-      "nestNote": "route decorators are server metadata no client reads; nestia's SDK generation ties the two from outside (use-cases.md, One HTTP contract for the server and the client)",
+      "nestNote": "route decorators are server metadata no client reads; `@nestjs/http-client` 1.0.0 takes a path, `params` and `query` by hand per call; nestia's SDK generation ties the two from outside",
       "source": "common-mono/workspaces/http/README.md, intro"
     },
     {
@@ -311,6 +311,7 @@
       "leyyo": "exists",
       "leyyoNote": "`route.bodyLimitBytes`",
       "nest": "absent",
+      "nestNote": "the limit is the body parser's option; `@nestjs/http-client` 1.0.0 has no body limit",
       "source": "common-mono/workspaces/http/README.md, `@BodyLimit`"
     },
     {
@@ -493,7 +494,7 @@
       "feature": "The filter request of one list has its field names, operators and directions as enums in the API document",
       "leyyo": "exists",
       "leyyoNote": "`httpListFilter.requestOf(fqn, fields)`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "nestjs-paginate has Swagger decorators",
       "source": "common-mono/workspaces/http/README.md, `PageQuery`"
     },

@@ -44,7 +44,7 @@
       "leyyo": "exists",
       "leyyoNote": "`propagate: true` on language, locale, browser, os, deviceType, country, timeZone, appName, appVersion, originKind and four flags",
       "nest": "absent",
-      "nestNote": "W3C baggage is written by hand (common-mono/docs/use-cases.md, Context across services)",
+      "nestNote": "an interceptor of `@nestjs/http-client` 1.0.0 can add a `baggage` header; the team writes it, and the fields (common-mono/docs/use-cases.md, Context across services)",
       "source": "caller-mono/workspaces/base/README.md, Behind a gateway"
     },
     {
@@ -328,7 +328,7 @@
       "leyyo": "exists",
       "leyyoNote": "`callLanguage` and `caller.language` are propagated",
       "nest": "absent",
-      "nestNote": "the header is copied into outgoing calls by hand",
+      "nestNote": "an interceptor of `@nestjs/http-client` 1.0.0 written by the team copies the header into outgoing calls",
       "source": "caller-mono/workspaces/language/README.md, intro"
     },
     {

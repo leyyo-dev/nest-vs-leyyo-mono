@@ -362,8 +362,8 @@
       "feature": "Every message is measured and logged at a level by how long it took (expected, warn, error)",
       "leyyo": "exists",
       "leyyoNote": "`@Duration({ expectedMs, warnMs, errorMs })` of `@leyyo/core`",
-      "nest": "absent",
-      "nestNote": "duration classes are the team's own metrics; common-mono/docs/use-cases.md",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` reports every `@SubscribeMessage` run with its duration to its hosted dashboard; no log level by duration",
       "source": "common-mono/docs/use-cases.md, Time limits on every call"
     },
     {
@@ -2151,8 +2151,8 @@
       "feature": "A counter of messages by type and result",
       "leyyo": "exists",
       "leyyoNote": "`websocket_messages_total` with `type`, `result`",
-      "nest": "absent",
-      "nestNote": "same source",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` reports every `@SubscribeMessage` run by gateway and pattern with its outcome to its hosted dashboard; no counter",
       "source": "websocket-mono/workspaces/base/README.md, Metrics"
     },
     {

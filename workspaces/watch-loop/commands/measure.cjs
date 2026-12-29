@@ -16,6 +16,7 @@
  *            warm-up: from the save to the first answer with the new behaviour (asked every
  *            20 ms on a new connection), and to the verdict of the type check where the loop has
  *            one. Every edit is taken back, and the loop is waited for, before the next.
+ *   rested   a handler body saved six times more, each after 20 seconds without a change.
  *   one-off  the commands a loop leaves to the developer, `--runs` times each: `leyyo extract`,
  *            `leyyo extract --check`, `tsc --noEmit`.
  *
@@ -53,6 +54,12 @@ const argOf = (name, fallback) => {
 };
 const IS_QUICK = process.argv.includes('--quick');
 const RUNS = argOf('--runs', IS_QUICK ? 1 : 10);
+/**
+ * A developer saves after minutes, not after the half second of a round, and macOS reports a change
+ * of a folder late after a rest; so a body is also saved after `REST_MS` without a change.
+ */
+const REST_MS = IS_QUICK ? 2000 : 20000;
+const RESTED = IS_QUICK ? 1 : 6;
 const RESOURCES = argOf('--resources', IS_QUICK ? 3 : 30);
 
 /** The edits that are timed, in the order of a round. */
@@ -144,6 +151,10 @@ const settle = async (running, row, mark, idleMs = SAVE_TIMEOUT_MS) => {
       since = Date.now();
     }
   }
+  if (idleMs === SAVE_TIMEOUT_MS && !isOver()) {
+    // The time of the save is right all the same; only the wait after it was for nothing.
+    log(`  ${row.id}: the end of a round was not seen in ${SAVE_TIMEOUT_MS / 1000} s, see \`cycle\``);
+  }
   await running.quiet(400, 10000);
 };
 
@@ -220,7 +231,13 @@ const measureRow = async (project, row) => {
       }
       log(`  ${row.id}: round ${round} of ${RUNS}`);
     }
-    return { id: row.id, label: row.label, startMs, edits };
+    const restedMs = [];
+    for (let index = 0; index < RESTED; index += 1) {
+      await new Promise((resolve) => setTimeout(resolve, REST_MS));
+      restedMs.push((await timeSave(project, row, running, 'body')).servedMs ?? null);
+    }
+    log(`  ${row.id}: ${RESTED} saves after a rest`);
+    return { id: row.id, label: row.label, startMs, restedMs, edits };
   } finally {
     await running?.stop();
   }
@@ -274,7 +291,12 @@ const print = (result) => {
       'From the save to the first answer with the new behaviour:',
       '',
       table(
-        ['Row', 'start of the command', ...TIMED.map((name) => EDIT_TITLES[name])],
+        [
+          'Row',
+          'start of the command',
+          ...TIMED.map((name) => EDIT_TITLES[name]),
+          `a handler body after ${REST_MS / 1000} s`,
+        ],
         size.rows.map((row) => [
           row.label,
           cell(row.startMs),
@@ -285,6 +307,7 @@ const print = (result) => {
             const served = cell(row.edits[name].servedMs);
             return served === '-' ? 'not served' : served;
           }),
+          cell(row.restedMs),
         ]),
       ),
       '',
@@ -321,7 +344,7 @@ const main = async () => {
     arch: process.arch,
     cpu: os.cpus()[0]?.model ?? 'unknown',
     cpus: os.cpus().length,
-    parameters: { runs: RUNS, starts: STARTS, resources: RESOURCES, quick: IS_QUICK },
+    parameters: { runs: RUNS, starts: STARTS, resources: RESOURCES, rested: RESTED, restMs: REST_MS, quick: IS_QUICK },
     scaffolders: { '@leyyo/create': LEYYO_CREATE_VERSION, '@nestjs/cli': NEST_CLI_VERSION },
     versions: {},
     sizes: [0, RESOURCES].map((extraResources) => ({

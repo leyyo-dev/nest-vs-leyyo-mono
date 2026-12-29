@@ -250,8 +250,8 @@
       "feature": "The framework knows which types are safe to show in the browser: only raster images and PDF, never SVG or HTML",
       "leyyo": "exists",
       "leyyoNote": "`mediaTypes.isInlineSafe`",
-      "nest": "absent",
-      "nestNote": "the choice between `inline` and `attachment` is each team's code (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "nest": "partial",
+      "nestNote": "`serveFile()` of `@nestjs/storage` 1.0.0 shows only raster images, PDF, audio, video and plain text inline, never SVG or HTML; the list is inside it, not a table to use elsewhere",
       "source": "file-mono/workspaces/base/README.md"
     },
     {
@@ -286,8 +286,8 @@
       "feature": "Cleaning a name drops control characters and the bidirectional marks that make `fdp.exe` look like `exe.pdf`",
       "leyyo": "exists",
       "leyyoNote": "`fileNames.clean`",
-      "nest": "absent",
-      "nestNote": "written by hand (use-cases.md)",
+      "nest": "partial",
+      "nestNote": "`serveFile()` and `contentDisposition()` of `@nestjs/storage` 1.0.0 neutralise control characters and quotes in a download name; the bidirectional marks were not found",
       "source": "file-mono/workspaces/base/README.md"
     },
     {
@@ -566,7 +566,7 @@
       "leyyo": "exists",
       "leyyoNote": "`fileProber.mediaType(head)`",
       "nest": "partial",
-      "nestNote": "`FileTypeValidator` reads magic numbers through `file-type`, on the memory storage only; not next to `diskStorage` or tus (vs-nest-mono/workspaces/upload/README.md, nvl-t814)",
+      "nestNote": "`FileTypeValidator` reads magic numbers through `file-type`, on the memory storage only; not next to `diskStorage` or tus (vs-nest-mono/workspaces/upload/README.md, nvl-t814); `uploadToDisk()` of `@nestjs/storage` 1.0.0 detects images and PDF while it streams to a disk",
       "source": "file-mono/workspaces/probe/README.md"
     },
     {
@@ -575,7 +575,7 @@
       "leyyo": "exists",
       "leyyoNote": "`fileProber.headBytes`",
       "nest": "partial",
-      "nestNote": "`FileTypeValidator` needs the whole `buffer` in memory",
+      "nestNote": "`uploadToDisk()` of `@nestjs/storage` 1.0.0 reads the first 16 bytes; `FileTypeValidator` needs the whole `buffer` in memory",
       "source": "file-mono/workspaces/probe/README.md"
     },
     {
@@ -693,7 +693,7 @@
       "leyyo": "exists",
       "leyyoNote": "`fileProber.storedType(declared, detected)`, `FileTypeMismatchError`",
       "nest": "partial",
-      "nestNote": "`FileTypeValidator` refuses a type outside the expected one, but passes an MP4 declared as PNG when both are allowed (vs-nest-mono/workspaces/large-upload/README.md, nvl-t886)",
+      "nestNote": "`FileTypeValidator` refuses a type outside the expected one, but passes an MP4 declared as PNG when both are allowed (vs-nest-mono/workspaces/large-upload/README.md, nvl-t886); `uploadToDisk()` of `@nestjs/storage` 1.0.0 stores the type it detects and answers 415 for one outside the list",
       "source": "file-mono/workspaces/probe/README.md"
     },
     {
@@ -859,7 +859,7 @@
       "leyyo": "exists",
       "leyyoNote": "`FILE_PROBER_KEY` on `globalThis`, found by `@leyyo/server` (file-t229, file-t230)",
       "nest": "partial",
-      "nestNote": "`FileTypeValidator` per route, on the memory storage only",
+      "nestNote": "`FileTypeValidator` per route, on the memory storage only; `uploadToDisk()` of `@nestjs/storage` 1.0.0 per route, on every disk",
       "source": "file-mono/workspaces/probe/README.md"
     },
     {
@@ -947,7 +947,7 @@
       "feature": "A CORS preflight of the upload routes is answered by the server's own CORS rules, not by a second CORS setup",
       "leyyo": "exists",
       "leyyoNote": "file-t256",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "`@tus/server` has CORS options of its own (`allowedOrigins`, `allowedHeaders`, `exposedHeaders`, `allowedCredentials`), apart from `enableCors` of Nest",
       "source": "file-mono/workspaces/chunked/README.md, Routes"
     },
@@ -1272,7 +1272,7 @@
       "feature": "The id of an upload is 192 random bits and never appears in error params or logs",
       "leyyo": "exists",
       "leyyoNote": "24 random bytes, base64url",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "`@tus/server` names an upload with 16 random bytes by default; logs not checked",
       "source": "file-mono/docs/design.md, Decisions"
     },
@@ -2001,7 +2001,7 @@
       "feature": "Every failure of a chunked upload is its own error class with its status, told apart by name",
       "leyyo": "exists",
       "leyyoNote": "14 classes, from `ChunkedUploadNotFoundError` to `UploadMetadataInvalidError`",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "`@tus/server` answers a status and a text; `onResponseError` maps them by hand",
       "source": "file-mono/workspaces/chunked/README.md, What happens when"
     },
@@ -2055,7 +2055,7 @@
       "feature": "A folder store with no folder stops the start; the folder is made when missing",
       "leyyo": "exists",
       "leyyoNote": "`leyyo.file.chunked.files.no-folder` (file-t244)",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "`@tus/file-store` 2.1 (community, installed) makes the directory; a missing option is not checked here",
       "source": "file-mono/workspaces/chunked-files/README.md"
     },
@@ -2451,8 +2451,8 @@
       "feature": "A large file goes from the client straight to the bucket by a signed link, and the service still decides who may upload what",
       "leyyo": "exists",
       "leyyoNote": "`@DirectUpload({ bucket, hook, rules })` of `@leyyo/file-direct`",
-      "nest": "absent",
-      "nestNote": "the team calls the AWS SDK's `getSignedUrl` in a controller and invents its own completion endpoint (file-mono/docs/use-cases.md, \"Uploads straight to the bucket\")",
+      "nest": "partial",
+      "nestNote": "`signedUpload()` of `@nestjs/storage` 1.0.0 signs the link; the two routes, the rules and the check at the end are the team's",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2461,7 +2461,7 @@
       "leyyo": "exists",
       "leyyoNote": "`POST <path>` and `POST <path>/:uploadId/complete`; `path` option",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "`signedUpload()` of `@nestjs/storage` 1.0.0 is called in routes the team writes; no decorator",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2470,7 +2470,7 @@
       "leyyo": "exists",
       "leyyoNote": "`rules.declared` (422), `DirectUploadInvalidError` (400)",
       "nest": "absent",
-      "nestNote": "nothing the client declared is checked before signing (use-cases.md)",
+      "nestNote": "`@nestjs/storage` 1.0.0 signs what the team's code gives it; the check before is the team's",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2479,7 +2479,7 @@
       "leyyo": "exists",
       "leyyoNote": "`maxSizeBytes`, `DIRECT_MAX_SIZE_BYTES`, `DirectUploadTooLargeError` (413)",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "`@nestjs/storage` 1.0.0 signs what the team's code gives it; the check before is the team's",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2487,8 +2487,8 @@
       "feature": "The link binds the media type, and the exact size where the storage can, so the storage itself refuses another body",
       "leyyo": "exists",
       "leyyoNote": "`contentLengthBytes` of `signUrl`, `canBindSize`",
-      "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nest": "exists",
+      "nestNote": "`contentType` and `contentLength` of `signedUpload()` in `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2496,8 +2496,8 @@
       "feature": "The answer carries every header the client must send, so the front end never knows which storage it talks to",
       "leyyo": "exists",
       "leyyoNote": "`DirectUploadLink.headers` (`Content-Type`, `x-goog-content-length-range`, `x-ms-blob-type`)",
-      "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nest": "exists",
+      "nestNote": "`headers` of the answer of `signedUpload()` in `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2505,8 +2505,8 @@
       "feature": "A link works for 15 minutes by default",
       "leyyo": "exists",
       "leyyoNote": "`linkTtlSeconds`, `DIRECT_LINK_TTL_SECONDS`",
-      "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nest": "exists",
+      "nestNote": "`expiresIn` of `signedUpload()` in `@nestjs/storage` 1.0.0, 15 minutes by default",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2515,7 +2515,7 @@
       "leyyo": "exists",
       "leyyoNote": "file-t154",
       "nest": "absent",
-      "nestNote": "the object is trusted at the end (use-cases.md)",
+      "nestNote": "the docs of `@nestjs/storage` 1.0.0 check the size again on the same key; `copy()` to another key is the team's code",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2524,7 +2524,7 @@
       "leyyo": "exists",
       "leyyoNote": "file-t154",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2532,8 +2532,8 @@
       "feature": "The size and the declared rules are checked again on the object that was really sent",
       "leyyo": "exists",
       "leyyoNote": "`@DirectUpload`",
-      "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nest": "partial",
+      "nestNote": "`stat()` of `@nestjs/storage` 1.0.0 gives the size and type; the check is the team's code",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2542,7 +2542,7 @@
       "leyyo": "exists",
       "leyyoNote": "`fileProber.storedType`, `FileTypeMismatchError`",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2551,7 +2551,7 @@
       "leyyo": "exists",
       "leyyoNote": "`rules.content` through `fileProber.check`; `probe` option",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2560,7 +2560,7 @@
       "leyyo": "exists",
       "leyyoNote": "file-t101",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2568,8 +2568,8 @@
       "feature": "The key of the finished file is chosen per route",
       "leyyo": "exists",
       "leyyoNote": "`keyOf`, `files/{id}` by default",
-      "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nest": "partial",
+      "nestNote": "the team's code gives the key to `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2578,7 +2578,7 @@
       "leyyo": "exists",
       "leyyoNote": "`DirectUploadKeyTakenError` (file-t170)",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "`signedUpload()` of `@nestjs/storage` 1.0.0 writes over an object that is there",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2587,7 +2587,7 @@
       "leyyo": "exists",
       "leyyoNote": "`hook` option, `location` of `save`; `ruleId`",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2596,7 +2596,7 @@
       "leyyo": "exists",
       "leyyoNote": "`DirectFile`, `DirectUploadInfo`",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2605,7 +2605,7 @@
       "leyyo": "exists",
       "leyyoNote": "the id and the key carry what is needed",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2623,7 +2623,7 @@
       "leyyo": "exists",
       "leyyoNote": "`{id}.done` marker; the id is the idempotency key of `save` (file-t100)",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2632,7 +2632,7 @@
       "leyyo": "exists",
       "leyyoNote": "file-t329",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2641,7 +2641,7 @@
       "leyyo": "exists",
       "leyyoNote": "file-t335",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2650,7 +2650,7 @@
       "leyyo": "exists",
       "leyyoNote": "file-t337 to file-t340",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2659,7 +2659,7 @@
       "leyyo": "exists",
       "leyyoNote": "`incomingPrefix`, `DIRECT_INCOMING_PREFIX`",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2668,7 +2668,7 @@
       "leyyo": "exists",
       "leyyoNote": "`canBindSize` false",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2677,7 +2677,7 @@
       "leyyo": "exists",
       "leyyoNote": "`DirectUploadHost`, `leyyo.file.direct.no-links`",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "signing on a disk of `@nestjs/storage` 1.0.0 without `signedUrls` fails at the call, not at the start",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2686,7 +2686,7 @@
       "leyyo": "exists",
       "leyyoNote": "`directUploads.check()`, `DirectUploads`",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2695,7 +2695,7 @@
       "leyyo": "exists",
       "leyyoNote": "file-t282",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2704,7 +2704,7 @@
       "leyyo": "exists",
       "leyyoNote": "`leyyo.file.direct.invalid-option`",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md"
     },
     {
@@ -2713,7 +2713,7 @@
       "leyyo": "exists",
       "leyyoNote": "`DirectUploadNotFoundError`",
       "nest": "absent",
-      "nestNote": "written by hand around the storage SDK",
+      "nestNote": "written by hand around `signedUpload()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/direct/README.md, Errors"
     },
     {
@@ -2730,8 +2730,8 @@
       "feature": "The handler only names the file: an id of the file service, or a key of a bucket; the decorator finds and sends it",
       "leyyo": "exists",
       "leyyoNote": "`{ id }`, `{ id, name }`, a string or `{ key, name }`; `DownloadItem`, `DownloadResult`, `DownloadPlaces`",
-      "nest": "absent",
-      "nestNote": "the handler opens the stream from the storage SDK itself",
+      "nest": "partial",
+      "nestNote": "`serveFile(disk, key, { req, res })` of `@nestjs/storage` 1.0.0 finds and sends a key of a disk, called in the handler; nothing for a file service",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2748,8 +2748,8 @@
       "feature": "A non-ASCII file name is sent as `filename*`, so every browser shows it right",
       "leyyo": "exists",
       "leyyoNote": "`Content-Disposition` by `httpDownload.attach` (RFC 6266)",
-      "nest": "absent",
-      "nestNote": "the `disposition` string is the team's; the `content-disposition` library is a dependency of Express",
+      "nest": "exists",
+      "nestNote": "`filename` of `serveFile()` of `@nestjs/storage` 1.0.0, and `contentDisposition()`",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2766,8 +2766,8 @@
       "feature": "A file is shown in the browser only when its type is safe (raster images, PDF); everything else is a download, so a user's file is never a page of the service",
       "leyyo": "exists",
       "leyyoNote": "`disposition: 'auto'`, `DownloadDisposition`",
-      "nest": "absent",
-      "nestNote": "the choice is each team's code (use-cases.md)",
+      "nest": "partial",
+      "nestNote": "`serveFile()` of `@nestjs/storage` 1.0.0 sends everything but raster images, PDF, audio, video and plain text as a download; a `StreamableFile` route is the team's",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2775,8 +2775,8 @@
       "feature": "Every download answer forbids type sniffing",
       "leyyo": "exists",
       "leyyoNote": "`X-Content-Type-Options: nosniff`",
-      "nest": "absent",
-      "nestNote": "a header set by hand, or helmet",
+      "nest": "partial",
+      "nestNote": "`serveFile()` of `@nestjs/storage` 1.0.0 sends `nosniff`; a `StreamableFile` route sets it by hand",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2784,8 +2784,8 @@
       "feature": "A file with a signed link is answered with a redirect, so the bytes never pass through the service",
       "leyyo": "exists",
       "leyyoNote": "`mode: 'redirect'` (302), the default",
-      "nest": "absent",
-      "nestNote": "`@Redirect()` and the SDK by hand",
+      "nest": "partial",
+      "nestNote": "`@Redirect()` and `signedUrl()` of `@nestjs/storage` 1.0.0, put together by the team",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2810,8 +2810,8 @@
       "feature": "Downloads are not cached by shared caches by default; a zip is never stored",
       "leyyo": "exists",
       "leyyoNote": "`cacheControl`, `DOWNLOAD_CACHE_CONTROL` (`private, no-cache`; `private, no-store` for a zip)",
-      "nest": "absent",
-      "nestNote": "`@Header('Cache-Control', ...)` by hand",
+      "nest": "partial",
+      "nestNote": "`Cache-Control: private` by default in `serveFile()` of `@nestjs/storage` 1.0.0; no zip",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2827,8 +2827,8 @@
       "feature": "A download resumes and seeks: a byte range is answered 206 with `Content-Range`",
       "leyyo": "exists",
       "leyyoNote": "`Range: bytes=a-b`, `a-`, `-n`; `byteRanges`, `ByteRange`",
-      "nest": "absent",
-      "nestNote": "no range support in `StreamableFile`; written by hand or left to `express.static`, which serves a folder only (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "nest": "exists",
+      "nestNote": "`serveFile()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2836,8 +2836,8 @@
       "feature": "A range past the end of the file is 416 with the size",
       "leyyo": "exists",
       "leyyoNote": "`FileRangeError` of `@leyyo/server`, `Content-Range: bytes */size`",
-      "nest": "absent",
-      "nestNote": "written by hand or left to `express.static`, which serves a folder only (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "nest": "exists",
+      "nestNote": "`serveFile()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2845,8 +2845,8 @@
       "feature": "Several ranges, another unit or an unreadable header answer the whole file, as the RFC allows",
       "leyyo": "exists",
       "leyyoNote": "RFC 9110",
-      "nest": "absent",
-      "nestNote": "written by hand or left to `express.static`, which serves a folder only (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "nest": "exists",
+      "nestNote": "`serveFile()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2854,8 +2854,8 @@
       "feature": "The answer says that ranges are taken and how long the file is",
       "leyyo": "exists",
       "leyyoNote": "`Accept-Ranges: bytes`, `Content-Length`",
-      "nest": "partial",
-      "nestNote": "`length` of `StreamableFileOptions` sets `Content-Length`; no `Accept-Ranges`",
+      "nest": "exists",
+      "nestNote": "`Accept-Ranges` and `Content-Length` of `serveFile()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2863,8 +2863,8 @@
       "feature": "A file the browser already has is not sent again: 304 on a matching entity tag",
       "leyyo": "exists",
       "leyyoNote": "`ETag`, `If-None-Match` (weak comparison)",
-      "nest": "absent",
-      "nestNote": "written by hand or left to `express.static`, which serves a folder only (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "nest": "exists",
+      "nestNote": "`serveFile()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2872,8 +2872,8 @@
       "feature": "A resumed download never mixes two versions: a range with the tag of an older version answers the whole file",
       "leyyo": "exists",
       "leyyoNote": "`If-Range` (file-t80)",
-      "nest": "absent",
-      "nestNote": "written by hand or left to `express.static`, which serves a folder only (file-mono/docs/use-cases.md, \"A file download that resumes\")",
+      "nest": "exists",
+      "nestNote": "`If-Range` in `serveFile()` of `@nestjs/storage` 1.0.0",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2881,7 +2881,8 @@
       "feature": "The entity tag of a bucket file is the storage's; of a service file a hash of its id, version or size, and type",
       "leyyo": "exists",
       "leyyoNote": "`@FileDownload`",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "`serveFile()` of `@nestjs/storage` 1.0.0 sends the tag of the storage; no files of a file service",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -2907,8 +2908,8 @@
       "feature": "A missing file is 404 before the first byte, with its own error class",
       "leyyo": "exists",
       "leyyoNote": "`DownloadNotFoundError`",
-      "nest": "partial",
-      "nestNote": "`StreamableFile` has `setErrorHandler` and `setErrorLogger` for a stream that fails; the lookup is the handler's",
+      "nest": "exists",
+      "nestNote": "`StorageFileNotFoundError` of `@nestjs/storage` 1.0.0, thrown by `serveFile()`",
       "source": "file-mono/workspaces/download/README.md"
     },
     {
@@ -3522,7 +3523,7 @@
       "leyyo": "exists",
       "leyyoNote": "with `@leyyo/file-probe` imported: memory, temp and spill, and chunked uploads",
       "nest": "partial",
-      "nestNote": "on the memory storage only; next to `diskStorage` a `fileFilter` sees the declared type (upload README, nvl-t814)",
+      "nestNote": "on the memory storage only; next to `diskStorage` a `fileFilter` sees the declared type (upload README, nvl-t814); `uploadToDisk()` of `@nestjs/storage` 1.0.0 checks the first bytes on every disk",
       "source": "vs-nest-mono/workspaces/upload/README.md"
     },
     {
@@ -3533,6 +3534,15 @@
       "nest": "partial",
       "nestNote": "`limits.fileSize` answers 413; `MaxFileSizeValidator` answers 400 (upload README, nvl-t816)",
       "source": "vs-nest-mono/workspaces/upload/README.md"
+    },
+    {
+      "group": "Form uploads (multipart): what NestJS gives",
+      "feature": "A form file goes to a storage bucket as it arrives, its type read from its first bytes before anything is stored",
+      "leyyo": "partial",
+      "leyyoNote": "a form file is kept in memory or a temp file first and the handler puts it into the bucket; the type check is `@leyyo/file-probe`. `@DirectUpload` and `@ChunkedUpload` go around the form",
+      "nest": "exists",
+      "nestNote": "`uploadToDisk({ disk, contentTypes })` of `@nestjs/storage` 1.0.0, an engine for the upload interceptors of Express, Fastify and `node:http`; 415 before a byte is stored",
+      "source": "server-mono/workspaces/base/README.md; file-mono/workspaces/direct/README.md; file-mono/workspaces/probe/README.md"
     },
     {
       "group": "Streaming and static files: what NestJS gives",
@@ -3596,6 +3606,15 @@
       "nest": "exists",
       "nestNote": "`setHeaders(res, path, stat)`",
       "source": "@nestjs/platform-express/interfaces/serve-static-options.interface.d.ts"
+    },
+    {
+      "group": "Streaming and static files: what NestJS gives",
+      "feature": "A file of a storage bucket is answered with one call: type, length, entity tag, one range (206, 416), 304, `nosniff` and `inline` only for safe types",
+      "leyyo": "exists",
+      "leyyoNote": "`@FileDownload({ bucket })` with `mode: 'stream'` or a signed link; no `Last-Modified`, no date in `If-Range`",
+      "nest": "exists",
+      "nestNote": "`serveFile(disk, key, { req, res })` of `@nestjs/storage` 1.0.0",
+      "source": "file-mono/workspaces/download/README.md, One file"
     }
   ]
 }

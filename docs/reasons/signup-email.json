@@ -13,8 +13,10 @@
     "source": "workspaces/signup-email/README.md, nvl-t605"
   },
   "signup-email-rejected-reason": {
-    "kind": "behind",
-    "why": "Leyyo's failed list keeps the name of the error's class (`leyyo.email.EmailRejectedError`) and no message; the SMTP answer (`550 5.1.1 No such user here`) is in the log line of the failed try only. NestJS keeps the last error's text in the list, next to the reason `rejected`. The queue README states the form of `reason` and gives no reason for leaving the text out.",
+    "kind": "chosen",
+    "why": "Leyyo's failed list keeps the name of the error's class (`leyyo.email.EmailRejectedError`) and no message; the SMTP answer (`550 5.1.1 No such user here`) is in the log line of the failed try only. NestJS keeps the last error's text in the list, next to the reason `rejected`. The text is left out because a handler's own message may hold the data of the job, and only the params of an error are masked, never free text.",
+    "protects": "No personal data of a job (a name, an address in a server's answer) stays in the failed list for its seven days.",
+    "decision": "queue-mono/docs/design.md (a failed job never keeps the handler's message or stack)",
     "verdict": "nest",
     "source": "workspaces/signup-email/README.md, The SMTP server fails; nvl-t609, nvl-t610; queue-mono/workspaces/base/README.md, listFailed"
   },

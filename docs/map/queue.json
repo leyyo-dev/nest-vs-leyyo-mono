@@ -460,8 +460,8 @@
       "feature": "A job can be put into a group, so a worker can limit how many jobs of one group run at once",
       "leyyo": "exists",
       "leyyoNote": "`group` of `add` (pg-boss)",
-      "nest": "absent",
-      "nestNote": "groups are in BullMQ's paid version only (use-cases.md); `BullModule.queueClass` can take its `QueuePro`",
+      "nest": "package",
+      "nestNote": "groups are in BullMQ Pro only, a paid package (use-cases.md); `BullModule.queueClass` can take its `QueuePro`",
       "source": "queue-mono/docs/use-cases.md, Concurrency per tenant on pg-boss"
     },
     {
@@ -737,8 +737,8 @@
       "feature": "At most n jobs of one group (a tenant) run at once over every worker",
       "leyyo": "exists",
       "leyyoNote": "`groupConcurrency` (pg-boss; refused elsewhere with `leyyo.queue.no-groups`)",
-      "nest": "absent",
-      "nestNote": "BullMQ Pro only (use-cases.md)",
+      "nest": "package",
+      "nestNote": "`group.concurrency` of BullMQ Pro, a paid package (use-cases.md)",
       "source": "queue-mono/docs/use-cases.md, Concurrency per tenant on pg-boss"
     },
     {
@@ -1008,8 +1008,8 @@
       "feature": "One try of a job has a time limit; past it the handler is told to stop through an abort signal",
       "leyyo": "exists",
       "leyyoNote": "`jobTimeoutMs` (15 min), `job.signal`, `HandlerTimeoutError`",
-      "nest": "absent",
-      "nestNote": "BullMQ has no timeout per try (use-cases.md); its processor gets a `signal` only for `worker.cancelJob`",
+      "nest": "partial",
+      "nestNote": "`timeout` job option of `@nestjs/bull` fails the job, but the handler is not told (docs.nestjs.com, application/queues). BullMQ has no timeout per try (use-cases.md); its processor gets a `signal` only for `worker.cancelJob`",
       "source": "queue-mono/docs/use-cases.md, Job timeout, abort signal and grace"
     },
     {
@@ -1172,8 +1172,8 @@
       "feature": "A stop tells the running handlers through their abort signal, so a shutdown does not wait out a long job",
       "leyyo": "exists",
       "leyyoNote": "`QueueWorkerStoppedError` (503) on `job.signal`",
-      "nest": "absent",
-      "nestNote": "`worker.close()` waits for the running jobs; the handler is not told (use-cases.md)",
+      "nest": "partial",
+      "nestNote": "`worker.close()` waits for the running jobs; the team calls `worker.cancelAllJobs()` of BullMQ in a shutdown hook, which aborts the `signal` of the processors",
       "source": "queue-mono/docs/use-cases.md, Stop running jobs on shutdown"
     },
     {
@@ -1560,7 +1560,8 @@
       "feature": "Context fields marked to propagate travel with the job in the W3C `baggage` header",
       "leyyo": "exists",
       "leyyoNote": "written on every add",
-      "nest": "absent",
+      "nest": "package",
+      "nestNote": "`telemetry` option of BullMQ with `bullmq-otel`: the OpenTelemetry context is sent in the metadata of the job, baggage by its propagator",
       "source": "queue-mono/workspaces/base/README.md, Connections"
     },
     {
@@ -1585,14 +1586,16 @@
       "feature": "The span carries the messaging attributes of the job and ends with the error of a failed try",
       "leyyo": "exists",
       "leyyoNote": "`messaging.system`, `messaging.destination.name`, `messaging.message.id`",
-      "nest": "unknown",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 reports each run with its queue, attempt and error to its hosted dashboard; messaging attributes were not found in its docs",
       "source": "queue-mono/workspaces/base/README.md, Tracing"
     },
     {
       "group": "Context, correlation and tracing",
       "feature": "Log lines written after a failed handler carry the trace ids",
       "leyyo": "exists",
-      "nest": "unknown",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 adds the trace id to every line of `ConsoleLogger` in a run; no span id",
       "source": "queue-mono/workspaces/base/README.md, Tracing"
     },
     {

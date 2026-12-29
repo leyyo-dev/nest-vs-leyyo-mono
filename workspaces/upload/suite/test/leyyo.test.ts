@@ -328,7 +328,7 @@ describe('Leyyo: a file upload', () => {
   );
 
   test(
-    '[nvl-t807] Leyyo: a file of another media type is refused with 422 by the type the client declared; text declared as image/png is taken',
+    '[nvl-t807] Leyyo: a file of another media type is refused with 422 by the type the client declared, and text declared as image/png with 422 by its content, on every storage',
     async () => {
       const known = await photoNames();
       const text = Buffer.from('just text, not a picture\n'.repeat(1000));
@@ -350,17 +350,36 @@ describe('Leyyo: a file upload', () => {
           route,
         );
       }
+      // The same text under the type of a photo: `@leyyo/file-probe`, imported by the entry point,
+      // reads the first bytes, whatever storage holds the file. Without the import it was taken.
+      const disguised = photoForm(text, { filename: 'notes.png', type: 'image/png' });
+      for (const route of ['memory', 'disk', 'spill', 'thumbnail']) {
+        const refused = await post(app, `/photos/${route}`, disguised);
+        assert.equal(refused.status, 422, route);
+        const { name, message, params } = refused.body as Refusal;
+        assert.deepEqual(
+          { name, message, params },
+          {
+            name: 'leyyo.http.UploadContentMismatchError',
+            message: 'The content of the file of photo is application/octet-stream, not image/png',
+            params: {
+              field: 'photo',
+              declared: 'image/png',
+              detected: 'application/octet-stream',
+            },
+          },
+          route,
+        );
+      }
       assert.deepEqual(await tempLeft(), []);
       assert.deepEqual(await photoNames(), known);
-      // The content is not looked at: the same text under the type of a photo is kept.
-      const disguised = await post(
-        app,
-        '/photos/disk',
-        photoForm(text, { filename: 'notes.png', type: 'image/png' }),
-      );
-      assert.equal(disguised.status, 201);
-      const kept = await readFile(join(photos, (disguised.body as Receipt).storedName));
-      assert.equal(hashOf(kept), hashOf(text));
+      // A real PNG passes the same check on each of them.
+      for (const route of ['memory', 'disk', 'spill', 'thumbnail']) {
+        const taken = await post(app, `/photos/${route}`, photoForm(pngOf(50_000)));
+        assert.equal(taken.status, 201, route);
+      }
+      // The start warns of a route whose content is not checked; with the import none is.
+      assert.ok(!app.output.includes('leyyo.http.upload.content.unchecked'), app.output);
     },
     TEST_TIMEOUT_MS,
   );

@@ -8,7 +8,7 @@
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/orm-prisma`, `-typeorm`, `-mikroorm`, `-drizzle`, `-sequelize`, `-mongoose`",
       "nest": "partial",
-      "nestNote": "official `@nestjs/typeorm`, `@nestjs/mongoose`, `@nestjs/sequelize`; MikroORM through its own `@mikro-orm/nestjs`; Prisma through a hand-written `PrismaService` or the community `nestjs-prisma`; no official Drizzle module",
+      "nestNote": "official `@nestjs/typeorm`, `@nestjs/mongoose`, `@nestjs/sequelize` and `@nestjs/drizzle`; MikroORM through its own `@mikro-orm/nestjs`; Prisma through a hand-written `PrismaService` or the community `nestjs-prisma`",
       "source": "orm-mono/docs/use-cases.md, Keep your ORM"
     },
     {
@@ -70,7 +70,7 @@
       "feature": "All instances of an ORM can be listed",
       "leyyo": "exists",
       "leyyoNote": "`list()` of the pool",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "`@InjectMikroORMs()` for MikroORM; `@nestjs/typeorm` has no list of its data sources",
       "source": "orm-mono/workspaces/base/README.md"
     },
@@ -970,8 +970,8 @@
       "feature": "The operations or queries of every ORM are counted and timed without wiring",
       "leyyo": "exists",
       "leyyoNote": "a counter and a histogram per adapter (`OrmMetricsImpl`), made at first use",
-      "nest": "absent",
-      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` times every query at the drivers `pg`, `mysql2`, `mssql` and `mongodb` for its hosted dashboard, which covers every ORM on them; no metrics endpoint, no Oracle or SQLite (docs, observability/sdk)",
       "source": "orm-mono/workspaces/base/README.md"
     },
     {
@@ -979,8 +979,8 @@
       "feature": "A metric never carries the query text: the statement label is the first keyword only",
       "leyyo": "exists",
       "leyyoNote": "`select`, `insert`, ...; `other` for the rest",
-      "nest": "absent",
-      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "nest": "partial",
+      "nestNote": "a query span of `@nestjs/observe` is labeled with its verb and table; it carries the statement with every literal removed (docs, observability/sdk)",
       "source": "orm-mono/workspaces/sequelize/README.md, Lifecycle and health"
     },
     {
@@ -1213,8 +1213,8 @@
       "feature": "TypeORM's own PostgreSQL pool has keep-alive and a client-side limit 10 s above the statement timeout, so a query to a silent server ends with a timeout error and leaves the pool",
       "leyyo": "exists",
       "leyyoNote": "`SqlTimeoutError` through `mapError` (orm-t271, orm-t272, orm-t289)",
-      "nest": "absent",
-      "nestNote": "the module adds no time limits; the library's defaults apply and each option is set by hand (@nestjs/typeorm 12.0.4, TypeOrmModuleOptions)",
+      "nest": "partial",
+      "nestNote": "`keepAlive` and `query_timeout` of `pg` through `extra`, by hand; the module sets no limit (@nestjs/typeorm 12.0.4)",
       "source": "orm-mono/workspaces/typeorm/README.md, Database types"
     },
     {
@@ -1267,8 +1267,8 @@
       "feature": "Every TypeORM query is counted and timed by connection, first keyword and result",
       "leyyo": "exists",
       "leyyoNote": "`typeorm_queries_total`, `typeorm_query_duration_seconds` through `afterQuery` (orm-t185); `ormTypeormMetrics`",
-      "nest": "absent",
-      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` times every query at the drivers `pg`, `mysql2`, `mssql` and `mongodb` for its hosted dashboard; no metrics endpoint, no Oracle or SQLite",
       "source": "orm-mono/workspaces/typeorm/README.md, Lifecycle, health and metrics"
     },
     {
@@ -1420,8 +1420,8 @@
       "feature": "Every Prisma operation is counted and timed by connection, model, operation and result, raw queries under their own label",
       "leyyo": "exists",
       "leyyoNote": "`prisma_operations_total`, `prisma_operation_duration_seconds` through `$extends`; `model` is `raw` for `$queryRaw`; `ormPrismaMetrics`",
-      "nest": "absent",
-      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` times every query at the drivers `pg`, `mysql2`, `mssql` and `mongodb` for its hosted dashboard, with Prisma on a driver adapter; by statement, not by model",
       "source": "orm-mono/workspaces/prisma/README.md, Lifecycle, health and metrics"
     },
     {
@@ -1591,7 +1591,7 @@
       "feature": "A MikroORM flush inside a transactional service method is committed and rolled back with the plain connection's statements",
       "leyyo": "exists",
       "leyyoNote": "on `postgres`, `mysql`, `sqlite` (orm-t243 to orm-t245)",
-      "nest": "partial",
+      "nest": "package",
       "nestNote": "MikroORM's own `@Transactional()` covers the entity manager only; a second client needs `em.getConnection()` passed around or `@nestjs-cls/transactional` (orm-mono/docs/use-cases.md)",
       "source": "orm-mono/workspaces/mikroorm/README.md, @Transactional"
     },
@@ -1654,8 +1654,8 @@
       "feature": "Every MikroORM query is counted and timed, on the shared types and on MikroORM's own SQL Server and Oracle pools",
       "leyyo": "exists",
       "leyyoNote": "`mikroorm_queries_total`, `mikroorm_query_duration_seconds`; through the Kysely connection, or MikroORM's logger whether debug logs or not (orm-t222); `ormMikroormMetrics`",
-      "nest": "absent",
-      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` times every query at the drivers `pg`, `mysql2`, `mssql` and `mongodb` for its hosted dashboard; not MikroORM on SQL Server (`tedious`) or Oracle",
       "source": "orm-mono/workspaces/mikroorm/README.md, Lifecycle, health and metrics"
     },
     {
@@ -1690,8 +1690,8 @@
       "feature": "Drizzle is opened, closed and injected by the framework",
       "leyyo": "exists",
       "leyyoNote": "`OrmDrizzle.create().configure(type).schema({...}).attach()`, `@InjectDrizzle()`, `OrmDrizzleHost`",
-      "nest": "unknown",
-      "nestNote": "no official `@nestjs/*` module for Drizzle; community modules were not checked",
+      "nest": "exists",
+      "nestNote": "`DrizzleModule.forRoot()` and `@InjectDrizzle()` of `@nestjs/drizzle`; the client is closed at shutdown (docs, data/drizzle)",
       "source": "orm-mono/workspaces/drizzle/README.md, Setup"
     },
     {
@@ -1699,8 +1699,8 @@
       "feature": "Drizzle runs on PostgreSQL, MySQL and SQLite on the connection of the framework's driver",
       "leyyo": "exists",
       "leyyoNote": "`drizzle-orm/node-postgres`, `mysql2`, `sqlite-proxy` over `node:sqlite`; shared with an attached connection or opened by the instance",
-      "nest": "absent",
-      "nestNote": "each opens its own pool (orm-mono/docs/use-cases.md)",
+      "nest": "partial",
+      "nestNote": "`@nestjs/drizzle` runs on every database Drizzle supports, on a pool of its own (docs, data/drizzle)",
       "source": "orm-mono/workspaces/drizzle/README.md, Database types"
     },
     {
@@ -1708,8 +1708,8 @@
       "feature": "The injected Drizzle object is typed by the database type and the schema, so every query is typed",
       "leyyo": "exists",
       "leyyoNote": "`OrmDrizzle<typeof schema, 'mysql'>`; `native`",
-      "nest": "unknown",
-      "nestNote": "not checked",
+      "nest": "partial",
+      "nestNote": "the parameter is typed by hand (`NodePgDatabase<typeof relations>`); nothing checks it against the registered database (docs, data/drizzle)",
       "source": "orm-mono/workspaces/drizzle/README.md, Database types"
     },
     {
@@ -2023,8 +2023,8 @@
       "feature": "Every Sequelize query, model operations included, is counted and timed",
       "leyyo": "exists",
       "leyyoNote": "`sequelize_queries_total`, `sequelize_query_duration_seconds`; `ormSequelizeMetrics`",
-      "nest": "absent",
-      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` times every query at the drivers `pg`, `mysql2`, `mssql` and `mongodb` for its hosted dashboard; not Sequelize on SQL Server (`tedious`)",
       "source": "orm-mono/workspaces/sequelize/README.md, Lifecycle and health"
     },
     {
@@ -2176,8 +2176,8 @@
       "feature": "Every operation of a Mongoose model is counted and timed by connection, model, operation and result, failed ones too",
       "leyyo": "exists",
       "leyyoNote": "`mongoose_operations_total`, `mongoose_operation_duration_seconds` through schema middleware (query, document, aggregate); `ormMongooseMetrics`",
-      "nest": "absent",
-      "nestNote": "metrics are added by hand or with the community `@willsoto/nestjs-prometheus`, which has no ORM metrics of its own (orm-mono/docs/use-cases.md, \"Health, optional connections and metrics\")",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` times every query at the drivers `pg`, `mysql2`, `mssql` and `mongodb` for its hosted dashboard; by command and collection, no metrics endpoint",
       "source": "orm-mono/workspaces/mongoose/README.md, Lifecycle, health and metrics"
     },
     {

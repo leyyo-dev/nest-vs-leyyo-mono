@@ -36,6 +36,12 @@ Re-run (2026-12-11, later) with `@leyyo/core` 2.0.194, `@leyyo/entity` 2.0.94, `
 2.0.21 and `@leyyo/protect-entity` 2.0.12: the dry run of the schema task on an empty schema shows
 the plan and exits 0, where it exited 1 (nvl-t657). Nothing else changed; `EntityOutbox.create()`
 with no name is the outbox `main`, as the README of `@leyyo/entity` now says.
+Re-run (2026-12-29, Node.js 24.22.1, PostgreSQL 16.15) with `@nestjs/core` 12.7.6, `@nestjs/typeorm`
+12.0.4, `@nestjs/jwt` 12.0.6; `@leyyo/core` 2.0.323, `@leyyo/entity` 2.0.163, `@leyyo/outbox` 2.0.19,
+`@leyyo/record-postgres` 0.1.17, `@leyyo/protect` 2.0.35 and `@leyyo/protect-entity` 2.0.18. The swap of
+the Leyyo row now runs in `repositories.transaction`, so its first write is rolled back when the second
+fails (nvl-t647), and a new test shows both writes committed when both succeed (nvl-t1151). The other
+seventeen tests passed unchanged.
 
 ## The rows
 
@@ -72,9 +78,9 @@ events only for an attached reader.
 | What changed                             | –                                            | `price: 1200 → 1100`, only the changed column                       | `price`, plus `updatedAt` and `version` in every change                                                                         | `price: 1200 → 1100`, only the changed field                                                                                                            | nvl-t644           |
 | A field not marked for the history       | –                                            | every column is kept                                                | every column is kept                                                                                                            | the change names the field (`fields: ['frameNo']`) and keeps neither value; the created entry leaves the field out                                      | nvl-t645           |
 | A job with no user                       | –                                            | entries with `userId: null`                                         | entries with `userId: null`                                                                                                     | entries with `by: { kind: 'app', source: 'ready' }` and no user                                                                                         | nvl-t646           |
-| Two writes together, the second fails    | –                                            | both rolled back, no entry                                          | both rolled back, and an entry `price: 1200 → 0` of the change that did not happen                                              | no transaction over two writes: the first stays (price 0), and its entry with it                                                                        | nvl-t647           |
+| Two writes together, the second fails    | –                                            | both rolled back, no entry                                          | both rolled back, and an entry `price: 1200 → 0` of the change that did not happen                                              | both rolled back (`repositories.transaction`), no entry, no event left in the outbox                                                                    | nvl-t647           |
 | A write the database refuses             | –                                            | 500, no entry                                                       | 500, no entry                                                                                                                   | 409, no entry, no event left in the outbox                                                                                                              | nvl-t648           |
-| A price for every bike of a model        | –                                            | `repository.update(criteria)`: both bikes changed, no entry         | the same, no entry                                                                                                              | no write for many records; a loop over `update`, an entry per bike                                                                                      | nvl-t649           |
+| A price for every bike of a model        | –                                            | `repository.update(criteria)`: both bikes changed, no entry         | the same, no entry                                                                                                              | a loop over `update`, an entry per bike                                                                                                                 | nvl-t649           |
 | A method added later writes by id        | –                                            | `repository.update(id, …)`: no entry, `version` 2                   | no entry                                                                                                                        | an entry, with the route it came from                                                                                                                   | nvl-t650           |
 | A delete by id                           | –                                            | `repository.delete(id)`: no entry                                   | no entry                                                                                                                        | `record-removed` with the user                                                                                                                          | nvl-t651           |
 | A statement of the service's own         | –                                            | no entry; `version` stays 1                                         | no entry                                                                                                                        | no entry; `_revision` and `updatedBy` stay; the next entry says `price: 1 → 900`, a value the history did not see                                       | nvl-t652           |
@@ -107,9 +113,14 @@ That is the same on every row: nobody's history sees SQL it did not run.
   writes with the manager of the event, so its entry is rolled back with it (nvl-t647).
 - The package writes its entry on a connection of its own: the bike keeps its price of 1200 and
   the history says `price: 1200 → 0` by Jürgen (nvl-t647).
-- `Repo` of `@leyyo/entity` has no transaction over two writes and no write for many records. The
-  first write stays, the bike costs 0, and the history says so truthfully (nvl-t647). A write and
-  its own event are one transaction: a refused write leaves no event in the outbox (nvl-t648).
+- Leyyo wraps both in `repositories.transaction`; the first write is rolled back, and the event of
+  it with it: the bike keeps its price and its revision, nothing waits in the outbox and the
+  history has no entry (nvl-t647). Up to the run of 2026-12-11 the sample had no transaction: the
+  first write stayed, the bike cost 0, and the history said so truthfully. A single write and its
+  own event are one transaction without it: a refused write leaves no event (nvl-t648).
+
+The transaction is the developer's line on both sides; two writes without it are two writes on
+either. When both bikes exist, every row commits both and keeps one entry for each (nvl-t1151).
 
 ## Secrets and personal data
 
@@ -150,7 +161,8 @@ and patched it files the delete under `unknown`.
 ## Code counted
 
 Lines without blanks and comments. The shop every NestJS row shares (`nest/src/shop/`) is 12
-files and 259 lines; the Leyyo application is 13 files and 323 lines in all (321 before the reader of 2026-12-24).
+files and 259 lines; the Leyyo application is 13 files and 326 lines in all (321 before the reader of 2026-12-24, 323 before the transaction of
+2026-12-29).
 
 | Row                | What a team writes for the history                                                                                                                                                                                       | Files | Lines |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ----- |
@@ -169,8 +181,9 @@ without the package.
   manager of the event: it is there at the next read (nvl-t655) and gone with a rollback
   (nvl-t647). On Leyyo the event is in that transaction and the entry follows when the relay
   passes.
-- **Two writes in one transaction, and a write for many records.** `manager.transaction` and
-  `repository.update(criteria)` exist; `Repo` of `@leyyo/entity` has neither (nvl-t647, nvl-t649).
+- **One statement for many records.** `repository.update(criteria)` changes them in one statement,
+  without an entry (nvl-t649). `@leyyo/entity` has `updateMany` since, a write and an event per
+  record; the sample still loops over `update`, so it is not run here.
 - **The whole row in every entry.** Both NestJS rows keep every column, so the bike of a past time
   can be read from one entry (nvl-t654). Leyyo keeps the values of every declared field but those with `@IgnoreHistory`; such a
   field is named and its values are gone (nvl-t645). Up to `@leyyo/entity` 2.0.152 a field had to
@@ -178,6 +191,9 @@ without the package.
 - **A package with the store and the reader.** After the patch the community package brings the
   table, the query service and the masking decorator in 55 lines of the team's own; Leyyo has no
   package for the store or the reader on PostgreSQL alone.
+- **Equal, two writes in one transaction** (NestJS was ahead up to the run of 2026-12-29):
+  `manager.transaction` and `repositories.transaction` both roll the first write back when the
+  second fails, with the entry of the subscriber and the event of Leyyo (nvl-t647).
 - **Equal:** no row needs a table of the framework made by hand: `synchronize` makes the NestJS
   tables, and with `@leyyo/protect-entity` 2.0.11 `leyyo run entity.schema` makes the table of
   the key ring with those of the entities (nvl-t657; before, the task failed until that table was
@@ -222,7 +238,10 @@ it a relation?` for `ProtectionKey.masterId`, a field of the package; no run of 
    `PATCH` with the price the bike has answers 200 and leaves the record as it was (`_revision`
    1, `updatedBy` and `updatedAt` of its creation) with no event and no entry. With 2.0.63 it
    raised `_revision` to 2, set `updatedBy` and wrote a `record-updated` event with `fields: []`.
-5. **No transaction over two writes, no write for many records** on `Repo` (nvl-t647, nvl-t649).
+5. Closed, seen with `@leyyo/entity` 2.0.163: **no transaction over two writes** (nvl-t647).
+   `repositories.transaction` puts the writes of several records and their outbox events into one.
+   The other half of the finding, no write for many records (nvl-t649), has an answer in the same
+   version, `updateMany`, which this topic does not run.
 6. **A field with `@IgnoreHistory` is named and not kept** (nvl-t645; a field without `@InHistory`
    up to `@leyyo/entity` 2.0.152): `fields: ['frameNo']`, no
    values, and the created entry holds no frame number, so the history alone cannot say what it

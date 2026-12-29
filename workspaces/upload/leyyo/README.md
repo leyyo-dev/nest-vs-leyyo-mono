@@ -70,7 +70,8 @@ npm start -w @leyyo/vs-nest-upload-leyyo   # dist/main.js; PORT, 8040 by default
 | `POST /photos/thumbnail`   | in a temp file; the field has `@Upload({ maxSizeBytes })` of 4 MiB of its own |
 | `GET /probe/memory`        | the bytes the process holds in buffers, for the suite                         |
 
-A form is the file `photo` (PNG or JPEG by its declared type), `caption` (1 to 80 characters) and
+A form is the file `photo` (PNG or JPEG by its declared type and, with `@leyyo/file-probe` imported
+in `main.ts`, by its content), `caption` (1 to 80 characters) and
 `position` (1 to 20), at most 32 MiB together (`uploadLimitBytes`). `SHOP_PHOTO_DIR` is the folder
 the photos are kept in, `SERVER_UPLOAD_TEMP_DIR` the folder of the temp files; the suite sets both.
 

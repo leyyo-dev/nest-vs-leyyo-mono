@@ -33,12 +33,11 @@
     "source": "workspaces/upload/README.md, finding 1; nvl-t805, nvl-t815"
   },
   "upload-content-check": {
-    "kind": "default",
-    "why": "The sample's NestJS route adds `FileTypeValidator`, which reads the magic numbers of a file held in memory; the Leyyo route declares `types` only, and that checked the declared type alone in the version measured. Since then `@leyyo/server` checks the content too once the application imports `@leyyo/file-probe` (422 `UploadContentMismatchError`), and warns once at mount for each route with `types` when it is not imported. NestJS's validator does not work next to `diskStorage` (nvl-t814).",
-    "verdict": "nest",
-    "verdictWhy": "As measured, the Leyyo route took the file and the NestJS route refused it. Leyyo has a content check since then (one import of `@leyyo/file-probe`), but the sample does not use it yet, so nothing measured says equal; the row stays NestJS's until it is run again.",
-    "pending": "Measured on `@leyyo/server` 2.0.101; the content check of `@leyyo/server` with `@leyyo/file-probe` (server-t551, server-t552) is in the code and the sample does not import it yet.",
-    "source": "workspaces/upload/README.md, finding 3; server-mono/workspaces/base/README.md, The content of a file of `types`; nvl-t807, nvl-t814, nvl-t817"
+    "kind": "same",
+    "why": "Both refuse text declared as `image/png` by its content and keep nothing: NestJS with `FileTypeValidator` in the `ParseFilePipe` of the route, which reads the magic numbers of a file held in memory (400), Leyyo with `@Upload({ types })` once the application imports `@leyyo/file-probe` (422 `UploadContentMismatchError`). Each needs a line of the developer: a validator per route, or one import for the application, whose absence is warned of at the start for each route with `types`. Next to `diskStorage` NestJS's validator refuses every file (nvl-t814) and the sample's `fileFilter` takes the disguised one, while Leyyo's check is the same on every storage; the row compares the memory storage, so that is not scored here.",
+    "verdict": "equal",
+    "verdictWhy": "Run again on 2026-12-29 (`@leyyo/server` 2.0.172, `@leyyo/file-probe` 0.1.13): both sides refuse the file on the memory storage. NestJS was ahead while the Leyyo sample did not import the content check.",
+    "source": "workspaces/upload/README.md, What refuses a form, finding 3; server-mono/workspaces/base/README.md, The content of a file of `types`; nvl-t807, nvl-t814, nvl-t817"
   },
   "upload-count-limits": {
     "kind": "chosen",

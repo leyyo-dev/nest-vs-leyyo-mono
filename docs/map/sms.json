@@ -355,8 +355,8 @@
       "feature": "A phone number must be in international form (E.164: `+`, a country code not starting with 0, at most 15 digits), so a malformed number never costs a provider call",
       "leyyo": "exists",
       "leyyoNote": "`SmsInvalidError`, field `to`; ITU-T E.164",
-      "nest": "absent",
-      "nestNote": "the team validates with `class-validator` (`@IsPhoneNumber`) on its own DTO or leaves it to the provider; nothing ties it to the send",
+      "nest": "partial",
+      "nestNote": "`@IsPhoneNumber()` of class-validator on the team's own DTO, through `ValidationPipe`; nothing ties it to the send",
       "source": "sms-mono/workspaces/base/README.md, Messages"
     },
     {
@@ -1269,8 +1269,8 @@
       "feature": "Sends are counted and timed per connection and outcome without any code in the application",
       "leyyo": "exists",
       "leyyoNote": "`sms_sent_total{connection, outcome}`, `sms_send_duration_seconds`, `smsMetrics`",
-      "nest": "absent",
-      "nestNote": "no official metrics package; the team counts in its own service",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` times every outgoing HTTP call by host for its hosted dashboard; not by connection or outcome of the send",
       "source": "sms-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1610,8 +1610,8 @@
       "feature": "Provider: Twilio",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/sms-twilio`: Messages API with Basic, no SDK, one number per call; a send time needs a Messaging Service (15 minutes to 35 days); reports checked by `X-Twilio-Signature`; Verify entry",
-      "nest": "absent",
-      "nestNote": "no official package; the team uses the provider's SDK or HTTP API by hand",
+      "nest": "package",
+      "nestNote": "`nestjs-twilio` 5 (community): an injected Twilio client, several accounts, webhook signatures",
       "source": "sms-mono/workspaces/twilio/README.md; sms-mono/docs/design.md, Drivers"
     },
     {

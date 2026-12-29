@@ -646,7 +646,8 @@
       "feature": "The time of each operation is measured by connection and operation",
       "leyyo": "exists",
       "leyyoNote": "`cache_operation_duration_seconds`",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 times every method call of a client registered as a provider (`ioredis`, a cache manager) for its hosted dashboard; by class and method, not by connection",
       "source": "cache-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1167,8 +1168,8 @@
       "feature": "Values are kept as tagged JSON, so a `Date` and a `bigint` come back as they went in",
       "leyyo": "exists",
       "leyyoNote": "`cacheAsideCodec`",
-      "nest": "package",
-      "nestNote": "Keyv serializes with @keyv/serialize 1.1.1 (JSON, with `Buffer`); a `Date` and a `bigint` were not checked",
+      "nest": "absent",
+      "nestNote": "Keyv serializes with @keyv/serialize 1.1.1: a `Date` comes back as text and a `bigint` fails to serialize (tried)",
       "source": "cache-mono/workspaces/aside/README.md, Use"
     },
     {
@@ -1176,8 +1177,8 @@
       "feature": "The serializer can be replaced, and a text that would read as \"not found\" is refused",
       "leyyo": "exists",
       "leyyoNote": "`serialize` / `deserialize`; `leyyo.cache.aside.reserved-value`",
-      "nest": "package",
-      "nestNote": "`serialize` / `deserialize` of Keyv",
+      "nest": "partial",
+      "nestNote": "`serialize` / `deserialize` of Keyv; no text is refused",
       "source": "cache-mono/workspaces/aside/README.md, Use"
     },
     {
@@ -1284,8 +1285,8 @@
       "feature": "Fields of the call's context (the tenant, the language, the user) are part of the key, so callers of another tenant never get each other's values",
       "leyyo": "exists",
       "leyyoNote": "`context: [tenant.tokens.id]`",
-      "nest": "absent",
-      "nestNote": "the key is the developer's to get right; on a handler a `@CacheKey` factory can read the request",
+      "nest": "partial",
+      "nestNote": "on a handler a `@CacheKey` factory or an own `trackBy` reads the request, by hand; elsewhere the key is the developer's to get right",
       "source": "cache-mono/workspaces/aside/README.md, On service methods"
     },
     {
@@ -1350,7 +1351,8 @@
       "feature": "One shared test suite pins the behaviour every driver must have, and a driver written by a team runs it too",
       "leyyo": "exists",
       "leyyoNote": "`cacheSuite` of `@leyyo/cache-testing`",
-      "nest": "absent",
+      "nest": "package",
+      "nestNote": "`@keyv/test-suite`, the suite for Keyv storage adapters, which the stores of `@nestjs/cache-manager` are",
       "source": "cache-mono/workspaces/testing/README.md"
     },
     {

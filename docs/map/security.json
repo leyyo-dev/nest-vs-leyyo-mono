@@ -816,7 +816,8 @@
       "feature": "A route asks for a minimum sign-in strength, by an ordered list of levels",
       "leyyo": "exists",
       "leyyoNote": "`@RequireAcr('medium')`, `SECURITY_ACR_LEVELS`; `AuthLevelTooLowError`",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "`@Authenticate({ mfa: true })` of @nestjs/authentication asks for a second factor (a session with MFA, or an `amr` of `mfa`, `otp` or `hwk`); one step, no ordered list of levels",
       "source": "security-mono/workspaces/base/README.md, Token checks"
     },
     {

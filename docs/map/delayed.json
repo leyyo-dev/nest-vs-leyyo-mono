@@ -720,8 +720,8 @@
       "feature": "A try of a job has a time limit by default, its skip check included",
       "leyyo": "exists",
       "leyyoNote": "`jobTimeoutMs` (15 minutes; `0` for none)",
-      "nest": "absent",
-      "nestNote": "no timeout among the job or worker options of bullmq 6.7; a hung `process` holds its slot and renews its lock",
+      "nest": "partial",
+      "nestNote": "`timeout` in `defaultJobOptions` of `@nestjs/bull`; none is set by default (docs.nestjs.com, application/queues). No timeout among the job or worker options of bullmq 6.7; a hung `process` holds its slot and renews its lock",
       "source": "delayed-mono/workspaces/base/README.md, A job that never ends"
     },
     {
@@ -729,8 +729,8 @@
       "feature": "One job can have a longer or shorter time limit than the default",
       "leyyo": "exists",
       "leyyoNote": "`@Timeout(ms)` on `run` or on the class",
-      "nest": "absent",
-      "nestNote": "`@Timeout` of `@nestjs/schedule` is a different thing (a `setTimeout`)",
+      "nest": "partial",
+      "nestNote": "`timeout` job option of `@nestjs/bull`, given when the job is added (docs.nestjs.com, application/queues); none in `@nestjs/bullmq`. `@Timeout` of `@nestjs/schedule` is a different thing (a `setTimeout`)",
       "source": "delayed-mono/workspaces/base/README.md, A job that never ends"
     },
     {
@@ -738,7 +738,8 @@
       "feature": "Past the limit the job's signal and its outgoing calls are aborted, and the try fails and is tried again like any failure",
       "leyyo": "exists",
       "leyyoNote": "`HandlerTimeoutError`; `callSignal`",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "the `timeout` job option of `@nestjs/bull` fails the try, and `attempts` tries it again; the handler gets no signal and its outgoing calls go on",
       "source": "delayed-mono/workspaces/base/README.md, A job that never ends"
     },
     {
@@ -746,7 +747,8 @@
       "feature": "A job that ignores its abort signal is given up after a short grace and its place is freed",
       "leyyo": "exists",
       "leyyoNote": "5 % of the limit, at least a second",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "with the `timeout` of `@nestjs/bull` the job fails and its place is free at once, while the handler runs on (lib/queue.js of bull); none in BullMQ",
       "source": "delayed-mono/workspaces/base/README.md, A job that never ends"
     },
     {

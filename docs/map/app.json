@@ -878,8 +878,8 @@
       "feature": "Counters, gauges and histograms are made with one call",
       "leyyo": "exists",
       "leyyoNote": "`metrics.createCounter(...)` and the like",
-      "nest": "package",
-      "nestNote": "`makeCounterProvider`, `@InjectMetric` of `@willsoto/nestjs-prometheus`",
+      "nest": "partial",
+      "nestNote": "`counter`, `gauge` and `summary` of `TracerService` in `@nestjs/observe` 0.3.32, for its hosted dashboard; for Prometheus `makeCounterProvider`, `@InjectMetric` of `@willsoto/nestjs-prometheus`",
       "source": "app-mono/workspaces/infra/README.md, Metrics"
     },
     {
@@ -896,8 +896,8 @@
       "feature": "The HTTP requests the service answered are counted and timed by method, route template and status with no code",
       "leyyo": "exists",
       "leyyoNote": "`http_server_requests_total`, `http_server_request_duration_seconds`, attached by `InfraHost`",
-      "nest": "absent",
-      "nestNote": "`@willsoto/nestjs-prometheus` measures no requests; the team writes an interceptor or middleware",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 reports every request with its route, status and duration to its hosted dashboard; no Prometheus names",
       "source": "app-mono/workspaces/infra/README.md, intro"
     },
     {
@@ -905,8 +905,8 @@
       "feature": "The Node.js process metrics are collected, the event loop utilization and lag included",
       "leyyo": "exists",
       "leyyoNote": "`INFRA_COLLECT_DEFAULT_METRICS`",
-      "nest": "package",
-      "nestNote": "`defaultMetrics` of `@willsoto/nestjs-prometheus` (the collectors of the client; event loop utilization not verified)",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 samples memory, CPU, garbage collection and event loop latency for its hosted dashboard; for Prometheus `defaultMetrics` of `@willsoto/nestjs-prometheus`",
       "source": "app-mono/workspaces/infra/README.md, Metrics"
     },
     {
@@ -1046,8 +1046,8 @@
       "feature": "Every handler call (HTTP, GraphQL, gRPC, WebSocket, events, cron) gets a span named after its handler or route",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/app-otel`, `compileHandler` of `@leyyo/core`",
-      "nest": "package",
-      "nestNote": "`@opentelemetry/instrumentation-nestjs-core` gives spans for controller handlers; other transports depend on their own instrumentations",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 records HTTP, GraphQL, gRPC, microservice, WebSocket, queue and cron runs by handler or route for its hosted dashboard, and exports them over OTLP only next to it, with its credentials",
       "source": "app-mono/workspaces/otel/README.md, What is traced"
     },
     {
@@ -1055,8 +1055,8 @@
       "feature": "One import and one `--import` flag set up tracing: provider, exporter, propagator and instrumentations",
       "leyyo": "exists",
       "leyyoNote": "`node --import @leyyo/app-otel/register`, `import '@leyyo/app-otel'`",
-      "nest": "package",
-      "nestNote": "the OpenTelemetry Node SDK (`@opentelemetry/sdk-node`), set up by the team; no `@nestjs/*` package",
+      "nest": "partial",
+      "nestNote": "`createObserveModule()` and one `instrument` option of `@nestjs/observe` 0.3.32, for its hosted dashboard; OTLP export is an option on top of it",
       "source": "app-mono/workspaces/otel/README.md, Setup"
     },
     {
@@ -1095,7 +1095,8 @@
       "feature": "The error message on a span is masked like a log line: personal and secret params are masked and credentials replaced, so the tracing backend never sees more than the logs",
       "leyyo": "exists",
       "leyyoNote": "`logger.mask` of the core",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "`redaction` of `@nestjs/observe` 0.3.32 masks secrets by pattern in the message and stack of a captured error; personal data only with a pattern of the team's",
       "source": "app-mono/workspaces/otel/README.md, What is traced"
     },
     {
@@ -1103,8 +1104,8 @@
       "feature": "The trace context travels in outgoing HTTP calls, gRPC calls and produced messages and is read from incoming ones",
       "leyyo": "exists",
       "leyyoNote": "`propagation` of the core",
-      "nest": "package",
-      "nestNote": "the library instrumentations of OpenTelemetry do it per library",
+      "nest": "partial",
+      "nestNote": "with `openTelemetry` on, `@nestjs/observe` 0.3.32 sends and reads `traceparent` over HTTP, gRPC, the microservice transports and queue jobs; it works only while its hosted service takes the credentials, and MQTT needs version 5",
       "source": "app-mono/workspaces/otel/README.md, What is traced"
     },
     {
@@ -1137,16 +1138,16 @@
       "feature": "HTTP clients, databases, caches, brokers and the AWS SDK are instrumented, their spans children of the call's span; the noisy `fs`, `dns` and `net` are off",
       "leyyo": "exists",
       "leyyoNote": "`@opentelemetry/auto-instrumentations-node`, `otelInstrumentations`",
-      "nest": "package",
-      "nestNote": "the same package, set up by the team",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32: HTTP clients and the drivers `pg`, `mysql2`, `mssql` and `mongodb`; caches and brokers only as method calls of a provider",
       "source": "app-mono/workspaces/otel/README.md, What is traced"
     },
     {
       "group": "OpenTelemetry traces",
       "feature": "Every log line written in a span carries the trace id and the span id",
       "leyyo": "exists",
-      "nest": "package",
-      "nestNote": "an OpenTelemetry instrumentation of the logger (pino), set up by the team",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 adds the trace id to every line of `ConsoleLogger`; no span id, no other logger",
       "source": "app-mono/workspaces/otel/README.md, What is traced"
     },
     {
@@ -1162,8 +1163,8 @@
       "feature": "At the stop the spans left are sent; a Collector that is missing or does not answer in time costs only those spans, logs one warning and the exit code stays 0",
       "leyyo": "exists",
       "leyyoNote": "`OtelHost`",
-      "nest": "absent",
-      "nestNote": "the team calls `sdk.shutdown()` in a hook, which has no time limit",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 sends what is left for at most `shutdownFlushTimeout` (2 s) and lets the process end; its docs name no warning",
       "source": "app-mono/workspaces/otel/README.md, Setup"
     },
     {
@@ -2246,6 +2247,24 @@
       "nest": "partial",
       "nestNote": "the platform's static middleware serves any folder; set up by the team",
       "source": "app-mono/workspaces/web/README.md, The application's own files"
+    },
+    {
+      "group": "What NestJS gives in observability",
+      "feature": "An objective (availability, latency) is declared next to the route it covers, and its error budget is followed",
+      "leyyo": "absent",
+      "leyyoNote": "the server measures every route (`http_server_requests_total`, `http_server_request_duration_seconds`); objectives and burn rates are the team's Prometheus rules",
+      "nest": "partial",
+      "nestNote": "`@Objective({ availability, latency, windowDays })` on a handler, followed in the hosted dashboard only, on paid plans (`@nestjs/observe` 0.3.32; docs, observability/sdk)",
+      "source": "app-mono/workspaces/infra/README.md; server-mono/workspaces/base/README.md"
+    },
+    {
+      "group": "What NestJS gives in observability",
+      "feature": "Each release is compared with the one before it: error rate, latency, throughput and what the code calls, with a verdict",
+      "leyyo": "absent",
+      "leyyoNote": "the version goes out with the reports to a tracker (`ERROR_SENTRY_RELEASE`); nothing in Leyyo compares two releases",
+      "nest": "partial",
+      "nestNote": "the Releases view of the hosted dashboard, by `serviceVersion` (`@nestjs/observe` 0.3.32; docs, observability/dashboard)",
+      "source": "error-mono/workspaces/sentry/README.md; app-mono/workspaces/infra/README.md"
     }
   ]
 }

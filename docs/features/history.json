@@ -89,7 +89,7 @@
   {
     "feature": "The writes of several records in one transaction, their events rolled back with them",
     "leyyo": "exists",
-    "leyyoNote": "`repositories.transaction`; newer than the sample, which does not use it",
+    "leyyoNote": "`repositories.transaction`",
     "nest": "exists",
     "nestNote": "`manager.transaction` of TypeORM",
     "source": "entity-mono/workspaces/base/README.md, Transactions and bulk updates; workspaces/history/README.md, nvl-t647"

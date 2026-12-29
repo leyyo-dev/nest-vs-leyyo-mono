@@ -60,8 +60,8 @@ SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... \
 
 It needs a PostgreSQL; without `SQL_POSTGRES_HOST` every test is skipped.
 
-| File                   | Scenarios            |
-| ---------------------- | -------------------- |
-| `test/history.test.ts` | nvl-t642 to nvl-t659 |
+| File                   | Scenarios                       |
+| ---------------------- | ------------------------------- |
+| `test/history.test.ts` | nvl-t642 to nvl-t659, nvl-t1151 |
 
 The results, the messages and what was not measured are in `../README.md`.

@@ -808,8 +808,8 @@
       "feature": "Every operation on a time series connection is counted and timed in the base, so every driver is measured with no code of its own",
       "leyyo": "exists",
       "leyyoNote": "`timeseries_operations_total`, `timeseries_operation_duration_seconds`; `timeseriesMetrics`",
-      "nest": "package",
-      "nestNote": "`nestjs-prometheus` gives the registry and metric providers; each client call is wrapped by hand",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 times every method call of a client registered as a provider, and its HTTP calls by host, for its hosted dashboard; for Prometheus each call is wrapped by hand with `nestjs-prometheus`",
       "source": "timeseries-mono/workspaces/base/README.md"
     },
     {

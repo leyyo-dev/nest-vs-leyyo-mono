@@ -845,8 +845,8 @@
       "feature": "Each called service can carry its own token provider, or none for a third party",
       "leyyo": "exists",
       "leyyoNote": "`token: TokenProvider`",
-      "nest": "absent",
-      "nestNote": "an axios interceptor per `HttpModule`, written by the team",
+      "nest": "partial",
+      "nestNote": "a named client per service in `@nestjs/http-client` 1.0.0, each with `interceptors` of its own; the token provider in it is the team's",
       "source": "util-mono/workspaces/remote/README.md"
     },
     {

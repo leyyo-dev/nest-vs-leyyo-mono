@@ -376,8 +376,8 @@
       "feature": "Every run has its own call context with job, run id, attempt and scheduled time on every log line",
       "leyyo": "exists",
       "leyyoNote": "`cron` context; `cronCall` fields (`CronCallFields`)",
-      "nest": "absent",
-      "nestNote": "`nestjs-cls` (community) can open a context by hand in each job",
+      "nest": "package",
+      "nestNote": "`nestjs-cls` (community) opens a context, by hand in each job; the fields and the log lines are the team's",
       "source": "scheduler-mono/docs/design.md, 5.3"
     },
     {
@@ -504,8 +504,8 @@
       "feature": "The duration of every run is logged and stored",
       "leyyo": "exists",
       "leyyoNote": "`durationMs`",
-      "nest": "absent",
-      "nestNote": "nothing in @nestjs/schedule 12.0.5; BullMQ keeps `processedOn` and `finishedOn`",
+      "nest": "partial",
+      "nestNote": "a BullMQ job keeps `processedOn` and `finishedOn`, nothing logs the duration; nothing in @nestjs/schedule 12.0.5",
       "source": "scheduler-mono/docs/design.md, 5.3"
     },
     {
@@ -582,8 +582,8 @@
       "feature": "A job has a time limit; past it the run is told to stop and ends `timeout`",
       "leyyo": "exists",
       "leyyoNote": "`timeoutMs`, `RunTimeoutError`",
-      "nest": "absent",
-      "nestNote": "nothing in @nestjs/schedule 12.0.5 (CronOptions, SchedulerRegistry read)",
+      "nest": "partial",
+      "nestNote": "the `timeout` job option of `@nestjs/bull` fails the job, the handler is not told; none in @nestjs/schedule 12.0.5 or BullMQ",
       "source": "scheduler-mono/docs/design.md, 5.3"
     },
     {
@@ -597,7 +597,8 @@
       "group": "Timeout and cancel",
       "feature": "A job that ignores its signal is closed one heartbeat later, its lock and place freed and an error logged, so later runs are not blocked for the life of the pod",
       "leyyo": "exists",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "the `timeout` of `@nestjs/bull` frees the place at once, without a signal or a grace; none in @nestjs/schedule 12.0.5",
       "source": "scheduler-mono/docs/design.md, 5.3"
     },
     {
@@ -639,8 +640,8 @@
       "feature": "A manual run carries a typed payload",
       "leyyo": "exists",
       "leyyoNote": "`ctx.payload`; no runtime check of it yet",
-      "nest": "absent",
-      "nestNote": "a `@Cron` method takes no arguments",
+      "nest": "partial",
+      "nestNote": "`queue.add(name, data)` runs a BullMQ job by hand with data typed by `Queue<T>`; a `@Cron` method takes no arguments",
       "source": "scheduler-mono/docs/design.md, 4.2"
     },
     {
@@ -838,8 +839,8 @@
       "feature": "A time missed while no pod ran can be run once at start",
       "leyyo": "exists",
       "leyyoNote": "`misfirePolicy: 'run-once'`; trigger `misfire`",
-      "nest": "absent",
-      "nestNote": "use-cases.md: skipped silently; `threshold` only covers a tick late by milliseconds",
+      "nest": "partial",
+      "nestNote": "a BullMQ job scheduler keeps its next run in Redis, so a time missed while no worker ran runs once when one starts; `@Cron` skips it",
       "source": "scheduler-mono/docs/design.md, 6.1.4"
     },
     {
@@ -1203,8 +1204,8 @@
       "feature": "A pause is durable and shared: every pod reads it before each run, and it survives a restart",
       "leyyo": "exists",
       "leyyoNote": "`JobControl` in the store",
-      "nest": "absent",
-      "nestNote": "use-cases.md: the other pods and a durable pause are the team's code",
+      "nest": "partial",
+      "nestNote": "`queue.pause()` of BullMQ is kept in Redis and holds for every worker, for a whole queue; for `@Cron` it is the team's code",
       "source": "scheduler-mono/docs/design.md, 6.3"
     },
     {
@@ -1220,7 +1221,8 @@
       "feature": "Every job of a service is stopped and started again with one call, the reason kept",
       "leyyo": "exists",
       "leyyoNote": "`stopAll`, `startAll`",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "`queue.pause()` and `resume()` of BullMQ stop and start one queue; no reason is kept",
       "source": "scheduler-mono/workspaces/base/README.md"
     },
     {
@@ -1544,8 +1546,8 @@
       "feature": "Runs are counted by job and final status, without code in the jobs",
       "leyyo": "exists",
       "leyyoNote": "`scheduler_runs_total{job, status}`",
-      "nest": "package",
-      "nestNote": "`@willsoto/nestjs-prometheus`, wired by hand in each job; use-cases.md",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` reports every `@Cron` and queue run with its outcome to its hosted dashboard; no Prometheus counter, which is `@willsoto/nestjs-prometheus` by hand",
       "source": "scheduler-mono/workspaces/base/README.md, Metrics"
     },
     {
@@ -1553,8 +1555,8 @@
       "feature": "Run durations are measured per job",
       "leyyo": "exists",
       "leyyoNote": "`scheduler_run_duration_seconds{job}`",
-      "nest": "package",
-      "nestNote": "same; the README of @nestjs/bullmq names a hosted observability product for queue jobs",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` reports the duration of every run to its hosted dashboard; no Prometheus histogram",
       "source": "scheduler-mono/workspaces/base/README.md, Metrics"
     },
     {
@@ -1562,8 +1564,8 @@
       "feature": "Errors are counted per job and error class",
       "leyyo": "exists",
       "leyyoNote": "`scheduler_run_errors_total{job, name}`",
-      "nest": "package",
-      "nestNote": "same",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` reports the error of a failed run to its hosted dashboard; no counter by class",
       "source": "scheduler-mono/workspaces/base/README.md, Metrics"
     },
     {

@@ -8,7 +8,7 @@
       "leyyo": "exists",
       "leyyoNote": "`SearchMeili.create(name)` / `.named(name)`; `main` without a name",
       "nest": "partial",
-      "nestNote": "one module registration per engine for Elasticsearch (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked)); a hand-written provider per other engine",
+      "nestNote": "one module registration per engine for Elasticsearch (`@nestjs/elasticsearch` 12.0.1, official); a hand-written provider per other engine",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -62,7 +62,7 @@
       "leyyo": "exists",
       "leyyoNote": "`native`",
       "nest": "partial",
-      "nestNote": "`ElasticsearchService` is the Elasticsearch client itself (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked)); for other engines the team's provider holds the client",
+      "nestNote": "`ElasticsearchService` is the Elasticsearch client itself (`@nestjs/elasticsearch` 12.0.1, official); for other engines the team's provider holds the client",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -97,8 +97,8 @@
       "feature": "A call on a search engine that runs past its time limit fails with a timeout error on every driver",
       "leyyo": "exists",
       "leyyoNote": "`timeoutMs` (`SEARCH_{DRIVER}_TIMEOUT_MS`): 5 minutes by default, `0` for none; `SearchTimeoutError`",
-      "nest": "absent",
-      "nestNote": "the client's own timeout, if it has one (search-mono/docs/use-cases.md)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `requestTimeout` fails with `TimeoutError` through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -124,8 +124,8 @@
       "feature": "An index is declared with typed fields: text, keyword, number, boolean, date, each also as an array",
       "leyyo": "exists",
       "leyyoNote": "`ensureIndex(index, { fields })`; `SearchFieldType`",
-      "nest": "absent",
-      "nestNote": "each engine's own mapping call, by hand",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: the typed `mappings` of `indices.create` through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -133,8 +133,8 @@
       "feature": "Declaring an index makes it when it is missing and adds new fields to an existing one",
       "leyyo": "exists",
       "leyyoNote": "`ensureIndex`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `indices.exists`, `indices.create` and `indices.putMapping`, combined by hand, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -151,8 +151,8 @@
       "feature": "An index can be checked for and dropped with the same call on every engine",
       "leyyo": "exists",
       "leyyoNote": "`hasIndex`, `dropIndex`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `indices.exists` and `indices.delete` through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -169,8 +169,8 @@
       "feature": "Fields of nested objects are declared with dotted names, up to four levels, and documents hold the object",
       "leyyo": "exists",
       "leyyoNote": "`'address.city': 'keyword'`",
-      "nest": "absent",
-      "nestNote": "each engine's own object mapping",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: object mappings (`properties`) through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -214,8 +214,8 @@
       "feature": "Dates are ISO 8601 times outside and epoch milliseconds inside, so engines without a date type filter and sort them the same way",
       "leyyo": "exists",
       "leyyoNote": "converted by the base",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: the `date` type takes ISO 8601 through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/docs/use-cases.md"
     },
     {
@@ -241,8 +241,8 @@
       "feature": "An index or a single text field is given a language, so stems and stop words of that language apply (nine languages)",
       "leyyo": "exists",
       "leyyoNote": "`language` of the spec or of a field; `SearchLanguage`",
-      "nest": "absent",
-      "nestNote": "each engine's analyzer settings, by hand",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: the language analyzers, named per field in the mapping, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -250,8 +250,8 @@
       "feature": "A text field is given a weight from 1 to 10, so a match there counts more",
       "leyyo": "exists",
       "leyyoNote": "`weight`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `boost`, given in each query, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -259,8 +259,8 @@
       "feature": "Synonym groups are declared with the index: a word of a group finds the others",
       "leyyo": "exists",
       "leyyoNote": "`synonyms: [['sofa', 'couch']]`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: a `synonym_graph` token filter in the index settings through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -268,8 +268,8 @@
       "feature": "Typo tolerance is turned on or off per index",
       "leyyo": "exists",
       "leyyoNote": "`typos`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `fuzziness`, given in each query, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -295,8 +295,8 @@
       "feature": "Documents are written, read by id, deleted and counted with the same calls on every engine",
       "leyyo": "exists",
       "leyyoNote": "`upsert`, `get`, `delete`, `count`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `index`, `get`, `delete` and `count` through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -304,8 +304,8 @@
       "feature": "A write is visible to searches when the call returns, on every engine, so a saved item is in the next list",
       "leyyo": "exists",
       "leyyoNote": "the default of `upsert` and `delete`",
-      "nest": "absent",
-      "nestNote": "each engine's wait (`refresh: 'wait_for'`, a task wait) is added by hand, often forgotten (use-cases search-u20)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `refresh: 'wait_for'`, added to each write by hand, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/docs/use-cases.md"
     },
     {
@@ -313,8 +313,8 @@
       "feature": "A bulk load skips the wait for visibility, so it does not pay for a refresh per batch",
       "leyyo": "exists",
       "leyyoNote": "`{ isWaiting: false }`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: a write without `refresh` does not wait; it is chosen per call through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -322,8 +322,8 @@
       "feature": "A large write is split into requests of a set size, sent one after another",
       "leyyo": "exists",
       "leyyoNote": "`batchSize`: 500 by default, up to 10 000",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `helpers.bulk` splits by size in bytes (`flushBytes`), not by count, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -358,8 +358,8 @@
       "feature": "A search result gives the items, the total, and the limit and offset it really used",
       "leyyo": "exists",
       "leyyoNote": "`SearchResult`: `items`, `total`, `limit`, `offset`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `hits.hits` and `hits.total`, without the limit and offset used, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -376,8 +376,8 @@
       "feature": "Without a sort the best matches come first; without a query the results are sorted by id",
       "leyyo": "exists",
       "leyyoNote": "",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: hits come by score; the order by id without a query is added by hand through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -403,8 +403,8 @@
       "feature": "Seventeen filter operators work the same on every engine: equality, ranges, lists, array tests, missing fields and text tests",
       "leyyo": "exists",
       "leyyoNote": "`SearchFilterOp`: `eq`, `not-eq`, `gt`, `gte`, `lt`, `lte`, `between`, `in`, `not-in`, `includes`, `intersects`, `not-intersects`, `null`, `not-null`, `starts`, `contains`, `matches`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: the engine's own query DSL (`term`, `terms`, `range`, `exists`, ...) through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -412,8 +412,8 @@
       "feature": "Conditions are grouped with OR and AND, nested up to five levels",
       "leyyo": "exists",
       "leyyoNote": "`{ or: [...] }`, `{ and: [...] }`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `bool` with `should` and `must` through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -421,8 +421,8 @@
       "feature": "Documents without a field, or with it, are found with one operator",
       "leyyo": "exists",
       "leyyoNote": "`null`, `not-null`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: the `exists` query, alone or in `must_not`, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -430,8 +430,8 @@
       "feature": "Keyword fields are filtered by start, by part and by a wildcard pattern; every other character of a value is escaped for the engine",
       "leyyo": "exists",
       "leyyoNote": "`starts`, `contains`, `matches` with `*` and `?`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `prefix` and `wildcard` queries; a value is escaped by hand through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -520,8 +520,8 @@
       "feature": "Value counts of keyword and boolean fields over every match come with the result, the 100 most frequent",
       "leyyo": "exists",
       "leyyoNote": "`facets: ['lang', 'tags']`; `SEARCH_FACET_VALUES`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: a `terms` aggregation per field through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -529,8 +529,8 @@
       "feature": "Facets count the values of array fields, each value once per document",
       "leyyo": "exists",
       "leyyoNote": "`hasArrayFacets`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: a `terms` aggregation, which counts documents per value through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -556,8 +556,8 @@
       "feature": "The words of the query are marked in the text fields of the page, the same way on every engine",
       "leyyo": "exists",
       "leyyoNote": "`highlight: {}`; `result.highlights` per id and field",
-      "nest": "absent",
-      "nestNote": "each engine's own highlighter, with its own output",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `highlight` of a search through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -565,8 +565,8 @@
       "feature": "The marks around a highlighted word are set by the caller",
       "leyyo": "exists",
       "leyyoNote": "`pre`, `post` (`<em>` by default)",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `pre_tags` and `post_tags` through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -574,8 +574,8 @@
       "feature": "A highlighted field is cut to a number of words around its first match",
       "leyyo": "exists",
       "leyyoNote": "`snippetWords`",
-      "nest": "absent",
-      "nestNote": "written by hand per engine (use-cases)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `fragment_size` and `number_of_fragments`, in characters, not words, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -583,8 +583,8 @@
       "feature": "Text is HTML-escaped before it is marked, so a product name never injects markup",
       "leyyo": "exists",
       "leyyoNote": "`isHtmlEscaped`, on by default",
-      "nest": "absent",
-      "nestNote": "",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `encoder: 'html'`, off by default, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -601,8 +601,8 @@
       "feature": "A search that runs out of time also stops the work on the engine, where the engine allows it",
       "leyyo": "exists",
       "leyyoNote": "the request is closed (Elasticsearch, OpenSearch, Solr, Meilisearch, Typesense, Azure); MongoDB and Couchbase get the time left",
-      "nest": "absent",
-      "nestNote": "the client's own timeout, if it has one (use-cases search-u21)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: the `timeout` of a search bounds the wait per shard, and `signal` aborts the request; both are set per call, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/docs/use-cases.md"
     },
     {
@@ -610,8 +610,8 @@
       "feature": "A result the engine cut (failed shards, a query past its timeout) fails instead of coming back short",
       "leyyo": "exists",
       "leyyoNote": "",
-      "nest": "absent",
-      "nestNote": "partial results pass through (use-cases search-u21)",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: `allow_partial_search_results: false`, set by hand, through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/docs/use-cases.md"
     },
     {
@@ -646,8 +646,8 @@
       "feature": "A small keyed text is kept beside the indexes and written only while it holds an expected value, for leases and locks across processes",
       "leyyo": "exists",
       "leyyoNote": "`getRecord`, `setRecordIf(key, expected, next)`",
-      "nest": "absent",
-      "nestNote": "a Redis lock beside the engine, by hand",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: a write with `if_seq_no` and `if_primary_term`; the lease is written by hand through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -655,8 +655,8 @@
       "feature": "Each engine writes a record atomically in its own way: a version, a duplicate key, a CAS or one script",
       "leyyo": "exists",
       "leyyoNote": "`hasRecords`",
-      "nest": "absent",
-      "nestNote": "",
+      "nest": "partial",
+      "nestNote": "Elasticsearch only: versions by `if_seq_no` and `if_primary_term` through `ElasticsearchService`, which is the client (`@nestjs/elasticsearch` 12.0.1); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -1006,8 +1006,8 @@
       "feature": "Every operation on a search engine is counted and timed in the base, so every driver is measured with no code of its own",
       "leyyo": "exists",
       "leyyoNote": "`search_operations_total`, `search_operation_duration_seconds`; `searchMetrics`",
-      "nest": "package",
-      "nestNote": "`nestjs-prometheus` gives the registry and metric providers; each client call is wrapped by hand",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 times every method call of a client registered as a provider, and its HTTP calls by host, for its hosted dashboard; for Prometheus each call is wrapped by hand with `nestjs-prometheus`",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -1034,7 +1034,7 @@
       "leyyo": "exists",
       "leyyoNote": "`SearchUnavailableError`, `SearchTimeoutError`, `SearchQuotaError`, `SearchAuthenticationError`, `SearchQueryError`, ...",
       "nest": "absent",
-      "nestNote": "library errors pass through; an exception filter per library is written by hand (search-mono/docs/use-cases.md)",
+      "nestNote": "the Elasticsearch client has its own typed errors (`TimeoutError`, `ConnectionError`, `ResponseError`); nothing maps those of several libraries to one set (search-mono/docs/use-cases.md)",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -1430,7 +1430,7 @@
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/search-elastic` on `@elastic/elasticsearch` 9: `dynamic: false` mapping, bulk writes with `refresh: 'wait_for'`, nine language analyzers, records by `_seq_no`; experimental",
       "nest": "exists",
-      "nestNote": "`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked); the client and its DSL, none of the shared API",
+      "nestNote": "`@nestjs/elasticsearch` 12.0.1, official; the client and its DSL, none of the shared API",
       "source": "search-mono/workspaces/elastic/README.md"
     },
     {
@@ -1583,7 +1583,7 @@
       "leyyo": "partial",
       "leyyoNote": "not in the base; through `native` of `SearchElastic`",
       "nest": "exists",
-      "nestNote": "`ElasticsearchService` is the client as it is: \"the full power of Elasticsearch\" (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked))",
+      "nestNote": "`ElasticsearchService` is the client as it is: \"the full power of Elasticsearch\" (`@nestjs/elasticsearch` 12.0.1, official)",
       "source": "search-mono/docs/use-cases.md"
     },
     {
@@ -1592,7 +1592,7 @@
       "leyyo": "partial",
       "leyyoNote": "the base stops at `offset + limit` 1000; deeper only through `native`",
       "nest": "partial",
-      "nestNote": "Elasticsearch's own scroll and `search_after` through the client (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked)); nothing for other engines",
+      "nestNote": "Elasticsearch's own scroll and `search_after` through the client (`@nestjs/elasticsearch` 12.0.1, official); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -1601,7 +1601,7 @@
       "leyyo": "partial",
       "leyyoNote": "the base has value counts only; others through `native`",
       "nest": "partial",
-      "nestNote": "Elasticsearch's aggregations through the client (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked)); nothing for other engines",
+      "nestNote": "Elasticsearch's aggregations through the client (`@nestjs/elasticsearch` 12.0.1, official); nothing for other engines",
       "source": "search-mono/workspaces/base/README.md"
     },
     {
@@ -1610,7 +1610,7 @@
       "leyyo": "partial",
       "leyyoNote": "not declared in the base (no arrays of objects); through `native`",
       "nest": "partial",
-      "nestNote": "Elasticsearch's own mappings through the client (`@nestjs/elasticsearch` (official; not installed in vs-nest-mono, so taken from use-cases search-u16, options not checked))",
+      "nestNote": "Elasticsearch's own mappings through the client (`@nestjs/elasticsearch` 12.0.1, official)",
       "source": "search-mono/workspaces/base/README.md"
     },
     {

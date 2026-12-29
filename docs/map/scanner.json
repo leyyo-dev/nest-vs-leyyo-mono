@@ -890,8 +890,8 @@
       "feature": "Every scan is counted by connection and result (clean, infected, pending, error)",
       "leyyo": "exists",
       "leyyoNote": "`scanner_scans_total`",
-      "nest": "absent",
-      "nestNote": "no official metrics package; the team adds a Prometheus client and the counters",
+      "nest": "partial",
+      "nestNote": "no scanning module; `@nestjs/observe` 0.3.32 times the method calls of the team's own scanning provider for its hosted dashboard, not by result",
       "source": "scanner-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -899,8 +899,8 @@
       "feature": "The duration of every scan is measured in a histogram by connection",
       "leyyo": "exists",
       "leyyoNote": "`scanner_scan_duration_seconds`",
-      "nest": "absent",
-      "nestNote": "no scanning module; the team writes it (scanner-mono/docs/use-cases.md, \"In NestJS\")",
+      "nest": "partial",
+      "nestNote": "no scanning module; `@nestjs/observe` 0.3.32 times the method calls of the team's own scanning provider for its hosted dashboard, not by result",
       "source": "scanner-mono/workspaces/base/README.md, Health and metrics"
     },
     {

@@ -18,17 +18,18 @@ node workspaces/watch-loop/commands/measure.cjs
 
 Both scaffold the two projects in a folder `nvl-watch-loop-*` of the system's temporary folder
 (about 350 MB at its peak, removed at the end, also after a failure) and need the npm registry and
-the registry of the `@leyyo` scope; the suite takes about two and a half minutes and
+the registry of the `@leyyo` scope; the suite takes about four and a half minutes and
 every test is skipped without `NVL_WATCH_LOOP=1`. Neither needs a container.
 
-Tested: the times on 2026-12-29 with Node.js 24.22.1; `@leyyo/create` 2.0.144, which installed
-`@leyyo/core` 2.0.324, `@leyyo/server` 2.0.172, `@leyyo/cli` 2.0.202 with `@leyyo/cli-runner`
-2.0.122, tsx 4.23.16 on esbuild 0.28.2, TypeScript 6.0.3; `@nestjs/cli` 12.1.0, which installed
-`@nestjs/core` and `@nestjs/platform-express` 12.7.6, TypeScript 6.0.3; for the SWC rows
-`@swc/core` 1.16.32 and `@swc/cli` 0.8.2. The suite on 2026-12-04 with `@leyyo/create` 2.0.52
-(`@leyyo/core` 2.0.167, `@leyyo/cli` 2.0.115), `@nestjs/cli` 12.0.15 and `@nestjs/core` 12.6.3; a
+Tested: the times on 2026-12-29 with Node.js 24.22.1; `@leyyo/create` 2.0.147, which installed
+`@leyyo/core` 2.0.325, `@leyyo/server` 2.0.172, `@leyyo/cli` 2.0.205 with `@leyyo/cli-runner`
+2.0.124, tsx 4.23.18 on esbuild 0.28.2, TypeScript 6.0.3; `@nestjs/cli` 12.1.0, which installed
+`@nestjs/core` and `@nestjs/platform-express` 12.8.0, TypeScript 6.0.3; for the SWC rows
+`@swc/core` 1.16.32 and `@swc/cli` 0.8.2. The suite on 2026-12-29 with the same scaffolders, and on
+2026-12-04 with `@leyyo/create` 2.0.52 (`@leyyo/core` 2.0.167, `@leyyo/cli` 2.0.115), `@nestjs/cli`
+12.0.15 and `@nestjs/core` 12.6.3; a
 later version is named where a fact changed with it. The two scaffolders are pinned, in the
-command (`commands/loop.cjs`) and in the suite, `@leyyo/create` at 2.0.144 in both; the packages they
+command (`commands/loop.cjs`) and in the suite, `@leyyo/create` at 2.0.147 in both; the packages they
 install are the newest their ranges allow.
 
 ## The shape of the topic
@@ -122,8 +123,8 @@ generator first at every save; the order itself has no test here.
 | That state served anyway (`DEPLOY_ENV=development node --import tsx src/main.ts`, no watcher) | `GET /bikes/stats/count` answers 500 `leyyo.core.InternalError`; the log: `leyyo.core.handler.untyped-output`, `veloshop.BikeController.count returned a value, but its output is unknown; nothing would whitelist it`, with the fix `Run leyyo extract so types.json records the return type …, or add @Output(SomeDto), or @RawOutput()` | nvl-t901 |
 
 Two more things the watcher does, read from `@leyyo/cli` 2.0.115 and seen in the runs, not
-asserted: it waits a quarter of a second after the last change before it writes and restarts
-(the comment of `watchTypes`), and it gives the command it runs `DEPLOY_ENV=development` when
+asserted: it waits after the last change before it writes and restarts (100 ms since `@leyyo/cli`
+2.0.205, 250 ms before), and it gives the command it runs `DEPLOY_ENV=development` when
 neither the shell nor `.env` states an environment. `node --import tsx src/main.ts` started by
 hand without that variable answers 500 on every route that is not `@Public`
 (`leyyo.http.unsecured-route`, "a closed route was called"), which is why the hand-started rows
@@ -159,6 +160,9 @@ The suite asserts none. `commands/measure.cjs` measures, with one watch command 
   new behaviour, asked every 20 ms on a new connection, and, where the loop has a type check, to
   its verdict line (`Found N errors. Watching for file changes.`, `TSC Found …`). Each edit is
   taken back and the loop waited for before the next;
+- **the save after a rest**: a handler body saved six times more, each after 20 seconds without a
+  change, since a developer does not save every second and macOS reports a change of a watched
+  folder late after a rest;
 - **one-off commands**: what a loop leaves to the developer, ten times each: `leyyo extract` with
   nothing to write, `leyyo extract --check`, `tsc --noEmit` on both sides;
 - all of it **twice**: on the scaffold with its one resource, and after 30 more resources were
@@ -166,7 +170,7 @@ The suite asserts none. `commands/measure.cjs` measures, with one watch command 
   check the files it reads.
 
 ```sh
-node workspaces/watch-loop/commands/measure.cjs          # the real run, about 2.5 hours
+node workspaces/watch-loop/commands/measure.cjs          # the real run, about 45 minutes
 node workspaces/watch-loop/commands/measure.cjs --quick  # one round, 3 more resources; shows that it works
 ```
 
@@ -176,7 +180,7 @@ user name, no path) and prints the tables below. Nothing else should run on the 
 it: no other measurement, no test run, no build.
 
 Both sides run as their watch command runs them: the development mode of each, with the logging
-each has by default there (Leyyo JSON lines with its developer warnings, NestJS its start-up
+each has by default there (Leyyo its text lines with its developer warnings, NestJS its start-up
 log). The Leyyo project runs its TypeScript through tsx and is never written to `dist`; the NestJS
 rows compile to `dist` and run `node dist/main`.
 
@@ -187,137 +191,136 @@ running process (nvl-t902); file watching on Linux or in a container.
 
 ### Results
 
-Measured 2026-12-29 on Apple M3 Max (16 cores), darwin arm64, Node.js v24.22.1; 10 saves per cell
-after one of warm-up, 3 starts per row. Milliseconds: median (smallest to largest). The run took 148
-minutes, alone, at a load average of 3.26 at the start and 2.94 at the end; the versions are those of
-"Tested" above. "Not run" are the two edits the row without the generator step leaves out, "not
-served" is the type error the default NestJS loop refuses. Every single time is in
-`results/watch-loop-2026-12-29.json`.
+Measured 2026-12-29, 20:34 to 21:21 local time, on Apple M3 Max (16 cores), darwin arm64, Node.js
+v24.22.1, on mains power; 10 saves per cell after one of warm-up, 6 after a rest, 3 starts per row.
+Milliseconds: median (smallest to largest). It ran alone, at a load average of 3.77 at the start and
+1.4 at the end; the versions are those of "Tested" above. "Not run" are the two edits the row
+without the generator step leaves out, "not served" is the type error the default NestJS loop
+refuses. Every single time is in `results/watch-loop-2026-12-29.json`.
 
 #### The scaffold with one resource (8 source files on Leyyo, 10 on NestJS)
 
 From the save to the first answer with the new behaviour:
 
-| Row                                                                                                                 | start of the command | a handler body   | a DTO field      | a new route      | a new file       | a type error     |
-| ------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------- | ---------------- | ---------------- | ---------------- | ---------------- |
-| Leyyo: `npm run dev` (`leyyo extract --watch --run "node --import tsx src/main.ts"`)                                | 1235 (1198 to 1300)  | 656 (641 to 687) | 676 (661 to 687) | 683 (674 to 731) | 706 (698 to 720) | 651 (631 to 684) |
-| Leyyo without the generator step: `DEPLOY_ENV=development node --watch --import tsx src/main.ts` (not the scaffold) | 335 (333 to 337)     | 556 (536 to 579) | 555 (538 to 579) | not run          | not run          | 558 (536 to 580) |
-| NestJS: `npm run start:dev` (`nest start --watch`, tsc)                                                             | 1149 (1110 to 1213)  | 524 (503 to 540) | 545 (536 to 567) | 542 (534 to 548) | 562 (556 to 625) | not served       |
-| NestJS: `nest start --watch -b swc`                                                                                 | 621 (618 to 631)     | 552 (541 to 602) | 572 (523 to 608) | 556 (528 to 609) | 600 (577 to 614) | 557 (535 to 600) |
-| NestJS: `nest start --watch -b swc --type-check`                                                                    | 620 (618 to 622)     | 541 (530 to 562) | 543 (510 to 586) | 530 (521 to 546) | 568 (553 to 583) | 540 (520 to 562) |
+| Row                                                                                                                 | start of the command | a handler body   | a DTO field      | a new route      | a new file       | a type error     | a handler body after 20 s |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------- | ---------------- | ---------------- | ---------------- | ---------------- | ------------------------- |
+| Leyyo: `npm run dev` (`leyyo extract --watch --run "node --import tsx src/main.ts"`)                                | 1207 (1156 to 1244)  | 552 (545 to 594) | 571 (550 to 589) | 597 (577 to 628) | 619 (595 to 659) | 550 (538 to 573) | 550 (546 to 554)          |
+| Leyyo without the generator step: `DEPLOY_ENV=development node --watch --import tsx src/main.ts` (not the scaffold) | 367 (366 to 383)     | 601 (592 to 621) | 608 (595 to 628) | not run          | not run          | 610 (594 to 648) | 976 (692 to 1422)         |
+| NestJS: `npm run start:dev` (`nest start --watch`, tsc)                                                             | 1106 (1089 to 1154)  | 518 (510 to 524) | 535 (513 to 560) | 541 (523 to 557) | 561 (554 to 590) | not served       | 528 (515 to 564)          |
+| NestJS: `nest start --watch -b swc`                                                                                 | 641 (597 to 646)     | 553 (543 to 573) | 558 (534 to 607) | 551 (540 to 577) | 591 (586 to 605) | 555 (542 to 578) | 548 (536 to 555)          |
+| NestJS: `nest start --watch -b swc --type-check`                                                                    | 620 (619 to 624)     | 533 (521 to 547) | 546 (509 to 604) | 524 (519 to 547) | 567 (555 to 587) | 538 (516 to 546) | 528 (509 to 531)          |
 
 From the save to the verdict of the type check, in the rows whose loop has one:
 
 | Row                                                     | a handler body   | a DTO field      | a new route      | a new file       | a type error     |
 | ------------------------------------------------------- | ---------------- | ---------------- | ---------------- | ---------------- | ---------------- |
-| NestJS: `npm run start:dev` (`nest start --watch`, tsc) | 301 (287 to 320) | 318 (310 to 345) | 317 (311 to 337) | 355 (338 to 375) | 295 (291 to 316) |
-| NestJS: `nest start --watch -b swc --type-check`        | 296 (286 to 316) | 325 (312 to 351) | 320 (311 to 339) | 352 (346 to 370) | 298 (287 to 314) |
+| NestJS: `npm run start:dev` (`nest start --watch`, tsc) | 291 (284 to 313) | 318 (310 to 339) | 320 (314 to 339) | 343 (333 to 365) | 293 (291 to 317) |
+| NestJS: `nest start --watch -b swc --type-check`        | 292 (284 to 308) | 322 (315 to 340) | 322 (314 to 337) | 352 (343 to 367) | 296 (290 to 314) |
 
 The commands a loop leaves to the developer, each run to its end:
 
 | Side   | Command                           | ms               |
 | ------ | --------------------------------- | ---------------- |
-| Leyyo  | `leyyo extract`, nothing to write | 886 (866 to 968) |
-| Leyyo  | `leyyo extract --check`           | 927 (872 to 963) |
-| Leyyo  | `tsc --noEmit`                    | 593 (570 to 602) |
-| NestJS | `tsc --noEmit`                    | 664 (650 to 691) |
+| Leyyo  | `leyyo extract`, nothing to write | 817 (787 to 901) |
+| Leyyo  | `leyyo extract --check`           | 823 (799 to 876) |
+| Leyyo  | `tsc --noEmit`                    | 555 (539 to 588) |
+| NestJS | `tsc --noEmit`                    | 630 (614 to 639) |
 
 #### With 30 more resources (98 source files on Leyyo, 190 on NestJS)
 
 From the save to the first answer with the new behaviour:
 
-| Row                                                                                                                 | start of the command | a handler body   | a DTO field      | a new route      | a new file       | a type error     |
-| ------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------- | ---------------- | ---------------- | ---------------- | ---------------- |
-| Leyyo: `npm run dev` (`leyyo extract --watch --run "node --import tsx src/main.ts"`)                                | 1366 (1362 to 1504)  | 717 (693 to 739) | 844 (813 to 873) | 887 (851 to 902) | 875 (839 to 914) | 717 (691 to 739) |
-| Leyyo without the generator step: `DEPLOY_ENV=development node --watch --import tsx src/main.ts` (not the scaffold) | 366 (363 to 380)     | 607 (590 to 639) | 594 (577 to 605) | not run          | not run          | 596 (571 to 636) |
-| NestJS: `npm run start:dev` (`nest start --watch`, tsc)                                                             | 1384 (1337 to 1440)  | 558 (548 to 570) | 570 (552 to 600) | 576 (565 to 621) | 606 (595 to 623) | not served       |
-| NestJS: `nest start --watch -b swc`                                                                                 | 725 (720 to 739)     | 585 (576 to 597) | 602 (565 to 638) | 576 (566 to 599) | 627 (614 to 656) | 587 (567 to 612) |
-| NestJS: `nest start --watch -b swc --type-check`                                                                    | 742 (742 to 749)     | 566 (552 to 628) | 549 (541 to 604) | 559 (549 to 578) | 609 (583 to 637) | 571 (559 to 648) |
+| Row                                                                                                                 | start of the command | a handler body   | a DTO field      | a new route      | a new file       | a type error     | a handler body after 20 s |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------- | ---------------- | ---------------- | ---------------- | ---------------- | ------------------------- |
+| Leyyo: `npm run dev` (`leyyo extract --watch --run "node --import tsx src/main.ts"`)                                | 1450 (1405 to 1548)  | 614 (594 to 638) | 726 (704 to 740) | 759 (742 to 776) | 770 (763 to 791) | 613 (595 to 641) | 613 (609 to 642)          |
+| Leyyo without the generator step: `DEPLOY_ENV=development node --watch --import tsx src/main.ts` (not the scaffold) | 448 (448 to 508)     | 684 (674 to 714) | 687 (675 to 711) | not run          | not run          | 684 (669 to 702) | 789 (733 to 1682)         |
+| NestJS: `npm run start:dev` (`nest start --watch`, tsc)                                                             | 1311 (1303 to 1319)  | 549 (537 to 596) | 566 (557 to 574) | 563 (555 to 577) | 599 (587 to 618) | not served       | 543 (535 to 553)          |
+| NestJS: `nest start --watch -b swc`                                                                                 | 707 (704 to 765)     | 583 (579 to 602) | 583 (566 to 630) | 588 (586 to 613) | 632 (608 to 637) | 584 (566 to 598) | 594 (578 to 628)          |
+| NestJS: `nest start --watch -b swc --type-check`                                                                    | 729 (715 to 731)     | 565 (556 to 578) | 549 (540 to 571) | 557 (551 to 630) | 593 (581 to 606) | 565 (550 to 577) | 552 (538 to 610)          |
 
 From the save to the verdict of the type check, in the rows whose loop has one:
 
 | Row                                                     | a handler body   | a DTO field      | a new route      | a new file       | a type error     |
 | ------------------------------------------------------- | ---------------- | ---------------- | ---------------- | ---------------- | ---------------- |
-| NestJS: `npm run start:dev` (`nest start --watch`, tsc) | 312 (289 to 324) | 333 (311 to 349) | 335 (322 to 348) | 365 (338 to 388) | 309 (298 to 326) |
-| NestJS: `nest start --watch -b swc --type-check`        | 306 (294 to 332) | 324 (319 to 343) | 337 (322 to 351) | 357 (351 to 378) | 305 (292 to 323) |
+| NestJS: `npm run start:dev` (`nest start --watch`, tsc) | 309 (296 to 321) | 336 (327 to 347) | 332 (315 to 344) | 366 (356 to 377) | 316 (300 to 330) |
+| NestJS: `nest start --watch -b swc --type-check`        | 307 (295 to 324) | 329 (315 to 342) | 330 (310 to 343) | 362 (350 to 379) | 310 (295 to 327) |
 
 The commands a loop leaves to the developer, each run to its end:
 
-| Side   | Command                           | ms                  |
-| ------ | --------------------------------- | ------------------- |
-| Leyyo  | `leyyo extract`, nothing to write | 1019 (986 to 1052)  |
-| Leyyo  | `leyyo extract --check`           | 1040 (1016 to 1102) |
-| Leyyo  | `tsc --noEmit`                    | 678 (668 to 708)    |
-| NestJS | `tsc --noEmit`                    | 765 (752 to 814)    |
+| Side   | Command                           | ms                |
+| ------ | --------------------------------- | ----------------- |
+| Leyyo  | `leyyo extract`, nothing to write | 958 (931 to 995)  |
+| Leyyo  | `leyyo extract --check`           | 967 (955 to 1039) |
+| Leyyo  | `tsc --noEmit`                    | 672 (648 to 705)  |
+| NestJS | `tsc --noEmit`                    | 759 (744 to 818)  |
 
 #### What the numbers say
 
 The answer is asked for every 20 ms, so a difference of 20 to 40 ms between two cells is within
 what the command can tell apart. "Equal" is where the ranges of two cells overlap.
 
-- **A saved body, field, route or file: NestJS is ahead on every edit it serves.** On the scaffold
-  the default NestJS loop answers after 524 to 562 ms and the Leyyo loop after 656 to 706 ms: 131 to
-  144 ms more for every save, a quarter more. With 30 more resources a body is 558 ms against 717 ms
-  (159 ms more) and a field, a route or a file 570 to 606 ms against 844 to 887 ms (269 to 311 ms
-  more). The ranges do not touch. The two SWC rows are within 40 ms of the tsc row, their ranges
-  overlap with it but for a body on SWC without the type check (28 and 27 ms behind tsc), and they are
-  ahead of the Leyyo loop too.
+- **A save on the scaffold: NestJS is ahead by 34 to 58 ms.** The default NestJS loop answers after 518
+  to 561 ms, the Leyyo loop after 552 to 619 ms. The ranges of a body, a route and a file do not
+  touch; those of a field overlap. Against `nest start --watch -b swc` a body is equal (552 against
+  553 ms), and a field and a file overlap.
+- **With 30 more resources a body is 65 ms behind** (614 against 549 ms, the ranges touch) **and a field,
+  a route or a file 160 to 196 ms** (726 to 770 against 563 to 599 ms, the ranges apart): these three
+  wait for the generator, which reads the package again; a body restarts before it.
+- **A save after 20 seconds of rest**: equal on the scaffold, 550 ms (546 to 554) against 528 ms (515 to
+  564); 613 against 543 ms with 30 more resources. Plain `node --watch` (the row without the
+  generator step) loses 375 ms there and up to 820 ms in one save: on macOS it learns of the change
+  from the folder, which is reported late after a rest. The Leyyo loop did too until `@leyyo/cli`
+  2.0.205 (767 to 1430 ms in four saves after 18 seconds with 2.0.204), and watches each file since.
 - **A type error: the cells are not like with like.** The Leyyo loop serves the wrong code after
-  651 ms (717 ms on the larger project) and prints a warning beside it, which the command does not
-  time. The default NestJS loop never serves it and says so after 295 ms (309 ms). The SWC row
-  serves it after 557 ms (587 ms) and says nothing; with `--type-check` it serves it after 540 ms
-  (571 ms) and prints the error after 298 ms (305 ms).
-- **The type check of the NestJS loops ends before the restart does**: the verdict comes 295 to
-  355 ms after the save on the scaffold and 305 to 365 ms on the larger project, 207 to 260 ms
-  before the first answer with the new behaviour.
-- **The start of the command: Leyyo and the default NestJS loop are equal; the SWC rows are
-  ahead of both.** 1235 ms (1198 to 1300) against 1149 ms (1110 to 1213) on the scaffold, 1366 ms
-  (1362 to 1504) against 1384 ms (1337 to 1440) on the larger project, from three starts each. The
-  SWC rows start in 621 and 620 ms on the scaffold and in 725 and 742 ms on the larger project,
-  about 610 to 640 ms before the Leyyo command.
-- **What the loop of `leyyo extract` costs.** The same Leyyo project without the generator step
-  answers a saved body after 556 ms, a field after 555 ms and the type error after 558 ms, where
-  `npm run dev` takes 656, 676 and 651 ms: 93 to 121 ms more on the scaffold. With 30 more resources
-  it is 110 ms more for a body and 121 ms for the type error, whose saves restart first, and 250 ms
-  more for a field, whose save waits for the generator. In all of them is the quarter of a second
-  the watcher waits after the last change; the tables do not split it. At the start the step adds
-  900 ms (335 against 1235) and 1000 ms (366 against 1366).
-- **Without that step the Leyyo project on tsx is equal to the NestJS rows on the scaffold**
-  (555 to 558 ms against 524 to 572 ms, the ranges overlap). **On the larger project a body is
-  behind the default NestJS loop**, 607 ms (590 to 639) against 558 ms (548 to 570), and equal to
-  the SWC rows; a field is equal to all three (594 ms against 549 to 602 ms). That row is not what
-  the scaffold runs, and a new route saved under it answers 500 until `leyyo extract` has run
-  (nvl-t901).
-- **30 more resources** add 61 ms to a saved body in the Leyyo loop (656 to 717 ms) and 168 to
-  204 ms to a field, a route and a file, 51 ms to a body without the generator step, and 25 to 44 ms
-  in the default NestJS loop. The projects are not the same size: 98 source files on Leyyo, 190 on
-  NestJS. At the start they add 131 ms on Leyyo, 235 ms on the default NestJS loop and 104 and
-  122 ms on the SWC rows.
-- **The one-off commands.** `leyyo extract` with nothing to write takes 886 ms and
-  `leyyo extract --check` 927 ms as commands of their own (1019 and 1040 ms on the larger project).
-  `tsc --noEmit` is faster on the Leyyo project: 593 ms against 664 ms, and 678 ms against 765 ms
+  550 ms (613 ms on the larger project) and prints a warning beside it, which the command does not
+  time. The default NestJS loop never serves it and says so after 293 ms (316 ms). The SWC row
+  serves it after 555 ms (584 ms) and says nothing; with `--type-check` it serves it after 538 ms
+  (565 ms) and prints the error after 296 ms (310 ms).
+- **The type check of the NestJS loops ends before the restart does**: on the default loop the verdict
+  comes 291 to 343 ms after the save on the scaffold and 309 to 366 ms on the larger project, 217 to
+  240 ms before the first answer with the new behaviour.
+- **The start of the command: NestJS is ahead**, 1106 ms (1089 to 1154) against 1207 ms (1156 to 1244)
+  on the scaffold and 1311 ms (1303 to 1319) against 1450 ms (1405 to 1548) on the larger project,
+  from three starts each. The generator runs once in it: without that step the Leyyo project starts in
+  367 and 448 ms. The SWC rows start in 620 to 641 ms and 707 to 729 ms.
+- **What the loop of `leyyo extract` costs** shows at the start (840 and 1000 ms) and in the saves that wait
+  for the generator on the larger project. In the other saves the loop is faster than the row without
+  the step (552 against 601 ms for a body), because it waits 100 ms after a change and `node --watch`
+  200 ms; so that row no longer says what the step costs in a save.
+- **30 more resources** add 62 ms to a body in the Leyyo loop and 151 to 162 ms to a field, a route and
+  a file, and 22 to 38 ms in the default NestJS loop. The projects are not the same size: 98 source
+  files on Leyyo, 190 on NestJS.
+- **The one-off commands.** `leyyo extract` with nothing to write takes 817 ms and
+  `leyyo extract --check` 823 ms as commands of their own (958 and 967 ms on the larger project).
+  `tsc --noEmit` is faster on the Leyyo project: 555 ms against 630 ms, and 672 ms against 759 ms
   with 98 files against 190; the ranges do not touch. A Leyyo project runs `leyyo extract --check`
-  before it, and the two medians together are 1520 ms and 1718 ms, more than the NestJS command.
-- **In absolute terms** every save on every row is answered within 0.92 seconds; the largest
-  difference between the two scaffolds is 311 ms for one save (a new route on the larger project).
+  before it, and the two medians together are 1378 ms and 1639 ms, more than the NestJS command.
 
 ### Earlier runs
 
 From the save to the first answer, medians in ms, Leyyo `npm run dev` against the default NestJS
-loop. The files are `results/watch-loop-2026-12-06.json`, `-2026-12-27.json` and `-2026-12-29.json`.
+loop. The files are `results/watch-loop-<date>.json`, with the time of the start for the earlier runs of
+2026-12-29.
 
-| Run        | `@leyyo/create`, `@leyyo/cli` | `@nestjs/cli` | One resource: a body | One resource: a new route | 30 more: a body  | 30 more: a new route | Start, one resource |
-| ---------- | ----------------------------- | ------------- | -------------------- | ------------------------- | ---------------- | -------------------- | ------------------- |
-| 2026-12-06 | 2.0.52, 2.0.115               | 12.0.15       | 921 against 537      | 923 against 555           | 1133 against 570 | 1142 against 588     | 1109 against 1191   |
-| 2026-12-27 | 2.0.128, 2.0.186              | 12.1.0        | 955 against 544      | 1113 against 556          | 1181 against 584 | 1355 against 599     | 1246 against 1130   |
-| 2026-12-29 | 2.0.144, 2.0.202              | 12.1.0        | 656 against 524      | 683 against 542           | 717 against 558  | 887 against 576      | 1235 against 1149   |
+| Run               | `@leyyo/create`, `@leyyo/cli` | `@nestjs/cli` | One resource: a body | One resource: a new route | 30 more: a body  | 30 more: a new route | Start, one resource |
+| ----------------- | ----------------------------- | ------------- | -------------------- | ------------------------- | ---------------- | -------------------- | ------------------- |
+| 2026-12-06        | 2.0.52, 2.0.115               | 12.0.15       | 921 against 537      | 923 against 555           | 1133 against 570 | 1142 against 588     | 1109 against 1191   |
+| 2026-12-27        | 2.0.128, 2.0.186              | 12.1.0        | 955 against 544      | 1113 against 556          | 1181 against 584 | 1355 against 599     | 1246 against 1130   |
+| 2026-12-29, 13:02 | 2.0.144, 2.0.202              | 12.1.0        | 656 against 524      | 683 against 542           | 717 against 558  | 887 against 576      | 1235 against 1149   |
+| 2026-12-29, 18:49 | 2.0.144, 2.0.204              | 12.1.0        | 711 against 516      | 754 against 528           | 775 against 548  | 916 against 560      | 1150 against 1063   |
+| 2026-12-29, 20:34 | 2.0.147, 2.0.205              | 12.1.0        | 552 against 518      | 597 against 541           | 614 against 549  | 759 against 563      | 1207 against 1106   |
 
-- **The Leyyo loop got 284 to 468 ms faster between the last two runs**, the NestJS loop 9 to 40 ms.
-  For a body the loop now restarts before the generator runs (`@leyyo/cli` 2.0.201). The saves
-  that still wait for the generator fell too (a new route by 430 and 468 ms); what shortened them
-  was not looked into. What is left of the difference to NestJS is named above.
-- **Without the generator step** the Leyyo project took 570, 608 and 556 ms for a body on the
-  scaffold in the three runs, and 674, 694 and 607 ms with 30 more resources.
+- **The last step, 157 to 161 ms, is `@leyyo/cli` 2.0.205**: the wait after a change went from 250 to
+  100 ms, and on macOS each source file is watched, not only the folder. The two runs of that evening
+  were made with the same command, but for the save after a rest.
+- **The runs of 2026-12-27 and of 2026-12-29, 13:02 did not treat the two sides alike.** The command
+  looked for the start line of the Leyyo application as JSON, which a development run writes as
+  text; so it waited 60 seconds after every Leyyo save and not after a NestJS one. The same loop
+  read about 55 ms slower for a body once both were waited for in the same way (18:49), so these two
+  runs flatter Leyyo.
+- **From 2026-12-27 to 13:02 on 2026-12-29 the Leyyo loop got 284 to 468 ms faster**: for a body the loop
+  restarts before the generator runs since `@leyyo/cli` 2.0.201. The saves that wait for the
+  generator fell too; what shortened them was not looked into.
 - Since the run of 2026-12-27 the added file of the edits imports the namespace from
   `./leyyo/namespace.ts`, where the scaffold keeps it now, and the command asks the loops on
   `node:http`: on `fetch`, undici of Node.js 24.22 threw `setTypeOfService EINVAL` outside the
@@ -356,26 +359,22 @@ loop. The files are `results/watch-loop-2026-12-06.json`, `-2026-12-27.json` and
 - **The SWC builder is the same trade as the Leyyo loop.** With `--type-check` the code is still
   served and the error printed beside it (nvl-t895), as `npm run dev` does since `@leyyo/cli`
   2.0.177; without it the error is served silently. Only the tsc loop of the NestJS scaffold refuses.
-- **A save to the first answer: NestJS is ahead on every edit that is served.** 524 to 562 ms on
-  the default loop against 656 to 706 ms on the scaffold with one resource (131 to 144 ms more on
-  Leyyo), 558 to 606 ms against 717 to 887 ms with 30 more (159 to 311 ms more). The SWC rows are
-  within 40 ms of the default NestJS loop. On 2026-12-27 the Leyyo loop was 411 to 557 ms behind for
-  a body and a route on the scaffold and 597 to 756 ms with 30 more.
-- **The loop of `leyyo extract` is most of that.** It adds 93 to 121 ms to a save on the scaffold and
-  110 to 250 ms on the larger project, and 900 and 1000 ms to the start of the command. With the
-  step taken out the Leyyo project is equal to the NestJS rows on the scaffold; on the larger project
-  a body is 49 ms behind the default NestJS loop and a field equal.
-- **The verdict on a type error: NestJS has one 295 ms after the save** (309 ms on the larger
-  project), on the default loop, and 298 and 305 ms on SWC with `--type-check`. The Leyyo loop warns
-  after the restart; that time was not measured. `tsc --noEmit` by hand takes 593 ms (678 ms).
-- **The start of the command: equal as scaffolded, the SWC rows ahead.** 1235 ms on Leyyo
-  against 1149 ms on the default NestJS loop, 1366 ms against 1384 ms on the larger project, with
-  ranges that overlap; `nest start --watch -b swc` starts in 621 ms and 725 ms.
+- **A save to the first answer: NestJS is ahead, by little on the scaffold.** 518 to 561 ms on the default
+  loop against 552 to 619 ms (34 to 58 ms more on Leyyo); after 20 seconds of rest the two are equal.
+  With 30 more resources a body is 65 ms behind and a field, a route or a file 160 to 196 ms: those
+  three wait for `leyyo extract`. On 2026-12-27 the Leyyo loop was 411 to 557 ms behind on the scaffold and
+  597 to 756 ms with 30 more.
+- **The verdict on a type error: NestJS has one 293 ms after the save** (316 ms on the larger
+  project), on the default loop, and 296 and 310 ms on SWC with `--type-check`. The Leyyo loop warns
+  after the restart; that time was not measured. `tsc --noEmit` by hand takes 555 ms (672 ms).
+- **The start of the command: NestJS is ahead**, 1106 against 1207 ms on the scaffold and 1311 against
+  1450 ms on the larger project; `leyyo extract` runs once in the start of Leyyo, and without it the
+  project starts in 367 and 448 ms. `nest start --watch -b swc` starts in 641 and 707 ms.
 
 ## Not measured
 
-- What part of the time `leyyo extract` adds to a save is the watcher's wait of a quarter of a second
-  and what part is the generator: the command times the two together.
+- What `leyyo extract` alone adds to a save: the row without it runs on `node --watch`, which waits longer
+  after a change than the Leyyo loop does.
 - More than three starts per row.
 - When the warning of a type error comes in the Leyyo loop.
 - A project with real start-up work (a database, a broker), a monorepo, and more than the 31

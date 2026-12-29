@@ -297,8 +297,8 @@
       "feature": "The metrics and the access log name a route by its template without the parameter patterns",
       "leyyo": "exists",
       "leyyoNote": "`route` label",
-      "nest": "package",
-      "nestNote": "metrics come from a community package (notes/nvl-1070, item 37)",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 names a request by its route in its hosted dashboard; no access log",
       "source": "server-mono/workspaces/base/README.md"
     },
     {
@@ -1536,7 +1536,7 @@
       "leyyo": "exists",
       "leyyoNote": "`httpStatic.serve('/static')`",
       "nest": "partial",
-      "nestNote": "`useStaticAssets` (Express, Fastify); not the same code on both",
+      "nestNote": "`ServeStaticModule` of `@nestjs/serve-static` 12.1.2: one configuration for Express and Fastify, each with its own middleware (`exclude` is not for Fastify); or `useStaticAssets` per platform",
       "source": "server-mono/workspaces/base/README.md"
     },
     {
@@ -1544,14 +1544,16 @@
       "feature": "Static files are found in layers: the application's folder over the packages'",
       "leyyo": "exists",
       "leyyoNote": "`dist/assets/public`",
-      "nest": "absent",
+      "nest": "partial",
+      "nestNote": "several folders are given by hand and the first that has the file answers (`useStaticAssets` per folder on Express, a list as `root` of `@fastify/static`); the folders of packages are not found",
       "source": "server-mono/workspaces/base/README.md"
     },
     {
       "group": "Static files",
       "feature": "A route of a controller wins over a file of the same path",
       "leyyo": "exists",
-      "nest": "unknown",
+      "nest": "partial",
+      "nestNote": "with `ServeStaticModule` the routes of controllers come first (docs.nestjs.com, recipes/serve-static); with `useStaticAssets` on Express, called before the start, the file comes first",
       "source": "server-mono/workspaces/base/README.md"
     },
     {
@@ -1609,7 +1611,8 @@
       "feature": "A wrong static path or folder, or two that overlap, stops the start",
       "leyyo": "exists",
       "leyyoNote": "`leyyo.http.static.invalid-path`, `.invalid-folder`, `.duplicate-path`",
-      "nest": "unknown",
+      "nest": "partial",
+      "nestNote": "`@fastify/static` refuses a root that is relative or not a folder and only warns about a missing one; `ServeStaticModule` checks no folder, a missing file is a 404",
       "source": "server-mono/workspaces/base/README.md"
     },
     {
@@ -1618,7 +1621,7 @@
       "leyyo": "absent",
       "leyyoNote": "no index file is answered for a folder",
       "nest": "exists",
-      "nestNote": "`index` of `ServeStaticOptions`",
+      "nestNote": "`index` of `ServeStaticOptions`; `ServeStaticModule` answers `index.html` for every other path (`renderPath`; docs.nestjs.com, recipes/serve-static)",
       "source": "server-mono/workspaces/base/README.md"
     },
     {
@@ -1724,8 +1727,8 @@
       "group": "Call context and addresses",
       "feature": "The trace context (`traceparent`) is read either way, so traces link",
       "leyyo": "exists",
-      "nest": "package",
-      "nestNote": "OpenTelemetry instrumentation, added by the team",
+      "nest": "partial",
+      "nestNote": "with `openTelemetry` on, `@nestjs/observe` 0.3.32 reads `traceparent`; it works only while its hosted service takes the credentials",
       "source": "server-mono/workspaces/base/README.md"
     },
     {
@@ -1918,8 +1921,8 @@
       "feature": "The server measures every route itself: a request counter and a duration histogram by method, route template and status",
       "leyyo": "exists",
       "leyyoNote": "`http_server_requests_total`, `http_server_request_duration_seconds`, with `@leyyo/app-infra`",
-      "nest": "package",
-      "nestNote": "a community Prometheus package (notes/nvl-1070, item 37)",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 reports every request by method, route and status with its duration to its hosted dashboard; Prometheus metrics come from a community package",
       "source": "server-mono/workspaces/base/README.md"
     },
     {
@@ -2315,8 +2318,8 @@
       "feature": "Provider: `node:http` without a framework",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/server-node`: the smallest footprint and the fastest start",
-      "nest": "absent",
-      "nestNote": "an adapter is Express or Fastify",
+      "nest": "exists",
+      "nestNote": "`NodeAdapter` of `@nestjs/platform-node` 12.8.0 (docs, http/performance)",
       "source": "server-mono/workspaces/node/README.md"
     },
     {
@@ -2392,8 +2395,8 @@
       "feature": "Provider: Azure Functions",
       "leyyo": "exists",
       "leyyoNote": "`@leyyo/server-azure`: one function for every path",
-      "nest": "unknown",
-      "nestNote": "an official `@nestjs/azure-func-http` is not installed here; not checked",
+      "nest": "absent",
+      "nestNote": "`@nestjs/azure-func-http` 0.10.0 has peers up to NestJS 10",
       "source": "server-mono/workspaces/azure/README.md"
     },
     {

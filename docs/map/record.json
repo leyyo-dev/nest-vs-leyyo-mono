@@ -1048,8 +1048,8 @@
       "feature": "The same transaction API on document databases (MongoDB, Couchbase, Firestore, DynamoDB, Cosmos DB)",
       "leyyo": "exists",
       "leyyoNote": "`StoreTransaction` of each driver",
-      "nest": "absent",
-      "nestNote": "TypeORM's MongoDB driver has `transactionSupport: none`; the others have no driver",
+      "nest": "partial",
+      "nestNote": "Mongoose sessions on MongoDB (docs, data/mongo); TypeORM's MongoDB driver has `transactionSupport: none`; nothing for the other stores",
       "source": "record-mono/workspaces/base/README.md, Transactions"
     },
     {
@@ -1338,8 +1338,8 @@
       "feature": "A query can ask to read its own writes made just before, on stores whose queries lag behind writes",
       "leyyo": "exists",
       "leyyoNote": "`isConsistent` of `StoreQuery` and `StoreGroupQuery`",
-      "nest": "absent",
-      "nestNote": "a read concern or scan consistency is set on the driver by hand",
+      "nest": "partial",
+      "nestNote": "a read concern of the MongoDB driver, through Mongoose, by hand; nothing for the other stores",
       "source": "record-mono/workspaces/base/src/store/query.ts"
     },
     {
@@ -1365,8 +1365,8 @@
       "feature": "A missing field and a `null` field are two different things with an operator each, on every database",
       "leyyo": "exists",
       "leyyoNote": "`undefined` / `not-undefined` against `null` / `not-null`",
-      "nest": "absent",
-      "nestNote": "SQL columns have only NULL; MongoDB needs `$exists`",
+      "nest": "partial",
+      "nestNote": "MongoDB only: `$exists` for a missing field; SQL columns have only NULL",
       "source": "record-mono/workspaces/base/src/store/query.ts"
     },
     {
@@ -1656,8 +1656,8 @@
       "feature": "Indexes over fields inside a JSON body, with the JSON type ranked so numbers and texts keep apart",
       "leyyo": "exists",
       "leyyoNote": "expression indexes: rank of the JSON type, then the value",
-      "nest": "absent",
-      "nestNote": "TypeORM declares no expression index; it is a hand-written migration",
+      "nest": "partial",
+      "nestNote": "MongoDB only: `schema.index()` of Mongoose takes nested fields; TypeORM declares no expression index, it is a hand-written migration",
       "source": "record-mono/README.md, Indexes"
     },
     {

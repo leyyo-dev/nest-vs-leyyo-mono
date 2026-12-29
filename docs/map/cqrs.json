@@ -164,8 +164,8 @@
       "feature": "Commands and queries are counted and timed per class with a result label (ok, invalid, failed)",
       "leyyo": "exists",
       "leyyoNote": "`cqrs_commands_total`, `cqrs_command_duration_seconds`, `cqrs_queries_total`, `cqrs_query_duration_seconds`",
-      "nest": "absent",
-      "nestNote": "the team writes it",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 records the `execute` of every handler as a method span with its duration for its hosted dashboard; no counter per class and no result label",
       "source": "cqrs-mono/workspaces/base/README.md"
     },
     {
@@ -180,8 +180,8 @@
       "feature": "Every call runs in a span of its own, a child of the caller's span",
       "leyyo": "exists",
       "leyyoNote": "`command CreateOrder`, with `@leyyo/app-otel`",
-      "nest": "absent",
-      "nestNote": "the team writes it",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 records the `execute` of every handler as a span under the caller's; for its hosted dashboard",
       "source": "cqrs-mono/workspaces/base/README.md"
     },
     {

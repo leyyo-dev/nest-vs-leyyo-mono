@@ -1483,8 +1483,8 @@
       "feature": "Operations are counted and timed per connection, operation and outcome",
       "leyyo": "exists",
       "leyyoNote": "`payment_operations_total`, `payment_operation_duration_seconds`; `paymentMetrics`",
-      "nest": "absent",
-      "nestNote": "no official metrics package (nvl-1070 note, item 37)",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` times every outgoing HTTP call by host for its hosted dashboard; not by operation",
       "source": "payment-mono/workspaces/base/README.md, Lifecycle"
     },
     {
@@ -2077,8 +2077,8 @@
       "feature": "Provider: Stripe",
       "leyyo": "exists",
       "leyyoNote": "PaymentIntents, Checkout Sessions, Refunds; bearer key, `Idempotency-Key`; `Stripe-Signature` with tolerance; every operation, disputes, saved customers and methods, splits (Connect) with release and hold; a key that is not `sk_`/`rk_` stops the connect",
-      "nest": "absent",
-      "nestNote": "no NestJS package; the vendor SDK by hand (`stripe` 23.2.0 is installed in vs-nest-mono)",
+      "nest": "package",
+      "nestNote": "`@golevelup/nestjs-stripe` (community): an injected Stripe client and a verified webhook route",
       "source": "payment-mono/workspaces/stripe/README.md"
     },
     {
@@ -2149,8 +2149,8 @@
       "feature": "Provider: Mercado Pago",
       "leyyo": "exists",
       "leyyoNote": "Checkout Pro preferences and payments with a card-form token; `X-Idempotency-Key`; `x-signature` over the id, then the payment is read; customers and cards (paid with a fresh token); chargeback events",
-      "nest": "absent",
-      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "nest": "package",
+      "nestNote": "`nestjs-mercadopago` (community): an injected Mercado Pago client and a verified webhook route",
       "source": "payment-mono/workspaces/mercadopago/README.md"
     },
     {
@@ -2212,8 +2212,8 @@
       "feature": "Billing provider: Stripe Billing",
       "leyyo": "exists",
       "leyyoNote": "everything but a pause at the period's end; the only one with usage records; `Stripe-Version` pinned; keys for subscribe, checkout, change, resume and usage; `trial-ending` event",
-      "nest": "absent",
-      "nestNote": "no NestJS package; the vendor SDK by hand",
+      "nest": "package",
+      "nestNote": "`@golevelup/nestjs-stripe` (community): the injected Stripe client has the whole billing API, webhook events by type",
       "source": "payment-mono/workspaces/billing-stripe/README.md"
     },
     {

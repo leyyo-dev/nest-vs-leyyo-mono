@@ -1426,8 +1426,8 @@
       "feature": "The trace context of a plugged-in tracer is sent with the request",
       "leyyo": "exists",
       "leyyoNote": "`traceparent`, with `@leyyo/app-otel`",
-      "nest": "package",
-      "nestNote": "nestjs-otel or the OpenTelemetry SDK's own HTTP instrumentation; attribute names differ from the log's (common-mono use-cases, \"Context across services\")",
+      "nest": "partial",
+      "nestNote": "with `openTelemetry` on, `@nestjs/observe` 0.3.32 adds `traceparent` to the calls of `fetch`, undici and `node:http`",
       "source": "common-mono/docs/use-cases.md, Context across services"
     },
     {
@@ -1814,8 +1814,8 @@
       "feature": "Every request of every client is counted and timed for Prometheus, whatever the library",
       "leyyo": "exists",
       "leyyoNote": "`http_client_requests_total` (`remote`, `method`, `status`), `http_client_request_duration_seconds`; shown with `@leyyo/app-infra`",
-      "nest": "package",
-      "nestNote": "a community Prometheus module with the metrics written by hand in an interceptor (use-cases, \"Slow calls marked and measured\")",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 times every outgoing call by host for its hosted dashboard, whatever the library; no Prometheus names",
       "source": "http-mono/workspaces/base/README.md, Metrics"
     },
     {

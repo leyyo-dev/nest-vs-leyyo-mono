@@ -129,7 +129,7 @@
       "leyyo": "exists",
       "leyyoNote": "`tokenProvider.refuse(token)` of the Azure and Google bearers, called by `HttpClient` (cloud-t78, cloud-t82)",
       "nest": "absent",
-      "nestNote": "an axios interceptor written by the team around the SDK",
+      "nestNote": "an axios interceptor written by the team around the SDK; the same with an interceptor of `@nestjs/http-client` 1.0.0, which has no token or signing option",
       "source": "cloud-mono/workspaces/azure/README.md, Credentials and bearer tokens"
     },
     {
@@ -138,7 +138,7 @@
       "leyyo": "exists",
       "leyyoNote": "`bearerOf(...)` gives the `tokenProvider` of `HttpClient` (`@leyyo/http`)",
       "nest": "absent",
-      "nestNote": "`@nestjs/axios` has no token provider option; an interceptor per module",
+      "nestNote": "`@nestjs/axios` has no token provider option; an interceptor per module; the same with an interceptor of `@nestjs/http-client` 1.0.0, which has no token or signing option",
       "source": "cloud-mono/docs/design.md"
     },
     {
@@ -294,7 +294,7 @@
       "leyyo": "exists",
       "leyyoNote": "`awsCredentials.signerOf({ credentials, region, service })` gives a `signer` of `HttpClient`",
       "nest": "absent",
-      "nestNote": "the team signs with `@smithy/signature-v4` or aws4 in an axios interceptor",
+      "nestNote": "the team signs with `@smithy/signature-v4` or aws4 in an axios interceptor; the same with an interceptor of `@nestjs/http-client` 1.0.0, which has no token or signing option",
       "source": "cloud-mono/workspaces/aws/README.md, Providers"
     },
     {
@@ -482,7 +482,7 @@
       "leyyo": "exists",
       "leyyoNote": "`azureCredentials.bearerOf(credential, scopes)`",
       "nest": "absent",
-      "nestNote": "`credential.getToken(scopes)` in an axios interceptor, written by the team around the SDK",
+      "nestNote": "`credential.getToken(scopes)` in an axios interceptor, written by the team around the SDK; the same with an interceptor of `@nestjs/http-client` 1.0.0, which has no token or signing option",
       "source": "cloud-mono/workspaces/azure/README.md, Credentials and bearer tokens"
     },
     {
@@ -653,7 +653,7 @@
       "leyyo": "exists",
       "leyyoNote": "`gcpCredentials.bearerOf(auth)`",
       "nest": "absent",
-      "nestNote": "`auth.getAccessToken()` in an axios interceptor, written by the team around the SDK",
+      "nestNote": "`auth.getAccessToken()` in an axios interceptor, written by the team around the SDK; the same with an interceptor of `@nestjs/http-client` 1.0.0, which has no token or signing option",
       "source": "cloud-mono/workspaces/gcp/README.md, Auth and access tokens"
     },
     {

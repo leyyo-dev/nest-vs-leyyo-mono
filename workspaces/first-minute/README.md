@@ -936,6 +936,10 @@ and does not say where the time or the memory goes.
 4. **A bundle does not help a light first request of `@Lazy()`**: 139 → 174 ms on `/ping` and 141 →
    177 ms on rentals on the developer machine, and equal on one vCPU, where `LazyModuleLoader` gains
    176 and 188 ms. Split into chunks it did help (measured on 2026-12-14, "Split into chunks").
+   A CPU profile of the start (2026-12-29) says why: Node.js compiles the whole file before it runs
+   any of it, 76 of 98 ms, the areas nobody asked for included; split, that is 23 of 43 ms. Eleven
+   starts of each build by turns on the same day, `/ping`: 185 ms one file, 145 plain, 113 split
+   (NestJS 174 one file, 112 split). The README of `@leyyo/build` tells to split a lazy application.
 5. **From a bundle NestJS answers a little sooner on one vCPU** where the ranges are apart (six of 24),
    and its medians are lower in 21 of the 24.
 6. **A request after the first** has a higher p50 on Leyyo's eager rows by the medians in all six

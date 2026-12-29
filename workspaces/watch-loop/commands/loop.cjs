@@ -14,7 +14,7 @@ const TOPIC = path.resolve(__dirname, '..');
 const EDITS = JSON.parse(fs.readFileSync(path.join(TOPIC, 'edits.json'), 'utf8'));
 
 /** The releases of the two scaffolders; the suite pins the same ones. */
-const LEYYO_CREATE_VERSION = '2.0.144';
+const LEYYO_CREATE_VERSION = '2.0.147';
 const NEST_CLI_VERSION = '12.1.0';
 
 const ALL_EDITS = ['body', 'dto', 'route', 'file', 'type-error'];
@@ -34,7 +34,7 @@ const ROWS = [
     side: 'leyyo',
     label: 'Leyyo: `npm run dev` (`leyyo extract --watch --run "node --import tsx src/main.ts"`)',
     command: ['npm', ['run', 'dev']],
-    cycle: [/"message":"application started"|the command ended/],
+    cycle: [/"message":"application started"| {2}application started( {2}|$)|the command ended/m],
     refuses: [],
     edits: ALL_EDITS,
   },
@@ -46,7 +46,7 @@ const ROWS = [
     command: ['node', ['--watch', '--import', 'tsx', 'src/main.ts']],
     // What `leyyo extract --run` sets for the command it runs when nothing states an environment.
     env: { DEPLOY_ENV: 'development' },
-    cycle: [/"message":"application started"|Failed running/],
+    cycle: [/"message":"application started"| {2}application started( {2}|$)|Failed running/m],
     refuses: [],
     edits: ['body', 'dto', 'type-error'],
   },

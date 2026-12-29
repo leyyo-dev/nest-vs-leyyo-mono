@@ -423,7 +423,7 @@ describe.skipIf(HOST === undefined)('history', () => {
   );
 
   test(
-    '[nvl-t647] two writes that must happen together, the second fails: TypeORM rolls the first back, and the subscriber keeps no entry of it while the package keeps one; Leyyo has no transaction over two writes, the first stays and its entry with it',
+    '[nvl-t647] two writes that must happen together, the second fails: TypeORM and `repositories.transaction` of Leyyo roll the first back; Leyyo and the subscriber keep no entry of it while the package keeps one',
     async () => {
       const ids = await bikePerRow('swap');
       const missing: Readonly<Record<Row, string | number>> = {
@@ -440,17 +440,49 @@ describe.skipIf(HOST === undefined)('history', () => {
         assert.equal(reply.status, 404, `${row} ${JSON.stringify(reply.body)}`);
       }
       const histories = await settled(ids);
-      // NestJS, both rows: the price is as it was.
-      assert.equal((await bikeOf('subscriber', ids.subscriber))['price'], 1200);
-      assert.equal((await bikeOf('audit', ids.audit))['price'], 1200);
+      // Every row: the price is as it was.
+      for (const row of ROWS) {
+        assert.equal((await bikeOf(row, ids[row]))['price'], 1200, row);
+      }
       assert.deepEqual(whatOf(histories.subscriber), ['created']);
       // The package writes on a connection of its own: an entry of a change that never happened.
       assert.deepEqual(whatOf(histories.audit), ['created', 'updated']);
       assert.deepEqual(histories.audit[1]?.changed['price'], { before: 1200, after: 0 });
-      // Leyyo: the first write is not undone; the history says what the record says.
-      assert.equal((await bikeOf('leyyo', ids.leyyo))['price'], 0);
-      assert.deepEqual(whatOf(histories.leyyo), ['created', 'updated']);
-      assert.deepEqual(histories.leyyo[1]?.changed['price'], { before: 1200, after: 0 });
+      // Leyyo: the event of the first write was in the transaction, so it is gone with the write.
+      // Up to 2026-12-11 the sample had no transaction: the bike cost 0 and its entry said so.
+      assert.equal((await bikeOf('leyyo', ids.leyyo))['_revision'], 1);
+      assert.deepEqual(whatOf(histories.leyyo), ['created']);
+      const { rows } = await pool.query<{ waiting: number }>(
+        `SELECT count(*)::int AS waiting FROM nvl_history.outbox WHERE value->'data'->>'id' = $1`,
+        [ids.leyyo],
+      );
+      assert.equal(rows[0]?.waiting, 0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t1151] two writes that must happen together, both succeed: the transaction of every row commits both, with one entry for each bike',
+    async () => {
+      const first = await bikePerRow('swap-1');
+      const second = await bikePerRow('swap-2', { price: 900 });
+      for (const row of ROWS) {
+        const idOf = (id: string): string | number => (row === 'leyyo' ? id : Number(id));
+        const reply = await send(row, 'POST', '/later/swaps', 'jurgen', {
+          first: idOf(first[row]),
+          second: idOf(second[row]),
+        });
+        assert.ok(reply.status < 300, `${row} ${JSON.stringify(reply.body)}`);
+      }
+      const histories = { first: await settled(first), second: await settled(second) };
+      for (const row of ROWS) {
+        assert.equal((await bikeOf(row, first[row]))['price'], 900, row);
+        assert.equal((await bikeOf(row, second[row]))['price'], 1200, row);
+        assert.deepEqual(whatOf(histories.first[row]), ['created', 'updated'], row);
+        assert.deepEqual(whatOf(histories.second[row]), ['created', 'updated'], row);
+        assert.deepEqual(histories.first[row][1]?.changed['price'], { before: 1200, after: 900 });
+        assert.deepEqual(histories.second[row][1]?.changed['price'], { before: 900, after: 1200 });
+      }
     },
     TEST_TIMEOUT_MS,
   );
@@ -485,7 +517,7 @@ describe.skipIf(HOST === undefined)('history', () => {
   );
 
   test(
-    '[nvl-t649] a new price for every bike of a model: Leyyo has no write for many records, its loop keeps an entry per bike; `repository.update(criteria)` changes both NestJS bikes and neither row keeps an entry',
+    '[nvl-t649] a new price for every bike of a model: the loop of the Leyyo sample keeps an entry per bike; `repository.update(criteria)` changes both NestJS bikes and neither row keeps an entry',
     async () => {
       const first = await bikePerRow('bulk-1', { model: 'Birk' });
       const second = await bikePerRow('bulk-2', { model: 'Birk' });

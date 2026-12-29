@@ -1,6 +1,6 @@
 {
   "area": "Document stores",
-  "summary": "Named document stores with one API over MongoDB, Couchbase, CouchDB, Cosmos DB, DynamoDB and Firestore: reads and writes by key with version checks, one query form the base completes where a store cannot, indexes, transactions, time limits, health, metrics, migrations and a shared test suite. The NestJS column is @nestjs/typeorm 12.0.4 with typeorm 1.1.4 (its MongoDB driver) and @nestjs/terminus 12.2.1; @nestjs/mongoose and mongoose are not installed in vs-nest-mono, so what only they could answer is `unknown`.",
+  "summary": "Named document stores with one API over MongoDB, Couchbase, CouchDB, Cosmos DB, DynamoDB and Firestore: reads and writes by key with version checks, one query form the base completes where a store cannot, indexes, transactions, time limits, health, metrics, migrations and a shared test suite. The NestJS column is @nestjs/typeorm 12.0.4 with typeorm 1.1.4 (its MongoDB driver) and @nestjs/terminus 12.2.1; @nestjs/mongoose 12.0.3 and mongoose are not installed in vs-nest-mono: they were read in their documentation and source, and what those did not answer is `unknown`.",
   "features": [
     {
       "group": "One API for every document store",
@@ -25,8 +25,8 @@
       "feature": "Two stores with the same name are refused when the second is attached",
       "leyyo": "exists",
       "leyyoNote": "`leyyo.document.duplicate-name`",
-      "nest": "unknown",
-      "nestNote": "not checked for @nestjs/typeorm; @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "nest": "absent",
+      "nestNote": "connections of the same name \"will override each other\" (docs.nestjs.com, data/mongo); not checked for @nestjs/typeorm",
       "source": "document-mono/workspaces/base/README.md, Developer error codes"
     },
     {
@@ -124,8 +124,8 @@
       "feature": "Importing a driver loads no database library; it is loaded when a store opens",
       "leyyo": "exists",
       "leyyoNote": "`await import(...)` in the open; the SDK is re-exported only from `@leyyo/document-{driver}/sdk`",
-      "nest": "unknown",
-      "nestNote": "not measured for @nestjs/typeorm; @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "nest": "partial",
+      "nestNote": "typeorm requires `mongodb` only when the data source is made (`MongoDriver.loadDependencies`), typeorm itself is loaded at import; `@nestjs/mongoose` 12.0.3 imports mongoose statically",
       "source": "document-mono/docs/design.md, section 7"
     },
     {
@@ -160,7 +160,7 @@
       "feature": "A document is read by its key, with its body and a version value",
       "leyyo": "exists",
       "leyyoNote": "`get(key)` gives `{ key, value, cas }` or `undefined`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`MongoRepository.findOneBy`; a version only with `@VersionColumn` (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -169,7 +169,7 @@
       "feature": "Several documents are read by their keys in one call, in the order asked",
       "leyyo": "exists",
       "leyyoNote": "`getMany(keys)`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`MongoRepository.findByIds`; the order is not promised in its types (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -178,7 +178,7 @@
       "feature": "A caller asks whether a key exists without reading the body",
       "leyyo": "exists",
       "leyyoNote": "`exists(key)`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`MongoRepository.countBy` or `exists` of the repository (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -205,7 +205,7 @@
       "feature": "A write creates or replaces a document in one call",
       "leyyo": "exists",
       "leyyoNote": "`upsert(key, value)`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`MongoRepository.updateOne(..., { upsert: true })`, `save` (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -214,7 +214,7 @@
       "feature": "Single fields are written and removed without sending the whole document; missing ones are fine",
       "leyyo": "exists",
       "leyyoNote": "`patch(key, { set, unset })`, dotted paths",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`MongoRepository.updateOne` with `$set` / `$unset` (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -232,7 +232,7 @@
       "feature": "A counter is changed atomically on the server, with a first value, for numeric ids",
       "leyyo": "exists",
       "leyyoNote": "`increment(key, { delta, initial })`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`MongoRepository.findOneAndUpdate` with `$inc` (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -313,8 +313,8 @@
       "feature": "Every read gives a version value, and a write under it fails when the document changed since",
       "leyyo": "exists",
       "leyyoNote": "`replace(key, value, { cas })`, `remove(key, { cas })` throw `DocumentChangedError` (409)",
-      "nest": "unknown",
-      "nestNote": "`@VersionColumn` exists in typeorm; whether its MongoDB driver checks it on a write was not checked. @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "nest": "partial",
+      "nestNote": "`optimisticConcurrency` of a Mongoose schema: `save()` of a loaded document throws `VersionError`; off by default, and not for direct updates (mongoosejs.com, guide). `@VersionColumn` exists in typeorm; whether its MongoDB driver checks it on a write was not checked",
       "source": "document-mono/workspaces/base/README.md"
     },
     {
@@ -339,8 +339,8 @@
       "feature": "A lost version check and a write stopped by another write are two different errors",
       "leyyo": "exists",
       "leyyoNote": "`DocumentChangedError` and `DocumentConflictError`, both 409",
-      "nest": "absent",
-      "nestNote": "nothing among the installed @nestjs/* puts one API over document stores: one official module per store (nvl-1070 note, item 32)",
+      "nest": "partial",
+      "nestNote": "Mongoose throws `VersionError` for the version check (`optimisticConcurrency`); a write conflict comes out as the MongoDB driver's own error; MongoDB only",
       "source": "document-mono/workspaces/base/README.md, Errors"
     },
     {
@@ -357,7 +357,7 @@
       "feature": "Filters have 32 operators: comparison, ranges, text start, end and contain, wildcard match, list membership, presence, each with its opposite",
       "leyyo": "exists",
       "leyyoNote": "`DocumentOp` (`DocumentOpItems`)",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`MongoRepository.find` takes MongoDB's own filter operators, for MongoDB only (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md, Literals"
     },
@@ -375,8 +375,8 @@
       "feature": "A filter object from a client cannot smuggle store operators into a query",
       "leyyo": "exists",
       "leyyoNote": "values are values: every condition is `{ path, op, values }`, checked by `queryCheck`, and drivers build the store query",
-      "nest": "unknown",
-      "nestNote": "typeorm hands a `where` object to the driver as written; mongoose's own guard not checked. @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "nest": "partial",
+      "nestNote": "`sanitizeFilter` of Mongoose, off by default, wraps nested `$` operators in `$eq`; typeorm hands a `where` object to the driver as written; MongoDB only",
       "source": "document-mono/workspaces/base/src/query.ts"
     },
     {
@@ -384,7 +384,7 @@
       "feature": "A condition can ask that one element of a list matches several conditions at once, and nests",
       "leyyo": "exists",
       "leyyoNote": "`{ any, where }`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "MongoDB `$elemMatch` in a native filter (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -393,7 +393,7 @@
       "feature": "Branches of conditions are joined with OR, each branch an AND list, and nest",
       "leyyo": "exists",
       "leyyoNote": "`{ or: [[...], [...]] }`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "MongoDB `$or` in a native filter (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -437,7 +437,7 @@
       "feature": "Only some paths of the documents are returned",
       "leyyo": "exists",
       "leyyoNote": "`select` of `find`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`select` / projection of `MongoFindManyOptions` (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -446,8 +446,8 @@
       "feature": "A read can ask to see the writes made just before it",
       "leyyo": "exists",
       "leyyoNote": "`isConsistent: true`",
-      "nest": "package",
-      "nestNote": "read concern and read preference of the MongoDB driver (`readConcern`, `readPreference` of `MongoDataSourceOptions`)",
+      "nest": "partial",
+      "nestNote": "read concern and read preference of the MongoDB driver (`readConcern`, `readPreference` of `MongoDataSourceOptions`); MongoDB only",
       "source": "document-mono/workspaces/base/README.md"
     },
     {
@@ -455,7 +455,7 @@
       "feature": "Documents that match a filter are counted",
       "leyyo": "exists",
       "leyyoNote": "`count(where)`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`MongoRepository.countDocuments` (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -545,7 +545,7 @@
       "feature": "Documents are grouped with count, sum, average, minimum and maximum, filtered after grouping, ordered and paged",
       "leyyo": "exists",
       "leyyoNote": "`aggregate({ where, groupBy, values, having, orderBy, limit, offset })`",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`MongoRepository.aggregate(pipeline)`, MongoDB's own pipeline (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -715,8 +715,8 @@
       "feature": "A regular expression in a filter is refused unless the code allows one for that field",
       "leyyo": "exists",
       "leyyoNote": "`isRegexAllowed: true`; `DocumentRegexRefusedError` (422)",
-      "nest": "absent",
-      "nestNote": "a `$regex` in a filter reaches the server unless the team removes it",
+      "nest": "partial",
+      "nestNote": "`sanitizeFilter` of Mongoose, off by default, covers `$regex` with every other operator; without it a `$regex` in a filter reaches the server; MongoDB only",
       "source": "document-mono/workspaces/base/README.md"
     },
     {
@@ -787,7 +787,7 @@
       "feature": "Several indexes are made in one call; one that fails stops no other",
       "leyyo": "exists",
       "leyyoNote": "`ensureIndexes([...])`: at once where `hasConcurrentIndexes`, else in turn",
-      "nest": "package",
+      "nest": "partial",
       "nestNote": "`MongoRepository.createCollectionIndexes` (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/base/README.md"
     },
@@ -904,16 +904,16 @@
       "feature": "Several writes, also across collections, are applied all or none",
       "leyyo": "exists",
       "leyyoNote": "`store.transaction(async (tx) => ...)`",
-      "nest": "unknown",
-      "nestNote": "typeorm 1.1.4 says its MongoDB driver has no transactions (`MongoQueryRunner`: \"transactions are not supported by mongodb driver\"). @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "nest": "exists",
+      "nestNote": "`startSession()` and `startTransaction()` on the injected connection of `@nestjs/mongoose`, the session passed to every call (docs.nestjs.com, data/mongo); typeorm 1.1.4 says its MongoDB driver has no transactions (`MongoQueryRunner`)",
       "source": "document-mono/workspaces/base/README.md"
     },
     {
       "group": "Transactions",
       "feature": "An error thrown by the work rolls the transaction back and comes out as it was thrown",
       "leyyo": "exists",
-      "nest": "unknown",
-      "nestNote": "@nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "nest": "partial",
+      "nestNote": "`connection.transaction(fn)` of Mongoose aborts when the function throws and passes the error on (mongoosejs.com, transactions); MongoDB only",
       "source": "document-mono/workspaces/base/README.md"
     },
     {
@@ -965,8 +965,8 @@
       "feature": "A commit that timed out or lost its connection says that the write may have happened",
       "leyyo": "exists",
       "leyyoNote": "`isAmbiguous: true` in the error params (MongoDB, Couchbase)",
-      "nest": "absent",
-      "nestNote": "the driver's error comes out as it is",
+      "nest": "partial",
+      "nestNote": "the MongoDB driver puts the label `UnknownTransactionCommitResult` on the error; the team reads it with `hasErrorLabel`; MongoDB only",
       "source": "document-mono/docs/design.md, Time limits"
     },
     {
@@ -1074,7 +1074,7 @@
       "leyyo": "exists",
       "leyyoNote": "the default of every driver; concurrent first calls share one open",
       "nest": "partial",
-      "nestNote": "`manualInitialization: true` leaves the open and its retries to the team (`TypeOrmModuleOptions`)",
+      "nestNote": "`manualInitialization: true` leaves the open and its retries to the team (`TypeOrmModuleOptions`); `lazyConnection: true` of `@nestjs/mongoose` 12.0.3 connects at the start without waiting for it",
       "source": "document-mono/workspaces/base/README.md, When a store opens"
     },
     {
@@ -1222,8 +1222,8 @@
       "feature": "A store the application can run without does not stop the start when it is down",
       "leyyo": "exists",
       "leyyoNote": "`.optional()`",
-      "nest": "absent",
-      "nestNote": "`retryAttempts` holds the start, then fails it (nvl-1070 note, item 19)",
+      "nest": "partial",
+      "nestNote": "`lazyConnection: true` of `@nestjs/mongoose` 12.0.3: the start does not wait for the connection; a first connection that fails is not tried again by itself (mongoosejs.com, connections). In @nestjs/typeorm `retryAttempts` holds the start, then fails it (nvl-1070 note, item 19)",
       "source": "document-mono/workspaces/base/README.md, Optional stores"
     },
     {
@@ -1240,8 +1240,8 @@
       "feature": "While a store is down its calls fail at once with a 503 instead of waiting for timeouts",
       "leyyo": "exists",
       "leyyoNote": "`DocumentUnavailableError`",
-      "nest": "absent",
-      "nestNote": "terminus reports health but does not change how calls behave (use-cases.md, In NestJS)",
+      "nest": "partial",
+      "nestNote": "`bufferCommands: false` of Mongoose fails a call at once, but only before the first connection; later a call waits up to `serverSelectionTimeoutMS`, and the error is no 503 (mongoosejs.com, connections)",
       "source": "document-mono/workspaces/base/README.md, Optional stores"
     },
     {
@@ -1292,7 +1292,7 @@
       "feature": "MongoDB: connecting a socket has a time limit",
       "leyyo": "exists",
       "leyyoNote": "`connectTimeoutMs`, 10 s",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`connectTimeoutMS` of `MongoDataSourceOptions` (typeorm 1.1.4)",
       "source": "document-mono/workspaces/mongodb/README.md"
     },
@@ -1301,8 +1301,8 @@
       "feature": "MongoDB: finding a usable server has a time limit shorter than the open, so the error says why the open failed",
       "leyyo": "exists",
       "leyyoNote": "`serverSelectionTimeoutMs`, 20 s",
-      "nest": "unknown",
-      "nestNote": "not among `MongoDataSourceOptions` of typeorm 1.1.4 (the URL may carry it). @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "nest": "exists",
+      "nestNote": "`serverSelectionTimeoutMS`, a connection option of `MongooseModule.forRoot` (`MongooseModuleOptions` of @nestjs/mongoose 12.0.3 extends `ConnectOptions`), 30 s by default; not among `MongoDataSourceOptions` of typeorm 1.1.4",
       "source": "document-mono/workspaces/mongodb/README.md"
     },
     {
@@ -1310,7 +1310,7 @@
       "feature": "MongoDB: a socket that never answers has a time limit",
       "leyyo": "exists",
       "leyyoNote": "`socketTimeoutMs`, 5 min",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`socketTimeoutMS` of `MongoDataSourceOptions` (typeorm 1.1.4)",
       "source": "document-mono/workspaces/mongodb/README.md"
     },
@@ -1319,8 +1319,8 @@
       "feature": "MongoDB: waiting for a free connection of the pool has a time limit",
       "leyyo": "exists",
       "leyyoNote": "`acquireTimeoutMs`, 10 s; `DocumentTimeoutError`",
-      "nest": "unknown",
-      "nestNote": "not among `MongoDataSourceOptions` of typeorm 1.1.4. @nestjs/mongoose and mongoose are not installed in vs-nest-mono; not checked",
+      "nest": "exists",
+      "nestNote": "`waitQueueTimeoutMS` of the MongoDB driver, a connection option of `MongooseModule.forRoot` (@nestjs/mongoose 12.0.3); not among `MongoDataSourceOptions` of typeorm 1.1.4",
       "source": "document-mono/workspaces/mongodb/README.md"
     },
     {
@@ -1328,7 +1328,7 @@
       "feature": "MongoDB: the pool size is set through the driver's own options",
       "leyyo": "exists",
       "leyyoNote": "`.native({ maxPoolSize })`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`minPoolSize` of `MongoDataSourceOptions`; the maximum through the URL (typeorm 1.1.4)",
       "source": "document-mono/workspaces/mongodb/README.md"
     },
@@ -1573,8 +1573,8 @@
       "feature": "Every operation is counted and timed by store, operation and result",
       "leyyo": "exists",
       "leyyoNote": "`document_operations_total`, `document_operation_duration_seconds` (`documentMetrics`)",
-      "nest": "unknown",
-      "nestNote": "metrics come from a community package (nvl-1070 note, item 37); whether one measures MongoDB calls was not checked",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` measures calls at the `mongodb` driver, Mongoose and TypeORM included, for its hosted dashboard (docs.nestjs.com, observability/sdk); Prometheus metrics come from a community package (nvl-1070 note, item 37)",
       "source": "document-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1651,8 +1651,8 @@
       "feature": "Code is told when a store opens and closes, with the driver, the name, how it was configured and how long it was open",
       "leyyo": "exists",
       "leyyoNote": "`documents.hook({ opened, closed })` (`SourceOpened`, `SourceClosed`)",
-      "nest": "absent",
-      "nestNote": "typeorm subscribers are about entities, not connections",
+      "nest": "partial",
+      "nestNote": "`onConnectionCreate` of `@nestjs/mongoose` 12.0.3 gives the connection, whose `connected`, `disconnected` and `close` events the team listens to; nothing says how it was configured or how long it was open",
       "source": "document-mono/workspaces/base/README.md, Hooks"
     },
     {
@@ -1763,8 +1763,8 @@
       "feature": "Schema changes of a document store are versioned steps in TypeScript, each run once and recorded in the store",
       "leyyo": "exists",
       "leyyoNote": "`documentMigrations.define({ connection, version, name, up })`; history in `leyyo_migrations`",
-      "nest": "package",
-      "nestNote": "typeorm migrations (`MigrationInterface`, `migrations`), which its executor also runs on MongoDB (typeorm 1.1.4, `MigrationExecutor`)",
+      "nest": "partial",
+      "nestNote": "typeorm migrations (`MigrationInterface`, `migrations`), which its executor also runs on MongoDB (typeorm 1.1.4, `MigrationExecutor`); MongoDB only among the stores",
       "source": "document-mono/workspaces/migrate/README.md"
     },
     {
@@ -1815,8 +1815,8 @@
       "feature": "Migrations run from the command line, for all stores or one",
       "leyyo": "exists",
       "leyyoNote": "`leyyo run document.migrate`, `--<tech> [name]`",
-      "nest": "package",
-      "nestNote": "`typeorm migration:run` (`MigrationRunCommand`)",
+      "nest": "partial",
+      "nestNote": "`typeorm migration:run` (`MigrationRunCommand`); MongoDB only among the stores",
       "source": "document-mono/workspaces/migrate/README.md"
     },
     {
@@ -1833,8 +1833,8 @@
       "feature": "Migrations can run at start, before servers listen; off by default",
       "leyyo": "exists",
       "leyyoNote": "`DOCUMENT_MIGRATE_ON_START`, `leyyo start --migrate`",
-      "nest": "package",
-      "nestNote": "`migrationsRun: true` (typeorm)",
+      "nest": "partial",
+      "nestNote": "`migrationsRun: true` (typeorm); MongoDB only among the stores",
       "source": "document-mono/workspaces/migrate/README.md"
     },
     {
@@ -1850,8 +1850,8 @@
       "feature": "Migrations and seeds run from code, with the same arguments as the task",
       "leyyo": "exists",
       "leyyoNote": "`documentMigrate.migrate([...])`, `.seed(...)`",
-      "nest": "package",
-      "nestNote": "`DataSource.runMigrations()` (typeorm)",
+      "nest": "partial",
+      "nestNote": "`DataSource.runMigrations()` (typeorm); MongoDB only among the stores",
       "source": "document-mono/workspaces/migrate/README.md"
     },
     {
@@ -1918,8 +1918,8 @@
       "feature": "A migration can be reverted",
       "leyyo": "absent",
       "leyyoNote": "forward only by design",
-      "nest": "package",
-      "nestNote": "`down` of `MigrationInterface`, `typeorm migration:revert`",
+      "nest": "partial",
+      "nestNote": "`down` of `MigrationInterface`, `typeorm migration:revert`; MongoDB only among the stores",
       "source": "vs-nest-mono/node_modules/typeorm/migration/MigrationInterface.d.ts"
     },
     {
@@ -1927,8 +1927,8 @@
       "feature": "A migration file is generated or created by a command",
       "leyyo": "absent",
       "leyyoNote": "in this repository; a step is written by hand",
-      "nest": "package",
-      "nestNote": "`typeorm migration:create`, `migration:generate` (generate compares SQL schemas)",
+      "nest": "partial",
+      "nestNote": "`typeorm migration:create`, `migration:generate` (generate compares SQL schemas); MongoDB only among the stores",
       "source": "vs-nest-mono/node_modules/typeorm/commands"
     },
     {
@@ -1937,7 +1937,7 @@
       "leyyo": "exists",
       "leyyoNote": "`DocumentMongodb` of `@leyyo/document-mongodb`",
       "nest": "exists",
-      "nestNote": "`@nestjs/mongoose` is the official module (nvl-1070 note, item 32), not installed here; `@nestjs/typeorm` with typeorm's `mongodb` driver is",
+      "nestNote": "`@nestjs/mongoose` is the official module (12.0.3; docs.nestjs.com, data/mongo); `@nestjs/typeorm` with typeorm's `mongodb` driver is another",
       "source": "document-mono/workspaces/mongodb/README.md"
     },
     {
@@ -1997,8 +1997,8 @@
       "feature": "MongoDB: an existing index of other keys under a name, or the same keys under another name, is kept and warned about instead of failing the start",
       "leyyo": "exists",
       "leyyoNote": "server codes 85 and 86 handled in `ensureIndex`",
-      "nest": "absent",
-      "nestNote": "the team handles the conflict",
+      "nest": "partial",
+      "nestNote": "by default a failed index build of a model is ignored and the start goes on, without a warning; `waitForModelInit: true` fails the start (`MongooseModuleOptions` of @nestjs/mongoose 12.0.3)",
       "source": "document-mono/docs/design.md, section 13"
     },
     {
@@ -2482,7 +2482,7 @@
       "feature": "A document has a class with decorated fields, and reads give instances of it",
       "leyyo": "absent",
       "leyyoNote": "documents are plain JSON objects here; classes with schemas are leyyo/entity-mono's",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`@Entity`, `@Column`, `@ObjectIdColumn` (typeorm 1.1.4, MongoDB driver only); `@nestjs/mongoose` schemas not checked",
       "source": "vs-nest-mono/node_modules/typeorm/index.d.ts"
     },
@@ -2500,7 +2500,7 @@
       "feature": "Code runs before and after an insert, update, remove or load of a document",
       "leyyo": "absent",
       "leyyoNote": "hooks here are about stores opening and closing",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`@BeforeInsert`, `@AfterLoad`, ..., `subscribers` (typeorm 1.1.4)",
       "source": "vs-nest-mono/node_modules/typeorm/decorator/listeners"
     },
@@ -2509,7 +2509,7 @@
       "feature": "Changes of a collection are followed as a stream",
       "leyyo": "absent",
       "leyyoNote": "only through `store.native`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`MongoEntityManager.watch` (typeorm 1.1.4, MongoDB driver only)",
       "source": "vs-nest-mono/node_modules/typeorm/entity-manager/MongoEntityManager.d.ts"
     },
@@ -2518,7 +2518,7 @@
       "feature": "Many documents are written, updated or removed by a filter in one call",
       "leyyo": "absent",
       "leyyoNote": "writes are by key",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`insertMany`, `updateMany`, `deleteMany`, `bulkWrite` of `MongoRepository` (typeorm 1.1.4, MongoDB driver only)",
       "source": "vs-nest-mono/node_modules/typeorm/repository/MongoRepository.d.ts"
     },
@@ -2527,7 +2527,7 @@
       "feature": "A document is changed with the store's update operators (push to a list, multiply, rename a field)",
       "leyyo": "partial",
       "leyyoNote": "`patch` sets and unsets paths, `increment` adds to a counter",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`updateOne`, `findOneAndUpdate` with MongoDB's update operators (typeorm 1.1.4, MongoDB driver only)",
       "source": "vs-nest-mono/node_modules/typeorm/repository/MongoRepository.d.ts"
     },
@@ -2536,7 +2536,7 @@
       "feature": "The distinct values of a field are read in one call",
       "leyyo": "partial",
       "leyyoNote": "`aggregate` with `groupBy` gives them as groups",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`MongoRepository.distinct` (typeorm 1.1.4, MongoDB driver only)",
       "source": "vs-nest-mono/node_modules/typeorm/repository/MongoRepository.d.ts"
     },
@@ -2545,7 +2545,7 @@
       "feature": "A large result is read as a cursor, document by document",
       "leyyo": "absent",
       "leyyoNote": "`find` returns a list; keyset pages are the way through a large result",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`createCursor`, `createEntityCursor` (typeorm 1.1.4, MongoDB driver only)",
       "source": "vs-nest-mono/node_modules/typeorm/repository/MongoRepository.d.ts"
     },
@@ -2554,7 +2554,7 @@
       "feature": "Expiring, text and geospatial indexes are declared",
       "leyyo": "absent",
       "leyyoNote": "made with the native client (design, section 13)",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`expireAfterSeconds`, `fulltext`, `spatial`, `sparse` of `@Index` (typeorm 1.1.4)",
       "source": "vs-nest-mono/node_modules/typeorm/decorator/options/IndexOptions.d.ts"
     },
@@ -2563,7 +2563,7 @@
       "feature": "Indexes are listed, checked and dropped, and a collection renamed",
       "leyyo": "absent",
       "leyyoNote": "only through `collection.native`",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`collectionIndexes`, `collectionIndexExists`, `dropCollectionIndex`, `rename` (typeorm 1.1.4, MongoDB driver only)",
       "source": "vs-nest-mono/node_modules/typeorm/repository/MongoRepository.d.ts"
     },
@@ -2572,7 +2572,7 @@
       "feature": "Indexes follow the entity definitions at start, without a command",
       "leyyo": "absent",
       "leyyoNote": "refused by design: indexes are never made on connect",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`synchronize` (typeorm 1.1.4)",
       "source": "vs-nest-mono/node_modules/typeorm/data-source/BaseDataSourceOptions.d.ts"
     },
@@ -2581,7 +2581,7 @@
       "feature": "Documents with a native ObjectId key are read and written",
       "leyyo": "absent",
       "leyyoNote": "keys are strings; such documents are not reached (README of the MongoDB driver)",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`@ObjectIdColumn` (typeorm 1.1.4, MongoDB driver only)",
       "source": "document-mono/workspaces/mongodb/README.md"
     },
@@ -2590,7 +2590,7 @@
       "feature": "A removed document is kept with a removal date and left out of reads",
       "leyyo": "absent",
       "leyyoNote": "in this repository; trash is leyyo/entity-mono's",
-      "nest": "package",
+      "nest": "exists",
       "nestNote": "`@DeleteDateColumn`; `MongoEntityManager` filters soft-deleted documents (typeorm 1.1.4, MongoDB driver only; nvl-1070 note, item 33)",
       "source": "vs-nest-mono/node_modules/typeorm/entity-manager/MongoEntityManager.d.ts"
     },
@@ -2599,8 +2599,8 @@
       "feature": "Every query can be logged, and slow ones past a threshold",
       "leyyo": "partial",
       "leyyoNote": "operations are timed as metrics and the first scan of a shape is logged; no slow-query log in this repository",
-      "nest": "package",
-      "nestNote": "`logging`, `maxQueryExecutionTime` (typeorm 1.1.4; on its MongoDB driver not run here)",
+      "nest": "partial",
+      "nestNote": "the `debug` option of Mongoose logs every operation, without a duration or a threshold for slow ones; typeorm 1.1.4 logs nothing on its MongoDB driver (`MongoQueryRunner`)",
       "source": "vs-nest-mono/node_modules/typeorm/data-source/BaseDataSourceOptions.d.ts"
     },
     {
@@ -2609,7 +2609,7 @@
       "leyyo": "partial",
       "leyyoNote": "an optional store has background retries with fixed waits (1 s to 30 s); a required one has no option for it here",
       "nest": "exists",
-      "nestNote": "`retryAttempts`, `retryDelay`, `toRetry` (@nestjs/typeorm 12.0.4)",
+      "nestNote": "`retryAttempts`, `retryDelay`, `toRetry` (@nestjs/typeorm 12.0.4); `retryAttempts`, `retryDelay` (@nestjs/mongoose 12.0.3)",
       "source": "vs-nest-mono/node_modules/@nestjs/typeorm/dist/interfaces/typeorm-options.interface.d.ts"
     }
   ]

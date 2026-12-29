@@ -1,5 +1,6 @@
 import { Inject, Input, NoInput, Output } from '@leyyo/core';
 import { Delete, Get, Post } from '@leyyo/common-http';
+import { repositories } from '@leyyo/entity';
 import { Controller } from '@leyyo/server';
 import { InjectSql, type SqlBase } from '@leyyo/sql';
 import { BikeIdDto, DiscountDto, SwapDto } from './bike.dto.ts';
@@ -16,7 +17,7 @@ export class LaterController {
   @InjectSql()
   private accessor _db!: SqlBase;
 
-  /** A new price for every bike of a model: the repository has no write for many records. */
+  /** A new price for every bike of a model, one `update` after the other. */
   @Post('/discounts')
   @Input(DiscountDto)
   @Output('number')
@@ -30,15 +31,20 @@ export class LaterController {
     return items.length;
   }
 
-  /** Two bikes swap their prices; the second write fails when the second bike is missing. */
+  /**
+   * Two bikes swap their prices in a transaction: both writes stay with their events, or neither.
+   * A missing second bike fails the second write and rolls the first back.
+   */
   @Post('/swaps')
   @Input(SwapDto)
   @Output('undefined')
   async swap(input: SwapDto): Promise<void> {
-    const first = await this._bikes.get(input.first);
-    const second = await this._bikes.find(input.second);
-    await this._bikes.update(input.first, { price: second?.price ?? 0 });
-    await this._bikes.update(input.second, { price: first.price });
+    await repositories.transaction(async () => {
+      const first = await this._bikes.get(input.first);
+      const second = await this._bikes.find(input.second);
+      await this._bikes.update(input.first, { price: second?.price ?? 0 });
+      await this._bikes.update(input.second, { price: first.price });
+    });
   }
 
   /** A price written with a statement of the service's own, past the repository. */

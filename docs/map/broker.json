@@ -1927,8 +1927,8 @@
       "feature": "Published and consumed messages are counted per broker and topic without code in handlers",
       "leyyo": "exists",
       "leyyoNote": "`broker_messages_published_total`, `broker_messages_consumed_total`",
-      "nest": "package",
-      "nestNote": "`@willsoto/nestjs-prometheus` and code per handler (use-cases.md, At parity with NestJS)",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 reports every message a handler takes, by pattern, to its hosted dashboard; a publish is a span of the `ClientProxy` provider, not a counter",
       "source": "broker-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1936,8 +1936,8 @@
       "feature": "The consumed counter says how each message ended: first try, retried, dead letter, expired, kept",
       "leyyo": "exists",
       "leyyoNote": "label `result`",
-      "nest": "package",
-      "nestNote": "as above, written per handler",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 reports a run as done or failed; no retried, dead letter, expired or kept",
       "source": "broker-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -1945,8 +1945,8 @@
       "feature": "The handling time of a message, retries included, is a histogram",
       "leyyo": "exists",
       "leyyoNote": "`broker_message_duration_seconds`",
-      "nest": "package",
-      "nestNote": "as above",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 reports the duration of every handler run to its hosted dashboard; no Prometheus histogram",
       "source": "broker-mono/workspaces/base/README.md, Health and metrics"
     },
     {
@@ -2015,8 +2015,8 @@
       "feature": "A publish writes the trace context of the active span into the message",
       "leyyo": "exists",
       "leyyoNote": "`traceparent` header, with `@leyyo/app-otel`",
-      "nest": "package",
-      "nestNote": "OpenTelemetry instrumentation per client library (use-cases.md)",
+      "nest": "partial",
+      "nestNote": "with `openTelemetry` on, `@nestjs/observe` 0.3.32 sends `traceparent` with each message of a `ClientProxy` provider (NATS, Kafka, RabbitMQ, Redis, TCP, MQTT 5)",
       "source": "broker-mono/docs/use-cases.md, The consumer's span continues the publisher's trace"
     },
     {
@@ -2024,8 +2024,8 @@
       "feature": "Every try of a message runs in a consumer span that is a child of the publisher's trace",
       "leyyo": "exists",
       "leyyoNote": "span `process <topic>`",
-      "nest": "package",
-      "nestNote": "as above, with each library's own span names",
+      "nest": "partial",
+      "nestNote": "`@nestjs/observe` 0.3.32 runs the handler in the trace of the publisher; the built-in transports have no tries of their own",
       "source": "broker-mono/workspaces/base/README.md, Tracing"
     },
     {
@@ -2051,7 +2051,7 @@
       "feature": "The log lines of a handler and of its failure carry the trace ids",
       "leyyo": "exists",
       "nest": "partial",
-      "nestNote": "only when the logger is wired to OpenTelemetry by hand (use-cases.md)",
+      "nestNote": "`@nestjs/observe` 0.3.32 adds the trace id to every line of `ConsoleLogger` in a run; no span id",
       "source": "broker-mono/workspaces/base/README.md, Tracing"
     },
     {

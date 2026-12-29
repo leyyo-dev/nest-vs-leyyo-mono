@@ -1475,8 +1475,8 @@
       "feature": "A check that throws nothing and answers whether every step passed",
       "leyyo": "exists",
       "leyyoNote": "`assert.check(value, name?)`, `.ok`",
-      "nest": "package",
-      "nestNote": "typia `is<T>()`; class-validator's boolean functions for single rules",
+      "nest": "partial",
+      "nestNote": "class-validator has boolean functions for single rules (`isInt`, `isUUID`); a whole check by typia `is<T>()`, a community package",
       "source": "rule-mono/workspaces/assert/README.md, Modes (check)"
     },
     {
