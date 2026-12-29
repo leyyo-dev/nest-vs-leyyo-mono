@@ -14,7 +14,7 @@ const TOPIC = path.resolve(__dirname, '..');
 const EDITS = JSON.parse(fs.readFileSync(path.join(TOPIC, 'edits.json'), 'utf8'));
 
 /** The releases of the two scaffolders; the suite pins the same ones. */
-const LEYYO_CREATE_VERSION = '2.0.128';
+const LEYYO_CREATE_VERSION = '2.0.144';
 const NEST_CLI_VERSION = '12.1.0';
 
 const ALL_EDITS = ['body', 'dto', 'route', 'file', 'type-error'];

@@ -457,6 +457,28 @@ both sides, so its fix is the one that holds; Leyyo's holds when both accessors 
 - **Case 6.** Both fail the start with a message of their own; NestJS's says that factories
   cannot be circular, Leyyo's names the chain and the dep to drop (nvl-t103).
 
+## Left as it is, on purpose
+
+Two of the rows under "NestJS ahead" follow from how Leyyo is built and stay:
+
+- **ES modules only, so no cycle report on CommonJS.** Leyyo's packages are ES modules and have
+  no CommonJS build. On ES modules Node.js stops an import cycle with a `ReferenceError` before
+  any framework runs, so neither side can add a word (cases 1 to 3, equal). NestJS's own messages
+  for cases 1, 3 and 4 need a class that is `undefined` instead of unreadable, which only a
+  CommonJS build gives, and there NestJS is ahead (nvl-t92, nvl-t97, nvl-t98). What it costs: a
+  team that built NestJS as CommonJS loses those messages. What it does instead: starts from the
+  `ReferenceError` of Node.js and takes the other class with `lazyRef` on both sides, the fix
+  that holds after a move (nvl-t91).
+- **Classes are created on first use, so the cycle check needs the records.** NestJS creates
+  every provider at the start and meets a cycle of case 5 with nothing else. Leyyo creates a
+  service on its first use and reads the cycles of `inject()` at the start from what
+  `leyyo extract` recorded. What it costs: a build without the records has no check; in
+  production its start is refused (`leyyo.core.di.records.missing`) unless
+  `DI_RECORDS_MISSING_REASON` is set, and then, as on a developer machine, the cycle answers 500
+  from the first request (nvl-t101). Two classes of one name without an `@Fqn` are not recorded
+  and get no check either. What a team does instead: builds with `leyyo extract`, keeps the
+  refusal on, and gives each of two classes that share a name an `@Fqn`.
+
 ## Code
 
 Files and lines of code (no blank lines, no comments) of a variant: its folder and its entry

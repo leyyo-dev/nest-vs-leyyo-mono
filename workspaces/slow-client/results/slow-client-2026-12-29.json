@@ -1,0 +1,1944 @@
+{
+  "topic": "slow-client",
+  "date": "2026-12-29",
+  "node": "v24.22.1",
+  "platform": "darwin 24.2.0 arm64",
+  "cpu": "Apple M3 Max",
+  "cpus": 16,
+  "memoryGb": 64,
+  "versions": {
+    "@leyyo/core": "2.0.323",
+    "@leyyo/server": "2.0.172",
+    "@leyyo/server-node": "2.0.49",
+    "@leyyo/common-http": "2.0.103",
+    "@leyyo/security": "2.0.64",
+    "@nestjs/core": "12.7.6",
+    "@nestjs/common": "12.7.6",
+    "@nestjs/platform-express": "12.7.6",
+    "@nestjs/platform-fastify": "12.7.6",
+    "express": "5.3.0",
+    "fastify": "5.12.10",
+    "typescript": "6.0.3"
+  },
+  "parameters": {
+    "quick": false,
+    "connections": 5000,
+    "readers": 20,
+    "runs": 3,
+    "perKind": 3,
+    "holdSeconds": 400,
+    "readerSeconds": 150,
+    "tightSeconds": 45,
+    "fastCheckSeconds": 20,
+    "socketIdleSeconds": 45,
+    "dripMs": 1000,
+    "latencyRequests": 100,
+    "catalogBytes": 11183291
+  },
+  "targets": [
+    {
+      "key": "leyyo",
+      "label": "Leyyo",
+      "defaults": {
+        "limits": {
+          "headersTimeout": 60000,
+          "requestTimeout": 300000,
+          "keepAliveTimeout": 72000,
+          "timeout": 0,
+          "connectionsCheckingInterval": 15000,
+          "maxConnections": 0
+        },
+        "hold": {
+          "silent": [
+            {
+              "closedAfterS": 74.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+                "connection": "close",
+                "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 60000 ms\",\"params\":{\"limitMs\":6000"
+              }
+            },
+            {
+              "closedAfterS": 74.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+                "connection": "close",
+                "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 60000 ms\",\"params\":{\"limitMs\":6000"
+              }
+            },
+            {
+              "closedAfterS": 74.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+                "connection": "close",
+                "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 60000 ms\",\"params\":{\"limitMs\":6000"
+              }
+            }
+          ],
+          "slow-headers": [
+            {
+              "closedAfterS": 74.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+                "connection": "close",
+                "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 60000 ms\",\"params\":{\"limitMs\":6000"
+              }
+            },
+            {
+              "closedAfterS": 74.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+                "connection": "close",
+                "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 60000 ms\",\"params\":{\"limitMs\":6000"
+              }
+            },
+            {
+              "closedAfterS": 74.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+                "connection": "close",
+                "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 60000 ms\",\"params\":{\"limitMs\":6000"
+              }
+            }
+          ],
+          "slow-body": [
+            {
+              "closedAfterS": 315,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+                "connection": "close",
+                "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 300000 ms\",\"params\":{\"limitMs\":300"
+              }
+            },
+            {
+              "closedAfterS": 315,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+                "connection": "close",
+                "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 300000 ms\",\"params\":{\"limitMs\":300"
+              }
+            },
+            {
+              "closedAfterS": 315,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+                "connection": "close",
+                "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 300000 ms\",\"params\":{\"limitMs\":300"
+              }
+            }
+          ],
+          "idle-keep-alive": [
+            {
+              "closedAfterS": 73,
+              "answer": {
+                "statusLine": "HTTP/1.1 200 OK",
+                "connection": "keep-alive",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 73,
+              "answer": {
+                "statusLine": "HTTP/1.1 200 OK",
+                "connection": "keep-alive",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 73,
+              "answer": {
+                "statusLine": "HTTP/1.1 200 OK",
+                "connection": "keep-alive",
+                "body": ""
+              }
+            }
+          ]
+        },
+        "readers": [
+          {
+            "kind": "stream-reader",
+            "readers": 3,
+            "cutAfterS": [
+              60.3,
+              60.3,
+              60.3
+            ],
+            "stillHeld": 0,
+            "watchedS": 60.8,
+            "rssWithMb": 199.3,
+            "bytesAfterwards": [
+              816559,
+              816559,
+              816559
+            ]
+          },
+          {
+            "kind": "buffered-reader",
+            "readers": 3,
+            "cutAfterS": [
+              60.1,
+              60.1,
+              60.1
+            ],
+            "stillHeld": 0,
+            "watchedS": 60.6,
+            "rssWithMb": 268.4,
+            "bytesAfterwards": [
+              5574788,
+              2982836,
+              2720608
+            ]
+          }
+        ],
+        "alarms": [
+          "{\"time\":\"2026-12-29T00:55:18.525Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"PartsController.top\",\"hint\":\"A list answers { items, pagination } (HttpList of @leyyo/common-http), never a plain array: the client learns how the list was cut (limit, offset, total), and fields can be added later without breaking it.\",\"fix\":\"Answer HttpList.type(ItemDto) from PartsController.top, with limit and offset in the query.\",\"error\":\"leyyo.http.plain-list\"}},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"ce9833be-fa0d-4d34-a890-8d63255b4655\"}}",
+          "{\"time\":\"2026-12-29T00:55:18.526Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsController.list\",\"hint\":\"A list answers { items, pagination } (HttpList of @leyyo/common-http), never a plain array: the client learns how the list was cut (limit, offset, total), and fields can be added later without breaking it.\",\"fix\":\"Answer HttpList.type(ItemDto) from PartsController.list, with limit and offset in the query.\",\"error\":\"leyyo.http.plain-list\"}},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"ce9833be-fa0d-4d34-a890-8d63255b4655\"}}",
+          "{\"time\":\"2026-12-29T00:55:18.526Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"target\":\"PartsController.labeled\",\"hint\":\"A list answers { items, pagination } (HttpList of @leyyo/common-http), never a plain array: the client learns how the list was cut (limit, offset, total), and fields can be added later without breaking it.\",\"fix\":\"Answer HttpList.type(ItemDto) from PartsController.labeled, with limit and offset in the query.\",\"error\":\"leyyo.http.plain-list\"}},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"ce9833be-fa0d-4d34-a890-8d63255b4655\"}}",
+          "{\"time\":\"2026-12-29T00:56:18.677Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":60000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":12,\"correlationId\":\"a7097c7c-c720-4754-9b1b-462e9ba9b697\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
+          "{\"time\":\"2026-12-29T00:56:18.697Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":60000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":13,\"correlationId\":\"d09245dd-dd19-447d-ac2d-51d57208f33f\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
+          "{\"time\":\"2026-12-29T00:56:18.714Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":60000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":14,\"correlationId\":\"4509d6a0-8f52-46b9-a6a2-3db5320c00c7\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
+          "{\"time\":\"2026-12-29T00:56:33.547Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"ce9833be-fa0d-4d34-a890-8d63255b4655\"}}",
+          "{\"time\":\"2026-12-29T00:56:33.551Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"ce9833be-fa0d-4d34-a890-8d63255b4655\"}}",
+          "{\"time\":\"2026-12-29T00:56:33.552Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"ce9833be-fa0d-4d34-a890-8d63255b4655\"}}",
+          "{\"time\":\"2026-12-29T00:56:33.552Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"ce9833be-fa0d-4d34-a890-8d63255b4655\"}}",
+          "{\"time\":\"2026-12-29T00:56:33.553Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"ce9833be-fa0d-4d34-a890-8d63255b4655\"}}",
+          "{\"time\":\"2026-12-29T00:56:33.553Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"ce9833be-fa0d-4d34-a890-8d63255b4655\"}}",
+          "{\"time\":\"2026-12-29T00:57:22.483Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":60000,\"status\":200,\"bufferedBytes\":11183522},\"context\":{\"kind\":\"http\",\"contextId\":251,\"correlationId\":\"4033ecaf-dc75-4e67-a8f2-b2303be3b827\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}",
+          "{\"time\":\"2026-12-29T00:57:22.507Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":60000,\"status\":200,\"bufferedBytes\":11183522},\"context\":{\"kind\":\"http\",\"contextId\":253,\"correlationId\":\"f15bb569-ffb9-42fa-8b9f-1d032a350da2\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}",
+          "{\"time\":\"2026-12-29T00:57:22.529Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":60000,\"status\":200,\"bufferedBytes\":11183522},\"context\":{\"kind\":\"http\",\"contextId\":254,\"correlationId\":\"8af6ae36-8d1a-4471-9827-3ae83d75962d\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}",
+          "{\"time\":\"2026-12-29T01:00:33.579Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":300000,\"part\":\"body\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"http\",\"contextId\":256,\"correlationId\":\"8a091b8b-aae4-4e8a-afec-78e58d65d641\"},\"attributes\":{\"http.request.method\":\"POST\",\"url.path\":\"/orders\"}}",
+          "{\"time\":\"2026-12-29T01:00:33.580Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":300000,\"part\":\"body\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"http\",\"contextId\":257,\"correlationId\":\"9b2df5d8-3ae2-4946-a01e-b9041d1243d7\"},\"attributes\":{\"http.request.method\":\"POST\",\"url.path\":\"/orders\"}}",
+          "{\"time\":\"2026-12-29T01:00:33.581Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":300000,\"part\":\"body\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"http\",\"contextId\":258,\"correlationId\":\"33b18e76-1528-4f6c-b007-a681198b5b36\"},\"attributes\":{\"http.request.method\":\"POST\",\"url.path\":\"/orders\"}}"
+        ]
+      },
+      "tight": {
+        "limits": {
+          "silent": {
+            "closedAfterS": 2.5,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+              "connection": "close",
+              "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 2000 ms\",\"params\":{\"limitMs\":2000}"
+            }
+          },
+          "slow-headers": {
+            "closedAfterS": 2.5,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+              "connection": "close",
+              "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 2000 ms\",\"params\":{\"limitMs\":2000}"
+            }
+          },
+          "slow-body": {
+            "closedAfterS": 4.5,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+              "connection": "close",
+              "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 4000 ms\",\"params\":{\"limitMs\":4000}"
+            }
+          },
+          "idle-keep-alive": {
+            "closedAfterS": 2,
+            "answer": {
+              "statusLine": "HTTP/1.1 200 OK",
+              "connection": "keep-alive",
+              "body": ""
+            }
+          }
+        },
+        "fastCheck": {
+          "silent": {
+            "closedAfterS": 3,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+              "connection": "close",
+              "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 2000 ms\",\"params\":{\"limitMs\":2000}"
+            }
+          },
+          "slow-headers": {
+            "closedAfterS": 2.9,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+              "connection": "close",
+              "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 2000 ms\",\"params\":{\"limitMs\":2000}"
+            }
+          },
+          "slow-body": {
+            "closedAfterS": 4.9,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
+              "connection": "close",
+              "body": "{\"name\":\"leyyo.http.RequestTooSlowError\",\"message\":\"The request did not arrive within 4000 ms\",\"params\":{\"limitMs\":4000}"
+            }
+          },
+          "idle-keep-alive": {
+            "closedAfterS": 2,
+            "answer": {
+              "statusLine": "HTTP/1.1 200 OK",
+              "connection": "keep-alive",
+              "body": ""
+            }
+          }
+        },
+        "readers": [
+          {
+            "kind": "stream-reader",
+            "readers": 1,
+            "cutAfterS": [
+              2.1
+            ],
+            "stillHeld": 0,
+            "watchedS": 2.6,
+            "rssWithMb": 188.9,
+            "bytesAfterwards": [
+              802630
+            ]
+          },
+          {
+            "kind": "buffered-reader",
+            "readers": 1,
+            "cutAfterS": [
+              2.1
+            ],
+            "stillHeld": 0,
+            "watchedS": 2.6,
+            "rssWithMb": 221.4,
+            "bytesAfterwards": [
+              1864968
+            ]
+          }
+        ],
+        "readersAlarms": [
+          "{\"time\":\"2026-12-29T01:00:43.767Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"PartsController.top\",\"hint\":\"A list answers { items, pagination } (HttpList of @leyyo/common-http), never a plain array: the client learns how the list was cut (limit, offset, total), and fields can be added later without breaking it.\",\"fix\":\"Answer HttpList.type(ItemDto) from PartsController.top, with limit and offset in the query.\",\"error\":\"leyyo.http.plain-list\"}},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"8486bda0-4806-4248-b88c-b4858695cc0a\"}}",
+          "{\"time\":\"2026-12-29T01:00:43.768Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsController.list\",\"hint\":\"A list answers { items, pagination } (HttpList of @leyyo/common-http), never a plain array: the client learns how the list was cut (limit, offset, total), and fields can be added later without breaking it.\",\"fix\":\"Answer HttpList.type(ItemDto) from PartsController.list, with limit and offset in the query.\",\"error\":\"leyyo.http.plain-list\"}},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"8486bda0-4806-4248-b88c-b4858695cc0a\"}}",
+          "{\"time\":\"2026-12-29T01:00:43.769Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"target\":\"PartsController.labeled\",\"hint\":\"A list answers { items, pagination } (HttpList of @leyyo/common-http), never a plain array: the client learns how the list was cut (limit, offset, total), and fields can be added later without breaking it.\",\"fix\":\"Answer HttpList.type(ItemDto) from PartsController.labeled, with limit and offset in the query.\",\"error\":\"leyyo.http.plain-list\"}},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"8486bda0-4806-4248-b88c-b4858695cc0a\"}}",
+          "{\"time\":\"2026-12-29T01:00:45.862Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":2000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":4,\"correlationId\":\"eecb28c6-e95d-47fc-913d-cd213a28d1ab\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
+          "{\"time\":\"2026-12-29T01:00:51.489Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":2000,\"status\":200,\"bufferedBytes\":11183521},\"context\":{\"kind\":\"http\",\"contextId\":15,\"correlationId\":\"b8cb9b28-deb2-4b7f-abaa-031e0868308d\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}"
+        ],
+        "readersSocketIdle": [
+          {
+            "kind": "stream-reader",
+            "readers": 1,
+            "cutAfterS": [
+              2.1
+            ],
+            "stillHeld": 0,
+            "watchedS": 2.6,
+            "rssWithMb": 186.8,
+            "bytesAfterwards": [
+              802630
+            ]
+          },
+          {
+            "kind": "buffered-reader",
+            "readers": 1,
+            "cutAfterS": [
+              2.1
+            ],
+            "stillHeld": 0,
+            "watchedS": 2.6,
+            "rssWithMb": 215.4,
+            "bytesAfterwards": [
+              1832616
+            ]
+          }
+        ],
+        "readersSocketIdleAlarms": [
+          "{\"time\":\"2026-12-29T01:00:55.220Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"PartsController.top\",\"hint\":\"A list answers { items, pagination } (HttpList of @leyyo/common-http), never a plain array: the client learns how the list was cut (limit, offset, total), and fields can be added later without breaking it.\",\"fix\":\"Answer HttpList.type(ItemDto) from PartsController.top, with limit and offset in the query.\",\"error\":\"leyyo.http.plain-list\"}},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"4a3d6bb4-c334-4c3b-93dc-692fe99a98a0\"}}",
+          "{\"time\":\"2026-12-29T01:00:55.221Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsController.list\",\"hint\":\"A list answers { items, pagination } (HttpList of @leyyo/common-http), never a plain array: the client learns how the list was cut (limit, offset, total), and fields can be added later without breaking it.\",\"fix\":\"Answer HttpList.type(ItemDto) from PartsController.list, with limit and offset in the query.\",\"error\":\"leyyo.http.plain-list\"}},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"4a3d6bb4-c334-4c3b-93dc-692fe99a98a0\"}}",
+          "{\"time\":\"2026-12-29T01:00:55.221Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"target\":\"PartsController.labeled\",\"hint\":\"A list answers { items, pagination } (HttpList of @leyyo/common-http), never a plain array: the client learns how the list was cut (limit, offset, total), and fields can be added later without breaking it.\",\"fix\":\"Answer HttpList.type(ItemDto) from PartsController.labeled, with limit and offset in the query.\",\"error\":\"leyyo.http.plain-list\"}},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"4a3d6bb4-c334-4c3b-93dc-692fe99a98a0\"}}",
+          "{\"time\":\"2026-12-29T01:00:57.327Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":2000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":4,\"correlationId\":\"5057269b-cd1e-4873-a5d9-91eac3db2aa0\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
+          "{\"time\":\"2026-12-29T01:01:02.941Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":2000,\"status\":200,\"bufferedBytes\":11183521},\"context\":{\"kind\":\"http\",\"contextId\":15,\"correlationId\":\"f76b637c-4322-4c33-bc69-c6de3cbbe098\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}"
+        ]
+      },
+      "counts": [
+        {
+          "kind": "slow-headers",
+          "runs": [
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 114.2,
+              "rssBeforeMb": 221.1,
+              "rssWithMb": 285.5,
+              "rssAfterMb": 291.8,
+              "retainedRssMb": 291.7,
+              "retainedHeapMb": 40.2,
+              "heapUsedWithMb": 54,
+              "arrayBuffersWithMb": 0.2,
+              "before": {
+                "medianMs": 0.5,
+                "maxMs": 1.87,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.24,
+                "maxMs": 1.45,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:01:06.674Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:01:06.675Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:01:06.675Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 113.4,
+              "rssBeforeMb": 221,
+              "rssWithMb": 281.8,
+              "rssAfterMb": 288.5,
+              "retainedRssMb": 289.2,
+              "retainedHeapMb": 40.2,
+              "heapUsedWithMb": 54,
+              "arrayBuffersWithMb": 0.2,
+              "before": {
+                "medianMs": 0.47,
+                "maxMs": 1.82,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.32,
+                "maxMs": 2.65,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:01:14.625Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:01:14.626Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:01:14.626Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 113.7,
+              "rssBeforeMb": 266.5,
+              "rssWithMb": 313.3,
+              "rssAfterMb": 314.8,
+              "retainedRssMb": 315.6,
+              "retainedHeapMb": 40.2,
+              "heapUsedWithMb": 54,
+              "arrayBuffersWithMb": 0.2,
+              "before": {
+                "medianMs": 0.36,
+                "maxMs": 1.31,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.35,
+                "maxMs": 0.89,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:01:22.222Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:01:22.223Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:01:22.223Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "silent",
+          "runs": [
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 110.9,
+              "rssBeforeMb": 217.4,
+              "rssWithMb": 276.7,
+              "rssAfterMb": 283.6,
+              "retainedRssMb": 285,
+              "retainedHeapMb": 40.2,
+              "heapUsedWithMb": 54,
+              "arrayBuffersWithMb": 0.2,
+              "before": {
+                "medianMs": 0.44,
+                "maxMs": 2.27,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.36,
+                "maxMs": 2.79,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:01:29.861Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:01:29.862Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:01:29.862Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 113.2,
+              "rssBeforeMb": 275.6,
+              "rssWithMb": 336.2,
+              "rssAfterMb": 345.2,
+              "retainedRssMb": 346,
+              "retainedHeapMb": 40.2,
+              "heapUsedWithMb": 54,
+              "arrayBuffersWithMb": 0.2,
+              "before": {
+                "medianMs": 0.33,
+                "maxMs": 1.93,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.39,
+                "maxMs": 2.7,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:01:37.465Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:01:37.466Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:01:37.466Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 110.1,
+              "rssBeforeMb": 255.5,
+              "rssWithMb": 302.8,
+              "rssAfterMb": 310.2,
+              "retainedRssMb": 310.3,
+              "retainedHeapMb": 40.2,
+              "heapUsedWithMb": 54,
+              "arrayBuffersWithMb": 0.2,
+              "before": {
+                "medianMs": 0.47,
+                "maxMs": 2.58,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.31,
+                "maxMs": 2.37,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:01:45.112Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:01:45.113Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:01:45.113Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "stream-reader",
+          "runs": [
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 114.1,
+              "rssBeforeMb": 219.6,
+              "rssWithMb": 222.8,
+              "rssAfterMb": 223.4,
+              "retainedRssMb": 225.5,
+              "retainedHeapMb": 39.9,
+              "heapUsedWithMb": 42.7,
+              "arrayBuffersWithMb": 4,
+              "before": {
+                "medianMs": 0.49,
+                "maxMs": 2.37,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.42,
+                "maxMs": 0.8,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:01:52.740Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:01:52.741Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:01:52.741Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 112,
+              "rssBeforeMb": 220.8,
+              "rssWithMb": 233.3,
+              "rssAfterMb": 234.2,
+              "retainedRssMb": 235.6,
+              "retainedHeapMb": 39.9,
+              "heapUsedWithMb": 42.7,
+              "arrayBuffersWithMb": 4,
+              "before": {
+                "medianMs": 0.48,
+                "maxMs": 1.77,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.42,
+                "maxMs": 0.95,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:02:01.417Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:02:01.418Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:02:01.418Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 111.1,
+              "rssBeforeMb": 218.3,
+              "rssWithMb": 221.6,
+              "rssAfterMb": 224.1,
+              "retainedRssMb": 225.2,
+              "retainedHeapMb": 39.9,
+              "heapUsedWithMb": 42.7,
+              "arrayBuffersWithMb": 4,
+              "before": {
+                "medianMs": 0.42,
+                "maxMs": 2.02,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.28,
+                "maxMs": 1.34,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:02:10.093Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:02:10.094Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:02:10.094Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "buffered-reader",
+          "runs": [
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 114.3,
+              "rssBeforeMb": 258.3,
+              "rssWithMb": 538.8,
+              "rssAfterMb": 539,
+              "retainedRssMb": 540.3,
+              "retainedHeapMb": 37.8,
+              "heapUsedWithMb": 37.8,
+              "arrayBuffersWithMb": 213.5,
+              "before": {
+                "medianMs": 0.45,
+                "maxMs": 2.05,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.43,
+                "maxMs": 0.79,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:02:18.767Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:02:18.768Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:02:18.769Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 111.5,
+              "rssBeforeMb": 219.5,
+              "rssWithMb": 501.6,
+              "rssAfterMb": 501.7,
+              "retainedRssMb": 502.3,
+              "retainedHeapMb": 39.9,
+              "heapUsedWithMb": 39.8,
+              "arrayBuffersWithMb": 213.5,
+              "before": {
+                "medianMs": 0.37,
+                "maxMs": 1.96,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.24,
+                "maxMs": 0.75,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:02:27.445Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:02:27.446Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:02:27.446Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 113.3,
+              "rssBeforeMb": 217.5,
+              "rssWithMb": 493.3,
+              "rssAfterMb": 495.2,
+              "retainedRssMb": 496.9,
+              "retainedHeapMb": 39.9,
+              "heapUsedWithMb": 39.8,
+              "arrayBuffersWithMb": 213.5,
+              "before": {
+                "medianMs": 0.44,
+                "maxMs": 2.43,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.21,
+                "maxMs": 0.87,
+                "failed": 0
+              },
+              "alarms": 3,
+              "alarmLines": [
+                "{\"time\":\"2026-12-29T01:02:36.115Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/top of PartsController.top answers a plain array\",\"params\":{\"route\":\"GET /parts/top\",\"target\":\"Parts",
+                "{\"time\":\"2026-12-29T01:02:36.116Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts of PartsController.list answers a plain array\",\"params\":{\"route\":\"GET /parts\",\"target\":\"PartsControl",
+                "{\"time\":\"2026-12-29T01:02:36.116Z\",\"level\":\"warn\",\"logger\":\"leyyo.core.DeveloperWarning\",\"message\":\"developer warning\",\"error\":{\"name\":\"DeveloperWarning\",\"code\":\"leyyo.server.route.output.list\",\"address\":\"https://leyyo.dev/e-leyyo.server.route.output.list/\",\"group\":\"developer\",\"message\":\"GET /parts/labeled of PartsController.labeled answers a plain array\",\"params\":{\"route\":\"GET /parts/labeled\",\"ta"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "nest-express",
+      "label": "NestJS, Express",
+      "defaults": {
+        "limits": {
+          "headersTimeout": 60000,
+          "requestTimeout": 300000,
+          "keepAliveTimeout": 5000,
+          "timeout": 0,
+          "connectionsCheckingInterval": 30000,
+          "maxConnections": 0
+        },
+        "hold": {
+          "silent": [
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "close",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "close",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "close",
+                "body": ""
+              }
+            }
+          ],
+          "slow-headers": [
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "close",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "close",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "close",
+                "body": ""
+              }
+            }
+          ],
+          "slow-body": [
+            {
+              "closedAfterS": 330,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "close",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 330,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "close",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 330,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "close",
+                "body": ""
+              }
+            }
+          ],
+          "idle-keep-alive": [
+            {
+              "closedAfterS": 6,
+              "answer": {
+                "statusLine": "HTTP/1.1 200 OK",
+                "connection": "keep-alive",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 6,
+              "answer": {
+                "statusLine": "HTTP/1.1 200 OK",
+                "connection": "keep-alive",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 6,
+              "answer": {
+                "statusLine": "HTTP/1.1 200 OK",
+                "connection": "keep-alive",
+                "body": ""
+              }
+            }
+          ]
+        },
+        "readers": [
+          {
+            "kind": "stream-reader",
+            "readers": 3,
+            "cutAfterS": [],
+            "stillHeld": 3,
+            "watchedS": 150.2,
+            "rssWithMb": 172.8,
+            "bytesAfterwards": [
+              11185022,
+              11185022,
+              11185022
+            ]
+          },
+          {
+            "kind": "buffered-reader",
+            "readers": 3,
+            "cutAfterS": [],
+            "stillHeld": 3,
+            "watchedS": 150.4,
+            "rssWithMb": 239.9,
+            "bytesAfterwards": [
+              11183536,
+              11183536,
+              11183536
+            ]
+          }
+        ],
+        "alarms": []
+      },
+      "tight": {
+        "limits": {
+          "silent": {
+            "closedAfterS": 29.9,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "close",
+              "body": ""
+            }
+          },
+          "slow-headers": {
+            "closedAfterS": 29.9,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "close",
+              "body": ""
+            }
+          },
+          "slow-body": {
+            "closedAfterS": 29.9,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "close",
+              "body": ""
+            }
+          },
+          "idle-keep-alive": {
+            "closedAfterS": 2,
+            "answer": {
+              "statusLine": "HTTP/1.1 200 OK",
+              "connection": "keep-alive",
+              "body": ""
+            }
+          }
+        },
+        "fastCheck": {
+          "silent": {
+            "closedAfterS": 2.9,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "close",
+              "body": ""
+            }
+          },
+          "slow-headers": {
+            "closedAfterS": 2.9,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "close",
+              "body": ""
+            }
+          },
+          "slow-body": {
+            "closedAfterS": 4.9,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "close",
+              "body": ""
+            }
+          },
+          "idle-keep-alive": {
+            "closedAfterS": 2,
+            "answer": {
+              "statusLine": "HTTP/1.1 200 OK",
+              "connection": "keep-alive",
+              "body": ""
+            }
+          }
+        },
+        "readers": [
+          {
+            "kind": "stream-reader",
+            "readers": 1,
+            "cutAfterS": [],
+            "stillHeld": 1,
+            "watchedS": 20.3,
+            "rssWithMb": 154.7,
+            "bytesAfterwards": [
+              11185022
+            ]
+          },
+          {
+            "kind": "buffered-reader",
+            "readers": 1,
+            "cutAfterS": [],
+            "stillHeld": 1,
+            "watchedS": 20.3,
+            "rssWithMb": 188.6,
+            "bytesAfterwards": [
+              11183536
+            ]
+          }
+        ],
+        "readersAlarms": [],
+        "readersSocketIdle": [
+          {
+            "kind": "stream-reader",
+            "readers": 1,
+            "cutAfterS": [
+              9.4
+            ],
+            "stillHeld": 0,
+            "watchedS": 9.9,
+            "rssWithMb": 153.2,
+            "bytesAfterwards": [
+              816576
+            ]
+          },
+          {
+            "kind": "buffered-reader",
+            "readers": 1,
+            "cutAfterS": [
+              9.4
+            ],
+            "stillHeld": 0,
+            "watchedS": 9.9,
+            "rssWithMb": 183,
+            "bytesAfterwards": [
+              1904316
+            ]
+          }
+        ],
+        "readersSocketIdleAlarms": []
+      },
+      "counts": [
+        {
+          "kind": "slow-headers",
+          "runs": [
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 116.6,
+              "rssBeforeMb": 232.1,
+              "rssWithMb": 284.6,
+              "rssAfterMb": 288.8,
+              "retainedRssMb": 289,
+              "retainedHeapMb": 42.9,
+              "heapUsedWithMb": 54.7,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.42,
+                "maxMs": 1.94,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.25,
+                "maxMs": 0.85,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 117,
+              "rssBeforeMb": 236.9,
+              "rssWithMb": 288.9,
+              "rssAfterMb": 292.8,
+              "retainedRssMb": 293.9,
+              "retainedHeapMb": 42.9,
+              "heapUsedWithMb": 54.7,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.44,
+                "maxMs": 2.17,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.32,
+                "maxMs": 2.15,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 117.3,
+              "rssBeforeMb": 231.9,
+              "rssWithMb": 285.3,
+              "rssAfterMb": 288.2,
+              "retainedRssMb": 288.7,
+              "retainedHeapMb": 42.9,
+              "heapUsedWithMb": 54.7,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.32,
+                "maxMs": 1.5,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.35,
+                "maxMs": 2.7,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            }
+          ]
+        },
+        {
+          "kind": "silent",
+          "runs": [
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 116.5,
+              "rssBeforeMb": 236.9,
+              "rssWithMb": 289.2,
+              "rssAfterMb": 295.2,
+              "retainedRssMb": 295.8,
+              "retainedHeapMb": 42.9,
+              "heapUsedWithMb": 54.7,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.33,
+                "maxMs": 1.1,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.21,
+                "maxMs": 1.64,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 116.4,
+              "rssBeforeMb": 231.8,
+              "rssWithMb": 286,
+              "rssAfterMb": 291.3,
+              "retainedRssMb": 292.3,
+              "retainedHeapMb": 42.9,
+              "heapUsedWithMb": 54.7,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.48,
+                "maxMs": 2.24,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.22,
+                "maxMs": 2.49,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 121.3,
+              "rssBeforeMb": 215.5,
+              "rssWithMb": 278.7,
+              "rssAfterMb": 283.9,
+              "retainedRssMb": 285.2,
+              "retainedHeapMb": 42.9,
+              "heapUsedWithMb": 54.7,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.31,
+                "maxMs": 1.94,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.23,
+                "maxMs": 1.42,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            }
+          ]
+        },
+        {
+          "kind": "stream-reader",
+          "runs": [
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 116.8,
+              "rssBeforeMb": 232.9,
+              "rssWithMb": 285,
+              "rssAfterMb": 285.3,
+              "retainedRssMb": 286.1,
+              "retainedHeapMb": 42.6,
+              "heapUsedWithMb": 45.7,
+              "arrayBuffersWithMb": 4,
+              "before": {
+                "medianMs": 0.42,
+                "maxMs": 2.21,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.39,
+                "maxMs": 0.92,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 119.8,
+              "rssBeforeMb": 233,
+              "rssWithMb": 283.7,
+              "rssAfterMb": 284.5,
+              "retainedRssMb": 285.5,
+              "retainedHeapMb": 42.6,
+              "heapUsedWithMb": 45.7,
+              "arrayBuffersWithMb": 4,
+              "before": {
+                "medianMs": 0.45,
+                "maxMs": 1.91,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.39,
+                "maxMs": 0.85,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 116.5,
+              "rssBeforeMb": 233.5,
+              "rssWithMb": 294.9,
+              "rssAfterMb": 295.3,
+              "retainedRssMb": 296.3,
+              "retainedHeapMb": 42.6,
+              "heapUsedWithMb": 45.7,
+              "arrayBuffersWithMb": 4,
+              "before": {
+                "medianMs": 0.29,
+                "maxMs": 2.23,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.3,
+                "maxMs": 1.76,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            }
+          ]
+        },
+        {
+          "kind": "buffered-reader",
+          "runs": [
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 119.6,
+              "rssBeforeMb": 229.8,
+              "rssWithMb": 501.4,
+              "rssAfterMb": 501.8,
+              "retainedRssMb": 502.4,
+              "retainedHeapMb": 41.1,
+              "heapUsedWithMb": 41.2,
+              "arrayBuffersWithMb": 213.6,
+              "before": {
+                "medianMs": 0.46,
+                "maxMs": 1.82,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.24,
+                "maxMs": 0.8,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 115.7,
+              "rssBeforeMb": 229.5,
+              "rssWithMb": 483.3,
+              "rssAfterMb": 485,
+              "retainedRssMb": 486.1,
+              "retainedHeapMb": 41.2,
+              "heapUsedWithMb": 41.3,
+              "arrayBuffersWithMb": 213.6,
+              "before": {
+                "medianMs": 0.48,
+                "maxMs": 2.04,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.36,
+                "maxMs": 0.89,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 115.7,
+              "rssBeforeMb": 214.6,
+              "rssWithMb": 484.8,
+              "rssAfterMb": 485.4,
+              "retainedRssMb": 485.8,
+              "retainedHeapMb": 41.2,
+              "heapUsedWithMb": 41.3,
+              "arrayBuffersWithMb": 213.6,
+              "before": {
+                "medianMs": 0.45,
+                "maxMs": 1.84,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.41,
+                "maxMs": 1.11,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "nest-fastify",
+      "label": "NestJS, Fastify",
+      "defaults": {
+        "limits": {
+          "headersTimeout": 60000,
+          "requestTimeout": 0,
+          "keepAliveTimeout": 72000,
+          "timeout": 0,
+          "connectionsCheckingInterval": 30000,
+          "maxConnections": 0
+        },
+        "hold": {
+          "silent": [
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "",
+                "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+              }
+            },
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "",
+                "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+              }
+            },
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "",
+                "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+              }
+            }
+          ],
+          "slow-headers": [
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "",
+                "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+              }
+            },
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "",
+                "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+              }
+            },
+            {
+              "closedAfterS": 89.9,
+              "answer": {
+                "statusLine": "HTTP/1.1 408 Request Timeout",
+                "connection": "",
+                "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+              }
+            }
+          ],
+          "slow-body": [
+            {
+              "closedAfterS": null,
+              "watchedS": 400.1,
+              "answer": null
+            },
+            {
+              "closedAfterS": null,
+              "watchedS": 400.1,
+              "answer": null
+            },
+            {
+              "closedAfterS": null,
+              "watchedS": 400.1,
+              "answer": null
+            }
+          ],
+          "idle-keep-alive": [
+            {
+              "closedAfterS": 73,
+              "answer": {
+                "statusLine": "HTTP/1.1 200 OK",
+                "connection": "keep-alive",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 73,
+              "answer": {
+                "statusLine": "HTTP/1.1 200 OK",
+                "connection": "keep-alive",
+                "body": ""
+              }
+            },
+            {
+              "closedAfterS": 73,
+              "answer": {
+                "statusLine": "HTTP/1.1 200 OK",
+                "connection": "keep-alive",
+                "body": ""
+              }
+            }
+          ]
+        },
+        "readers": [
+          {
+            "kind": "stream-reader",
+            "readers": 3,
+            "cutAfterS": [],
+            "stillHeld": 3,
+            "watchedS": 150.3,
+            "rssWithMb": 166.6,
+            "bytesAfterwards": [
+              11185000,
+              11185000,
+              11185000
+            ]
+          },
+          {
+            "kind": "buffered-reader",
+            "readers": 3,
+            "cutAfterS": [],
+            "stillHeld": 3,
+            "watchedS": 150.4,
+            "rssWithMb": 247.1,
+            "bytesAfterwards": [
+              11183468,
+              11183468,
+              11183468
+            ]
+          }
+        ],
+        "alarms": []
+      },
+      "tight": {
+        "limits": {
+          "silent": {
+            "closedAfterS": 30,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "",
+              "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+            }
+          },
+          "slow-headers": {
+            "closedAfterS": 30,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "",
+              "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+            }
+          },
+          "slow-body": {
+            "closedAfterS": 30,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "",
+              "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+            }
+          },
+          "idle-keep-alive": {
+            "closedAfterS": 2,
+            "answer": {
+              "statusLine": "HTTP/1.1 200 OK",
+              "connection": "keep-alive",
+              "body": ""
+            }
+          }
+        },
+        "fastCheck": {
+          "silent": {
+            "closedAfterS": 3,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "",
+              "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+            }
+          },
+          "slow-headers": {
+            "closedAfterS": 3,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "",
+              "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+            }
+          },
+          "slow-body": {
+            "closedAfterS": 5,
+            "answer": {
+              "statusLine": "HTTP/1.1 408 Request Timeout",
+              "connection": "",
+              "body": "{\"error\":\"Request Timeout\",\"message\":\"Client Timeout\",\"statusCode\":408}"
+            }
+          },
+          "idle-keep-alive": {
+            "closedAfterS": 2,
+            "answer": {
+              "statusLine": "HTTP/1.1 200 OK",
+              "connection": "keep-alive",
+              "body": ""
+            }
+          }
+        },
+        "readers": [
+          {
+            "kind": "stream-reader",
+            "readers": 1,
+            "cutAfterS": [],
+            "stillHeld": 1,
+            "watchedS": 20.4,
+            "rssWithMb": 160.5,
+            "bytesAfterwards": [
+              11184999
+            ]
+          },
+          {
+            "kind": "buffered-reader",
+            "readers": 1,
+            "cutAfterS": [],
+            "stillHeld": 1,
+            "watchedS": 20.3,
+            "rssWithMb": 204.5,
+            "bytesAfterwards": [
+              11183467
+            ]
+          }
+        ],
+        "readersAlarms": [],
+        "readersSocketIdle": [
+          {
+            "kind": "stream-reader",
+            "readers": 1,
+            "cutAfterS": [
+              9.4
+            ],
+            "stillHeld": 0,
+            "watchedS": 9.9,
+            "rssWithMb": 154.9,
+            "bytesAfterwards": [
+              816553
+            ]
+          },
+          {
+            "kind": "buffered-reader",
+            "readers": 1,
+            "cutAfterS": [
+              9.4
+            ],
+            "stillHeld": 0,
+            "watchedS": 9.9,
+            "rssWithMb": 197.3,
+            "bytesAfterwards": [
+              1871524
+            ]
+          }
+        ],
+        "readersSocketIdleAlarms": []
+      },
+      "counts": [
+        {
+          "kind": "slow-headers",
+          "runs": [
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 124.1,
+              "rssBeforeMb": 228.7,
+              "rssWithMb": 291.9,
+              "rssAfterMb": 299.7,
+              "retainedRssMb": 299.8,
+              "retainedHeapMb": 46.4,
+              "heapUsedWithMb": 58.1,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.28,
+                "maxMs": 2.11,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.34,
+                "maxMs": 2.6,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 123.7,
+              "rssBeforeMb": 228.1,
+              "rssWithMb": 290.6,
+              "rssAfterMb": 298.8,
+              "retainedRssMb": 299.8,
+              "retainedHeapMb": 46.4,
+              "heapUsedWithMb": 58.1,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.32,
+                "maxMs": 1.87,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.26,
+                "maxMs": 0.91,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 124.5,
+              "rssBeforeMb": 246.8,
+              "rssWithMb": 300.8,
+              "rssAfterMb": 307.2,
+              "retainedRssMb": 306.6,
+              "retainedHeapMb": 46.4,
+              "heapUsedWithMb": 58.1,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.33,
+                "maxMs": 2.98,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.34,
+                "maxMs": 2.5,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            }
+          ]
+        },
+        {
+          "kind": "silent",
+          "runs": [
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 125.4,
+              "rssBeforeMb": 252.4,
+              "rssWithMb": 301.8,
+              "rssAfterMb": 307.4,
+              "retainedRssMb": 308,
+              "retainedHeapMb": 46.4,
+              "heapUsedWithMb": 58.1,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.46,
+                "maxMs": 1.92,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.37,
+                "maxMs": 2.31,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 123.6,
+              "rssBeforeMb": 230.7,
+              "rssWithMb": 299.1,
+              "rssAfterMb": 302.6,
+              "retainedRssMb": 302.9,
+              "retainedHeapMb": 43.6,
+              "heapUsedWithMb": 55.4,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.34,
+                "maxMs": 1.47,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.3,
+                "maxMs": 2.48,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 124.5,
+              "rssBeforeMb": 247.4,
+              "rssWithMb": 298,
+              "rssAfterMb": 304.8,
+              "retainedRssMb": 305.5,
+              "retainedHeapMb": 46.4,
+              "heapUsedWithMb": 58.1,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.47,
+                "maxMs": 1.88,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.38,
+                "maxMs": 1.9,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            }
+          ]
+        },
+        {
+          "kind": "stream-reader",
+          "runs": [
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 124.6,
+              "rssBeforeMb": 248.8,
+              "rssWithMb": 291.9,
+              "rssAfterMb": 292,
+              "retainedRssMb": 293.9,
+              "retainedHeapMb": 46.1,
+              "heapUsedWithMb": 49.3,
+              "arrayBuffersWithMb": 4,
+              "before": {
+                "medianMs": 0.42,
+                "maxMs": 2.34,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.26,
+                "maxMs": 0.7,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 125,
+              "rssBeforeMb": 248.5,
+              "rssWithMb": 298.5,
+              "rssAfterMb": 298.6,
+              "retainedRssMb": 299.2,
+              "retainedHeapMb": 46.1,
+              "heapUsedWithMb": 49.3,
+              "arrayBuffersWithMb": 4,
+              "before": {
+                "medianMs": 0.36,
+                "maxMs": 1.54,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.22,
+                "maxMs": 0.6,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 123.9,
+              "rssBeforeMb": 246.7,
+              "rssWithMb": 296.4,
+              "rssAfterMb": 297.5,
+              "retainedRssMb": 298.2,
+              "retainedHeapMb": 46.1,
+              "heapUsedWithMb": 49.3,
+              "arrayBuffersWithMb": 4,
+              "before": {
+                "medianMs": 0.39,
+                "maxMs": 1.49,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.32,
+                "maxMs": 0.88,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            }
+          ]
+        },
+        {
+          "kind": "buffered-reader",
+          "runs": [
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 125.2,
+              "rssBeforeMb": 224.7,
+              "rssWithMb": 468.6,
+              "rssAfterMb": 468.8,
+              "retainedRssMb": 470,
+              "retainedHeapMb": 43.2,
+              "heapUsedWithMb": 43.2,
+              "arrayBuffersWithMb": 640.2,
+              "before": {
+                "medianMs": 0.38,
+                "maxMs": 1.99,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.33,
+                "maxMs": 0.79,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 123.1,
+              "rssBeforeMb": 233.3,
+              "rssWithMb": 477.1,
+              "rssAfterMb": 477.2,
+              "retainedRssMb": 477.9,
+              "retainedHeapMb": 45.9,
+              "heapUsedWithMb": 46,
+              "arrayBuffersWithMb": 640.2,
+              "before": {
+                "medianMs": 0.38,
+                "maxMs": 1.51,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.31,
+                "maxMs": 0.84,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 123.1,
+              "rssBeforeMb": 247.1,
+              "rssWithMb": 541.2,
+              "rssAfterMb": 541.3,
+              "retainedRssMb": 542.9,
+              "retainedHeapMb": 45.9,
+              "heapUsedWithMb": 46,
+              "arrayBuffersWithMb": 640.2,
+              "before": {
+                "medianMs": 0.27,
+                "maxMs": 2.42,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.27,
+                "maxMs": 0.72,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "durationSeconds": 1591
+}

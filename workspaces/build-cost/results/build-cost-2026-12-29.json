@@ -1,0 +1,1142 @@
+{
+ "topic": "build-cost",
+ "date": "2026-12-29",
+ "node": "v24.22.1",
+ "platform": "darwin arm64",
+ "cpu": "Apple M3 Max",
+ "cpus": 16,
+ "versions": {
+  "typescript": "6.0.3",
+  "@leyyo/core": "2.0.323",
+  "@leyyo/server": "2.0.172",
+  "@leyyo/common-http": "2.0.103",
+  "@leyyo/cli": "2.0.200",
+  "@leyyo/cli-runner": "2.0.120",
+  "@leyyo/build": "2.0.88",
+  "@nestjs/cli": "12.1.0",
+  "@nestjs/core": "12.7.6",
+  "@nestjs/common": "12.7.6",
+  "@swc/core": "1.16.22",
+  "@swc/cli": "0.8.2"
+ },
+ "parameters": {
+  "sizes": [
+   20,
+   200
+  ],
+  "runs": 7,
+  "quick": false,
+  "memory": "/usr/bin/time -l"
+ },
+ "durationSeconds": 496,
+ "results": [
+  {
+   "areas": 20,
+   "routes": 101,
+   "source": {
+    "leyyo": {
+     "files": 185,
+     "lines": 3513
+    },
+    "nest": {
+     "files": 123,
+     "lines": 1962
+    }
+   },
+   "output": [
+    {
+     "build": "Leyyo, `npm run build`",
+     "js": [
+      186,
+      742072
+     ],
+     "map": [
+      186,
+      159232
+     ],
+     "dts": [
+      0,
+      0
+     ],
+     "other": [
+      5,
+      305775
+     ],
+     "total": [
+      377,
+      1207079
+     ]
+    },
+    {
+     "build": "NestJS, `nest build` (tsc)",
+     "js": [
+      123,
+      160500
+     ],
+     "map": [
+      123,
+      88389
+     ],
+     "dts": [
+      123,
+      30402
+     ],
+     "other": [
+      0,
+      0
+     ],
+     "total": [
+      369,
+      279291
+     ]
+    },
+    {
+     "build": "NestJS, `nest build --builder swc`",
+     "js": [
+      123,
+      180250
+     ],
+     "map": [
+      123,
+      155626
+     ],
+     "dts": [
+      0,
+      0
+     ],
+     "other": [
+      0,
+      0
+     ],
+     "total": [
+      246,
+      335876
+     ]
+    },
+    {
+     "build": "NestJS, `nest build -p tsconfig.plain.json`",
+     "js": [
+      123,
+      160500
+     ],
+     "map": [
+      123,
+      88389
+     ],
+     "dts": [
+      0,
+      0
+     ],
+     "other": [
+      0,
+      0
+     ],
+     "total": [
+      246,
+      248889
+     ]
+    }
+   ],
+   "gen": [
+    {
+     "file": "src/assets/leyyo/types.json",
+     "bytes": 16305,
+     "holds": "0 types, 101 handler signatures"
+    },
+    {
+     "file": "src/leyyo/gen/lazy.ts",
+     "bytes": 249,
+     "holds": "0 records of @Lazy() classes"
+    }
+   ],
+   "rows": [
+    {
+     "id": "leyyo-build-cold",
+     "group": "Cold build",
+     "side": "Leyyo",
+     "label": "`npm run build`: `leyyo extract`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`",
+     "ms": [
+      1158,
+      1167,
+      1172,
+      1163,
+      1170,
+      1157,
+      1164
+     ],
+     "rssMb": [
+      484,
+      489,
+      479,
+      477,
+      478,
+      478,
+      482
+     ]
+    },
+    {
+     "id": "nest-tsc-cold",
+     "group": "Cold build",
+     "side": "NestJS",
+     "label": "`npm run build`: `nest build` (tsc, the default builder)",
+     "ms": [
+      995,
+      1019,
+      999,
+      1027,
+      1011,
+      1000,
+      1001
+     ],
+     "rssMb": [
+      384,
+      378,
+      384,
+      377,
+      381,
+      377,
+      379
+     ]
+    },
+    {
+     "id": "nest-swc-cold",
+     "group": "Cold build",
+     "side": "NestJS",
+     "label": "`nest build --builder swc` (no type check)",
+     "ms": [
+      583,
+      615,
+      577,
+      584,
+      575,
+      609,
+      573
+     ],
+     "rssMb": [
+      275,
+      275,
+      273,
+      273,
+      274,
+      275,
+      274
+     ]
+    },
+    {
+     "id": "nest-swc-check-cold",
+     "group": "Cold build",
+     "side": "NestJS",
+     "label": "`nest build --builder swc --type-check`",
+     "ms": [
+      1027,
+      1010,
+      1027,
+      1030,
+      1059,
+      1018,
+      1021
+     ],
+     "rssMb": [
+      492,
+      449,
+      493,
+      494,
+      500,
+      498,
+      494
+     ]
+    },
+    {
+     "id": "nest-tsc-plain-cold",
+     "group": "Cold build",
+     "side": "NestJS",
+     "label": "`nest build -p tsconfig.plain.json`: tsc without declarations and without the incremental cache, the emit of the Leyyo build",
+     "ms": [
+      707,
+      701,
+      690,
+      693,
+      714,
+      688,
+      703
+     ],
+     "rssMb": [
+      379,
+      380,
+      371,
+      390,
+      376,
+      379,
+      382
+     ]
+    },
+    {
+     "id": "leyyo-build-warm",
+     "group": "Rebuild after one changed file",
+     "side": "Leyyo",
+     "label": "`npm run build`",
+     "ms": [
+      1208,
+      1183,
+      1246,
+      1196,
+      1189,
+      1188,
+      1262
+     ],
+     "rssMb": [
+      487,
+      477,
+      486,
+      484,
+      483,
+      481,
+      490
+     ]
+    },
+    {
+     "id": "nest-tsc-warm",
+     "group": "Rebuild after one changed file",
+     "side": "NestJS",
+     "label": "`npm run build`: `nest build` (tsc)",
+     "ms": [
+      1014,
+      1058,
+      1030,
+      1027,
+      1017,
+      1054,
+      1031
+     ],
+     "rssMb": [
+      378,
+      398,
+      387,
+      381,
+      376,
+      392,
+      377
+     ]
+    },
+    {
+     "id": "nest-swc-warm",
+     "group": "Rebuild after one changed file",
+     "side": "NestJS",
+     "label": "`nest build --builder swc`",
+     "ms": [
+      590,
+      613,
+      599,
+      625,
+      593,
+      591,
+      598
+     ],
+     "rssMb": [
+      275,
+      274,
+      276,
+      274,
+      276,
+      275,
+      275
+     ]
+    },
+    {
+     "id": "nest-swc-check-warm",
+     "group": "Rebuild after one changed file",
+     "side": "NestJS",
+     "label": "`nest build --builder swc --type-check`",
+     "ms": [
+      1024,
+      1026,
+      1035,
+      1036,
+      1024,
+      1024,
+      1028
+     ],
+     "rssMb": [
+      491,
+      491,
+      491,
+      498,
+      441,
+      490,
+      496
+     ]
+    },
+    {
+     "id": "leyyo-incremental-warm",
+     "group": "Rebuild after one changed file",
+     "side": "Leyyo",
+     "label": "by hand, not in the scaffold: `tsc -p tsconfig.build.json --incremental --tsBuildInfoFile .tsbuildinfo`, `dist` kept",
+     "ms": [
+      364,
+      373,
+      378,
+      371,
+      371,
+      372,
+      379
+     ],
+     "rssMb": [
+      257,
+      260,
+      265,
+      262,
+      261,
+      263,
+      266
+     ]
+    },
+    {
+     "id": "nest-keep-warm",
+     "group": "Rebuild after one changed file",
+     "side": "NestJS",
+     "label": "by hand, not in the scaffold: `nest build -c nest-cli.keep.json` (`deleteOutDir: false`), so the incremental cache of `nest new` is read",
+     "ms": [
+      627,
+      633,
+      622,
+      622,
+      633,
+      635,
+      629
+     ],
+     "rssMb": [
+      373,
+      371,
+      347,
+      367,
+      379,
+      369,
+      372
+     ]
+    },
+    {
+     "id": "leyyo-type",
+     "group": "Type check only",
+     "side": "Leyyo",
+     "label": "`npm run x:type`: `tsc --noEmit`",
+     "ms": [
+      709,
+      709,
+      744,
+      755,
+      714,
+      710,
+      708
+     ],
+     "rssMb": [
+      314,
+      316,
+      334,
+      332,
+      313,
+      317,
+      312
+     ]
+    },
+    {
+     "id": "nest-type",
+     "group": "Type check only",
+     "side": "NestJS",
+     "label": "`npm run x:type`: `tsc --noEmit`",
+     "ms": [
+      662,
+      656,
+      686,
+      663,
+      670,
+      658,
+      664
+     ],
+     "rssMb": [
+      266,
+      266,
+      265,
+      263,
+      262,
+      275,
+      262
+     ]
+    },
+    {
+     "id": "leyyo-gen-check",
+     "group": "Type check only",
+     "side": "Leyyo",
+     "label": "`leyyo extract --check`, the first step of `npm run check` of `leyyo new`",
+     "ms": [
+      855,
+      871,
+      843,
+      857,
+      875,
+      841,
+      846
+     ],
+     "rssMb": [
+      481,
+      481,
+      478,
+      466,
+      476,
+      474,
+      494
+     ]
+    },
+    {
+     "id": "leyyo-gen-cold",
+     "group": "`leyyo extract` alone",
+     "side": "Leyyo",
+     "label": "`leyyo extract`, its type records deleted before",
+     "ms": [
+      855,
+      875,
+      908,
+      844,
+      853,
+      854,
+      852
+     ],
+     "rssMb": [
+      491,
+      495,
+      492,
+      476,
+      472,
+      478,
+      474
+     ]
+    },
+    {
+     "id": "leyyo-gen-again",
+     "group": "`leyyo extract` alone",
+     "side": "Leyyo",
+     "label": "`leyyo extract` again, nothing changed",
+     "ms": [
+      835,
+      866,
+      860,
+      844,
+      854,
+      863,
+      844
+     ],
+     "rssMb": [
+      475,
+      483,
+      463,
+      472,
+      461,
+      484,
+      485
+     ]
+    },
+    {
+     "id": "leyyo-tsc-build",
+     "group": "The other steps of the Leyyo build",
+     "side": "Leyyo",
+     "label": "`tsc -p tsconfig.build.json`, no `dist`",
+     "ms": [
+      565,
+      560,
+      581,
+      564,
+      564,
+      575,
+      567
+     ],
+     "rssMb": [
+      328,
+      321,
+      341,
+      323,
+      325,
+      325,
+      325
+     ]
+    },
+    {
+     "id": "leyyo-manifest",
+     "group": "The other steps of the Leyyo build",
+     "side": "Leyyo",
+     "label": "`leyyo-build manifest`",
+     "ms": [
+      314,
+      327,
+      320,
+      353,
+      321,
+      317,
+      315
+     ],
+     "rssMb": [
+      241,
+      250,
+      247,
+      249,
+      258,
+      239,
+      238
+     ]
+    }
+   ]
+  },
+  {
+   "areas": 200,
+   "routes": 1001,
+   "source": {
+    "leyyo": {
+     "files": 1805,
+     "lines": 34833
+    },
+    "nest": {
+     "files": 1203,
+     "lines": 19422
+    }
+   },
+   "output": [
+    {
+     "build": "Leyyo, `npm run build`",
+     "js": [
+      1806,
+      7374400
+     ],
+     "map": [
+      1806,
+      1580580
+     ],
+     "dts": [
+      0,
+      0
+     ],
+     "other": [
+      5,
+      3045145
+     ],
+     "total": [
+      3617,
+      12000125
+     ]
+    },
+    {
+     "build": "NestJS, `nest build` (tsc)",
+     "js": [
+      1203,
+      1600568
+     ],
+     "map": [
+      1203,
+      881560
+     ],
+     "dts": [
+      1203,
+      311866
+     ],
+     "other": [
+      0,
+      0
+     ],
+     "total": [
+      3609,
+      2793994
+     ]
+    },
+    {
+     "build": "NestJS, `nest build --builder swc`",
+     "js": [
+      1203,
+      1796806
+     ],
+     "map": [
+      1203,
+      1562864
+     ],
+     "dts": [
+      0,
+      0
+     ],
+     "other": [
+      0,
+      0
+     ],
+     "total": [
+      2406,
+      3359670
+     ]
+    },
+    {
+     "build": "NestJS, `nest build -p tsconfig.plain.json`",
+     "js": [
+      1203,
+      1600568
+     ],
+     "map": [
+      1203,
+      881560
+     ],
+     "dts": [
+      0,
+      0
+     ],
+     "other": [
+      0,
+      0
+     ],
+     "total": [
+      2406,
+      2482128
+     ]
+    }
+   ],
+   "gen": [
+    {
+     "file": "src/assets/leyyo/types.json",
+     "bytes": 121703,
+     "holds": "0 types, 1001 handler signatures"
+    },
+    {
+     "file": "src/leyyo/gen/lazy.ts",
+     "bytes": 249,
+     "holds": "0 records of @Lazy() classes"
+    }
+   ],
+   "rows": [
+    {
+     "id": "leyyo-build-cold",
+     "group": "Cold build",
+     "side": "Leyyo",
+     "label": "`npm run build`: `leyyo extract`, `rimraf dist`, `tsc`, the assets, `leyyo-build manifest`",
+     "ms": [
+      2799,
+      2858,
+      2834,
+      2845,
+      2808,
+      2855,
+      2825
+     ],
+     "rssMb": [
+      651,
+      641,
+      646,
+      643,
+      644,
+      661,
+      642
+     ]
+    },
+    {
+     "id": "nest-tsc-cold",
+     "group": "Cold build",
+     "side": "NestJS",
+     "label": "`npm run build`: `nest build` (tsc, the default builder)",
+     "ms": [
+      2041,
+      2244,
+      2227,
+      2226,
+      2220,
+      2226,
+      2198
+     ],
+     "rssMb": [
+      540,
+      558,
+      542,
+      530,
+      550,
+      552,
+      507
+     ]
+    },
+    {
+     "id": "nest-swc-cold",
+     "group": "Cold build",
+     "side": "NestJS",
+     "label": "`nest build --builder swc` (no type check)",
+     "ms": [
+      998,
+      1036,
+      1034,
+      1044,
+      1034,
+      1036,
+      1034
+     ],
+     "rssMb": [
+      320,
+      318,
+      320,
+      320,
+      319,
+      319,
+      320
+     ]
+    },
+    {
+     "id": "nest-swc-check-cold",
+     "group": "Cold build",
+     "side": "NestJS",
+     "label": "`nest build --builder swc --type-check`",
+     "ms": [
+      1956,
+      1973,
+      1908,
+      1936,
+      2066,
+      1934,
+      1977
+     ],
+     "rssMb": [
+      625,
+      632,
+      624,
+      524,
+      627,
+      628,
+      623
+     ]
+    },
+    {
+     "id": "nest-tsc-plain-cold",
+     "group": "Cold build",
+     "side": "NestJS",
+     "label": "`nest build -p tsconfig.plain.json`: tsc without declarations and without the incremental cache, the emit of the Leyyo build",
+     "ms": [
+      1573,
+      1576,
+      1592,
+      1576,
+      1642,
+      1597,
+      1588
+     ],
+     "rssMb": [
+      509,
+      530,
+      515,
+      510,
+      504,
+      524,
+      511
+     ]
+    },
+    {
+     "id": "leyyo-build-warm",
+     "group": "Rebuild after one changed file",
+     "side": "Leyyo",
+     "label": "`npm run build`",
+     "ms": [
+      3056,
+      3177,
+      3129,
+      3063,
+      3094,
+      3066,
+      3155
+     ],
+     "rssMb": [
+      653,
+      644,
+      651,
+      649,
+      649,
+      653,
+      644
+     ]
+    },
+    {
+     "id": "nest-tsc-warm",
+     "group": "Rebuild after one changed file",
+     "side": "NestJS",
+     "label": "`npm run build`: `nest build` (tsc)",
+     "ms": [
+      2273,
+      2351,
+      2361,
+      2249,
+      2291,
+      2319,
+      2301
+     ],
+     "rssMb": [
+      569,
+      554,
+      551,
+      541,
+      559,
+      557,
+      564
+     ]
+    },
+    {
+     "id": "nest-swc-warm",
+     "group": "Rebuild after one changed file",
+     "side": "NestJS",
+     "label": "`nest build --builder swc`",
+     "ms": [
+      1192,
+      1208,
+      1192,
+      1236,
+      1192,
+      1204,
+      1276
+     ],
+     "rssMb": [
+      325,
+      325,
+      323,
+      326,
+      323,
+      325,
+      323
+     ]
+    },
+    {
+     "id": "nest-swc-check-warm",
+     "group": "Rebuild after one changed file",
+     "side": "NestJS",
+     "label": "`nest build --builder swc --type-check`",
+     "ms": [
+      2080,
+      2068,
+      2164,
+      2099,
+      2090,
+      2046,
+      2079
+     ],
+     "rssMb": [
+      625,
+      632,
+      631,
+      632,
+      635,
+      633,
+      633
+     ]
+    },
+    {
+     "id": "leyyo-incremental-warm",
+     "group": "Rebuild after one changed file",
+     "side": "Leyyo",
+     "label": "by hand, not in the scaffold: `tsc -p tsconfig.build.json --incremental --tsBuildInfoFile .tsbuildinfo`, `dist` kept",
+     "ms": [
+      683,
+      639,
+      669,
+      694,
+      659,
+      661,
+      680
+     ],
+     "rssMb": [
+      363,
+      363,
+      367,
+      383,
+      362,
+      360,
+      380
+     ]
+    },
+    {
+     "id": "nest-keep-warm",
+     "group": "Rebuild after one changed file",
+     "side": "NestJS",
+     "label": "by hand, not in the scaffold: `nest build -c nest-cli.keep.json` (`deleteOutDir: false`), so the incremental cache of `nest new` is read",
+     "ms": [
+      1068,
+      1058,
+      1146,
+      1076,
+      1125,
+      1086,
+      1061
+     ],
+     "rssMb": [
+      432,
+      440,
+      459,
+      435,
+      443,
+      444,
+      434
+     ]
+    },
+    {
+     "id": "leyyo-type",
+     "group": "Type check only",
+     "side": "Leyyo",
+     "label": "`npm run x:type`: `tsc --noEmit`",
+     "ms": [
+      1436,
+      1453,
+      1421,
+      1480,
+      1490,
+      1446,
+      1448
+     ],
+     "rssMb": [
+      462,
+      474,
+      463,
+      470,
+      476,
+      459,
+      465
+     ]
+    },
+    {
+     "id": "nest-type",
+     "group": "Type check only",
+     "side": "NestJS",
+     "label": "`npm run x:type`: `tsc --noEmit`",
+     "ms": [
+      1077,
+      1038,
+      1047,
+      1133,
+      1091,
+      1084,
+      1121
+     ],
+     "rssMb": [
+      380,
+      365,
+      371,
+      386,
+      381,
+      388,
+      386
+     ]
+    },
+    {
+     "id": "leyyo-gen-check",
+     "group": "Type check only",
+     "side": "Leyyo",
+     "label": "`leyyo extract --check`, the first step of `npm run check` of `leyyo new`",
+     "ms": [
+      2296,
+      2277,
+      2350,
+      2289,
+      2303,
+      2293,
+      2299
+     ],
+     "rssMb": [
+      578,
+      558,
+      675,
+      558,
+      569,
+      566,
+      568
+     ]
+    },
+    {
+     "id": "leyyo-gen-cold",
+     "group": "`leyyo extract` alone",
+     "side": "Leyyo",
+     "label": "`leyyo extract`, its type records deleted before",
+     "ms": [
+      2286,
+      2306,
+      2381,
+      2286,
+      2361,
+      2278,
+      2335
+     ],
+     "rssMb": [
+      675,
+      575,
+      573,
+      579,
+      582,
+      647,
+      586
+     ]
+    },
+    {
+     "id": "leyyo-gen-again",
+     "group": "`leyyo extract` alone",
+     "side": "Leyyo",
+     "label": "`leyyo extract` again, nothing changed",
+     "ms": [
+      2316,
+      2277,
+      2282,
+      2288,
+      2340,
+      2255,
+      2278
+     ],
+     "rssMb": [
+      580,
+      576,
+      664,
+      573,
+      567,
+      552,
+      576
+     ]
+    },
+    {
+     "id": "leyyo-tsc-build",
+     "group": "The other steps of the Leyyo build",
+     "side": "Leyyo",
+     "label": "`tsc -p tsconfig.build.json`, no `dist`",
+     "ms": [
+      2153,
+      2057,
+      2145,
+      2105,
+      2135,
+      2112,
+      2078
+     ],
+     "rssMb": [
+      630,
+      625,
+      631,
+      621,
+      647,
+      631,
+      629
+     ]
+    },
+    {
+     "id": "leyyo-manifest",
+     "group": "The other steps of the Leyyo build",
+     "side": "Leyyo",
+     "label": "`leyyo-build manifest`",
+     "ms": [
+      960,
+      942,
+      946,
+      967,
+      964,
+      933,
+      971
+     ],
+     "rssMb": [
+      478,
+      493,
+      472,
+      481,
+      483,
+      470,
+      489
+     ]
+    }
+   ]
+  }
+ ]
+}

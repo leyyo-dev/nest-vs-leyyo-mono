@@ -93,8 +93,8 @@ const NEST_OPTIONAL = [
 
 /**
  * Bundles `dist/<entry>.js` of `cwd` into one file, `dist-bundle/<entry>.mjs`: every package
- * inside, the names of the classes kept, a `require` for the CommonJS packages, and the data files
- * the packages read beside themselves copied next to it. `external` lists what is left out.
+ * inside, the names of the classes kept, a `require` for the CommonJS packages, the data files
+ * the packages read beside themselves and `dist/assets` copied next to it. `external` lists what is left out.
  */
 function bundle(cwd, entry, external = []) {
   const esbuild = require(path.join(REPO, 'node_modules', 'esbuild'));
@@ -117,6 +117,11 @@ function bundle(cwd, entry, external = []) {
   fs.copyFileSync(path.join(modules, 'unicode-properties', 'data.trie'), path.join(out, 'data.trie'));
   for (const folder of ['data', 'standard-fonts']) {
     fs.cpSync(path.join(modules, 'pdfkit', 'js', folder), path.join(out, folder), { recursive: true });
+  }
+  // What the build wrote for the start (the records of `leyyo extract`), as a deployment ships it.
+  const assets = path.join(cwd, 'dist', 'assets');
+  if (fs.existsSync(assets)) {
+    fs.cpSync(assets, path.join(out, 'assets'), { recursive: true });
   }
   return `dist-bundle/${entry}.mjs`;
 }
